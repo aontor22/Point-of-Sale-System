@@ -1,0 +1,38 @@
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const morgan = require("morgan");
+const path = require("path");
+
+const routes = require("./routes");
+const { errorMiddleware } = require("./middleware/error.middleware");
+
+const app = express();
+
+app.use(helmet());
+
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    credentials: true,
+  })
+);
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(morgan("dev"));
+
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "Zensoft POS Backend API is running",
+  });
+});
+
+app.use("/api", routes);
+
+app.use(errorMiddleware);
+
+module.exports = app;
