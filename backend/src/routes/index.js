@@ -42,5 +42,6 @@ router.get("/permission-test", auth, permission("products.view"), (req, res) => 
 });
 
 router.use("/stores", require("../modules/store/store.routes"));
+router.use("/warehouses", require("../modules/warehouse/warehouse.routes"));
 
 module.exports = router;
