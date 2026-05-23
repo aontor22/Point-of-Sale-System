@@ -17,10 +17,13 @@ const auth = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await prisma.user.findUnique({
-      where: { id: decoded.id },
+      where: {
+        id: decoded.id,
+      },
       include: {
         company: true,
         department: true,
+        employee: true,
         role: {
           include: {
             permissions: {
@@ -44,6 +47,13 @@ const auth = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         message: `Your account is ${user.status.toLowerCase()}`,
+      });
+    }
+
+    if (user.company && user.company.status === false) {
+      return res.status(403).json({
+        success: false,
+        message: "Your company account is inactive",
       });
     }
 

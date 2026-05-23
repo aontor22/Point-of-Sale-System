@@ -1,5 +1,4 @@
 const express = require("express");
-
 const { auth } = require("../middleware/auth.middleware");
 const { permission } = require("../middleware/permission.middleware");
 
@@ -12,22 +11,34 @@ router.get("/health", (req, res) => {
   });
 });
 
-router.get("/protected-test", auth, permission("dashboard.view"), (req, res) => {
+router.use("/auth", require("../modules/auth/auth.routes"));
+
+router.get("/protected-test", auth, (req, res) => {
   res.json({
     success: true,
     message: "Protected route working",
-    data: {
-      user: {
-        id: req.user.id,
-        email: req.user.email,
-        fullName: req.user.fullName,
-        roleType: req.user.roleType,
-        companyId: req.user.companyId,
-      },
+    user: {
+      id: req.user.id,
+      email: req.user.email,
+      fullName: req.user.fullName,
+      companyId: req.user.companyId,
+      roleType: req.user.roleType,
+      status: req.user.status,
     },
   });
 });
 
-router.use("/auth", require("../modules/auth/auth.routes"));
+router.get("/permission-test", auth, permission("products.view"), (req, res) => {
+  res.json({
+    success: true,
+    message: "Permission route working",
+    permission: "products.view",
+    user: {
+      id: req.user.id,
+      email: req.user.email,
+      roleType: req.user.roleType,
+    },
+  });
+});
 
 module.exports = router;
