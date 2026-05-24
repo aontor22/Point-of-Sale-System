@@ -1,4 +1,4 @@
-import React from "react";
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,17 +7,40 @@ import {
     AvatarImage,
     AvatarFallback,
 } from "@/components/ui/avatar";
-import { EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import logo from "@/assets/image1.png";
 import user from "@/assets/user.svg";
 import { useNavigate } from "react-router-dom";
+import { loginUser } from "../services/authService";
 
 export default function LoginScreen() {
     const navigate = useNavigate();
 
-    const handleSubmit = (e) => {
+    const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+
+    const handleLogin = async (e) => {
         e.preventDefault();
-        navigate("/");
+
+        if (!password.trim()) {
+            setError("Password is required");
+            return;
+        }
+
+        try {
+            setLoading(true);
+            setError("");
+
+            await loginUser(password);
+
+            navigate("/");
+        } catch (err) {
+            setError(err.response?.data?.message || "Login failed. Please try again.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -51,6 +74,7 @@ export default function LoginScreen() {
                                 />
                                 <AvatarFallback>UC</AvatarFallback>
                             </Avatar>
+
                             <p className="text-lg font-bold text-slate-900 dark:text-slate-300">
                                 Udoy Chowdhury
                             </p>
@@ -58,24 +82,45 @@ export default function LoginScreen() {
 
                         <form
                             className="flex w-full flex-col gap-4"
-                            onSubmit={handleSubmit}
+                            onSubmit={handleLogin}
                         >
-                            <div className="relative">
-                                <Input
-                                    type="password"
-                                    placeholder="Enter your password"
-                                    className="h-10 rounded-md border border-neutral-300 pr-10 text-sm"
-                                />
-                                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
-                                    <EyeOff className="h-4 w-4" />
-                                </span>
+                            <div>
+                                <div className="relative">
+                                    <Input
+                                        type={showPassword ? "text" : "password"}
+                                        placeholder="Enter your password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        disabled={loading}
+                                        className="h-10 rounded-md border border-neutral-300 pr-10 text-sm"
+                                    />
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600"
+                                    >
+                                        {showPassword ? (
+                                            <Eye className="h-4 w-4" />
+                                        ) : (
+                                            <EyeOff className="h-4 w-4" />
+                                        )}
+                                    </button>
+                                </div>
+
+                                {error && (
+                                    <p className="mt-2 text-sm text-red-500">
+                                        {error}
+                                    </p>
+                                )}
                             </div>
 
                             <Button
                                 type="submit"
-                                className="mt-2 h-9 w-full rounded-md bg-[#2f8dfc] text-xs font-medium text-white hover:bg-[#2376d3]"
+                                disabled={loading}
+                                className="mt-2 h-9 w-full rounded-md bg-[#2f8dfc] text-xs font-medium text-white hover:bg-[#2376d3] disabled:cursor-not-allowed disabled:opacity-70"
                             >
-                                Log In
+                                {loading ? "Logging in..." : "Log In"}
                             </Button>
                         </form>
                     </CardContent>
