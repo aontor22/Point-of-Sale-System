@@ -27,7 +27,7 @@ import ProductsHeader from "@/components/ui/ProductHeader";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 
-import { getStores } from "@/services/storeService";
+import { getStores, createStore } from "@/services/storeService";
 
 export default function StorePage() {
     const [stores, setStores] = useState([]);
@@ -154,6 +154,67 @@ export default function StorePage() {
         });
     };
 
+    const [isAddOpen, setIsAddOpen] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    const [formData, setFormData] = useState({
+        name: "",
+        userName: "",
+        email: "",
+        phone: "",
+        address: "",
+        status: true,
+    });
+
+    const handleInputChange = (field, value) => {
+        setFormData((prev) => ({
+            ...prev,
+            [field]: value,
+        }));
+    };
+
+    const handleCreateStore = async (e) => {
+        e.preventDefault();
+
+        if (!formData.name.trim()) {
+            alert("Store name is required");
+            return;
+        }
+
+        try {
+            setSaving(true);
+
+            await createStore({
+                name: formData.name,
+                userName: formData.userName,
+                email: formData.email,
+                phone: formData.phone,
+                address: formData.address,
+                status: formData.status,
+            });
+
+            setFormData({
+                name: "",
+                userName: "",
+                email: "",
+                phone: "",
+                address: "",
+                status: true,
+            });
+
+            setIsAddOpen(false);
+            await fetchStores({ pageNumber: 1 });
+            setPage(1);
+
+            alert("Store created successfully");
+        } catch (error) {
+            console.error("Failed to create store:", error);
+            alert(error.response?.data?.message || "Failed to create store");
+        } finally {
+            setSaving(false);
+        }
+    };
+
     return (
         <div className="space-y-4">
             <ProductsDate />
@@ -175,6 +236,7 @@ export default function StorePage() {
                         isVisible={isInventoryReportVisible}
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
+                        onClick={() => setIsAddOpen(true)}
                     >
                         <PlusCircle size={20} />
                     </ButtonComponent>
@@ -362,6 +424,130 @@ export default function StorePage() {
                     </div>
                 </div>
             </div>
+
+            {isAddOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+                    <div className="w-full max-w-xl rounded-lg bg-white p-6 shadow-lg dark:bg-slate-900">
+                        <div className="mb-4 flex items-center justify-between">
+                            <h2 className="text-xl font-semibold">Add Store</h2>
+
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setIsAddOpen(false)}
+                            >
+                                Cancel
+                            </Button>
+                        </div>
+
+                        <form onSubmit={handleCreateStore} className="space-y-4">
+                            <div>
+                                <label className="mb-1 block text-sm font-medium">
+                                    Store Name *
+                                </label>
+                                <Input
+                                    value={formData.name}
+                                    onChange={(e) => handleInputChange("name", e.target.value)}
+                                    placeholder="Enter store name"
+                                    required
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-sm font-medium">
+                                    User Name
+                                </label>
+                                <Input
+                                    value={formData.userName}
+                                    onChange={(e) =>
+                                        handleInputChange("userName", e.target.value)
+                                    }
+                                    placeholder="Enter user name"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-sm font-medium">
+                                    Email
+                                </label>
+                                <Input
+                                    type="email"
+                                    value={formData.email}
+                                    onChange={(e) => handleInputChange("email", e.target.value)}
+                                    placeholder="Enter email"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-sm font-medium">
+                                    Phone
+                                </label>
+                                <Input
+                                    value={formData.phone}
+                                    onChange={(e) => handleInputChange("phone", e.target.value)}
+                                    placeholder="Enter phone number"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-sm font-medium">
+                                    Address
+                                </label>
+                                <Input
+                                    value={formData.address}
+                                    onChange={(e) => handleInputChange("address", e.target.value)}
+                                    placeholder="Enter address"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-sm font-medium">
+                                    Status
+                                </label>
+                                <Select
+                                    value={formData.status ? "true" : "false"}
+                                    onValueChange={(value) =>
+                                        handleInputChange("status", value === "true")
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="true">Active</SelectItem>
+                                        <SelectItem value="false">Inactive</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="flex justify-end gap-3 pt-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setIsAddOpen(false)}
+                                >
+                                    Cancel
+                                </Button>
+
+                                <Button
+                                    type="submit"
+                                    disabled={saving}
+                                    className="bg-orange-500 text-white hover:bg-orange-600"
+                                >
+                                    {saving ? (
+                                        <>
+                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                            Saving...
+                                        </>
+                                    ) : (
+                                        "Save Store"
+                                    )}
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             <Footer />
         </div>
