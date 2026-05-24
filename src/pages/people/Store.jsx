@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,40 +21,84 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import { Loader2, Search, Dot, PlusCircle } from "lucide-react";
 
-import stores from "@/data/StoreData";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 import ProductsHeader from "@/components/ui/ProductHeader";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 
+import { getStores } from "@/services/storeService";
+
 export default function StorePage() {
+    const [stores, setStores] = useState([]);
     const [search, setSearch] = useState("");
-    const [category, setCategory] = useState("all");
-    const [brand, setBrand] = useState("all");
     const [status, setStatus] = useState("all");
-    const [loading] = useState(false);
-
-    const filtered = stores.filter((r) => {
-        const s = search.toLowerCase();
-
-        const matchSearch = r.storeName.toLowerCase().includes(s);
-        const matchCat = category === "all" || r.category === category;
-        const matchBrand = brand === "all" || r.brand === brand;
-        const matchStatus = status === "all" || r.status === status;
-
-        return matchSearch && matchCat && matchBrand && matchStatus;
-    });
-
+    const [loading, setLoading] = useState(false);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState(null);
 
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-    const currentPage = Math.min(page, totalPages);
+    const [isInventoryReportVisible] = useState(true);
+    const [selectedIds, setSelectedIds] = useState([]);
 
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const paginatedRows = filtered.slice(startIndex, endIndex);
+    const fetchStores = async ({
+        pageNumber = page,
+        limitNumber = rowsPerPage,
+        searchText = search,
+        statusValue = status,
+    } = {}) => {
+        try {
+            setLoading(true);
+
+            const params = {
+                page: pageNumber,
+                limit: limitNumber,
+            };
+
+            if (searchText.trim()) {
+                params.search = searchText.trim();
+            }
+
+            if (statusValue === "Active") {
+                params.status = "true";
+            }
+
+            if (statusValue === "Inactive") {
+                params.status = "false";
+            }
+
+            const data = await getStores(params);
+
+            setStores(data.stores || []);
+            setPagination(data.pagination || null);
+        } catch (error) {
+            console.error("Failed to fetch stores:", error);
+            alert(error.response?.data?.message || "Failed to fetch stores");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchStores();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, status]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setPage(1);
+            fetchStores({
+                pageNumber: 1,
+                searchText: search,
+            });
+        }, 500);
+
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search]);
+
+    const totalPages = pagination?.totalPages || 1;
+    const currentPage = pagination?.page || page;
 
     const makePageList = () => {
         const pages = [];
@@ -78,10 +122,8 @@ export default function StorePage() {
 
     const pageItems = makePageList();
 
-    const [isInventoryReportVisible] = useState(true);
+    const currentPageIds = stores.map((r) => r.id);
 
-    const [selectedIds, setSelectedIds] = useState([]);
-    const currentPageIds = paginatedRows.map((r) => r.id);
     const allSelectedOnPage =
         currentPageIds.length > 0 &&
         currentPageIds.every((id) => selectedIds.includes(id));
@@ -90,7 +132,6 @@ export default function StorePage() {
         currentPageIds.some((id) => selectedIds.includes(id)) &&
         !allSelectedOnPage;
 
-    // Toggle all rows on current page
     const handleToggleAllOnPage = (checked) => {
         if (checked) {
             setSelectedIds((prev) =>
@@ -102,17 +143,16 @@ export default function StorePage() {
         }
     };
 
-    // Toggle single row
     const handleToggleRow = (id, checked) => {
         setSelectedIds((prev) => {
             if (checked) {
                 if (prev.includes(id)) return prev;
                 return [...prev, id];
             }
+
             return prev.filter((item) => item !== id);
         });
     };
-
 
     return (
         <div className="space-y-4">
@@ -126,8 +166,10 @@ export default function StorePage() {
                         { label: "Stores", active: true },
                     ]}
                 />
+
                 <div className="flex gap-4 items-center">
                     <ExportsButtons />
+
                     <ButtonComponent
                         title="Add Store"
                         isVisible={isInventoryReportVisible}
@@ -140,10 +182,10 @@ export default function StorePage() {
             </div>
 
             <div className="flex-1 flex-wrap items-center justify-between gap-3 rounded-md border bg-background dark:bg-slate-900">
-                {/* Search + Status filter */}
                 <div className="flex w-full flex-1 dark:bg-slate-800 items-center p-3 gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
                         <Input
                             placeholder="Search store name"
                             className="pl-8 dark:bg-slate-900"
@@ -153,10 +195,17 @@ export default function StorePage() {
                     </div>
 
                     <div className="ml-auto gap-3 flex">
-                        <Select value={status} onValueChange={setStatus}>
+                        <Select
+                            value={status}
+                            onValueChange={(value) => {
+                                setStatus(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
@@ -166,7 +215,6 @@ export default function StorePage() {
                     </div>
                 </div>
 
-                {/* Table */}
                 <div className="overflow-hidden">
                     <Table>
                         <TableHeader>
@@ -196,40 +244,48 @@ export default function StorePage() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={10} className="h-24 text-center">
+                                    <TableCell colSpan={6} className="h-24 text-center">
                                         <div className="inline-flex items-center gap-2 text-muted-foreground">
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                             Loading stores…
                                         </div>
                                     </TableCell>
                                 </TableRow>
-                            ) : filtered.length === 0 ? (
+                            ) : stores.length === 0 ? (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={10}
+                                        colSpan={6}
                                         className="h-24 text-center text-muted-foreground"
                                     >
                                         No stores found
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                paginatedRows.map((r) => (
+                                stores.map((r) => (
                                     <TableRow key={r.id}>
                                         <TableCell>
                                             <Checkbox
                                                 aria-label={`Select ${r.id}`}
                                                 checked={selectedIds.includes(r.id)}
-                                                onCheckedChange={(checked) => handleToggleRow(r.id, checked)}
+                                                onCheckedChange={(checked) =>
+                                                    handleToggleRow(r.id, checked)
+                                                }
                                             />
                                         </TableCell>
 
-                                        <TableCell>{r.storeName}</TableCell>
-                                        <TableCell>{r.userName}</TableCell>
-                                        <TableCell>{r.email}</TableCell>
-                                        <TableCell>{r.phone}</TableCell>
+                                        <TableCell>{r.name}</TableCell>
+                                        <TableCell>{r.userName || "-"}</TableCell>
+                                        <TableCell>{r.email || "-"}</TableCell>
+                                        <TableCell>{r.phone || "-"}</TableCell>
+
                                         <TableCell>
-                                            <div className="bg-green-600 w-18 items-center rounded-lg text-white flex text-center h-5.5">
-                                                <Dot className="-mr-3 -ml-2" size={40} /> {r.status}
+                                            <div
+                                                className={`w-20 items-center rounded-lg text-white flex text-center h-5.5 ${
+                                                    r.status ? "bg-green-600" : "bg-red-600"
+                                                }`}
+                                            >
+                                                <Dot className="-mr-3 -ml-2" size={40} />
+                                                {r.status ? "Active" : "Inactive"}
                                             </div>
                                         </TableCell>
                                     </TableRow>
@@ -239,10 +295,10 @@ export default function StorePage() {
                     </Table>
                 </div>
 
-                {/* Pagination */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center text-sm text-muted-foreground">
                         <span className="p-4">Row per page:</span>
+
                         <Select
                             value={String(rowsPerPage)}
                             onValueChange={(value) => {
@@ -254,6 +310,7 @@ export default function StorePage() {
                             <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
                                 <SelectValue />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="10">10</SelectItem>
                                 <SelectItem value="25">25</SelectItem>
