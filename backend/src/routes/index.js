@@ -46,5 +46,6 @@ router.use("/warehouses", require("../modules/warehouse/warehouse.routes"));
 router.use("/categories", require("../modules/category/category.routes"));
 router.use("/sub-categories", require("../modules/subCategory/subCategory.routes"));
 router.use("/brands", require("../modules/brand/brand.routes"));
+router.use("/units", require("../modules/unit/unit.routes"));
 
 module.exports = router;
