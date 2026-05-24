@@ -14,6 +14,11 @@ export const loginUser = async (password) => {
   return user;
 };
 
+export const getCurrentUser = () => {
+  const user = localStorage.getItem("zensoft_pos_user");
+  return user ? JSON.parse(user) : null;
+};
+
 export const logoutUser = () => {
   localStorage.removeItem("zensoft_pos_token");
   localStorage.removeItem("zensoft_pos_user");
