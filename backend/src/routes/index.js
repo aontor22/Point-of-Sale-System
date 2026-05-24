@@ -47,5 +47,6 @@ router.use("/categories", require("../modules/category/category.routes"));
 router.use("/sub-categories", require("../modules/subCategory/subCategory.routes"));
 router.use("/brands", require("../modules/brand/brand.routes"));
 router.use("/units", require("../modules/unit/unit.routes"));
+router.use("/warranties", require("../modules/warranty/warranty.routes"));
 
 module.exports = router;
