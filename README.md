@@ -1,4 +1,4 @@
-# Live Preview - (https://point-of-sale-system-hazel.vercel.app/)
+# Live Preview ( pos_frontend ) - (https://point-of-sale-system-hazel.vercel.app/)
 
-# pos_frontend
+# Live Preview ( pos_backend ) - (point-of-sale-system-production.up.railway.app)
 
