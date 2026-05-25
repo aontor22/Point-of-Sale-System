@@ -186,24 +186,38 @@ export function useWarranties() {
     };
 
     const mapApiWarrantyToUi = (item) => {
+        let durationValue = item.durationValue ?? 0;
+        let durationUnit = item.durationUnit || "Month";
+
+        if (item.duration && typeof item.duration === "string") {
+            const parts = item.duration.trim().split(" ");
+            durationValue = Number(parts[0] || 0);
+            durationUnit = parts[1] || "Month";
+        }
+
         return {
             ...item,
             id: item.id,
             sku: item.id,
             name: item.name || "",
             description: item.description || "-",
-            durationValue: item.durationValue ?? 0,
-            durationUnit: item.durationUnit || "Month",
+            durationValue,
+            durationUnit,
+            duration: item.duration || `${durationValue} ${durationUnit}`,
             status: getStatusLabel(item.status),
         };
     };
 
     const normalizeWarrantyPayload = (data) => {
+        const durationValue = Number(data.durationValue || 0);
+        const durationUnit = data.durationUnit || "Month";
+
         return {
             name: data.name?.trim(),
             description: data.description?.trim() || "",
-            durationValue: Number(data.durationValue || 0),
-            durationUnit: data.durationUnit || "Month",
+            duration: `${durationValue} ${durationUnit}`,
+            durationValue,
+            durationUnit,
             status:
                 data.status === true ||
                 data.status === "true" ||
