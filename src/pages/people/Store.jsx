@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,12 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
     Table,
     TableBody,
     TableCell,
@@ -19,42 +25,182 @@ import {
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import { Loader2, Search, Dot, PlusCircle } from "lucide-react";
+import {
+    Loader2,
+    Search,
+    Dot,
+    PlusCircle,
+    MoreHorizontal,
+    Eye,
+    Edit,
+    Trash2,
+} from "lucide-react";
 
-import stores from "@/data/StoreData";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 import ProductsHeader from "@/components/ui/ProductHeader";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 
+import DynamicViewModal from "@/components/common/DynamicViewModal";
+import DynamicFormModal from "@/components/common/DynamicFormModal";
+
+import {
+    getStores,
+    createStore,
+    updateStore,
+    deleteStore,
+} from "@/services/storeService";
+
 export default function StorePage() {
+    const [stores, setStores] = useState([]);
     const [search, setSearch] = useState("");
-    const [category, setCategory] = useState("all");
-    const [brand, setBrand] = useState("all");
     const [status, setStatus] = useState("all");
-    const [loading] = useState(false);
-
-    const filtered = stores.filter((r) => {
-        const s = search.toLowerCase();
-
-        const matchSearch = r.storeName.toLowerCase().includes(s);
-        const matchCat = category === "all" || r.category === category;
-        const matchBrand = brand === "all" || r.brand === brand;
-        const matchStatus = status === "all" || r.status === status;
-
-        return matchSearch && matchCat && matchBrand && matchStatus;
-    });
+    const [loading, setLoading] = useState(false);
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState(null);
 
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-    const currentPage = Math.min(page, totalPages);
+    const [isInventoryReportVisible] = useState(true);
+    const [selectedIds, setSelectedIds] = useState([]);
 
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const paginatedRows = filtered.slice(startIndex, endIndex);
+    const [selectedStore, setSelectedStore] = useState(null);
+    const [viewOpen, setViewOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [addOpen, setAddOpen] = useState(false);
+    const [deletingId, setDeletingId] = useState(null);
+
+    const viewFields = [
+        { key: "name", label: "Store Name" },
+        { key: "userName", label: "User Name" },
+        { key: "email", label: "Email" },
+        { key: "phone", label: "Phone" },
+        { key: "address", label: "Address" },
+        {
+            key: "status",
+            label: "Status",
+            render: (value) => (value ? "Active" : "Inactive"),
+        },
+        {
+            key: "createdAt",
+            label: "Created At",
+            render: (value) => (value ? new Date(value).toLocaleString() : "-"),
+        },
+    ];
+
+    const formFields = [
+        {
+            name: "name",
+            label: "Store Name",
+            required: true,
+        },
+        {
+            name: "userName",
+            label: "User Name",
+        },
+        {
+            name: "email",
+            label: "Email",
+            type: "email",
+        },
+        {
+            name: "phone",
+            label: "Phone",
+        },
+        {
+            name: "address",
+            label: "Address",
+        },
+        {
+            name: "status",
+            label: "Status",
+            renderInput: (value, setValue) => (
+                <Select
+                    value={String(value ?? true)}
+                    onValueChange={(newValue) => setValue(newValue === "true")}
+                >
+                    <SelectTrigger className="dark:bg-slate-900">
+                        <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="true">Active</SelectItem>
+                        <SelectItem value="false">Inactive</SelectItem>
+                    </SelectContent>
+                </Select>
+            ),
+        },
+    ];
+
+    const normalizeStorePayload = (data) => {
+        return {
+            name: data.name?.trim(),
+            userName: data.userName?.trim() || null,
+            email: data.email?.trim() || null,
+            phone: data.phone?.trim() || null,
+            address: data.address?.trim() || null,
+            status: Boolean(data.status),
+        };
+    };
+
+    const fetchStores = async ({
+        pageNumber = page,
+        limitNumber = rowsPerPage,
+        searchText = search,
+        statusValue = status,
+    } = {}) => {
+        try {
+            setLoading(true);
+
+            const params = {
+                page: pageNumber,
+                limit: limitNumber,
+            };
+
+            if (searchText.trim()) {
+                params.search = searchText.trim();
+            }
+
+            if (statusValue === "Active") {
+                params.status = "true";
+            }
+
+            if (statusValue === "Inactive") {
+                params.status = "false";
+            }
+
+            const data = await getStores(params);
+
+            setStores(data.stores || []);
+            setPagination(data.pagination || null);
+        } catch (error) {
+            console.error("Failed to fetch stores:", error);
+            alert(error.response?.data?.message || "Failed to fetch stores");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchStores();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, status]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setPage(1);
+            fetchStores({
+                pageNumber: 1,
+                searchText: search,
+            });
+        }, 500);
+
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search]);
+
+    const totalPages = pagination?.totalPages || 1;
+    const currentPage = pagination?.page || page;
 
     const makePageList = () => {
         const pages = [];
@@ -63,11 +209,14 @@ export default function StorePage() {
             for (let i = 1; i <= totalPages; i += 1) pages.push(i);
         } else {
             pages.push(1);
-            let start = Math.max(2, currentPage - 1);
-            let end = Math.min(totalPages - 1, currentPage + 1);
+
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
 
             if (start > 2) pages.push("ellipsis-start");
+
             for (let i = start; i <= end; i += 1) pages.push(i);
+
             if (end < totalPages - 1) pages.push("ellipsis-end");
 
             pages.push(totalPages);
@@ -78,10 +227,8 @@ export default function StorePage() {
 
     const pageItems = makePageList();
 
-    const [isInventoryReportVisible] = useState(true);
+    const currentPageIds = stores.map((r) => r.id);
 
-    const [selectedIds, setSelectedIds] = useState([]);
-    const currentPageIds = paginatedRows.map((r) => r.id);
     const allSelectedOnPage =
         currentPageIds.length > 0 &&
         currentPageIds.every((id) => selectedIds.includes(id));
@@ -90,7 +237,6 @@ export default function StorePage() {
         currentPageIds.some((id) => selectedIds.includes(id)) &&
         !allSelectedOnPage;
 
-    // Toggle all rows on current page
     const handleToggleAllOnPage = (checked) => {
         if (checked) {
             setSelectedIds((prev) =>
@@ -102,17 +248,71 @@ export default function StorePage() {
         }
     };
 
-    // Toggle single row
     const handleToggleRow = (id, checked) => {
         setSelectedIds((prev) => {
             if (checked) {
                 if (prev.includes(id)) return prev;
                 return [...prev, id];
             }
+
             return prev.filter((item) => item !== id);
         });
     };
 
+    const handleAddSave = async (formData) => {
+        if (!formData.name?.trim()) {
+            alert("Store name is required");
+            return;
+        }
+
+        try {
+            await createStore(normalizeStorePayload(formData));
+            setPage(1);
+            await fetchStores({ pageNumber: 1 });
+            alert("Store created successfully");
+        } catch (error) {
+            console.error("Failed to create store:", error);
+            alert(error.response?.data?.message || "Failed to create store");
+        }
+    };
+
+    const handleEditSave = async (formData) => {
+        if (!selectedStore?.id) return;
+
+        if (!formData.name?.trim()) {
+            alert("Store name is required");
+            return;
+        }
+
+        try {
+            await updateStore(selectedStore.id, normalizeStorePayload(formData));
+            await fetchStores();
+            alert("Store updated successfully");
+        } catch (error) {
+            console.error("Failed to update store:", error);
+            alert(error.response?.data?.message || "Failed to update store");
+        }
+    };
+
+    const handleDelete = async (id, name) => {
+        const confirmed = window.confirm(
+            `Are you sure you want to delete "${name}"?`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            setDeletingId(id);
+            await deleteStore(id);
+            await fetchStores();
+            alert("Store deleted successfully");
+        } catch (error) {
+            console.error("Failed to delete store:", error);
+            alert(error.response?.data?.message || "Failed to delete store");
+        } finally {
+            setDeletingId(null);
+        }
+    };
 
     return (
         <div className="space-y-4">
@@ -126,13 +326,19 @@ export default function StorePage() {
                         { label: "Stores", active: true },
                     ]}
                 />
+
                 <div className="flex gap-4 items-center">
                     <ExportsButtons />
+
                     <ButtonComponent
                         title="Add Store"
                         isVisible={isInventoryReportVisible}
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
+                        onClick={() => {
+                            setSelectedStore(null);
+                            setAddOpen(true);
+                        }}
                     >
                         <PlusCircle size={20} />
                     </ButtonComponent>
@@ -140,10 +346,10 @@ export default function StorePage() {
             </div>
 
             <div className="flex-1 flex-wrap items-center justify-between gap-3 rounded-md border bg-background dark:bg-slate-900">
-                {/* Search + Status filter */}
                 <div className="flex w-full flex-1 dark:bg-slate-800 items-center p-3 gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
                         <Input
                             placeholder="Search store name"
                             className="pl-8 dark:bg-slate-900"
@@ -153,10 +359,17 @@ export default function StorePage() {
                     </div>
 
                     <div className="ml-auto gap-3 flex">
-                        <Select value={status} onValueChange={setStatus}>
+                        <Select
+                            value={status}
+                            onValueChange={(value) => {
+                                setStatus(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
@@ -166,7 +379,6 @@ export default function StorePage() {
                     </div>
                 </div>
 
-                {/* Table */}
                 <div className="overflow-hidden">
                     <Table>
                         <TableHeader>
@@ -190,47 +402,105 @@ export default function StorePage() {
                                 <TableHead>Email</TableHead>
                                 <TableHead>Phone</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead className="w-15 text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
 
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={10} className="h-24 text-center">
+                                    <TableCell colSpan={7} className="h-24 text-center">
                                         <div className="inline-flex items-center gap-2 text-muted-foreground">
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                             Loading stores…
                                         </div>
                                     </TableCell>
                                 </TableRow>
-                            ) : filtered.length === 0 ? (
+                            ) : stores.length === 0 ? (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={10}
+                                        colSpan={7}
                                         className="h-24 text-center text-muted-foreground"
                                     >
                                         No stores found
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                paginatedRows.map((r) => (
+                                stores.map((r) => (
                                     <TableRow key={r.id}>
                                         <TableCell>
                                             <Checkbox
                                                 aria-label={`Select ${r.id}`}
                                                 checked={selectedIds.includes(r.id)}
-                                                onCheckedChange={(checked) => handleToggleRow(r.id, checked)}
+                                                onCheckedChange={(checked) =>
+                                                    handleToggleRow(r.id, checked)
+                                                }
                                             />
                                         </TableCell>
 
-                                        <TableCell>{r.storeName}</TableCell>
-                                        <TableCell>{r.userName}</TableCell>
-                                        <TableCell>{r.email}</TableCell>
-                                        <TableCell>{r.phone}</TableCell>
+                                        <TableCell>{r.name}</TableCell>
+                                        <TableCell>{r.userName || "-"}</TableCell>
+                                        <TableCell>{r.email || "-"}</TableCell>
+                                        <TableCell>{r.phone || "-"}</TableCell>
+
                                         <TableCell>
-                                            <div className="bg-green-600 w-18 items-center rounded-lg text-white flex text-center h-5.5">
-                                                <Dot className="-mr-3 -ml-2" size={40} /> {r.status}
+                                            <div
+                                                className={`w-20 items-center rounded-lg text-white flex text-center h-5.5 ${
+                                                    r.status ? "bg-green-600" : "bg-red-600"
+                                                }`}
+                                            >
+                                                <Dot className="-mr-3 -ml-2" size={40} />
+                                                {r.status ? "Active" : "Inactive"}
                                             </div>
+                                        </TableCell>
+
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8"
+                                                    >
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedStore(r);
+                                                            setViewOpen(true);
+                                                        }}
+                                                    >
+                                                        <Eye className="h-4 w-4" />
+                                                        View
+                                                    </DropdownMenuItem>
+
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedStore(r);
+                                                            setEditOpen(true);
+                                                        }}
+                                                    >
+                                                        <Edit className="h-4 w-4" />
+                                                        Edit
+                                                    </DropdownMenuItem>
+
+                                                    <DropdownMenuItem
+                                                        className="gap-2 text-destructive"
+                                                        onClick={() => handleDelete(r.id, r.name)}
+                                                        disabled={deletingId === r.id}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                        {deletingId === r.id
+                                                            ? "Deleting..."
+                                                            : "Delete"}
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -239,10 +509,10 @@ export default function StorePage() {
                     </Table>
                 </div>
 
-                {/* Pagination */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center text-sm text-muted-foreground">
                         <span className="p-4">Row per page:</span>
+
                         <Select
                             value={String(rowsPerPage)}
                             onValueChange={(value) => {
@@ -254,6 +524,7 @@ export default function StorePage() {
                             <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
                                 <SelectValue />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="10">10</SelectItem>
                                 <SelectItem value="25">25</SelectItem>
@@ -305,6 +576,42 @@ export default function StorePage() {
                     </div>
                 </div>
             </div>
+
+            <DynamicViewModal
+                open={viewOpen}
+                onOpenChange={setViewOpen}
+                title="Store details"
+                description="Quick view of the store information."
+                data={selectedStore}
+                fields={viewFields}
+            />
+
+            <DynamicFormModal
+                open={editOpen}
+                onOpenChange={setEditOpen}
+                title="Edit store"
+                description="Update the store information."
+                initialData={selectedStore || {}}
+                fields={formFields}
+                onSubmit={handleEditSave}
+            />
+
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add store"
+                description="Create a new store entry."
+                initialData={{
+                    name: "",
+                    userName: "",
+                    email: "",
+                    phone: "",
+                    address: "",
+                    status: true,
+                }}
+                fields={formFields}
+                onSubmit={handleAddSave}
+            />
 
             <Footer />
         </div>
