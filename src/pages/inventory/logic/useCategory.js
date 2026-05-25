@@ -1,14 +1,5 @@
 import { useEffect, useState } from "react";
 
-import { Input } from "@/components/ui/input";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-
 import { useEntityModals } from "@/hooks/useEntityModals";
 
 import jsPDF from "jspdf";
@@ -22,17 +13,13 @@ import {
     deleteCategory,
 } from "@/services/categoryService";
 
-const toDateInputValue = (value) => {
-    if (!value) return "";
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return "";
-    }
-
-    return date.toISOString().split("T")[0];
-};
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 
 export const CATEGORY_VIEW_FIELDS = [
     { key: "category", label: "Category" },
@@ -42,7 +29,12 @@ export const CATEGORY_VIEW_FIELDS = [
 ];
 
 export const CATEGORY_FORM_FIELDS = [
-    { name: "category", label: "Category", type: "text", required: true },
+    {
+        name: "category",
+        label: "Category",
+        type: "text",
+        required: true,
+    },
     {
         name: "categorySlug",
         label: "Category Slug",
@@ -52,32 +44,32 @@ export const CATEGORY_FORM_FIELDS = [
     {
         name: "manufacturedDate",
         label: "Created On",
-        renderInput: (value, setValue) => (
-            <Input
-                type="date"
-                value={toDateInputValue(value)}
-                onChange={(e) => setValue(e.target.value)}
-            />
-        ),
+        type: "date",
     },
     {
         name: "status",
         label: "Status",
-        renderInput: (value, setValue) => (
-            <Select
-                value={value || "Active"}
-                onValueChange={(newValue) => setValue(newValue)}
-            >
-                <SelectTrigger className="dark:bg-slate-900">
-                    <SelectValue placeholder="Select status" />
-                </SelectTrigger>
+        renderInput: (value, setValue) => {
+            const selectedValue =
+                value === false ||
+                value === "false" ||
+                value === "Inactive"
+                    ? "Inactive"
+                    : "Active";
 
-                <SelectContent>
-                    <SelectItem value="Active">Active</SelectItem>
-                    <SelectItem value="Inactive">Inactive</SelectItem>
-                </SelectContent>
-            </Select>
-        ),
+            return (
+                <Select value={selectedValue} onValueChange={setValue}>
+                    <SelectTrigger className="dark:bg-slate-900">
+                        <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                        <SelectItem value="Active">Active</SelectItem>
+                        <SelectItem value="Inactive">Inactive</SelectItem>
+                    </SelectContent>
+                </Select>
+            );
+        },
     },
 ];
 
@@ -103,12 +95,14 @@ export function useCategory() {
     const mapApiCategoryToUi = (item) => {
         return {
             ...item,
+
+            // existing UI fields
             sku: item.id,
             category: item.name || "",
             categorySlug: item.slug || "",
             manufacturedDate: item.createdAt
-                ? new Date(item.createdAt).toLocaleDateString()
-                : "-",
+                ? new Date(item.createdAt).toISOString().slice(0, 10)
+                : "",
             status: item.status ? "Active" : "Inactive",
         };
     };
@@ -171,6 +165,7 @@ export function useCategory() {
     useEffect(() => {
         const timer = setTimeout(() => {
             setPage(1);
+
             fetchCategories({
                 pageNumber: 1,
                 searchText: search,
@@ -181,11 +176,13 @@ export function useCategory() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
 
+    // API already returns filtered data, but keeping this name for existing UI
     const filtered = rows;
 
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
 
+    // API already returns current page rows
     const paginatedRows = filtered;
 
     const allSelectedOnPage =
@@ -251,6 +248,7 @@ export function useCategory() {
 
         try {
             await updateCategory(updated.sku, normalizeCategoryPayload(updated));
+
             await fetchCategories();
 
             alert("Category updated successfully");
@@ -442,6 +440,7 @@ export function useCategory() {
     };
 
     return {
+        // filters and basic state
         search,
         setSearch,
         category,
@@ -453,6 +452,7 @@ export function useCategory() {
         loading,
         filtered,
 
+        // pagination
         rowsPerPage,
         setRowsPerPage,
         page,
@@ -462,11 +462,13 @@ export function useCategory() {
         paginatedRows,
         pageItems,
 
+        // selection
         selectedSkus,
         setSelectedSkus,
         allSelectedOnPage,
         someSelectedOnPage,
 
+        // modals
         selectedCategory,
         viewOpen,
         setViewOpen,
@@ -481,9 +483,11 @@ export function useCategory() {
         handleEditSave,
         handleAddSave,
 
+        // delete
         handleDelete,
         deletingId,
 
+        // exports
         handleExportPdf,
         handleExportXls,
         handleExportCurrentCsv,
@@ -491,6 +495,7 @@ export function useCategory() {
         handleExportCurrentXls,
         handleRefresh,
 
+        // dates
         startDate,
         endDate,
         setDateRange,
