@@ -1,5 +1,4 @@
-import StatView from "@/components/view/repStatView";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +10,12 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
     Table,
     TableBody,
     TableCell,
@@ -21,43 +26,199 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import { Loader2, ArrowUpDown, Search, Dot, PlusCircle } from "lucide-react";
+import {
+    Loader2,
+    ArrowUpDown,
+    Search,
+    Dot,
+    PlusCircle,
+    MoreHorizontal,
+    Eye,
+    Edit,
+    Trash2,
+} from "lucide-react";
 
-import billerOrders from "@/data/BillerData";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 import ProductsHeader from "@/components/ui/ProductHeader";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 
-export default function SaleReports() {
+import DynamicViewModal from "@/components/common/DynamicViewModal";
+import DynamicFormModal from "@/components/common/DynamicFormModal";
+
+import {
+    getBillers,
+    createBiller,
+    updateBiller,
+    deleteBiller,
+} from "@/services/billerService";
+
+export default function BillersPage() {
+    const [billers, setBillers] = useState([]);
     const [search, setSearch] = useState("");
-    const [category, setCategory] = useState("all");
-    const [brand, setBrand] = useState("all");
     const [status, setStatus] = useState("all");
-    const [loading] = useState(false);
+    const [loading, setLoading] = useState(false);
 
-    const filtered = billerOrders.filter((r) => {
-        const s = search.toLowerCase();
-        const matchSearch = r.biName.toLowerCase().includes(s);
-        const matchCat = category === "all" || r.category === category;
-        const matchBrand = brand === "all" || r.brand === brand;
-        const matchStatus = status === "all" || r.biStatus === status;
-
-        return matchSearch && matchCat && matchBrand && matchStatus;
-    });
-
-    const [isInventoryReportVisible] = useState(true);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState(null);
 
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-    const currentPage = Math.min(page, totalPages);
+    const [isInventoryReportVisible] = useState(true);
+    const [selectedIds, setSelectedIds] = useState([]);
 
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
+    const [selectedBiller, setSelectedBiller] = useState(null);
+    const [viewOpen, setViewOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [addOpen, setAddOpen] = useState(false);
+    const [deletingId, setDeletingId] = useState(null);
 
-    const paginatedRows = filtered.slice(startIndex, endIndex);
+    const getBillerCode = (biller) => {
+        return biller?.billerNo || biller?.code || biller?.biCode || "-";
+    };
+
+    const viewFields = [
+        {
+            key: "billerNo",
+            label: "Code",
+            render: (_value, data) => getBillerCode(data),
+        },
+        { key: "name", label: "Biller Name" },
+        { key: "companyName", label: "Company Name" },
+        { key: "email", label: "Email" },
+        { key: "phone", label: "Phone" },
+        { key: "country", label: "Country" },
+        { key: "address", label: "Address" },
+        {
+            key: "status",
+            label: "Status",
+            render: (value) => (value ? "Active" : "Inactive"),
+        },
+        {
+            key: "createdAt",
+            label: "Created At",
+            render: (value) => (value ? new Date(value).toLocaleString() : "-"),
+        },
+    ];
+
+    const formFields = [
+        {
+            name: "name",
+            label: "Biller Name",
+            required: true,
+        },
+        {
+            name: "companyName",
+            label: "Company Name",
+        },
+        {
+            name: "email",
+            label: "Email",
+            type: "email",
+        },
+        {
+            name: "phone",
+            label: "Phone",
+        },
+        {
+            name: "country",
+            label: "Country",
+        },
+        {
+            name: "address",
+            label: "Address",
+        },
+        {
+            name: "status",
+            label: "Status",
+            renderInput: (value, setValue) => (
+                <Select
+                    value={String(value ?? true)}
+                    onValueChange={(newValue) => setValue(newValue === "true")}
+                >
+                    <SelectTrigger className="dark:bg-slate-900">
+                        <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+
+                    <SelectContent>
+                        <SelectItem value="true">Active</SelectItem>
+                        <SelectItem value="false">Inactive</SelectItem>
+                    </SelectContent>
+                </Select>
+            ),
+        },
+    ];
+
+    const normalizeBillerPayload = (data) => {
+        return {
+            name: data.name?.trim(),
+            companyName: data.companyName?.trim() || null,
+            email: data.email?.trim() || null,
+            phone: data.phone?.trim() || null,
+            country: data.country?.trim() || null,
+            address: data.address?.trim() || null,
+            status: Boolean(data.status),
+        };
+    };
+
+    const fetchBillers = async ({
+        pageNumber = page,
+        limitNumber = rowsPerPage,
+        searchText = search,
+        statusValue = status,
+    } = {}) => {
+        try {
+            setLoading(true);
+
+            const params = {
+                page: pageNumber,
+                limit: limitNumber,
+            };
+
+            if (searchText.trim()) {
+                params.search = searchText.trim();
+            }
+
+            if (statusValue === "Active") {
+                params.status = "true";
+            }
+
+            if (statusValue === "Inactive") {
+                params.status = "false";
+            }
+
+            const data = await getBillers(params);
+
+            setBillers(data.billers || []);
+            setPagination(data.pagination || null);
+        } catch (error) {
+            console.error("Failed to fetch billers:", error);
+            alert(error.response?.data?.message || "Failed to fetch billers");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchBillers();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, status]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setPage(1);
+            fetchBillers({
+                pageNumber: 1,
+                searchText: search,
+            });
+        }, 500);
+
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search]);
+
+    const totalPages = pagination?.totalPages || 1;
+    const currentPage = pagination?.page || page;
 
     const makePageList = () => {
         const pages = [];
@@ -66,11 +227,14 @@ export default function SaleReports() {
             for (let i = 1; i <= totalPages; i += 1) pages.push(i);
         } else {
             pages.push(1);
-            let start = Math.max(2, currentPage - 1);
-            let end = Math.min(totalPages - 1, currentPage + 1);
+
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
 
             if (start > 2) pages.push("ellipsis-start");
+
             for (let i = start; i <= end; i += 1) pages.push(i);
+
             if (end < totalPages - 1) pages.push("ellipsis-end");
 
             pages.push(totalPages);
@@ -81,8 +245,8 @@ export default function SaleReports() {
 
     const pageItems = makePageList();
 
-    const [selectedIds, setSelectedIds] = useState([]);
-    const currentPageIds = paginatedRows.map((r) => r.biID);
+    const currentPageIds = billers.map((r) => r.id);
+
     const allSelectedOnPage =
         currentPageIds.length > 0 &&
         currentPageIds.every((id) => selectedIds.includes(id));
@@ -91,7 +255,6 @@ export default function SaleReports() {
         currentPageIds.some((id) => selectedIds.includes(id)) &&
         !allSelectedOnPage;
 
-    // Toggle all rows on current page
     const handleToggleAllOnPage = (checked) => {
         if (checked) {
             setSelectedIds((prev) =>
@@ -103,21 +266,80 @@ export default function SaleReports() {
         }
     };
 
-    // Toggle single row
     const handleToggleRow = (id, checked) => {
         setSelectedIds((prev) => {
             if (checked) {
                 if (prev.includes(id)) return prev;
                 return [...prev, id];
             }
+
             return prev.filter((item) => item !== id);
         });
     };
 
+    const handleAddSave = async (formData) => {
+        if (!formData.name?.trim()) {
+            alert("Biller name is required");
+            return;
+        }
+
+        try {
+            await createBiller(normalizeBillerPayload(formData));
+            setPage(1);
+            await fetchBillers({ pageNumber: 1 });
+            alert("Biller created successfully");
+        } catch (error) {
+            console.error("Failed to create biller:", error);
+            alert(error.response?.data?.message || "Failed to create biller");
+        }
+    };
+
+    const handleEditSave = async (formData) => {
+        if (!selectedBiller?.id) return;
+
+        if (!formData.name?.trim()) {
+            alert("Biller name is required");
+            return;
+        }
+
+        try {
+            await updateBiller(
+                selectedBiller.id,
+                normalizeBillerPayload(formData)
+            );
+
+            await fetchBillers();
+            alert("Biller updated successfully");
+        } catch (error) {
+            console.error("Failed to update biller:", error);
+            alert(error.response?.data?.message || "Failed to update biller");
+        }
+    };
+
+    const handleDelete = async (id, name) => {
+        const confirmed = window.confirm(
+            `Are you sure you want to delete "${name}"?`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            setDeletingId(id);
+            await deleteBiller(id);
+            await fetchBillers();
+            alert("Biller deleted successfully");
+        } catch (error) {
+            console.error("Failed to delete biller:", error);
+            alert(error.response?.data?.message || "Failed to delete biller");
+        } finally {
+            setDeletingId(null);
+        }
+    };
 
     return (
         <div className="space-y-4">
             <ProductsDate />
+
             <div className="flex">
                 <ProductsHeader
                     title="Billers"
@@ -126,13 +348,19 @@ export default function SaleReports() {
                         { label: "Billers", active: true },
                     ]}
                 />
+
                 <div className="flex gap-4 items-center">
                     <ExportsButtons />
+
                     <ButtonComponent
                         title="Add Biller"
                         isVisible={isInventoryReportVisible}
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
+                        onClick={() => {
+                            setSelectedBiller(null);
+                            setAddOpen(true);
+                        }}
                     >
                         <PlusCircle size={20} />
                     </ButtonComponent>
@@ -143,6 +371,7 @@ export default function SaleReports() {
                 <div className="flex w-full flex-1 items-center dark:bg-slate-800 p-3 gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
                         <Input
                             placeholder="Search biller name"
                             className="pl-8 dark:bg-slate-900"
@@ -152,10 +381,17 @@ export default function SaleReports() {
                     </div>
 
                     <div className="ml-auto gap-3 flex">
-                        <Select value={status} onValueChange={setStatus}>
+                        <Select
+                            value={status}
+                            onValueChange={(value) => {
+                                setStatus(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
@@ -189,74 +425,144 @@ export default function SaleReports() {
                                         <ArrowUpDown className="h-3.5 w-3.5" />
                                     </div>
                                 </TableHead>
+
                                 <TableHead>Biller</TableHead>
                                 <TableHead>Company Name</TableHead>
                                 <TableHead>Email</TableHead>
                                 <TableHead>Phone</TableHead>
                                 <TableHead>Country</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead className="w-15 text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
 
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={10} className="h-24 text-center">
+                                    <TableCell colSpan={9} className="h-24 text-center">
                                         <div className="inline-flex items-center gap-2 text-muted-foreground">
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                             Loading billers…
                                         </div>
                                     </TableCell>
                                 </TableRow>
-                            ) : filtered.length === 0 ? (
+                            ) : billers.length === 0 ? (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={10}
+                                        colSpan={9}
                                         className="h-24 text-center text-muted-foreground"
                                     >
                                         No billers found
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                paginatedRows.map((r) => (
-                                    <TableRow key={r.biID}>
+                                billers.map((r) => (
+                                    <TableRow key={r.id}>
                                         <TableCell>
                                             <Checkbox
-                                                aria-label={`Select ${r.biID}`}
-                                                checked={selectedIds.includes(r.biID)}
-                                                onCheckedChange={(checked) => handleToggleRow(r.biID, checked)}
+                                                aria-label={`Select ${r.id}`}
+                                                checked={selectedIds.includes(r.id)}
+                                                onCheckedChange={(checked) =>
+                                                    handleToggleRow(r.id, checked)
+                                                }
                                             />
                                         </TableCell>
 
-                                        <TableCell>{r.biCode}</TableCell>
+                                        <TableCell>{getBillerCode(r)}</TableCell>
+
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="h-8 w-8 rounded-sm overflow-hidden flex items-center justify-center bg-slate-100">
-                                                    <img
-                                                        src={r.biImg}
-                                                        alt={r.biName}
-                                                        className="h-full w-full object-cover"
-                                                        loading="lazy"
-                                                    />
+                                                <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100 text-xs font-semibold uppercase">
+                                                    {r.name
+                                                        ? r.name
+                                                            .split(" ")
+                                                            .map((word) => word[0])
+                                                            .join("")
+                                                            .slice(0, 2)
+                                                        : "BI"}
                                                 </div>
 
                                                 <div className="flex flex-col">
-                                                    <span className="font-medium">{r.biName}</span>
+                                                    <span className="font-medium">
+                                                        {r.name || "-"}
+                                                    </span>
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell>{r.biCompany}</TableCell>
+
+                                        <TableCell>{r.companyName || "-"}</TableCell>
+
                                         <TableCell>
-                                            <Badge variant="secondary" className="font-normal">
-                                                {r.biEmail}
-                                            </Badge>
+                                            {r.email ? (
+                                                <Badge variant="secondary" className="font-normal">
+                                                    {r.email}
+                                                </Badge>
+                                            ) : (
+                                                "-"
+                                            )}
                                         </TableCell>
-                                        <TableCell>{r.biPhone}</TableCell>
-                                        <TableCell>{r.biCountry}</TableCell>
+
+                                        <TableCell>{r.phone || "-"}</TableCell>
+                                        <TableCell>{r.country || "-"}</TableCell>
+
                                         <TableCell>
-                                            <div className="bg-green-600 w-18 items-center rounded-lg text-white flex text-center h-5.5">
-                                                <Dot className="-mr-3 -ml-2" size={40} /> {r.biStatus}
+                                            <div
+                                                className={`w-20 items-center rounded-lg text-white flex text-center h-5.5 ${
+                                                    r.status ? "bg-green-600" : "bg-red-600"
+                                                }`}
+                                            >
+                                                <Dot className="-mr-3 -ml-2" size={40} />
+                                                {r.status ? "Active" : "Inactive"}
                                             </div>
+                                        </TableCell>
+
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8"
+                                                    >
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedBiller(r);
+                                                            setViewOpen(true);
+                                                        }}
+                                                    >
+                                                        <Eye className="h-4 w-4" />
+                                                        View
+                                                    </DropdownMenuItem>
+
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedBiller(r);
+                                                            setEditOpen(true);
+                                                        }}
+                                                    >
+                                                        <Edit className="h-4 w-4" />
+                                                        Edit
+                                                    </DropdownMenuItem>
+
+                                                    <DropdownMenuItem
+                                                        className="gap-2 text-destructive"
+                                                        onClick={() => handleDelete(r.id, r.name)}
+                                                        disabled={deletingId === r.id}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                        {deletingId === r.id
+                                                            ? "Deleting..."
+                                                            : "Delete"}
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -265,10 +571,10 @@ export default function SaleReports() {
                     </Table>
                 </div>
 
-                {/* Pagination */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center text-sm text-muted-foreground">
                         <span className="p-4">Row per page:</span>
+
                         <Select
                             value={String(rowsPerPage)}
                             onValueChange={(value) => {
@@ -280,6 +586,7 @@ export default function SaleReports() {
                             <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
                                 <SelectValue />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="10">10</SelectItem>
                                 <SelectItem value="25">25</SelectItem>
@@ -293,7 +600,7 @@ export default function SaleReports() {
                         <Button
                             variant="ghost"
                             size="sm"
-                            disabled={currentPage === totalPages}
+                            disabled={currentPage === 1}
                             onClick={() => setPage((p) => Math.max(1, p - 1))}
                         >
                             Prev
@@ -331,6 +638,44 @@ export default function SaleReports() {
                     </div>
                 </div>
             </div>
+
+            <DynamicViewModal
+                open={viewOpen}
+                onOpenChange={setViewOpen}
+                title="Biller details"
+                description="Quick view of the biller information."
+                data={selectedBiller}
+                fields={viewFields}
+            />
+
+            <DynamicFormModal
+                open={editOpen}
+                onOpenChange={setEditOpen}
+                title="Edit biller"
+                description="Update the biller information."
+                initialData={selectedBiller || {}}
+                fields={formFields}
+                onSubmit={handleEditSave}
+            />
+
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add biller"
+                description="Create a new biller entry."
+                initialData={{
+                    name: "",
+                    companyName: "",
+                    email: "",
+                    phone: "",
+                    country: "",
+                    address: "",
+                    status: true,
+                }}
+                fields={formFields}
+                onSubmit={handleAddSave}
+            />
+
             <Footer />
         </div>
     );

@@ -450,7 +450,7 @@ model Customer {
 }
 
 model Biller {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   companyId   String
   code        String
   name        String
@@ -459,13 +459,17 @@ model Biller {
   phone       String?
   country     String?
   image       String?
-  status      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  address     String?
+  status      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
 
   company Company @relation(fields: [companyId], references: [id])
 
   @@unique([companyId, code])
+  @@index([companyId])
+  @@index([status])
 }
 
 model Supplier {
