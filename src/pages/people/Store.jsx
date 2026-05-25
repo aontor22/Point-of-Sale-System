@@ -10,6 +10,12 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
     Table,
     TableBody,
     TableCell,
@@ -19,7 +25,16 @@ import {
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import { Loader2, Search, Dot, PlusCircle } from "lucide-react";
+import {
+    Loader2,
+    Search,
+    Dot,
+    PlusCircle,
+    MoreHorizontal,
+    Eye,
+    Edit,
+    Trash2,
+} from "lucide-react";
 
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
@@ -27,19 +42,106 @@ import ProductsHeader from "@/components/ui/ProductHeader";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 
-import { getStores, createStore } from "@/services/storeService";
+import DynamicViewModal from "@/components/common/DynamicViewModal";
+import DynamicFormModal from "@/components/common/DynamicFormModal";
+
+import {
+    getStores,
+    createStore,
+    updateStore,
+    deleteStore,
+} from "@/services/storeService";
 
 export default function StorePage() {
     const [stores, setStores] = useState([]);
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("all");
     const [loading, setLoading] = useState(false);
+
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
     const [pagination, setPagination] = useState(null);
 
     const [isInventoryReportVisible] = useState(true);
     const [selectedIds, setSelectedIds] = useState([]);
+
+    const [selectedStore, setSelectedStore] = useState(null);
+    const [viewOpen, setViewOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [addOpen, setAddOpen] = useState(false);
+    const [deletingId, setDeletingId] = useState(null);
+
+    const viewFields = [
+        { key: "name", label: "Store Name" },
+        { key: "userName", label: "User Name" },
+        { key: "email", label: "Email" },
+        { key: "phone", label: "Phone" },
+        { key: "address", label: "Address" },
+        {
+            key: "status",
+            label: "Status",
+            render: (value) => (value ? "Active" : "Inactive"),
+        },
+        {
+            key: "createdAt",
+            label: "Created At",
+            render: (value) => (value ? new Date(value).toLocaleString() : "-"),
+        },
+    ];
+
+    const formFields = [
+        {
+            name: "name",
+            label: "Store Name",
+            required: true,
+        },
+        {
+            name: "userName",
+            label: "User Name",
+        },
+        {
+            name: "email",
+            label: "Email",
+            type: "email",
+        },
+        {
+            name: "phone",
+            label: "Phone",
+        },
+        {
+            name: "address",
+            label: "Address",
+        },
+        {
+            name: "status",
+            label: "Status",
+            renderInput: (value, setValue) => (
+                <Select
+                    value={String(value ?? true)}
+                    onValueChange={(newValue) => setValue(newValue === "true")}
+                >
+                    <SelectTrigger className="dark:bg-slate-900">
+                        <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="true">Active</SelectItem>
+                        <SelectItem value="false">Inactive</SelectItem>
+                    </SelectContent>
+                </Select>
+            ),
+        },
+    ];
+
+    const normalizeStorePayload = (data) => {
+        return {
+            name: data.name?.trim(),
+            userName: data.userName?.trim() || null,
+            email: data.email?.trim() || null,
+            phone: data.phone?.trim() || null,
+            address: data.address?.trim() || null,
+            status: Boolean(data.status),
+        };
+    };
 
     const fetchStores = async ({
         pageNumber = page,
@@ -107,11 +209,14 @@ export default function StorePage() {
             for (let i = 1; i <= totalPages; i += 1) pages.push(i);
         } else {
             pages.push(1);
-            let start = Math.max(2, currentPage - 1);
-            let end = Math.min(totalPages - 1, currentPage + 1);
+
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
 
             if (start > 2) pages.push("ellipsis-start");
+
             for (let i = start; i <= end; i += 1) pages.push(i);
+
             if (end < totalPages - 1) pages.push("ellipsis-end");
 
             pages.push(totalPages);
@@ -154,64 +259,58 @@ export default function StorePage() {
         });
     };
 
-    const [isAddOpen, setIsAddOpen] = useState(false);
-    const [saving, setSaving] = useState(false);
-
-    const [formData, setFormData] = useState({
-        name: "",
-        userName: "",
-        email: "",
-        phone: "",
-        address: "",
-        status: true,
-    });
-
-    const handleInputChange = (field, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [field]: value,
-        }));
-    };
-
-    const handleCreateStore = async (e) => {
-        e.preventDefault();
-
-        if (!formData.name.trim()) {
+    const handleAddSave = async (formData) => {
+        if (!formData.name?.trim()) {
             alert("Store name is required");
             return;
         }
 
         try {
-            setSaving(true);
-
-            await createStore({
-                name: formData.name,
-                userName: formData.userName,
-                email: formData.email,
-                phone: formData.phone,
-                address: formData.address,
-                status: formData.status,
-            });
-
-            setFormData({
-                name: "",
-                userName: "",
-                email: "",
-                phone: "",
-                address: "",
-                status: true,
-            });
-
-            setIsAddOpen(false);
-            await fetchStores({ pageNumber: 1 });
+            await createStore(normalizeStorePayload(formData));
             setPage(1);
-
+            await fetchStores({ pageNumber: 1 });
             alert("Store created successfully");
         } catch (error) {
             console.error("Failed to create store:", error);
             alert(error.response?.data?.message || "Failed to create store");
+        }
+    };
+
+    const handleEditSave = async (formData) => {
+        if (!selectedStore?.id) return;
+
+        if (!formData.name?.trim()) {
+            alert("Store name is required");
+            return;
+        }
+
+        try {
+            await updateStore(selectedStore.id, normalizeStorePayload(formData));
+            await fetchStores();
+            alert("Store updated successfully");
+        } catch (error) {
+            console.error("Failed to update store:", error);
+            alert(error.response?.data?.message || "Failed to update store");
+        }
+    };
+
+    const handleDelete = async (id, name) => {
+        const confirmed = window.confirm(
+            `Are you sure you want to delete "${name}"?`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            setDeletingId(id);
+            await deleteStore(id);
+            await fetchStores();
+            alert("Store deleted successfully");
+        } catch (error) {
+            console.error("Failed to delete store:", error);
+            alert(error.response?.data?.message || "Failed to delete store");
         } finally {
-            setSaving(false);
+            setDeletingId(null);
         }
     };
 
@@ -236,7 +335,10 @@ export default function StorePage() {
                         isVisible={isInventoryReportVisible}
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
-                        onClick={() => setIsAddOpen(true)}
+                        onClick={() => {
+                            setSelectedStore(null);
+                            setAddOpen(true);
+                        }}
                     >
                         <PlusCircle size={20} />
                     </ButtonComponent>
@@ -300,13 +402,14 @@ export default function StorePage() {
                                 <TableHead>Email</TableHead>
                                 <TableHead>Phone</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead className="w-15 text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
 
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="h-24 text-center">
+                                    <TableCell colSpan={7} className="h-24 text-center">
                                         <div className="inline-flex items-center gap-2 text-muted-foreground">
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                             Loading stores…
@@ -316,7 +419,7 @@ export default function StorePage() {
                             ) : stores.length === 0 ? (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={6}
+                                        colSpan={7}
                                         className="h-24 text-center text-muted-foreground"
                                     >
                                         No stores found
@@ -349,6 +452,55 @@ export default function StorePage() {
                                                 <Dot className="-mr-3 -ml-2" size={40} />
                                                 {r.status ? "Active" : "Inactive"}
                                             </div>
+                                        </TableCell>
+
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8"
+                                                    >
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedStore(r);
+                                                            setViewOpen(true);
+                                                        }}
+                                                    >
+                                                        <Eye className="h-4 w-4" />
+                                                        View
+                                                    </DropdownMenuItem>
+
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedStore(r);
+                                                            setEditOpen(true);
+                                                        }}
+                                                    >
+                                                        <Edit className="h-4 w-4" />
+                                                        Edit
+                                                    </DropdownMenuItem>
+
+                                                    <DropdownMenuItem
+                                                        className="gap-2 text-destructive"
+                                                        onClick={() => handleDelete(r.id, r.name)}
+                                                        disabled={deletingId === r.id}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                        {deletingId === r.id
+                                                            ? "Deleting..."
+                                                            : "Delete"}
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))
@@ -425,129 +577,41 @@ export default function StorePage() {
                 </div>
             </div>
 
-            {isAddOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-                    <div className="w-full max-w-xl rounded-lg bg-white p-6 shadow-lg dark:bg-slate-900">
-                        <div className="mb-4 flex items-center justify-between">
-                            <h2 className="text-xl font-semibold">Add Store</h2>
+            <DynamicViewModal
+                open={viewOpen}
+                onOpenChange={setViewOpen}
+                title="Store details"
+                description="Quick view of the store information."
+                data={selectedStore}
+                fields={viewFields}
+            />
 
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => setIsAddOpen(false)}
-                            >
-                                Cancel
-                            </Button>
-                        </div>
+            <DynamicFormModal
+                open={editOpen}
+                onOpenChange={setEditOpen}
+                title="Edit store"
+                description="Update the store information."
+                initialData={selectedStore || {}}
+                fields={formFields}
+                onSubmit={handleEditSave}
+            />
 
-                        <form onSubmit={handleCreateStore} className="space-y-4">
-                            <div>
-                                <label className="mb-1 block text-sm font-medium">
-                                    Store Name *
-                                </label>
-                                <Input
-                                    value={formData.name}
-                                    onChange={(e) => handleInputChange("name", e.target.value)}
-                                    placeholder="Enter store name"
-                                    required
-                                />
-                            </div>
-
-                            <div>
-                                <label className="mb-1 block text-sm font-medium">
-                                    User Name
-                                </label>
-                                <Input
-                                    value={formData.userName}
-                                    onChange={(e) =>
-                                        handleInputChange("userName", e.target.value)
-                                    }
-                                    placeholder="Enter user name"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="mb-1 block text-sm font-medium">
-                                    Email
-                                </label>
-                                <Input
-                                    type="email"
-                                    value={formData.email}
-                                    onChange={(e) => handleInputChange("email", e.target.value)}
-                                    placeholder="Enter email"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="mb-1 block text-sm font-medium">
-                                    Phone
-                                </label>
-                                <Input
-                                    value={formData.phone}
-                                    onChange={(e) => handleInputChange("phone", e.target.value)}
-                                    placeholder="Enter phone number"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="mb-1 block text-sm font-medium">
-                                    Address
-                                </label>
-                                <Input
-                                    value={formData.address}
-                                    onChange={(e) => handleInputChange("address", e.target.value)}
-                                    placeholder="Enter address"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="mb-1 block text-sm font-medium">
-                                    Status
-                                </label>
-                                <Select
-                                    value={formData.status ? "true" : "false"}
-                                    onValueChange={(value) =>
-                                        handleInputChange("status", value === "true")
-                                    }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select status" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="true">Active</SelectItem>
-                                        <SelectItem value="false">Inactive</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="flex justify-end gap-3 pt-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setIsAddOpen(false)}
-                                >
-                                    Cancel
-                                </Button>
-
-                                <Button
-                                    type="submit"
-                                    disabled={saving}
-                                    className="bg-orange-500 text-white hover:bg-orange-600"
-                                >
-                                    {saving ? (
-                                        <>
-                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                            Saving...
-                                        </>
-                                    ) : (
-                                        "Save Store"
-                                    )}
-                                </Button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add store"
+                description="Create a new store entry."
+                initialData={{
+                    name: "",
+                    userName: "",
+                    email: "",
+                    phone: "",
+                    address: "",
+                    status: true,
+                }}
+                fields={formFields}
+                onSubmit={handleAddSave}
+            />
 
             <Footer />
         </div>
