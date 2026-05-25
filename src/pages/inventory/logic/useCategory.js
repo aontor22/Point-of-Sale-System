@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
 
+import { Input } from "@/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+
 import { useEntityModals } from "@/hooks/useEntityModals";
 
 import jsPDF from "jspdf";
@@ -12,6 +21,18 @@ import {
     updateCategory,
     deleteCategory,
 } from "@/services/categoryService";
+
+const toDateInputValue = (value) => {
+    if (!value) return "";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "";
+    }
+
+    return date.toISOString().split("T")[0];
+};
 
 export const CATEGORY_VIEW_FIELDS = [
     { key: "category", label: "Category" },
@@ -28,8 +49,36 @@ export const CATEGORY_FORM_FIELDS = [
         type: "text",
         required: true,
     },
-    { name: "manufacturedDate", label: "Created On", type: "text" },
-    { name: "status", label: "Status", type: "text" },
+    {
+        name: "manufacturedDate",
+        label: "Created On",
+        renderInput: (value, setValue) => (
+            <Input
+                type="date"
+                value={toDateInputValue(value)}
+                onChange={(e) => setValue(e.target.value)}
+            />
+        ),
+    },
+    {
+        name: "status",
+        label: "Status",
+        renderInput: (value, setValue) => (
+            <Select
+                value={value || "Active"}
+                onValueChange={(newValue) => setValue(newValue)}
+            >
+                <SelectTrigger className="dark:bg-slate-900">
+                    <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+
+                <SelectContent>
+                    <SelectItem value="Active">Active</SelectItem>
+                    <SelectItem value="Inactive">Inactive</SelectItem>
+                </SelectContent>
+            </Select>
+        ),
+    },
 ];
 
 export function useCategory() {
@@ -49,14 +98,11 @@ export function useCategory() {
 
     const [selectedSkus, setSelectedSkus] = useState([]);
     const [deletingId, setDeletingId] = useState(null);
-
     const [addOpen, setAddOpen] = useState(false);
 
     const mapApiCategoryToUi = (item) => {
         return {
             ...item,
-
-            // existing UI fields
             sku: item.id,
             category: item.name || "",
             categorySlug: item.slug || "",
@@ -135,13 +181,11 @@ export function useCategory() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
 
-    // API already returns filtered data, but keeping this name for your existing UI
     const filtered = rows;
 
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
 
-    // API already returns current page rows
     const paginatedRows = filtered;
 
     const allSelectedOnPage =
@@ -164,30 +208,6 @@ export function useCategory() {
 
     const viewFields = CATEGORY_VIEW_FIELDS;
     const formFields = CATEGORY_FORM_FIELDS;
-
-    const handleEditSave = async (updated) => {
-        if (!updated?.sku) return;
-
-        if (!updated.category?.trim()) {
-            alert("Category name is required");
-            return;
-        }
-
-        if (!updated.categorySlug?.trim()) {
-            alert("Category slug is required");
-            return;
-        }
-
-        try {
-            await updateCategory(updated.sku, normalizeCategoryPayload(updated));
-            await fetchCategories();
-
-            alert("Category updated successfully");
-        } catch (error) {
-            console.error("Failed to update category:", error);
-            alert(error.response?.data?.message || "Failed to update category");
-        }
-    };
 
     const handleAddSave = async (newCategory) => {
         if (!newCategory.category?.trim()) {
@@ -213,6 +233,30 @@ export function useCategory() {
         } catch (error) {
             console.error("Failed to create category:", error);
             alert(error.response?.data?.message || "Failed to create category");
+        }
+    };
+
+    const handleEditSave = async (updated) => {
+        if (!updated?.sku) return;
+
+        if (!updated.category?.trim()) {
+            alert("Category name is required");
+            return;
+        }
+
+        if (!updated.categorySlug?.trim()) {
+            alert("Category slug is required");
+            return;
+        }
+
+        try {
+            await updateCategory(updated.sku, normalizeCategoryPayload(updated));
+            await fetchCategories();
+
+            alert("Category updated successfully");
+        } catch (error) {
+            console.error("Failed to update category:", error);
+            alert(error.response?.data?.message || "Failed to update category");
         }
     };
 
@@ -398,7 +442,6 @@ export function useCategory() {
     };
 
     return {
-        // filters and basic state
         search,
         setSearch,
         category,
@@ -410,7 +453,6 @@ export function useCategory() {
         loading,
         filtered,
 
-        // pagination
         rowsPerPage,
         setRowsPerPage,
         page,
@@ -420,32 +462,28 @@ export function useCategory() {
         paginatedRows,
         pageItems,
 
-        // selection
         selectedSkus,
         setSelectedSkus,
         allSelectedOnPage,
         someSelectedOnPage,
 
-        // modals
         selectedCategory,
-        addOpen,
-        setAddOpen,
-        handleAddSave,
         viewOpen,
         setViewOpen,
         editOpen,
         setEditOpen,
+        addOpen,
+        setAddOpen,
         openView,
         openEdit,
         viewFields,
         formFields,
         handleEditSave,
+        handleAddSave,
 
-        // delete
         handleDelete,
         deletingId,
 
-        // exports
         handleExportPdf,
         handleExportXls,
         handleExportCurrentCsv,
@@ -453,7 +491,6 @@ export function useCategory() {
         handleExportCurrentXls,
         handleRefresh,
 
-        // dates
         startDate,
         endDate,
         setDateRange,

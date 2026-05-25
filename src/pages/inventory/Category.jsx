@@ -59,10 +59,10 @@ export default function Category() {
     const {
         search,
         setSearch,
-        status,
-        setStatus,
+        category,
+        setCategory,
         loading,
-        categories,
+        filtered,
 
         rowsPerPage,
         setRowsPerPage,
@@ -70,26 +70,26 @@ export default function Category() {
         totalPages,
         pageItems,
         setPage,
+        paginatedRows,
 
-        selectedIds,
-        setSelectedIds,
+        selectedSkus,
+        setSelectedSkus,
         allSelectedOnPage,
         someSelectedOnPage,
-        handleToggleAllOnPage,
-        handleToggleRow,
 
         selectedCategory,
-        setSelectedCategory,
         viewOpen,
         setViewOpen,
         editOpen,
         setEditOpen,
         addOpen,
         setAddOpen,
+        openView,
+        openEdit,
         viewFields,
         formFields,
-        handleAddSave,
         handleEditSave,
+        handleAddSave,
 
         handleExportPdf,
         handleExportXls,
@@ -105,11 +105,6 @@ export default function Category() {
         endDate,
         setDateRange,
     } = useCategory();
-
-    const formatDate = (value) => {
-        if (!value) return "-";
-        return new Date(value).toLocaleDateString();
-    };
 
     return (
         <div className="space-y-4">
@@ -140,10 +135,7 @@ export default function Category() {
                         isVisible={true}
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
-                        onClick={() => {
-                            setSelectedCategory(null);
-                            setAddOpen(true);
-                        }}
+                        onClick={() => setAddOpen(true)}
                     >
                         <PlusCircle size={20} />
                     </ButtonComponent>
@@ -154,9 +146,8 @@ export default function Category() {
                 <div className="flex w-full flex-1 items-center gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-
                         <Input
-                            placeholder="Search category name or slug"
+                            placeholder="Search product category, category slug "
                             className="pl-8 bg-slate-100 dark:bg-slate-900"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -164,17 +155,10 @@ export default function Category() {
                     </div>
 
                     <div className="ml-auto">
-                        <Select
-                            value={status}
-                            onValueChange={(value) => {
-                                setStatus(value);
-                                setPage(1);
-                            }}
-                        >
+                        <Select value={category} onValueChange={setCategory}>
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
-
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
@@ -196,7 +180,6 @@ export default function Category() {
                                 Export
                             </Button>
                         </DropdownMenuTrigger>
-
                         <DropdownMenuContent align="end" className="w-40">
                             <DropdownMenuItem onClick={handleExportCurrentCsv}>
                                 CSV (this page)
@@ -226,83 +209,101 @@ export default function Category() {
                                                 ? "indeterminate"
                                                 : false
                                     }
-                                    onCheckedChange={handleToggleAllOnPage}
+                                    onCheckedChange={(checked) => {
+                                        if (checked) {
+                                            const pageSkus = paginatedRows.map((r) => r.sku);
+                                            setSelectedSkus((prev) =>
+                                                Array.from(new Set([...prev, ...pageSkus]))
+                                            );
+                                        } else {
+                                            const pageSet = new Set(
+                                                paginatedRows.map((r) => r.sku)
+                                            );
+                                            setSelectedSkus((prev) =>
+                                                prev.filter((sku) => !pageSet.has(sku))
+                                            );
+                                        }
+                                    }}
                                 />
                             </TableHead>
 
                             <TableHead>Category</TableHead>
                             <TableHead>Category Slug</TableHead>
-
-                            <TableHead>
-                                <div className="flex items-center gap-1 whitespace-nowrap">
-                                    <span>Created On</span>
-                                    <ArrowUpDown size={14} />
-                                </div>
+                            <TableHead className="inline-flex justify-center items-center gap-1 ">
+                                Created On <ArrowUpDown size={14} />
                             </TableHead>
-
                             <TableHead>Status</TableHead>
-                            <TableHead className="w-15 text-right">Actions</TableHead>
+                            <TableHead>Actions</TableHead>
                         </TableRow>
                     </TableHeader>
 
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={6} className="h-24 text-center">
+                                <TableCell colSpan={10} className="h-24 text-center">
                                     <div className="inline-flex items-center gap-2 text-muted-foreground">
                                         <Loader2 className="h-4 w-4 animate-spin" />
-                                        Loading categories…
+                                        Loading products…
                                     </div>
                                 </TableCell>
                             </TableRow>
-                        ) : categories.length === 0 ? (
+                        ) : filtered.length === 0 ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={6}
+                                    colSpan={10}
                                     className="h-24 text-center text-muted-foreground"
                                 >
-                                    No categories found
+                                    No products found
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            categories.map((r) => (
-                                <TableRow key={r.id}>
+                            paginatedRows.map((r) => (
+                                <TableRow key={r.sku}>
                                     <TableCell>
                                         <Checkbox
-                                            aria-label={`Select ${r.name}`}
-                                            checked={selectedIds.includes(r.id)}
-                                            onCheckedChange={(checked) =>
-                                                handleToggleRow(r.id, checked)
-                                            }
+                                            aria-label={`Select ${r.category}`}
+                                            checked={selectedSkus.includes(r.sku)}
+                                            onCheckedChange={(checked) => {
+                                                setSelectedSkus((prev) => {
+                                                    if (checked) {
+                                                        if (prev.includes(r.sku)) return prev;
+                                                        return [...prev, r.sku];
+                                                    }
+
+                                                    return prev.filter((sku) => sku !== r.sku);
+                                                });
+                                            }}
                                         />
                                     </TableCell>
 
                                     <TableCell className="font-medium">
-                                        {r.name || "-"}
+                                        {r.category}
                                     </TableCell>
 
                                     <TableCell>
                                         <div className="flex flex-col">
                                             <span className="font-medium">
-                                                {r.slug || "-"}
+                                                {r.categorySlug}
                                             </span>
                                         </div>
                                     </TableCell>
 
-                                    <TableCell>{formatDate(r.createdAt)}</TableCell>
+                                    <TableCell>{r.manufacturedDate}</TableCell>
 
                                     <TableCell>
                                         <div
                                             className={`w-20 items-center rounded-lg text-white flex text-center h-5 ${
-                                                r.status ? "bg-green-600" : "bg-red-600"
+                                                r.status === "Active"
+                                                    ? "bg-green-600"
+                                                    : "bg-red-600"
                                             }`}
                                         >
                                             <Dot className="-mr-3 -ml-2" size={40} />
-                                            {r.status ? "Active" : "Inactive"}
+                                            {r.status}
                                         </div>
                                     </TableCell>
 
-                                    <TableCell className="text-right">
+                                    <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
                                                 <Button
@@ -317,35 +318,25 @@ export default function Category() {
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     className="gap-2"
-                                                    onClick={() => {
-                                                        setSelectedCategory(r);
-                                                        setViewOpen(true);
-                                                    }}
+                                                    onClick={() => openView(r)}
                                                 >
-                                                    <Eye className="h-4 w-4" />
-                                                    View
+                                                    <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
 
                                                 <DropdownMenuItem
                                                     className="gap-2"
-                                                    onClick={() => {
-                                                        setSelectedCategory(r);
-                                                        setEditOpen(true);
-                                                    }}
+                                                    onClick={() => openEdit(r)}
                                                 >
-                                                    <Edit className="h-4 w-4" />
-                                                    Edit
+                                                    <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
 
                                                 <DropdownMenuItem
                                                     className="gap-2 text-destructive"
-                                                    onClick={() => handleDelete(r.id, r.name)}
-                                                    disabled={deletingId === r.id}
+                                                    onClick={() => handleDelete(r.sku, r.category)}
+                                                    disabled={deletingId === r.sku}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
-                                                    {deletingId === r.id
-                                                        ? "Deleting..."
-                                                        : "Delete"}
+                                                    {deletingId === r.sku ? "Deleting..." : "Delete"}
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
@@ -360,7 +351,6 @@ export default function Category() {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center text-sm text-muted-foreground">
                     <span className="p-4">Row per page:</span>
-
                     <Select
                         value={String(rowsPerPage)}
                         onValueChange={(value) => {
@@ -372,7 +362,6 @@ export default function Category() {
                         <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
                             <SelectValue />
                         </SelectTrigger>
-
                         <SelectContent>
                             <SelectItem value="10">10</SelectItem>
                             <SelectItem value="25">25</SelectItem>
@@ -449,9 +438,10 @@ export default function Category() {
                 title="Add category"
                 description="Create a new category entry."
                 initialData={{
-                    name: "",
-                    slug: "",
-                    status: true,
+                    category: "",
+                    categorySlug: "",
+                    manufacturedDate: "",
+                    status: "Active",
                 }}
                 fields={formFields}
                 onSubmit={handleAddSave}
