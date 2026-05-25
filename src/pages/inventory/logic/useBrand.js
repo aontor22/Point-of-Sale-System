@@ -116,6 +116,38 @@ export function useBrand() {
         };
     };
 
+    const normalizeBrandName = (value) => {
+        return String(value || "")
+            .trim()
+            .replace(/\s+/g, " ")
+            .toLowerCase();
+    };
+
+    const getBrandListFromResponse = (data) => {
+        return data.brands || data.items || [];
+    };
+
+    const checkDuplicateBrandName = async (brandName, excludeId = null) => {
+        const cleanName = normalizeBrandName(brandName);
+
+        if (!cleanName) return false;
+
+        const data = await getBrands({
+            page: 1,
+            limit: 100,
+            search: brandName.trim(),
+        });
+
+        const list = getBrandListFromResponse(data);
+
+        return list.some((item) => {
+            const existingName = normalizeBrandName(item.name);
+            const existingId = item.id || item.sku;
+
+            return existingName === cleanName && existingId !== excludeId;
+        });
+    };
+
     const fetchBrands = async ({
         pageNumber = page,
         limitNumber = rowsPerPage,
@@ -198,6 +230,13 @@ export function useBrand() {
         }
 
         try {
+            const duplicateExists = await checkDuplicateBrandName(newBrand.name);
+
+            if (duplicateExists) {
+                alert("This brand already exists. Please use a different brand name.");
+                return;
+            }
+
             await createBrand(normalizeBrandPayload(newBrand));
 
             setPage(1);
@@ -222,6 +261,16 @@ export function useBrand() {
         }
 
         try {
+            const duplicateExists = await checkDuplicateBrandName(
+                updated.name,
+                updated.sku
+            );
+
+            if (duplicateExists) {
+                alert("This brand already exists. Please use a different brand name.");
+                return;
+            }
+
             await updateBrand(updated.sku, normalizeBrandPayload(updated));
 
             await fetchBrands();
