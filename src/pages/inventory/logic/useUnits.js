@@ -1,5 +1,19 @@
-import { useState } from "react";
-import CATALOG_ROWS from "@/data/ProductData";
+import React, { useEffect, useState } from "react";
+
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+
+import {
+    getUnits,
+    createUnit,
+    updateUnit,
+    deleteUnit,
+} from "@/services/unitService";
 
 export const UNITS_VIEW_FIELDS = [
     { key: "unitName", label: "Unit" },
@@ -9,42 +23,242 @@ export const UNITS_VIEW_FIELDS = [
     { key: "status", label: "Status" },
 ];
 
+const StatusSelectInput = (value, setValue) => {
+    const selectedValue =
+        value === false ||
+        value === "false" ||
+        value === "Inactive" ||
+        value === "INACTIVE"
+            ? "Inactive"
+            : "Active";
+
+    return React.createElement(
+        Select,
+        {
+            value: selectedValue,
+            onValueChange: setValue,
+        },
+        React.createElement(
+            SelectTrigger,
+            { className: "dark:bg-slate-900" },
+            React.createElement(SelectValue, {
+                placeholder: "Select status",
+            })
+        ),
+        React.createElement(
+            SelectContent,
+            null,
+            React.createElement(SelectItem, { value: "Active" }, "Active"),
+            React.createElement(SelectItem, { value: "Inactive" }, "Inactive")
+        )
+    );
+};
+
 export const UNITS_FORM_FIELDS = [
     { name: "unitName", label: "Unit Name", type: "text", required: true },
-    { name: "unitShortName", label: "Unit Short Name", type: "text", required: true },
+    {
+        name: "unitShortName",
+        label: "Unit Short Name",
+        type: "text",
+        required: true,
+    },
     { name: "qty", label: "Number of Products", type: "number" },
-    { name: "manufacturedDate", label: "Created Date", type: "text" },
-    { name: "status", label: "Status", type: "text" },
+    { name: "manufacturedDate", label: "Created Date", type: "date" },
+    {
+        name: "status",
+        label: "Status",
+        renderInput: StatusSelectInput,
+    },
 ];
 
 export function useUnits() {
     const [search, setSearch] = useState("");
     const [store, setStore] = useState("all");
-    const [loading] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     const [dateRange, setDateRange] = useState([null, null]);
     const [startDate, endDate] = dateRange;
 
-    const filtered = CATALOG_ROWS.filter((r) => {
-        const s = search.toLowerCase();
-        const matchSearch =
-            r.unitName.toLowerCase().includes(s) ||
-            r.unit.toLowerCase().includes(s);
-        const matchBrand = store === "all" || r.status === store;
-        return matchSearch && matchBrand;
-    });
+    const [rows, setRows] = useState([]);
+    const [pagination, setPagination] = useState(null);
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-    const currentPage = Math.min(page, totalPages);
 
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const paginatedRows = filtered.slice(startIndex, endIndex);
-
-    // selection state
     const [selectedSkus, setSelectedSkus] = useState([]);
+
+    const [selectedUnit, setSelectedUnit] = useState(null);
+    const [viewOpen, setViewOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [addOpen, setAddOpen] = useState(false);
+
+    const [deletingId, setDeletingId] = useState(null);
+
+    const getStatusLabel = (statusValue) => {
+        if (
+            statusValue === false ||
+            statusValue === "false" ||
+            statusValue === "Inactive" ||
+            statusValue === "INACTIVE"
+        ) {
+            return "Inactive";
+        }
+
+        return "Active";
+    };
+
+    const makeUnitDuplicateKey = (unitName, unitShortName) => {
+        return `${String(unitName || "")
+            .trim()
+            .toLowerCase()}__${String(unitShortName || "")
+            .trim()
+            .toLowerCase()}`;
+    };
+
+    const removeDuplicateUnits = (unitRows = []) => {
+        const seen = new Set();
+
+        return unitRows.filter((unit) => {
+            const key = makeUnitDuplicateKey(unit.unitName, unit.unitShortName);
+
+            if (!unit.unitName || !unit.unitShortName) {
+                return true;
+            }
+
+            if (seen.has(key)) {
+                return false;
+            }
+
+            seen.add(key);
+            return true;
+        });
+    };
+
+    const isDuplicateUnit = (unitData, ignoreId = null) => {
+        const newKey = makeUnitDuplicateKey(
+            unitData.unitName,
+            unitData.unitShortName
+        );
+
+        return rows.some((unit) => {
+            if (ignoreId && unit.sku === ignoreId) return false;
+
+            const existingKey = makeUnitDuplicateKey(
+                unit.unitName,
+                unit.unitShortName
+            );
+
+            return existingKey === newKey;
+        });
+    };
+
+    const mapApiUnitToUi = (item) => {
+        return {
+            ...item,
+
+            sku: item.id,
+            unitName: item.name || item.unitName || "",
+            unitShortName:
+                item.shortName ||
+                item.unitShortName ||
+                item.unit ||
+                "",
+            unit:
+                item.shortName ||
+                item.unitShortName ||
+                item.unit ||
+                "",
+            qty:
+                item.productCount ??
+                item.productsCount ??
+                item.qty ??
+                item._count?.products ??
+                0,
+            manufacturedDate: item.createdAt
+                ? new Date(item.createdAt).toISOString().slice(0, 10)
+                : "",
+            status: getStatusLabel(item.status),
+        };
+    };
+
+    const normalizeUnitPayload = (data) => {
+        return {
+            name: data.unitName?.trim(),
+            shortName: data.unitShortName?.trim(),
+            status:
+                data.status === true ||
+                data.status === "true" ||
+                data.status === "Active",
+        };
+    };
+
+    const fetchUnits = async ({
+        pageNumber = page,
+        limitNumber = rowsPerPage,
+        searchText = search,
+        statusValue = store,
+    } = {}) => {
+        try {
+            setLoading(true);
+
+            const params = {
+                page: pageNumber,
+                limit: limitNumber,
+            };
+
+            if (searchText.trim()) {
+                params.search = searchText.trim();
+            }
+
+            if (statusValue === "Active") {
+                params.status = "true";
+            }
+
+            if (statusValue === "Inactive") {
+                params.status = "false";
+            }
+
+            const data = await getUnits(params);
+
+            const apiRows = data.units || data.items || [];
+            const mappedRows = apiRows.map(mapApiUnitToUi);
+            const uniqueRows = removeDuplicateUnits(mappedRows);
+
+            setRows(uniqueRows);
+            setPagination(data.pagination || null);
+        } catch (error) {
+            console.error("Failed to fetch units:", error);
+            alert(error.response?.data?.message || "Failed to fetch units");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchUnits();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, store]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setPage(1);
+
+            fetchUnits({
+                pageNumber: 1,
+                searchText: search,
+            });
+        }, 500);
+
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search]);
+
+    const filtered = rows;
+
+    const totalPages = pagination?.totalPages || 1;
+    const currentPage = pagination?.page || page;
+
+    const paginatedRows = filtered;
 
     const allSelectedOnPage =
         paginatedRows.length > 0 &&
@@ -54,47 +268,94 @@ export function useUnits() {
         paginatedRows.some((r) => selectedSkus.includes(r.sku)) &&
         !allSelectedOnPage;
 
-    // modal state
-    const [selectedUnit, setSelectedUnit] = useState(null);
-    const [viewOpen, setViewOpen] = useState(false);
-    const [editOpen, setEditOpen] = useState(false);
-
     const viewFields = UNITS_VIEW_FIELDS;
     const formFields = UNITS_FORM_FIELDS;
 
-    const handleEditSave = (updated) => {
-        console.log("Updated unit", updated);
+    const handleAddSave = async (newUnit) => {
+        if (!newUnit.unitName?.trim()) {
+            alert("Unit name is required");
+            return;
+        }
+
+        if (!newUnit.unitShortName?.trim()) {
+            alert("Unit short name is required");
+            return;
+        }
+
+        if (isDuplicateUnit(newUnit)) {
+            alert("This unit already exists. Please use a different unit name or short name.");
+            return;
+        }
+
+        try {
+            await createUnit(normalizeUnitPayload(newUnit));
+
+            setPage(1);
+
+            await fetchUnits({
+                pageNumber: 1,
+            });
+
+            alert("Unit created successfully");
+        } catch (error) {
+            console.error("Failed to create unit:", error);
+            alert(error.response?.data?.message || "Failed to create unit");
+        }
     };
 
-    const [deletingId, setDeletingId] = useState(null);
-    const [rows, setRows] = useState(CATALOG_ROWS);
+    const handleEditSave = async (updated) => {
+        if (!updated?.sku) return;
 
-    // reusable delete handler
+        if (!updated.unitName?.trim()) {
+            alert("Unit name is required");
+            return;
+        }
+
+        if (!updated.unitShortName?.trim()) {
+            alert("Unit short name is required");
+            return;
+        }
+
+        if (isDuplicateUnit(updated, updated.sku)) {
+            alert("This unit already exists. Please use a different unit name or short name.");
+            return;
+        }
+
+        try {
+            await updateUnit(updated.sku, normalizeUnitPayload(updated));
+
+            await fetchUnits();
+
+            alert("Unit updated successfully");
+        } catch (error) {
+            console.error("Failed to update unit:", error);
+            alert(error.response?.data?.message || "Failed to update unit");
+        }
+    };
+
     const handleDelete = async (rowId, labelForConfirm = "") => {
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
                 : "Are you sure you want to delete this item?"
         );
+
         if (!ok) return;
 
         try {
             setDeletingId(rowId);
 
-            // TODO: replace with the real API call
-            // example:
-            // await api.delete(`/-endpoint/${rowId}`);
-            console.log("Delete request sent for id:", rowId);
+            await deleteUnit(rowId);
+            await fetchUnits();
 
-            setRows((prev) => prev.filter((row) => row.id !== rowId));
+            alert("Unit deleted successfully");
         } catch (err) {
             console.error("Delete failed:", err);
-            alert("Failed to delete item. Please try again.");
+            alert(err.response?.data?.message || "Failed to delete unit");
         } finally {
             setDeletingId(null);
         }
     };
-
 
     const makePageList = () => {
         const pages = [];
@@ -103,11 +364,14 @@ export function useUnits() {
             for (let i = 1; i <= totalPages; i += 1) pages.push(i);
         } else {
             pages.push(1);
+
             let start = Math.max(2, currentPage - 1);
             let end = Math.min(totalPages - 1, currentPage + 1);
 
             if (start > 2) pages.push("ellipsis-start");
+
             for (let i = start; i <= end; i += 1) pages.push(i);
+
             if (end < totalPages - 1) pages.push("ellipsis-end");
 
             pages.push(totalPages);
@@ -125,6 +389,7 @@ export function useUnits() {
         setStore,
         loading,
         filtered,
+
         rowsPerPage,
         setRowsPerPage,
         page,
@@ -133,24 +398,29 @@ export function useUnits() {
         totalPages,
         pageItems,
         paginatedRows,
+
         selectedSkus,
         setSelectedSkus,
         allSelectedOnPage,
         someSelectedOnPage,
+
         selectedUnit,
         setSelectedUnit,
         viewOpen,
         setViewOpen,
         editOpen,
         setEditOpen,
+        addOpen,
+        setAddOpen,
+
         viewFields,
         formFields,
         handleEditSave,
-        // delete
+        handleAddSave,
+
         handleDelete,
         deletingId,
 
-        // dates
         startDate,
         endDate,
         setDateRange,

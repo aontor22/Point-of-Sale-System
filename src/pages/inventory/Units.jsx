@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,17 +34,22 @@ import {
     Trash2,
     ArrowUpDown,
     Dot,
+    PlusCircle,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
+import ButtonComponent from "@/components/ui/ChangeButton";
 
-// dynamic modals
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
-import { useUnits, UNITS_VIEW_FIELDS, UNITS_FORM_FIELDS } from "./logic/useUnits";
+import {
+    useUnits,
+    UNITS_VIEW_FIELDS,
+    UNITS_FORM_FIELDS,
+} from "./logic/useUnits";
 
 export { UNITS_VIEW_FIELDS, UNITS_FORM_FIELDS };
 
@@ -72,15 +77,16 @@ export default function Units() {
         setViewOpen,
         editOpen,
         setEditOpen,
+        addOpen,
+        setAddOpen,
         viewFields,
         formFields,
         handleEditSave,
+        handleAddSave,
 
-        // delete
         handleDelete,
         deletingId,
 
-        // dates
         startDate,
         endDate,
         setDateRange,
@@ -93,18 +99,37 @@ export default function Units() {
                 endDate={endDate}
                 onChange={(dates) => setDateRange(dates)}
             />
-            <ProductHeader
-                title="Units"
-                breadcrumbs={[
-                    { label: "Dashboard" },
-                    { label: "Units", active: true },
-                ]}
-            />
+
+            <div className="flex">
+                <ProductHeader
+                    title="Units"
+                    breadcrumbs={[
+                        { label: "Dashboard" },
+                        { label: "Units", active: true },
+                    ]}
+                />
+
+                <div className="flex gap-2 items-center">
+                    <ButtonComponent
+                        title="Add Unit"
+                        isVisible={true}
+                        className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
+                        icon={<PlusCircle size={16} />}
+                        onClick={() => {
+                            setSelectedUnit(null);
+                            setAddOpen(true);
+                        }}
+                    >
+                        <PlusCircle size={20} />
+                    </ButtonComponent>
+                </div>
+            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-800 p-3">
                 <div className="flex w-full flex-1 items-center gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
                         <Input
                             placeholder="Search product unit, short name"
                             className="pl-8 bg-slate-100 dark:bg-slate-900"
@@ -118,6 +143,7 @@ export default function Units() {
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
@@ -144,14 +170,20 @@ export default function Units() {
                                     }
                                     onCheckedChange={(checked) => {
                                         if (checked) {
-                                            const pageSkus = paginatedRows.map((r) => r.sku);
+                                            const pageSkus = paginatedRows.map(
+                                                (r) => r.sku
+                                            );
+
                                             setSelectedSkus((prev) =>
-                                                Array.from(new Set([...prev, ...pageSkus]))
+                                                Array.from(
+                                                    new Set([...prev, ...pageSkus])
+                                                )
                                             );
                                         } else {
                                             const pageSet = new Set(
                                                 paginatedRows.map((r) => r.sku)
                                             );
+
                                             setSelectedSkus((prev) =>
                                                 prev.filter((sku) => !pageSet.has(sku))
                                             );
@@ -159,13 +191,16 @@ export default function Units() {
                                     }}
                                 />
                             </TableHead>
+
                             <TableHead>Unit</TableHead>
                             <TableHead>Short Name</TableHead>
                             <TableHead>No of Products</TableHead>
+
                             <TableHead className="inline-flex justify-center items-center gap-1 ">
                                 Created Date
                                 <ArrowUpDown size={14} />
                             </TableHead>
+
                             <TableHead>Status</TableHead>
                             <TableHead>Actions</TableHead>
                         </TableRow>
@@ -195,7 +230,7 @@ export default function Units() {
                                 <TableRow key={r.sku}>
                                     <TableCell>
                                         <Checkbox
-                                            aria-label={`Select ${r.status}`}
+                                            aria-label={`Select ${r.unitName}`}
                                             checked={selectedSkus.includes(r.sku)}
                                             onCheckedChange={(checked) => {
                                                 setSelectedSkus((prev) => {
@@ -203,20 +238,36 @@ export default function Units() {
                                                         if (prev.includes(r.sku)) return prev;
                                                         return [...prev, r.sku];
                                                     }
-                                                    return prev.filter((sku) => sku !== r.sku);
+
+                                                    return prev.filter(
+                                                        (sku) => sku !== r.sku
+                                                    );
                                                 });
                                             }}
                                         />
                                     </TableCell>
-                                    <TableCell className="font-medium">{r.unitName}</TableCell>
+
+                                    <TableCell className="font-medium">
+                                        {r.unitName}
+                                    </TableCell>
+
                                     <TableCell>{r.unit || r.unitShortName}</TableCell>
                                     <TableCell>{r.qty}</TableCell>
                                     <TableCell>{r.manufacturedDate}</TableCell>
+
                                     <TableCell>
-                                        <div className="bg-green-600 w-18 items-center rounded-lg text-white flex text-center h-5">
-                                            <Dot className="-mr-3 -ml-2" size={40} /> {r.status}
+                                        <div
+                                            className={`w-22 items-center rounded-lg text-white flex text-center h-5 ${
+                                                r.status === "Active"
+                                                    ? "bg-green-600"
+                                                    : "bg-red-600"
+                                            }`}
+                                        >
+                                            <Dot className="-mr-3 -ml-2" size={40} />
+                                            {r.status}
                                         </div>
                                     </TableCell>
+
                                     <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
@@ -228,6 +279,7 @@ export default function Units() {
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
+
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     className="gap-2"
@@ -238,6 +290,7 @@ export default function Units() {
                                                 >
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
+
                                                 <DropdownMenuItem
                                                     className="gap-2"
                                                     onClick={() => {
@@ -247,15 +300,19 @@ export default function Units() {
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
+
                                                 <DropdownMenuItem
                                                     className="gap-2 text-destructive"
-                                                    onClick={() => handleDelete(r.sku, r.unitName)}
+                                                    onClick={() =>
+                                                        handleDelete(r.sku, r.unitName)
+                                                    }
                                                     disabled={deletingId === r.sku}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
-                                                    {deletingId === r.sku ? "Deleting..." : "Delete"}
+                                                    {deletingId === r.sku
+                                                        ? "Deleting..."
+                                                        : "Delete"}
                                                 </DropdownMenuItem>
-
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -266,10 +323,10 @@ export default function Units() {
                 </Table>
             </div>
 
-            {/* Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center text-sm text-muted-foreground">
                     <span className="p-4">Row per page:</span>
+
                     <Select
                         value={String(rowsPerPage)}
                         onValueChange={(value) => {
@@ -281,6 +338,7 @@ export default function Units() {
                         <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
                             <SelectValue />
                         </SelectTrigger>
+
                         <SelectContent>
                             <SelectItem value="10">10</SelectItem>
                             <SelectItem value="25">25</SelectItem>
@@ -332,7 +390,6 @@ export default function Units() {
                 </div>
             </div>
 
-            {/* dynamic modals */}
             <DynamicViewModal
                 open={viewOpen}
                 onOpenChange={setViewOpen}
@@ -350,6 +407,22 @@ export default function Units() {
                 initialData={selectedUnit || {}}
                 fields={formFields}
                 onSubmit={handleEditSave}
+            />
+
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add unit"
+                description="Create a new unit entry."
+                initialData={{
+                    unitName: "",
+                    unitShortName: "",
+                    qty: 0,
+                    manufacturedDate: new Date().toISOString().slice(0, 10),
+                    status: "Active",
+                }}
+                fields={formFields}
+                onSubmit={handleAddSave}
             />
 
             <Footer />
