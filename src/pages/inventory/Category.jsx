@@ -35,12 +35,14 @@ import {
     ArrowUpDown,
     Dot,
     Download,
+    PlusCircle,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 import ExportsButtons from "@/components/ui/ExportsButtons";
+import ButtonComponent from "@/components/ui/ChangeButton";
 
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
@@ -72,6 +74,9 @@ export default function Category() {
         someSelectedOnPage,
 
         selectedCategory,
+        addOpen,
+        setAddOpen,
+        handleAddSave,
         viewOpen,
         setViewOpen,
         editOpen,
@@ -120,6 +125,16 @@ export default function Category() {
                         onExportXls={handleExportXls}
                         onRefresh={handleRefresh}
                     />
+
+                    <ButtonComponent
+                        title="Add Category"
+                        isVisible={true}
+                        className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
+                        icon={<PlusCircle size={16} />}
+                        onClick={() => setAddOpen(true)}
+                    >
+                        <PlusCircle size={20} />
+                    </ButtonComponent>
                 </div>
             </div>
 
@@ -403,6 +418,21 @@ export default function Category() {
                 initialData={selectedCategory || {}}
                 fields={formFields}
                 onSubmit={handleEditSave}
+            />
+
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add category"
+                description="Create a new category entry."
+                initialData={{
+                    category: "",
+                    categorySlug: "",
+                    manufacturedDate: "",
+                    status: "Active",
+                }}
+                fields={formFields}
+                onSubmit={handleAddSave}
             />
 
             <Footer />

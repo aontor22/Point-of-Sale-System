@@ -8,6 +8,7 @@ import * as XLSX from "xlsx";
 
 import {
     getCategories,
+    createCategory,
     updateCategory,
     deleteCategory,
 } from "@/services/categoryService";
@@ -48,6 +49,8 @@ export function useCategory() {
 
     const [selectedSkus, setSelectedSkus] = useState([]);
     const [deletingId, setDeletingId] = useState(null);
+
+    const [addOpen, setAddOpen] = useState(false);
 
     const mapApiCategoryToUi = (item) => {
         return {
@@ -183,6 +186,33 @@ export function useCategory() {
         } catch (error) {
             console.error("Failed to update category:", error);
             alert(error.response?.data?.message || "Failed to update category");
+        }
+    };
+
+    const handleAddSave = async (newCategory) => {
+        if (!newCategory.category?.trim()) {
+            alert("Category name is required");
+            return;
+        }
+
+        if (!newCategory.categorySlug?.trim()) {
+            alert("Category slug is required");
+            return;
+        }
+
+        try {
+            await createCategory(normalizeCategoryPayload(newCategory));
+
+            setPage(1);
+
+            await fetchCategories({
+                pageNumber: 1,
+            });
+
+            alert("Category created successfully");
+        } catch (error) {
+            console.error("Failed to create category:", error);
+            alert(error.response?.data?.message || "Failed to create category");
         }
     };
 
@@ -398,6 +428,9 @@ export function useCategory() {
 
         // modals
         selectedCategory,
+        addOpen,
+        setAddOpen,
+        handleAddSave,
         viewOpen,
         setViewOpen,
         editOpen,
