@@ -1,5 +1,21 @@
 const prisma = require("../../config/prisma");
 
+const toNumber = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === "") return fallback;
+
+  const numberValue = Number(value);
+  return Number.isNaN(numberValue) ? fallback : numberValue;
+};
+
+const toBoolean = (value, fallback = true) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+  if (value === "true" || value === "ACTIVE" || value === "Active") return true;
+  if (value === "false" || value === "INACTIVE" || value === "Inactive") return false;
+
+  return Boolean(value);
+};
+
 const getWarehouses = async (req, res, next) => {
   try {
     const { search, status, page = 1, limit = 10 } = req.query;
@@ -7,7 +23,7 @@ const getWarehouses = async (req, res, next) => {
     const where = {
       companyId: req.user.companyId,
       ...(status !== undefined && {
-        status: status === "true" || status === "ACTIVE",
+        status: status === "true" || status === "ACTIVE" || status === "Active",
       }),
       ...(search && {
         OR: [
@@ -79,7 +95,16 @@ const getWarehouseById = async (req, res, next) => {
 
 const createWarehouse = async (req, res, next) => {
   try {
-    const { name, contactPerson, phone, address, status } = req.body;
+    const {
+      name,
+      contactPerson,
+      phone,
+      address,
+      status,
+      totalProducts,
+      stock,
+      qty,
+    } = req.body;
 
     if (!name) {
       return res.status(400).json({
@@ -92,10 +117,14 @@ const createWarehouse = async (req, res, next) => {
       data: {
         companyId: req.user.companyId,
         name,
-        contactPerson,
-        phone,
-        address,
-        status: status === undefined ? true : Boolean(status),
+        contactPerson: contactPerson || null,
+        phone: phone || null,
+        address: address || null,
+        status: toBoolean(status, true),
+
+        totalProducts: toNumber(totalProducts),
+        stock: toNumber(stock),
+        qty: toNumber(qty),
       },
     });
 
@@ -112,7 +141,17 @@ const createWarehouse = async (req, res, next) => {
 const updateWarehouse = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, contactPerson, phone, address, status } = req.body;
+
+    const {
+      name,
+      contactPerson,
+      phone,
+      address,
+      status,
+      totalProducts,
+      stock,
+      qty,
+    } = req.body;
 
     const existingWarehouse = await prisma.warehouse.findFirst({
       where: {
@@ -135,7 +174,17 @@ const updateWarehouse = async (req, res, next) => {
         ...(contactPerson !== undefined && { contactPerson }),
         ...(phone !== undefined && { phone }),
         ...(address !== undefined && { address }),
-        ...(status !== undefined && { status: Boolean(status) }),
+        ...(status !== undefined && { status: toBoolean(status) }),
+
+        ...(totalProducts !== undefined && {
+          totalProducts: toNumber(totalProducts),
+        }),
+        ...(stock !== undefined && {
+          stock: toNumber(stock),
+        }),
+        ...(qty !== undefined && {
+          qty: toNumber(qty),
+        }),
       },
     });
 
@@ -177,7 +226,8 @@ const deleteWarehouse = async (req, res, next) => {
     if (relatedProducts > 0) {
       return res.status(400).json({
         success: false,
-        message: "This warehouse has related products. Remove or transfer products before deleting",
+        message:
+          "This warehouse has related products. Remove or transfer products before deleting",
       });
     }
 
