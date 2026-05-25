@@ -44,12 +44,34 @@ export const getCurrentUser = () => {
   }
 };
 
+export const clearAuth = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+};
+
 export const isAuthenticated = () => {
   return Boolean(getAuthToken());
 };
 
+export const validateSession = async () => {
+  const token = getAuthToken();
+
+  if (!token) {
+    clearAuth();
+    return false;
+  }
+
+  try {
+    await api.get("/protected-test");
+    return true;
+  } catch (error) {
+    console.error("Session validation failed:", error);
+    clearAuth();
+    return false;
+  }
+};
+
 export const logoutUser = () => {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
+  clearAuth();
   window.location.href = "/login";
 };

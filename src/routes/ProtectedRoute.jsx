@@ -1,13 +1,43 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { isAuthenticated } from "@/services/authService";
+import { validateSession } from "@/services/authService";
 
 export default function ProtectedRoute() {
-    const location = useLocation();
+  const location = useLocation();
 
-    if (!isAuthenticated()) {
-        return <Navigate to="/login" replace state={{ from: location }} />;
-    }
+  const [checking, setChecking] = useState(true);
+  const [allowed, setAllowed] = useState(false);
 
-    return <Outlet />;
+  useEffect(() => {
+    let mounted = true;
+
+    const checkAuth = async () => {
+      const valid = await validateSession();
+
+      if (!mounted) return;
+
+      setAllowed(valid);
+      setChecking(false);
+    };
+
+    checkAuth();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  if (checking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FBFBFB] dark:bg-slate-900">
+        <div className="text-sm text-slate-500">Checking authentication...</div>
+      </div>
+    );
+  }
+
+  if (!allowed) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  return <Outlet />;
 }
