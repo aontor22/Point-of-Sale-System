@@ -1,103 +1,77 @@
 import { useEffect, useState } from "react";
 
+import { useEntityModals } from "@/hooks/useEntityModals";
+
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 
 import {
     getCategories,
-    createCategory,
     updateCategory,
     deleteCategory,
 } from "@/services/categoryService";
 
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-
 export const CATEGORY_VIEW_FIELDS = [
-    { key: "name", label: "Category" },
-    { key: "slug", label: "Category Slug" },
-    {
-        key: "createdAt",
-        label: "Created On",
-        render: (value) => (value ? new Date(value).toLocaleDateString() : "-"),
-    },
-    {
-        key: "status",
-        label: "Status",
-        render: (value) => (value ? "Active" : "Inactive"),
-    },
+    { key: "category", label: "Category" },
+    { key: "categorySlug", label: "Category Slug" },
+    { key: "manufacturedDate", label: "Created On" },
+    { key: "status", label: "Status" },
 ];
 
 export const CATEGORY_FORM_FIELDS = [
+    { name: "category", label: "Category", type: "text", required: true },
     {
-        name: "name",
-        label: "Category",
-        type: "text",
-        required: true,
-    },
-    {
-        name: "slug",
+        name: "categorySlug",
         label: "Category Slug",
         type: "text",
         required: true,
     },
-    {
-        name: "status",
-        label: "Status",
-        renderInput: (value, setValue) => (
-            <Select
-                value={String(value ?? true)}
-                onValueChange={(newValue) => setValue(newValue === "true")}
-            >
-                <SelectTrigger className="dark:bg-slate-900">
-                    <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-
-                <SelectContent>
-                    <SelectItem value="true">Active</SelectItem>
-                    <SelectItem value="false">Inactive</SelectItem>
-                </SelectContent>
-            </Select>
-        ),
-    },
+    { name: "manufacturedDate", label: "Created On", type: "text" },
+    { name: "status", label: "Status", type: "text" },
 ];
 
 export function useCategory() {
-    const [categories, setCategories] = useState([]);
     const [search, setSearch] = useState("");
-    const [status, setStatus] = useState("all");
+    const [category, setCategory] = useState("all");
+    const [store, setStore] = useState("all");
+    const [warehouse, setWarehouse] = useState("all");
     const [loading, setLoading] = useState(false);
-
-    const [rowsPerPage, setRowsPerPage] = useState(10);
-    const [page, setPage] = useState(1);
-    const [pagination, setPagination] = useState(null);
-
-    const [selectedIds, setSelectedIds] = useState([]);
-
-    const [selectedCategory, setSelectedCategory] = useState(null);
-    const [viewOpen, setViewOpen] = useState(false);
-    const [editOpen, setEditOpen] = useState(false);
-    const [addOpen, setAddOpen] = useState(false);
-
-    const [deletingId, setDeletingId] = useState(null);
 
     const [dateRange, setDateRange] = useState([null, null]);
     const [startDate, endDate] = dateRange;
 
-    const viewFields = CATEGORY_VIEW_FIELDS;
-    const formFields = CATEGORY_FORM_FIELDS;
+    const [rows, setRows] = useState([]);
+    const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState(null);
+
+    const [selectedSkus, setSelectedSkus] = useState([]);
+    const [deletingId, setDeletingId] = useState(null);
+
+    const mapApiCategoryToUi = (item) => {
+        return {
+            ...item,
+
+            // existing UI fields
+            sku: item.id,
+            category: item.name || "",
+            categorySlug: item.slug || "",
+            manufacturedDate: item.createdAt
+                ? new Date(item.createdAt).toLocaleDateString()
+                : "-",
+            status: item.status ? "Active" : "Inactive",
+        };
+    };
 
     const normalizeCategoryPayload = (data) => {
         return {
-            name: data.name?.trim(),
-            slug: data.slug?.trim(),
-            status: Boolean(data.status),
+            name: data.category?.trim(),
+            slug: data.categorySlug?.trim(),
+            status:
+                data.status === true ||
+                data.status === "true" ||
+                data.status === "Active",
         };
     };
 
@@ -105,7 +79,7 @@ export function useCategory() {
         pageNumber = page,
         limitNumber = rowsPerPage,
         searchText = search,
-        statusValue = status,
+        statusValue = category,
     } = {}) => {
         try {
             setLoading(true);
@@ -129,7 +103,8 @@ export function useCategory() {
 
             const data = await getCategories(params);
 
-            setCategories(data.categories || []);
+            const apiRows = data.categories || [];
+            setRows(apiRows.map(mapApiCategoryToUi));
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch categories:", error);
@@ -142,7 +117,7 @@ export function useCategory() {
     useEffect(() => {
         fetchCategories();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, status]);
+    }, [page, rowsPerPage, category]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -157,8 +132,83 @@ export function useCategory() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
 
+    // API already returns filtered data, but keeping this name for your existing UI
+    const filtered = rows;
+
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
+
+    // API already returns current page rows
+    const paginatedRows = filtered;
+
+    const allSelectedOnPage =
+        paginatedRows.length > 0 &&
+        paginatedRows.every((r) => selectedSkus.includes(r.sku));
+
+    const someSelectedOnPage =
+        paginatedRows.some((r) => selectedSkus.includes(r.sku)) &&
+        !allSelectedOnPage;
+
+    const {
+        selectedItem: selectedCategory,
+        viewOpen,
+        setViewOpen,
+        editOpen,
+        setEditOpen,
+        openView,
+        openEdit,
+    } = useEntityModals();
+
+    const viewFields = CATEGORY_VIEW_FIELDS;
+    const formFields = CATEGORY_FORM_FIELDS;
+
+    const handleEditSave = async (updated) => {
+        if (!updated?.sku) return;
+
+        if (!updated.category?.trim()) {
+            alert("Category name is required");
+            return;
+        }
+
+        if (!updated.categorySlug?.trim()) {
+            alert("Category slug is required");
+            return;
+        }
+
+        try {
+            await updateCategory(updated.sku, normalizeCategoryPayload(updated));
+            await fetchCategories();
+
+            alert("Category updated successfully");
+        } catch (error) {
+            console.error("Failed to update category:", error);
+            alert(error.response?.data?.message || "Failed to update category");
+        }
+    };
+
+    const handleDelete = async (rowId, labelForConfirm = "") => {
+        const ok = window.confirm(
+            labelForConfirm
+                ? `Are you sure you want to delete "${labelForConfirm}"?`
+                : "Are you sure you want to delete this item?"
+        );
+
+        if (!ok) return;
+
+        try {
+            setDeletingId(rowId);
+
+            await deleteCategory(rowId);
+            await fetchCategories();
+
+            alert("Category deleted successfully");
+        } catch (err) {
+            console.error("Delete failed:", err);
+            alert(err.response?.data?.message || "Failed to delete category");
+        } finally {
+            setDeletingId(null);
+        }
+    };
 
     const makePageList = () => {
         const pages = [];
@@ -168,8 +218,8 @@ export function useCategory() {
         } else {
             pages.push(1);
 
-            const start = Math.max(2, currentPage - 1);
-            const end = Math.min(totalPages - 1, currentPage + 1);
+            let start = Math.max(2, currentPage - 1);
+            let end = Math.min(totalPages - 1, currentPage + 1);
 
             if (start > 2) pages.push("ellipsis-start");
 
@@ -185,108 +235,7 @@ export function useCategory() {
 
     const pageItems = makePageList();
 
-    const currentPageIds = categories.map((r) => r.id);
-
-    const allSelectedOnPage =
-        currentPageIds.length > 0 &&
-        currentPageIds.every((id) => selectedIds.includes(id));
-
-    const someSelectedOnPage =
-        currentPageIds.some((id) => selectedIds.includes(id)) &&
-        !allSelectedOnPage;
-
-    const handleToggleAllOnPage = (checked) => {
-        if (checked) {
-            setSelectedIds((prev) =>
-                Array.from(new Set([...prev, ...currentPageIds]))
-            );
-        } else {
-            const pageSet = new Set(currentPageIds);
-            setSelectedIds((prev) => prev.filter((id) => !pageSet.has(id)));
-        }
-    };
-
-    const handleToggleRow = (id, checked) => {
-        setSelectedIds((prev) => {
-            if (checked) {
-                if (prev.includes(id)) return prev;
-                return [...prev, id];
-            }
-
-            return prev.filter((item) => item !== id);
-        });
-    };
-
-    const handleAddSave = async (formData) => {
-        if (!formData.name?.trim()) {
-            alert("Category name is required");
-            return;
-        }
-
-        if (!formData.slug?.trim()) {
-            alert("Category slug is required");
-            return;
-        }
-
-        try {
-            await createCategory(normalizeCategoryPayload(formData));
-            setPage(1);
-            await fetchCategories({ pageNumber: 1 });
-            alert("Category created successfully");
-        } catch (error) {
-            console.error("Failed to create category:", error);
-            alert(error.response?.data?.message || "Failed to create category");
-        }
-    };
-
-    const handleEditSave = async (formData) => {
-        if (!selectedCategory?.id) return;
-
-        if (!formData.name?.trim()) {
-            alert("Category name is required");
-            return;
-        }
-
-        if (!formData.slug?.trim()) {
-            alert("Category slug is required");
-            return;
-        }
-
-        try {
-            await updateCategory(
-                selectedCategory.id,
-                normalizeCategoryPayload(formData)
-            );
-
-            await fetchCategories();
-            alert("Category updated successfully");
-        } catch (error) {
-            console.error("Failed to update category:", error);
-            alert(error.response?.data?.message || "Failed to update category");
-        }
-    };
-
-    const handleDelete = async (id, name) => {
-        const confirmed = window.confirm(
-            `Are you sure you want to delete "${name}"?`
-        );
-
-        if (!confirmed) return;
-
-        try {
-            setDeletingId(id);
-            await deleteCategory(id);
-            await fetchCategories();
-            alert("Category deleted successfully");
-        } catch (error) {
-            console.error("Failed to delete category:", error);
-            alert(error.response?.data?.message || "Failed to delete category");
-        } finally {
-            setDeletingId(null);
-        }
-    };
-
-    const exportRows = categories;
+    const fullFilteredRows = filtered;
 
     const handleExportPdf = () => {
         const doc = new jsPDF();
@@ -294,12 +243,12 @@ export function useCategory() {
         const tableColumn = ["Category", "Category Slug", "Created On", "Status"];
         const tableRows = [];
 
-        exportRows.forEach((item) => {
+        fullFilteredRows.forEach((item) => {
             tableRows.push([
-                item.name || "-",
-                item.slug || "-",
-                item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "-",
-                item.status ? "Active" : "Inactive",
+                item.category,
+                item.categorySlug,
+                item.manufacturedDate,
+                item.status,
             ]);
         });
 
@@ -309,18 +258,21 @@ export function useCategory() {
             startY: 20,
         });
 
-        doc.text(`Categories Export (${exportRows.length} items)`, 14, 15);
+        doc.text(
+            `Categories Export (${fullFilteredRows.length} items)`,
+            14,
+            15
+        );
+
         doc.save("categories.pdf");
     };
 
     const handleExportXls = () => {
-        const data = exportRows.map((item) => ({
-            Category: item.name || "-",
-            CategorySlug: item.slug || "-",
-            CreatedOn: item.createdAt
-                ? new Date(item.createdAt).toLocaleDateString()
-                : "-",
-            Status: item.status ? "Active" : "Inactive",
+        const data = fullFilteredRows.map((item) => ({
+            Category: item.category,
+            CategorySlug: item.categorySlug,
+            CreatedOn: item.manufacturedDate,
+            Status: item.status,
         }));
 
         const worksheet = XLSX.utils.json_to_sheet(data);
@@ -331,13 +283,11 @@ export function useCategory() {
     };
 
     const handleExportCurrentCsv = () => {
-        const data = exportRows.map((item) => ({
-            Category: item.name || "-",
-            CategorySlug: item.slug || "-",
-            CreatedOn: item.createdAt
-                ? new Date(item.createdAt).toLocaleDateString()
-                : "-",
-            Status: item.status ? "Active" : "Inactive",
+        const data = paginatedRows.map((item) => ({
+            Category: item.category,
+            CategorySlug: item.categorySlug,
+            CreatedOn: item.manufacturedDate,
+            Status: item.status,
         }));
 
         const worksheet = XLSX.utils.json_to_sheet(data);
@@ -363,12 +313,12 @@ export function useCategory() {
         const tableColumn = ["Category", "Category Slug", "Created On", "Status"];
         const tableRows = [];
 
-        exportRows.forEach((item) => {
+        paginatedRows.forEach((item) => {
             tableRows.push([
-                item.name || "-",
-                item.slug || "-",
-                item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "-",
-                item.status ? "Active" : "Inactive",
+                item.category,
+                item.categorySlug,
+                item.manufacturedDate,
+                item.status,
             ]);
         });
 
@@ -379,7 +329,7 @@ export function useCategory() {
         });
 
         doc.text(
-            `Categories Export - Page ${currentPage} (${exportRows.length} items)`,
+            `Categories Export - Page ${currentPage} (${paginatedRows.length} items)`,
             14,
             15
         );
@@ -388,13 +338,11 @@ export function useCategory() {
     };
 
     const handleExportCurrentXls = () => {
-        const data = exportRows.map((item) => ({
-            Category: item.name || "-",
-            CategorySlug: item.slug || "-",
-            CreatedOn: item.createdAt
-                ? new Date(item.createdAt).toLocaleDateString()
-                : "-",
-            Status: item.status ? "Active" : "Inactive",
+        const data = paginatedRows.map((item) => ({
+            Category: item.category,
+            CategorySlug: item.categorySlug,
+            CreatedOn: item.manufacturedDate,
+            Status: item.status,
         }));
 
         const worksheet = XLSX.utils.json_to_sheet(data);
@@ -406,9 +354,12 @@ export function useCategory() {
 
     const handleRefresh = () => {
         setSearch("");
-        setStatus("all");
+        setCategory("all");
+        setStore("all");
+        setWarehouse("all");
         setPage(1);
-        setSelectedIds([]);
+        setSelectedSkus([]);
+
         fetchCategories({
             pageNumber: 1,
             searchText: "",
@@ -417,44 +368,51 @@ export function useCategory() {
     };
 
     return {
+        // filters and basic state
         search,
         setSearch,
-        status,
-        setStatus,
+        category,
+        setCategory,
+        store,
+        setStore,
+        warehouse,
+        setWarehouse,
         loading,
-        categories,
+        filtered,
 
+        // pagination
         rowsPerPage,
         setRowsPerPage,
         page,
         setPage,
         totalPages,
         currentPage,
+        paginatedRows,
         pageItems,
 
-        selectedIds,
-        setSelectedIds,
+        // selection
+        selectedSkus,
+        setSelectedSkus,
         allSelectedOnPage,
         someSelectedOnPage,
-        handleToggleAllOnPage,
-        handleToggleRow,
 
+        // modals
         selectedCategory,
-        setSelectedCategory,
         viewOpen,
         setViewOpen,
         editOpen,
         setEditOpen,
-        addOpen,
-        setAddOpen,
+        openView,
+        openEdit,
         viewFields,
         formFields,
-        handleAddSave,
         handleEditSave,
 
+        // delete
         handleDelete,
         deletingId,
 
+        // exports
         handleExportPdf,
         handleExportXls,
         handleExportCurrentCsv,
@@ -462,6 +420,7 @@ export function useCategory() {
         handleExportCurrentXls,
         handleRefresh,
 
+        // dates
         startDate,
         endDate,
         setDateRange,
