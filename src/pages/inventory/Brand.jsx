@@ -35,18 +35,23 @@ import {
     ArrowUpDown,
     Dot,
     Download,
+    PlusCircle,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
+import ButtonComponent from "@/components/ui/ChangeButton";
 
-// dynamic modals
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 
-import { useBrand, BRAND_VIEW_FIELDS, BRAND_FORM_FIELDS } from "./logic/useBrand";
+import {
+    useBrand,
+    BRAND_VIEW_FIELDS,
+    BRAND_FORM_FIELDS,
+} from "./logic/useBrand";
 
 export { BRAND_VIEW_FIELDS, BRAND_FORM_FIELDS };
 
@@ -75,9 +80,12 @@ export default function Brand() {
         setViewOpen,
         editOpen,
         setEditOpen,
+        addOpen,
+        setAddOpen,
         viewFields,
         formFields,
         handleEditSave,
+        handleAddSave,
         handleExportPdf,
         handleExportXls,
         handleExportCurrentCsv,
@@ -85,11 +93,9 @@ export default function Brand() {
         handleExportCurrentXls,
         handleRefresh,
 
-        // delete
         handleDelete,
         deletingId,
 
-        // dates
         startDate,
         endDate,
         setDateRange,
@@ -102,6 +108,7 @@ export default function Brand() {
                 endDate={endDate}
                 onChange={(dates) => setDateRange(dates)}
             />
+
             <div className="flex">
                 <ProductHeader
                     title="Brands"
@@ -110,12 +117,26 @@ export default function Brand() {
                         { label: "Brands", active: true },
                     ]}
                 />
+
                 <div className="flex gap-2">
                     <ExportsButtons
                         onExportPdf={handleExportPdf}
                         onExportXls={handleExportXls}
                         onRefresh={handleRefresh}
                     />
+
+                    <ButtonComponent
+                        title="Add Brand"
+                        isVisible={true}
+                        className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
+                        icon={<PlusCircle size={16} />}
+                        onClick={() => {
+                            setSelectedBrand(null);
+                            setAddOpen(true);
+                        }}
+                    >
+                        <PlusCircle size={20} />
+                    </ButtonComponent>
                 </div>
             </div>
 
@@ -123,6 +144,7 @@ export default function Brand() {
                 <div className="flex w-full flex-1 items-center gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
                         <Input
                             placeholder="Search brand, status"
                             className="pl-8 bg-slate-100 dark:bg-slate-900"
@@ -136,6 +158,7 @@ export default function Brand() {
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
@@ -145,7 +168,6 @@ export default function Brand() {
                     </div>
                 </div>
 
-                {/* paginated export dropdown */}
                 <div className="flex items-center gap-2">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -158,6 +180,7 @@ export default function Brand() {
                                 Export
                             </Button>
                         </DropdownMenuTrigger>
+
                         <DropdownMenuContent align="end" className="w-40">
                             <DropdownMenuItem onClick={handleExportCurrentCsv}>
                                 CSV (this page)
@@ -189,29 +212,36 @@ export default function Brand() {
                                     }
                                     onCheckedChange={(checked) => {
                                         if (checked) {
-                                            const pageNames = paginatedRows.map((r) => r.name);
+                                            const pageNames = paginatedRows.map(
+                                                (r) => r.name
+                                            );
+
                                             setSelectedNames((prev) =>
-                                                Array.from(new Set([...prev, ...pageNames]))
+                                                Array.from(
+                                                    new Set([...prev, ...pageNames])
+                                                )
                                             );
                                         } else {
                                             const pageSet = new Set(
                                                 paginatedRows.map((r) => r.name)
                                             );
+
                                             setSelectedNames((prev) =>
-                                                prev.filter(
-                                                    (name) => !pageSet.has(name)
-                                                )
+                                                prev.filter((name) => !pageSet.has(name))
                                             );
                                         }
                                     }}
                                 />
                             </TableHead>
+
                             <TableHead>Brand</TableHead>
                             <TableHead>Image</TableHead>
+
                             <TableHead className="inline-flex justify-center items-center gap-1 ">
                                 Created Date
                                 <ArrowUpDown size={14} />
                             </TableHead>
+
                             <TableHead>Status</TableHead>
                             <TableHead>Actions</TableHead>
                         </TableRow>
@@ -238,7 +268,7 @@ export default function Brand() {
                             </TableRow>
                         ) : (
                             paginatedRows.map((r) => (
-                                <TableRow key={r.name}>
+                                <TableRow key={r.sku}>
                                     <TableCell>
                                         <Checkbox
                                             aria-label={`Select ${r.name}`}
@@ -246,10 +276,10 @@ export default function Brand() {
                                             onCheckedChange={(checked) => {
                                                 setSelectedNames((prev) => {
                                                     if (checked) {
-                                                        if (prev.includes(r.name))
-                                                            return prev;
+                                                        if (prev.includes(r.name)) return prev;
                                                         return [...prev, r.name];
                                                     }
+
                                                     return prev.filter(
                                                         (name) => name !== r.name
                                                     );
@@ -257,7 +287,11 @@ export default function Brand() {
                                             }}
                                         />
                                     </TableCell>
-                                    <TableCell className="font-medium">{r.name}</TableCell>
+
+                                    <TableCell className="font-medium">
+                                        {r.name}
+                                    </TableCell>
+
                                     <TableCell>
                                         <div className="flex items-center gap-3">
                                             <img
@@ -272,12 +306,20 @@ export default function Brand() {
                                     <TableCell className="text-slate-600 dark:text-slate-300">
                                         {r.createdDate}
                                     </TableCell>
+
                                     <TableCell>
-                                        <div className="bg-green-600 w-18 items-center rounded-lg text-white flex text-center h-5">
-                                            <Dot className="-mr-3 -ml-2" size={40} />{" "}
+                                        <div
+                                            className={`w-22 items-center rounded-lg text-white flex text-center h-5 ${
+                                                r.status === "Active"
+                                                    ? "bg-green-600"
+                                                    : "bg-red-600"
+                                            }`}
+                                        >
+                                            <Dot className="-mr-3 -ml-2" size={40} />
                                             {r.status}
                                         </div>
                                     </TableCell>
+
                                     <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
@@ -289,6 +331,7 @@ export default function Brand() {
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
+
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     className="gap-2"
@@ -299,6 +342,7 @@ export default function Brand() {
                                                 >
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
+
                                                 <DropdownMenuItem
                                                     className="gap-2"
                                                     onClick={() => {
@@ -308,15 +352,17 @@ export default function Brand() {
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
+
                                                 <DropdownMenuItem
                                                     className="gap-2 text-destructive"
                                                     onClick={() => handleDelete(r.sku, r.name)}
                                                     disabled={deletingId === r.sku}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
-                                                    {deletingId === r.sku ? "Deleting..." : "Delete"}
+                                                    {deletingId === r.sku
+                                                        ? "Deleting..."
+                                                        : "Delete"}
                                                 </DropdownMenuItem>
-
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -327,10 +373,10 @@ export default function Brand() {
                 </Table>
             </div>
 
-            {/* Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center text-sm text-muted-foreground">
                     <span className="p-4">Row per page:</span>
+
                     <Select
                         value={String(rowsPerPage)}
                         onValueChange={(value) => {
@@ -342,6 +388,7 @@ export default function Brand() {
                         <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
                             <SelectValue />
                         </SelectTrigger>
+
                         <SelectContent>
                             <SelectItem value="10">10</SelectItem>
                             <SelectItem value="25">25</SelectItem>
@@ -393,7 +440,6 @@ export default function Brand() {
                 </div>
             </div>
 
-            {/* dynamic modals */}
             <DynamicViewModal
                 open={viewOpen}
                 onOpenChange={setViewOpen}
@@ -413,6 +459,21 @@ export default function Brand() {
                 initialData={selectedBrand || {}}
                 fields={formFields}
                 onSubmit={handleEditSave}
+            />
+
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add brand"
+                description="Create a new brand entry."
+                initialData={{
+                    name: "",
+                    image: "",
+                    createdDate: new Date().toISOString().slice(0, 10),
+                    status: "Active",
+                }}
+                fields={formFields}
+                onSubmit={handleAddSave}
             />
 
             <Footer />

@@ -1,9 +1,23 @@
-import { useState } from "react";
-import BRAND_ROWS from "@/data/BrandData";
+import React, { useEffect, useState } from "react";
 
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
+
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+
+import {
+    getBrands,
+    createBrand,
+    updateBrand,
+    deleteBrand,
+} from "@/services/brandService";
 
 export const BRAND_VIEW_FIELDS = [
     { key: "name", label: "Brand Name" },
@@ -11,37 +25,160 @@ export const BRAND_VIEW_FIELDS = [
     { key: "status", label: "Status" },
 ];
 
+const fallbackImage =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' rx='6' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='10' fill='%2364758b'%3EBrand%3C/text%3E%3C/svg%3E";
+
+const StatusSelectInput = (value, setValue) => {
+    const selectedValue =
+        value === false ||
+        value === "false" ||
+        value === "Inactive"
+            ? "Inactive"
+            : "Active";
+
+    return React.createElement(
+        Select,
+        {
+            value: selectedValue,
+            onValueChange: setValue,
+        },
+        React.createElement(
+            SelectTrigger,
+            { className: "dark:bg-slate-900" },
+            React.createElement(SelectValue, {
+                placeholder: "Select status",
+            })
+        ),
+        React.createElement(
+            SelectContent,
+            null,
+            React.createElement(SelectItem, { value: "Active" }, "Active"),
+            React.createElement(SelectItem, { value: "Inactive" }, "Inactive")
+        )
+    );
+};
+
 export const BRAND_FORM_FIELDS = [
     { name: "name", label: "Brand Name", type: "text", required: true },
-    { name: "createdDate", label: "Created Date", type: "text" },
-    { name: "status", label: "Status", type: "text" },
+    { name: "image", label: "Image URL", type: "text" },
+    { name: "createdDate", label: "Created Date", type: "date" },
+    {
+        name: "status",
+        label: "Status",
+        renderInput: StatusSelectInput,
+    },
 ];
 
 export function useBrand() {
     const [search, setSearch] = useState("");
     const [store, setStore] = useState("all");
-    const [loading] = useState(false);
+    const [loading, setLoading] = useState(false);
 
-    const filtered = BRAND_ROWS.filter((r) => {
-        const s = search.toLowerCase();
-        const matchSearch =
-            r.name.toLowerCase().includes(s) ||
-            r.status.toLowerCase().includes(s);
-        const matchBrand = store === "all" || r.status === store;
-        return matchSearch && matchBrand;
-    });
+    const [rows, setRows] = useState([]);
+    const [pagination, setPagination] = useState(null);
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-    const currentPage = Math.min(page, totalPages);
 
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const paginatedRows = filtered.slice(startIndex, endIndex);
-
-    // selection state
     const [selectedNames, setSelectedNames] = useState([]);
+
+    const [selectedBrand, setSelectedBrand] = useState(null);
+    const [viewOpen, setViewOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [addOpen, setAddOpen] = useState(false);
+
+    const [dateRange, setDateRange] = useState([null, null]);
+    const [startDate, endDate] = dateRange;
+
+    const [deletingId, setDeletingId] = useState(null);
+
+    const mapApiBrandToUi = (item) => {
+        return {
+            ...item,
+            sku: item.id,
+            name: item.name || "",
+            image: item.image || item.imageUrl || item.logo || fallbackImage,
+            createdDate: item.createdAt
+                ? new Date(item.createdAt).toISOString().slice(0, 10)
+                : "",
+            status: item.status ? "Active" : "Inactive",
+        };
+    };
+
+    const normalizeBrandPayload = (data) => {
+        return {
+            name: data.name?.trim(),
+            image: data.image?.trim() || "",
+            status:
+                data.status === true ||
+                data.status === "true" ||
+                data.status === "Active",
+        };
+    };
+
+    const fetchBrands = async ({
+        pageNumber = page,
+        limitNumber = rowsPerPage,
+        searchText = search,
+        statusValue = store,
+    } = {}) => {
+        try {
+            setLoading(true);
+
+            const params = {
+                page: pageNumber,
+                limit: limitNumber,
+            };
+
+            if (searchText.trim()) {
+                params.search = searchText.trim();
+            }
+
+            if (statusValue === "Active") {
+                params.status = "true";
+            }
+
+            if (statusValue === "Inactive") {
+                params.status = "false";
+            }
+
+            const data = await getBrands(params);
+
+            const apiRows = data.brands || data.items || [];
+            setRows(apiRows.map(mapApiBrandToUi));
+            setPagination(data.pagination || null);
+        } catch (error) {
+            console.error("Failed to fetch brands:", error);
+            alert(error.response?.data?.message || "Failed to fetch brands");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchBrands();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, store]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setPage(1);
+
+            fetchBrands({
+                pageNumber: 1,
+                searchText: search,
+            });
+        }, 500);
+
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search]);
+
+    const filtered = rows;
+
+    const totalPages = pagination?.totalPages || 1;
+    const currentPage = pagination?.page || page;
+    const paginatedRows = filtered;
 
     const allSelectedOnPage =
         paginatedRows.length > 0 &&
@@ -51,50 +188,74 @@ export function useBrand() {
         paginatedRows.some((r) => selectedNames.includes(r.name)) &&
         !allSelectedOnPage;
 
-    // modal state
-    const [selectedBrand, setSelectedBrand] = useState(null);
-    const [viewOpen, setViewOpen] = useState(false);
-    const [editOpen, setEditOpen] = useState(false);
-
-    const [dateRange, setDateRange] = useState([null, null]);
-    const [startDate, endDate] = dateRange;
-
     const viewFields = BRAND_VIEW_FIELDS;
     const formFields = BRAND_FORM_FIELDS;
 
-    const handleEditSave = (updated) => {
-        console.log("Updated brand", updated);
+    const handleAddSave = async (newBrand) => {
+        if (!newBrand.name?.trim()) {
+            alert("Brand name is required");
+            return;
+        }
+
+        try {
+            await createBrand(normalizeBrandPayload(newBrand));
+
+            setPage(1);
+
+            await fetchBrands({
+                pageNumber: 1,
+            });
+
+            alert("Brand created successfully");
+        } catch (error) {
+            console.error("Failed to create brand:", error);
+            alert(error.response?.data?.message || "Failed to create brand");
+        }
     };
 
-    const [deletingId, setDeletingId] = useState(null);
-    const [rows, setRows] = useState(BRAND_ROWS);
+    const handleEditSave = async (updated) => {
+        if (!updated?.sku) return;
 
-    // reusable delete handler
+        if (!updated.name?.trim()) {
+            alert("Brand name is required");
+            return;
+        }
+
+        try {
+            await updateBrand(updated.sku, normalizeBrandPayload(updated));
+
+            await fetchBrands();
+
+            alert("Brand updated successfully");
+        } catch (error) {
+            console.error("Failed to update brand:", error);
+            alert(error.response?.data?.message || "Failed to update brand");
+        }
+    };
+
     const handleDelete = async (rowId, labelForConfirm = "") => {
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
                 : "Are you sure you want to delete this item?"
         );
+
         if (!ok) return;
 
         try {
             setDeletingId(rowId);
 
-            // TODO: replace with the real API call
-            // example:
-            // await api.delete(`/-endpoint/${rowId}`);
-            console.log("Delete request sent for id:", rowId);
+            await deleteBrand(rowId);
+            await fetchBrands();
 
-            setRows((prev) => prev.filter((row) => row.id !== rowId));
+            alert("Brand deleted successfully");
         } catch (err) {
             console.error("Delete failed:", err);
-            alert("Failed to delete item. Please try again.");
+            alert(err.response?.data?.message || "Failed to delete brand");
         } finally {
             setDeletingId(null);
         }
     };
-
 
     const makePageList = () => {
         const pages = [];
@@ -103,11 +264,14 @@ export function useBrand() {
             for (let i = 1; i <= totalPages; i += 1) pages.push(i);
         } else {
             pages.push(1);
+
             let start = Math.max(2, currentPage - 1);
             let end = Math.min(totalPages - 1, currentPage + 1);
 
             if (start > 2) pages.push("ellipsis-start");
+
             for (let i = start; i <= end; i += 1) pages.push(i);
+
             if (end < totalPages - 1) pages.push("ellipsis-end");
 
             pages.push(totalPages);
@@ -118,7 +282,6 @@ export function useBrand() {
 
     const pageItems = makePageList();
 
-    // filtered export
     const fullFilteredRows = filtered;
 
     const handleExportPdf = () => {
@@ -137,11 +300,7 @@ export function useBrand() {
             startY: 20,
         });
 
-        doc.text(
-            `Brands Export (${fullFilteredRows.length} items)`,
-            14,
-            15
-        );
+        doc.text(`Brands Export (${fullFilteredRows.length} items)`, 14, 15);
         doc.save("brands.pdf");
     };
 
@@ -154,12 +313,11 @@ export function useBrand() {
 
         const worksheet = XLSX.utils.json_to_sheet(data);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Brands");
 
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Brands");
         XLSX.writeFile(workbook, "brands.xlsx");
     };
 
-    // paginated exports
     const handleExportCurrentCsv = () => {
         const data = paginatedRows.map((item) => ({
             Brand: item.name,
@@ -176,9 +334,11 @@ export function useBrand() {
         const link = document.createElement("a");
         link.href = url;
         link.setAttribute("download", `brands_page_${currentPage}.csv`);
+
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+
         URL.revokeObjectURL(url);
     };
 
@@ -203,6 +363,7 @@ export function useBrand() {
             14,
             15
         );
+
         doc.save(`brands_page_${currentPage}.pdf`);
     };
 
@@ -215,8 +376,8 @@ export function useBrand() {
 
         const worksheet = XLSX.utils.json_to_sheet(data);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "BrandsPage");
 
+        XLSX.utils.book_append_sheet(workbook, worksheet, "BrandsPage");
         XLSX.writeFile(workbook, `brands_page_${currentPage}.xlsx`);
     };
 
@@ -225,6 +386,12 @@ export function useBrand() {
         setStore("all");
         setPage(1);
         setSelectedNames([]);
+
+        fetchBrands({
+            pageNumber: 1,
+            searchText: "",
+            statusValue: "all",
+        });
     };
 
     return {
@@ -255,11 +422,14 @@ export function useBrand() {
         setViewOpen,
         editOpen,
         setEditOpen,
+        addOpen,
+        setAddOpen,
 
         viewFields,
         formFields,
         handleEditSave,
-        // delete
+        handleAddSave,
+
         handleDelete,
         deletingId,
 
@@ -270,7 +440,6 @@ export function useBrand() {
         handleExportCurrentXls,
         handleRefresh,
 
-        // dates
         startDate,
         endDate,
         setDateRange,
