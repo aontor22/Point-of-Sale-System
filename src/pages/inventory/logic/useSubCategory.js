@@ -1,6 +1,23 @@
-import { useState } from "react";
-import CATALOG_ROWS from "@/data/ProductData";
+import React, { useEffect, useState } from "react";
+
 import { useEntityModals } from "@/hooks/useEntityModals";
+
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+
+import { getCategories } from "@/services/categoryService";
+
+import {
+    getSubCategories,
+    createSubCategory,
+    updateSubCategory,
+    deleteSubCategory,
+} from "@/services/subCategoryService";
 
 export const SUBCATEGORY_VIEW_FIELDS = [
     { key: "subCategory", label: "Sub Category" },
@@ -17,41 +34,192 @@ export const SUBCATEGORY_FORM_FIELDS = [
         type: "text",
         required: true,
     },
-    { name: "category", label: "Category", type: "text", required: true },
+    { name: "categoryId", label: "Category", type: "text", required: true },
     { name: "categoryCode", label: "Category Code", type: "text" },
     { name: "description", label: "Description", type: "text" },
     { name: "status", label: "Status", type: "text" },
 ];
 
+const fallbackImage =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23e2e8f0'/%3E%3C/svg%3E";
+
+const StatusSelectInput = (value, setValue) => {
+    const selectedValue =
+        value === false ||
+        value === "false" ||
+        value === "Inactive"
+            ? "Inactive"
+            : "Active";
+
+    return React.createElement(
+        Select,
+        {
+            value: selectedValue,
+            onValueChange: setValue,
+        },
+        React.createElement(
+            SelectTrigger,
+            { className: "dark:bg-slate-900" },
+            React.createElement(SelectValue, {
+                placeholder: "Select status",
+            })
+        ),
+        React.createElement(
+            SelectContent,
+            null,
+            React.createElement(SelectItem, { value: "Active" }, "Active"),
+            React.createElement(SelectItem, { value: "Inactive" }, "Inactive")
+        )
+    );
+};
+
 export function useSubCategory() {
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("all");
     const [store, setStore] = useState("all");
-    const [loading] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     const [dateRange, setDateRange] = useState([null, null]);
     const [startDate, endDate] = dateRange;
 
-    const filtered = CATALOG_ROWS.filter((r) => {
-        const s = search.toLowerCase();
-        const matchSearch =
-            r.category.toLowerCase().includes(s) ||
-            r.subCategory.toLowerCase().includes(s);
-        const matchCat = category === "all" || r.category === category;
-        const matchBrand = store === "all" || r.status === store;
-        return matchSearch && matchCat && matchBrand;
-    });
+    const [rows, setRows] = useState([]);
+    const [categoryOptions, setCategoryOptions] = useState([]);
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-    const currentPage = Math.min(page, totalPages);
-
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const paginatedRows = filtered.slice(startIndex, endIndex);
+    const [pagination, setPagination] = useState(null);
 
     const [selectedSkus, setSelectedSkus] = useState([]);
+    const [deletingId, setDeletingId] = useState(null);
+    const [addOpen, setAddOpen] = useState(false);
+
+    const mapApiSubCategoryToUi = (item) => {
+        const categoryData = item.category || item.Category || {};
+
+        return {
+            ...item,
+
+            // existing UI fields
+            sku: item.id,
+            subCategory: item.name || item.subCategory || "",
+            category: categoryData.name || item.categoryName || item.category || "",
+            categoryId: item.categoryId || categoryData.id || "",
+            categoryCode:
+                categoryData.slug ||
+                categoryData.code ||
+                item.categoryCode ||
+                item.categorySlug ||
+                "-",
+            description: item.description || "-",
+            status: item.status ? "Active" : "Inactive",
+            image: item.image || item.imageUrl || fallbackImage,
+        };
+    };
+
+    const normalizeSubCategoryPayload = (data) => {
+        return {
+            name: data.subCategory?.trim(),
+            categoryId: data.categoryId,
+            description: data.description?.trim() || "",
+            status:
+                data.status === true ||
+                data.status === "true" ||
+                data.status === "Active",
+        };
+    };
+
+    const fetchCategoryOptions = async () => {
+        try {
+            const data = await getCategories({
+                page: 1,
+                limit: 100,
+            });
+
+            setCategoryOptions(data.categories || []);
+        } catch (error) {
+            console.error("Failed to fetch category options:", error);
+        }
+    };
+
+    const fetchSubCategories = async ({
+        pageNumber = page,
+        limitNumber = rowsPerPage,
+        searchText = search,
+        categoryValue = category,
+        statusValue = store,
+    } = {}) => {
+        try {
+            setLoading(true);
+
+            const params = {
+                page: pageNumber,
+                limit: limitNumber,
+            };
+
+            if (searchText.trim()) {
+                params.search = searchText.trim();
+            }
+
+            if (categoryValue !== "all") {
+                params.categoryId = categoryValue;
+            }
+
+            if (statusValue === "Active") {
+                params.status = "true";
+            }
+
+            if (statusValue === "Inactive") {
+                params.status = "false";
+            }
+
+            const data = await getSubCategories(params);
+
+            const apiRows =
+                data.subCategories ||
+                data.subcategories ||
+                data.items ||
+                [];
+
+            setRows(apiRows.map(mapApiSubCategoryToUi));
+            setPagination(data.pagination || null);
+        } catch (error) {
+            console.error("Failed to fetch sub categories:", error);
+            alert(error.response?.data?.message || "Failed to fetch sub categories");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchCategoryOptions();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        fetchSubCategories();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, category, store]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setPage(1);
+
+            fetchSubCategories({
+                pageNumber: 1,
+                searchText: search,
+            });
+        }, 500);
+
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search]);
+
+    const filtered = rows;
+
+    const totalPages = pagination?.totalPages || 1;
+    const currentPage = pagination?.page || page;
+
+    const paginatedRows = filtered;
 
     const allSelectedOnPage =
         paginatedRows.length > 0 &&
@@ -71,43 +239,144 @@ export function useSubCategory() {
         openEdit,
     } = useEntityModals();
 
-    // use exported configs
-    const viewFields = SUBCATEGORY_VIEW_FIELDS;
-    const formFields = SUBCATEGORY_FORM_FIELDS;
-
-    const handleEditSave = (updated) => {
-        console.log("Updated sub category", updated);
+    const CategorySelectInput = (value, setValue) => {
+        return React.createElement(
+            Select,
+            {
+                value: value || "",
+                onValueChange: setValue,
+            },
+            React.createElement(
+                SelectTrigger,
+                { className: "dark:bg-slate-900" },
+                React.createElement(SelectValue, {
+                    placeholder: "Select category",
+                })
+            ),
+            React.createElement(
+                SelectContent,
+                null,
+                categoryOptions.map((item) =>
+                    React.createElement(
+                        SelectItem,
+                        {
+                            key: item.id,
+                            value: item.id,
+                        },
+                        item.name
+                    )
+                )
+            )
+        );
     };
 
-    const [deletingId, setDeletingId] = useState(null);
-    const [rows, setRows] = useState(CATALOG_ROWS);
+    const viewFields = SUBCATEGORY_VIEW_FIELDS;
 
-    // reusable delete handler
+    const formFields = [
+        {
+            name: "subCategory",
+            label: "Sub Category",
+            type: "text",
+            required: true,
+        },
+        {
+            name: "categoryId",
+            label: "Category",
+            required: true,
+            renderInput: CategorySelectInput,
+        },
+        {
+            name: "categoryCode",
+            label: "Category Code",
+            type: "text",
+        },
+        {
+            name: "description",
+            label: "Description",
+            type: "text",
+        },
+        {
+            name: "status",
+            label: "Status",
+            renderInput: StatusSelectInput,
+        },
+    ];
+
+    const handleAddSave = async (newSubCategory) => {
+        if (!newSubCategory.subCategory?.trim()) {
+            alert("Sub category name is required");
+            return;
+        }
+
+        if (!newSubCategory.categoryId) {
+            alert("Category is required");
+            return;
+        }
+
+        try {
+            await createSubCategory(normalizeSubCategoryPayload(newSubCategory));
+
+            setPage(1);
+
+            await fetchSubCategories({
+                pageNumber: 1,
+            });
+
+            alert("Sub category created successfully");
+        } catch (error) {
+            console.error("Failed to create sub category:", error);
+            alert(error.response?.data?.message || "Failed to create sub category");
+        }
+    };
+
+    const handleEditSave = async (updated) => {
+        if (!updated?.sku) return;
+
+        if (!updated.subCategory?.trim()) {
+            alert("Sub category name is required");
+            return;
+        }
+
+        if (!updated.categoryId) {
+            alert("Category is required");
+            return;
+        }
+
+        try {
+            await updateSubCategory(updated.sku, normalizeSubCategoryPayload(updated));
+
+            await fetchSubCategories();
+
+            alert("Sub category updated successfully");
+        } catch (error) {
+            console.error("Failed to update sub category:", error);
+            alert(error.response?.data?.message || "Failed to update sub category");
+        }
+    };
+
     const handleDelete = async (rowId, labelForConfirm = "") => {
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
                 : "Are you sure you want to delete this item?"
         );
+
         if (!ok) return;
 
         try {
             setDeletingId(rowId);
 
-            // TODO: replace with the real API call
-            // example:
-            // await api.delete(`/-endpoint/${rowId}`);
-            console.log("Delete request sent for id:", rowId);
+            await deleteSubCategory(rowId);
+            await fetchSubCategories();
 
-            setRows((prev) => prev.filter((row) => row.id !== rowId));
+            alert("Sub category deleted successfully");
         } catch (err) {
             console.error("Delete failed:", err);
-            alert("Failed to delete item. Please try again.");
+            alert(err.response?.data?.message || "Failed to delete sub category");
         } finally {
             setDeletingId(null);
         }
     };
-
 
     const makePageList = () => {
         const pages = [];
@@ -116,11 +385,14 @@ export function useSubCategory() {
             for (let i = 1; i <= totalPages; i += 1) pages.push(i);
         } else {
             pages.push(1);
+
             let start = Math.max(2, currentPage - 1);
             let end = Math.min(totalPages - 1, currentPage + 1);
 
             if (start > 2) pages.push("ellipsis-start");
+
             for (let i = start; i <= end; i += 1) pages.push(i);
+
             if (end < totalPages - 1) pages.push("ellipsis-end");
 
             pages.push(totalPages);
@@ -141,6 +413,8 @@ export function useSubCategory() {
         setStore,
         loading,
         filtered,
+
+        categoryOptions,
 
         // pagination
         rowsPerPage,
@@ -163,6 +437,8 @@ export function useSubCategory() {
         setViewOpen,
         editOpen,
         setEditOpen,
+        addOpen,
+        setAddOpen,
         openView,
         openEdit,
 
@@ -170,6 +446,8 @@ export function useSubCategory() {
         viewFields,
         formFields,
         handleEditSave,
+        handleAddSave,
+
         // delete
         handleDelete,
         deletingId,

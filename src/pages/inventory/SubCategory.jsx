@@ -37,13 +37,19 @@ import {
     Trash2,
     ArrowUpDown,
     Dot,
+    PlusCircle,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
+import ButtonComponent from "@/components/ui/ChangeButton";
 
-import { useSubCategory, SUBCATEGORY_VIEW_FIELDS, SUBCATEGORY_FORM_FIELDS } from "./logic/useSubCategory";
+import {
+    useSubCategory,
+    SUBCATEGORY_VIEW_FIELDS,
+    SUBCATEGORY_FORM_FIELDS,
+} from "./logic/useSubCategory";
 
 export { SUBCATEGORY_VIEW_FIELDS, SUBCATEGORY_FORM_FIELDS };
 
@@ -57,6 +63,7 @@ export default function SubCategory() {
         setStore,
         loading,
         filtered,
+        categoryOptions,
         rowsPerPage,
         setRowsPerPage,
         currentPage,
@@ -73,11 +80,14 @@ export default function SubCategory() {
         setViewOpen,
         editOpen,
         setEditOpen,
+        addOpen,
+        setAddOpen,
         openView,
         openEdit,
         viewFields,
         formFields,
         handleEditSave,
+        handleAddSave,
 
         // delete
         handleDelete,
@@ -96,19 +106,35 @@ export default function SubCategory() {
                 endDate={endDate}
                 onChange={(dates) => setDateRange(dates)}
             />
-            <ProductHeader
-                title="Sub Category"
-                breadcrumbs={[
-                    { label: "Dashboard" },
-                    { label: "Sub Category", active: true },
-                ]}
-            />
+
+            <div className="flex">
+                <ProductHeader
+                    title="Sub Category"
+                    breadcrumbs={[
+                        { label: "Dashboard" },
+                        { label: "Sub Category", active: true },
+                    ]}
+                />
+
+                <div className="flex gap-2 items-center">
+                    <ButtonComponent
+                        title="Add Sub Category"
+                        isVisible={true}
+                        className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
+                        icon={<PlusCircle size={16} />}
+                        onClick={() => setAddOpen(true)}
+                    >
+                        <PlusCircle size={20} />
+                    </ButtonComponent>
+                </div>
+            </div>
 
             {/* Filters */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-800 p-3">
                 <div className="flex w-full flex-1 items-center gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
                         <Input
                             placeholder="Search product category, subcategory"
                             className="pl-8 bg-slate-100 dark:bg-slate-900"
@@ -122,14 +148,15 @@ export default function SubCategory() {
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Category" />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="all">All Category</SelectItem>
-                                <SelectItem value="Computers">Computers</SelectItem>
-                                <SelectItem value="Electronics">Electronics</SelectItem>
-                                <SelectItem value="Shoe">Shoe</SelectItem>
-                                <SelectItem value="Furniture">Furniture</SelectItem>
-                                <SelectItem value="Bags">Bags</SelectItem>
-                                <SelectItem value="Phone">Phone</SelectItem>
+
+                                {categoryOptions.map((item) => (
+                                    <SelectItem key={item.id} value={item.id}>
+                                        {item.name}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
 
@@ -137,6 +164,7 @@ export default function SubCategory() {
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
@@ -164,14 +192,20 @@ export default function SubCategory() {
                                     }
                                     onCheckedChange={(checked) => {
                                         if (checked) {
-                                            const pageSkus = paginatedRows.map((r) => r.sku);
+                                            const pageSkus = paginatedRows.map(
+                                                (r) => r.sku
+                                            );
+
                                             setSelectedSkus((prev) =>
-                                                Array.from(new Set([...prev, ...pageSkus]))
+                                                Array.from(
+                                                    new Set([...prev, ...pageSkus])
+                                                )
                                             );
                                         } else {
                                             const pageSet = new Set(
                                                 paginatedRows.map((r) => r.sku)
                                             );
+
                                             setSelectedSkus((prev) =>
                                                 prev.filter((sku) => !pageSet.has(sku))
                                             );
@@ -179,13 +213,16 @@ export default function SubCategory() {
                                     }}
                                 />
                             </TableHead>
+
                             <TableHead>Image</TableHead>
                             <TableHead>Sub Category</TableHead>
                             <TableHead>Category</TableHead>
+
                             <TableHead className="inline-flex justify-center items-center gap-1 ">
                                 Category Codes
                                 <ArrowUpDown size={14} />
                             </TableHead>
+
                             <TableHead>Description</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead>Actions</TableHead>
@@ -198,7 +235,7 @@ export default function SubCategory() {
                                 <TableCell colSpan={10} className="h-24 text-center">
                                     <div className="inline-flex items-center gap-2 text-muted-foreground">
                                         <Loader2 className="h-4 w-4 animate-spin" />
-                                        Loading products…
+                                        Loading sub categories…
                                     </div>
                                 </TableCell>
                             </TableRow>
@@ -208,7 +245,7 @@ export default function SubCategory() {
                                     colSpan={10}
                                     className="h-24 text-center text-muted-foreground"
                                 >
-                                    No products found
+                                    No sub categories found
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -216,7 +253,7 @@ export default function SubCategory() {
                                 <TableRow key={r.sku}>
                                     <TableCell>
                                         <Checkbox
-                                            aria-label={`Select ${r.category}`}
+                                            aria-label={`Select ${r.subCategory}`}
                                             checked={selectedSkus.includes(r.sku)}
                                             onCheckedChange={(checked) => {
                                                 setSelectedSkus((prev) => {
@@ -224,36 +261,53 @@ export default function SubCategory() {
                                                         if (prev.includes(r.sku)) return prev;
                                                         return [...prev, r.sku];
                                                     }
-                                                    return prev.filter((sku) => sku !== r.sku);
+
+                                                    return prev.filter(
+                                                        (sku) => sku !== r.sku
+                                                    );
                                                 });
                                             }}
                                         />
                                     </TableCell>
+
                                     <TableCell>
                                         <div className="flex items-center gap-3">
                                             <div className="flex h-7.5 w-7.5 items-center justify-center rounded-sm bg-slate-100">
                                                 <img
                                                     src={r.image}
-                                                    alt={r.name}
+                                                    alt={r.subCategory}
                                                     className="h-6 w-6 object-contain"
                                                     loading="lazy"
                                                 />
                                             </div>
                                         </div>
                                     </TableCell>
+
                                     <TableCell>
                                         <div className="flex flex-col">
-                                            <span className="font-medium">{r.subCategory}</span>
+                                            <span className="font-medium">
+                                                {r.subCategory}
+                                            </span>
                                         </div>
                                     </TableCell>
-                                    <TableCell>{r.category}</TableCell>
-                                    <TableCell>{r.categoryCode}</TableCell>
-                                    <TableCell>{r.description}</TableCell>
+
+                                    <TableCell>{r.category || "-"}</TableCell>
+                                    <TableCell>{r.categoryCode || "-"}</TableCell>
+                                    <TableCell>{r.description || "-"}</TableCell>
+
                                     <TableCell>
-                                        <div className="bg-green-600 w-18 items-center rounded-lg text-white flex text-center h-5">
-                                            <Dot className="-mr-3 -ml-2" size={40} /> {r.status}
+                                        <div
+                                            className={`w-22 items-center rounded-lg text-white flex text-center h-5 ${
+                                                r.status === "Active"
+                                                    ? "bg-green-600"
+                                                    : "bg-red-600"
+                                            }`}
+                                        >
+                                            <Dot className="-mr-3 -ml-2" size={40} />
+                                            {r.status}
                                         </div>
                                     </TableCell>
+
                                     <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
@@ -265,6 +319,7 @@ export default function SubCategory() {
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
+
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     className="gap-2"
@@ -272,21 +327,26 @@ export default function SubCategory() {
                                                 >
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
+
                                                 <DropdownMenuItem
                                                     className="gap-2"
                                                     onClick={() => openEdit(r)}
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
+
                                                 <DropdownMenuItem
                                                     className="gap-2 text-destructive"
-                                                    onClick={() => handleDelete(r.sku, r.subCategory)}
+                                                    onClick={() =>
+                                                        handleDelete(r.sku, r.subCategory)
+                                                    }
                                                     disabled={deletingId === r.sku}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
-                                                    {deletingId === r.sku ? "Deleting..." : "Delete"}
+                                                    {deletingId === r.sku
+                                                        ? "Deleting..."
+                                                        : "Delete"}
                                                 </DropdownMenuItem>
-
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -301,6 +361,7 @@ export default function SubCategory() {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center text-sm text-muted-foreground">
                     <span className="p-4">Row per page:</span>
+
                     <Select
                         value={String(rowsPerPage)}
                         onValueChange={(value) => {
@@ -312,6 +373,7 @@ export default function SubCategory() {
                         <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
                             <SelectValue />
                         </SelectTrigger>
+
                         <SelectContent>
                             <SelectItem value="10">10</SelectItem>
                             <SelectItem value="25">25</SelectItem>
@@ -383,6 +445,22 @@ export default function SubCategory() {
                 initialData={selectedSubCategory || {}}
                 fields={formFields}
                 onSubmit={handleEditSave}
+            />
+
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add sub category"
+                description="Create a new sub category entry."
+                initialData={{
+                    subCategory: "",
+                    categoryId: "",
+                    categoryCode: "",
+                    description: "",
+                    status: "Active",
+                }}
+                fields={formFields}
+                onSubmit={handleAddSave}
             />
 
             <Footer />
