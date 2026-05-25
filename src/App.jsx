@@ -1,5 +1,11 @@
 import React, { useState } from "react";
-import { Routes, Route, useLocation, Navigate } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  useLocation,
+  Navigate,
+  Outlet,
+} from "react-router-dom";
 
 import Header from "./components/ui/header";
 import Sidebar from "./components/view/SidebarView";
@@ -11,6 +17,11 @@ import Dashboard2 from "./pages/Dashboard-2";
 import DashBoard from "./pages/superadmin/DashBoard";
 import Companies from "./pages/superadmin/Companies";
 import Subscriptions from "./pages/superadmin/Subscriptions";
+
+import ProtectedRoute from "@/routes/ProtectedRoute";
+import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
+
+import LandingPage from "./pages/LandingPage";
 
 import Product from "./pages/inventory/Product";
 import CreateProduct from "./pages/inventory/CreateProduct";
@@ -66,151 +77,173 @@ import UserLogin from "./pages/UserLogin";
 import ComingSoon from "./pages/ComingSoon";
 import MaintenancePage from "./pages/Maintenance";
 
-function App() {
+function SimpleLayout() {
+  return (
+    <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900 flex items-center justify-center">
+      <Outlet />
+    </div>
+  );
+}
+
+function AppLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const location = useLocation();
 
-  // pages with completely simple layout (no header/sidebar)
-  const SIMPLE_LAYOUT_PATHS = ["/login", "/logout", "/coming-soon", "/maintenance"];
-  const isSimplePage = SIMPLE_LAYOUT_PATHS.includes(location.pathname);
+  const POS_LAYOUT_PATHS = [
+    "/sales/pos/pos-1",
+    "/sales/pos/pos-2",
+    "/sales/pos/pos-3",
+  ];
 
-  // POS pages – hide only the sidebar, keep header
-  const POS_LAYOUT_PATHS = ["/sales/pos/pos-1", "/sales/pos/pos-2", "/sales/pos/pos-3"];
   const isPosPage = POS_LAYOUT_PATHS.some((p) =>
     location.pathname.startsWith(p)
   );
 
   return (
+    <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900/80 dark:from-slate-900 dark:via-slate-800 transition-all duration-500">
+      <div className="flex h-full overflow-hidden">
+        {!isPosPage && (
+          <Sidebar
+            collapsed={sidebarCollapsed}
+            onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+          />
+        )}
+
+        <div className="flex-1 flex flex-col min-h-0">
+          <Header
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+          />
+
+          <main className="flex-1 overflow-y-auto no-scrollbar relative z-0 overflow-visible">
+            <div className="p-6">
+              <Outlet />
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
     <CartProvider>
-      {isSimplePage ? (
-        <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900 flex items-center justify-center">
-          <Routes>
+      <Routes>
+        {/* Public landing page */}
+        <Route path="/" element={<LandingPage />} />
+
+        {/* Public only login page */}
+        <Route element={<PublicOnlyRoute />}>
+          <Route element={<SimpleLayout />}>
             <Route path="/login" element={<UserLogin />} />
             <Route path="/logout" element={<UserLogin />} />
-            <Route path="/coming-soon" element={<ComingSoon />} />
-            <Route path="/maintenance" element={<MaintenancePage />} />
-            <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
-        </div>
-      ) : (
-        <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900/80 dark:from-slate-900 dark:via-slate-800 transition-all duration-500">
-          <div className="flex h-full overflow-hidden">
-            {/* Sidebar hidden only on POS pages */}
-            {!isPosPage && (
-              <Sidebar
-                collapsed={sidebarCollapsed}
-                onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
-              />
-            )}
+          </Route>
+        </Route>
 
-            <div className="flex-1 flex flex-col min-h-0">
-              <Header
-                sidebarCollapsed={sidebarCollapsed}
-                onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
-              />
+        {/* Public simple pages */}
+        <Route element={<SimpleLayout />}>
+          <Route path="/coming-soon" element={<ComingSoon />} />
+          <Route path="/maintenance" element={<MaintenancePage />} />
+        </Route>
 
-              <main className="flex-1 overflow-y-auto no-scrollbar relative z-0 overflow-visible">
-                <div className="p-6">
-                  <Routes>
-                    <Route
-                      path="/"
-                      element={<Navigate to="/" replace />}
-                    />
+        {/* Protected dashboard/app pages */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard/admin" element={<Dashboard />} />
+            <Route path="/dashboard/admin2" element={<Dashboard2 />} />
+            <Route path="/dashboard/sales" element={<SaleDashboard />} />
 
-                    <Route path="/dashboard/admin" element={<Dashboard />} />
-                    <Route path="/dashboard/admin2" element={<Dashboard2 />} />
-                    <Route path="/dashboard/sales" element={<SaleDashboard />} />
+            <Route path="/super-admin/dashboard" element={<DashBoard />} />
+            <Route path="/super-admin/companies" element={<Companies />} />
+            <Route path="/super-admin/subscriptions" element={<Subscriptions />} />
 
-                    <Route path="/super-admin/dashboard" element={<DashBoard />} />
-                    <Route path="/super-admin/companies" element={<Companies />} />
-                    <Route path="/super-admin/subscriptions" element={<Subscriptions />} />
+            <Route path="/products" element={<Product />} />
+            <Route path="/products/new" element={<CreateProduct />} />
+            <Route path="/products/expired" element={<ExpiredProducts />} />
+            <Route path="/products/low-stock" element={<LowStocks />} />
+            <Route path="/categories" element={<Category />} />
+            <Route path="/sub-categories" element={<SubCategory />} />
+            <Route path="/brands" element={<Brand />} />
+            <Route path="/units" element={<Units />} />
+            <Route path="/warranties" element={<Warranties />} />
+            <Route path="/print/barcode" element={<PrintBarcode />} />
+            <Route path="/print/qr" element={<PrintQR />} />
+            <Route path="/bulk-upload" element={<BulkUpload />} />
 
-                    <Route path="/products" element={<Product />} />
-                    <Route path="/products/new" element={<CreateProduct />} />
-                    <Route path="/products/expired" element={<ExpiredProducts />} />
-                    <Route path="/products/low-stock" element={<LowStocks />} />
-                    <Route path="/categories" element={<Category />} />
-                    <Route path="/sub-categories" element={<SubCategory />} />
-                    <Route path="/brands" element={<Brand />} />
-                    <Route path="/units" element={<Units />} />
-                    <Route path="/warranties" element={<Warranties />} />
-                    <Route path="/print/barcode" element={<PrintBarcode />} />
-                    <Route path="/print/qr" element={<PrintQR />} />
-                    <Route path="/bulk-upload" element={<BulkUpload />} />
+            <Route path="/stock/manage" element={<ManageStock />} />
+            <Route path="/stock/adjustment" element={<StockAdjustment />} />
+            <Route path="/stock/transfer" element={<StockTransfer />} />
+            <Route
+              path="/reports/stock-valuation"
+              element={<StockValuationReport />}
+            />
 
-                    <Route path="/stock/manage" element={<ManageStock />} />
-                    <Route path="/stock/adjustment" element={<StockAdjustment />} />
-                    <Route path="/stock/transfer" element={<StockTransfer />} />
-                    <Route
-                      path="/reports/stock-valuation"
-                      element={<StockValuationReport />}
-                    />
+            <Route path="/reports/sales-report" element={<SaleReports />} />
+            <Route
+              path="/reports/purchases-report"
+              element={<PurchaseReports />}
+            />
+            <Route
+              path="/reports/inventory-report"
+              element={<InventoryReports />}
+            />
+            <Route
+              path="/reports/invoice-report"
+              element={<InvoiceReports />}
+            />
+            <Route
+              path="/reports/supplier-report"
+              element={<SupplierReports />}
+            />
+            <Route
+              path="/reports/customer-report"
+              element={<CustomerReports />}
+            />
+            <Route
+              path="/reports/product-report"
+              element={<ProductReports />}
+            />
 
-                    <Route path="/reports/sales-report" element={<SaleReports />} />
-                    <Route
-                      path="/reports/purchases-report"
-                      element={<PurchaseReports />}
-                    />
-                    <Route
-                      path="/reports/inventory-report"
-                      element={<InventoryReports />}
-                    />
-                    <Route
-                      path="/reports/invoice-report"
-                      element={<InvoiceReports />}
-                    />
-                    <Route
-                      path="/reports/supplier-report"
-                      element={<SupplierReports />}
-                    />
-                    <Route
-                      path="/reports/customer-report"
-                      element={<CustomerReports />}
-                    />
-                    <Route
-                      path="/reports/product-report"
-                      element={<ProductReports />}
-                    />
+            <Route path="/peoples/customers" element={<Customer />} />
+            <Route path="/peoples/billers" element={<Billers />} />
+            <Route path="/peoples/suppliers" element={<Suppliers />} />
+            <Route path="/peoples/stores" element={<Stores />} />
+            <Route path="/peoples/warehouses" element={<WareHouses />} />
 
-                    <Route path="/peoples/customers" element={<Customer />} />
-                    <Route path="/peoples/billers" element={<Billers />} />
-                    <Route path="/peoples/suppliers" element={<Suppliers />} />
-                    <Route path="/peoples/stores" element={<Stores />} />
-                    <Route path="/peoples/warehouses" element={<WareHouses />} />
+            <Route path="/finance/expenses" element={<Expense />} />
+            <Route path="/finance/income" element={<Income />} />
 
-                    <Route path="/finance/expenses" element={<Expense />} />
-                    <Route path="/finance/income" element={<Income />} />
+            <Route path="/hrm/employees" element={<Employee />} />
+            <Route path="/hrm/attendance" element={<Attendance />} />
+            <Route path="/hrm/employees/add" element={<AddEmployee />} />
 
-                    <Route path="/hrm/employees" element={<Employee />} />
-                    <Route path="/hrm/attendance" element={<Attendance />} />
-                    <Route path="/hrm/employees/add" element={<AddEmployee />} />
+            <Route path="/user/users" element={<Users />} />
 
-                    <Route path="/user/users" element={<Users />} />
+            <Route path="/purchases/purchases" element={<Purchase />} />
+            <Route
+              path="/purchases/purchases-return"
+              element={<PurchaseReturn />}
+            />
+            <Route
+              path="/purchases/purchases-order"
+              element={<PurchaseOrder />}
+            />
 
-                    <Route path="/purchases/purchases" element={<Purchase />} />
-                    <Route
-                      path="/purchases/purchases-return"
-                      element={<PurchaseReturn />}
-                    />
-                    <Route
-                      path="/purchases/purchases-order"
-                      element={<PurchaseOrder />}
-                    />
+            <Route path="/sales/pos/pos-1" element={<POS1 />} />
+            <Route path="/sales/pos/pos-2" element={<POS2 />} />
+            <Route path="/sales/pos/pos-3" element={<POS3 />} />
 
-                    <Route path="/sales/pos/pos-1" element={<POS1 />} />
-                    <Route path="/sales/pos/pos-2" element={<POS2 />} />
-                    <Route path="/sales/pos/pos-3" element={<POS3 />} />
+            <Route
+              path="*"
+              element={<Navigate to="/dashboard/admin" replace />}
+            />
+          </Route>
+        </Route>
 
-                    <Route path="/coming-soon" element={<ComingSoon />} />
-
-                    <Route path="*" element={<Navigate to="/" replace />} />
-                  </Routes>
-                </div>
-              </main>
-            </div>
-          </div>
-        </div>
-      )}
+        {/* Final fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </CartProvider>
   );
 }
