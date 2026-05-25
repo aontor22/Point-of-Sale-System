@@ -34,17 +34,22 @@ import {
     Trash2,
     ArrowUpDown,
     Dot,
+    PlusCircle,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
+import ButtonComponent from "@/components/ui/ChangeButton";
 
-// dynamic modals (same pattern as Product.jsx)
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
-import { useWarranties, WARRANTY_VIEW_FIELDS, WARRANTY_FORM_FIELDS } from "./logic/useWarranties";
+import {
+    useWarranties,
+    WARRANTY_VIEW_FIELDS,
+    WARRANTY_FORM_FIELDS,
+} from "./logic/useWarranties";
 
 export { WARRANTY_VIEW_FIELDS, WARRANTY_FORM_FIELDS };
 
@@ -72,15 +77,16 @@ export default function WarrantiesPage() {
         setViewOpen,
         editOpen,
         setEditOpen,
+        addOpen,
+        setAddOpen,
         viewFields,
         formFields,
         handleEditSave,
+        handleAddSave,
 
-        // delete
         handleDelete,
         deletingId,
 
-        // dates
         startDate,
         endDate,
         setDateRange,
@@ -93,18 +99,37 @@ export default function WarrantiesPage() {
                 endDate={endDate}
                 onChange={(dates) => setDateRange(dates)}
             />
-            <ProductHeader
-                title="Warranties"
-                breadcrumbs={[
-                    { label: "Dashboard" },
-                    { label: "Warranties", active: true },
-                ]}
-            />
+
+            <div className="flex">
+                <ProductHeader
+                    title="Warranties"
+                    breadcrumbs={[
+                        { label: "Dashboard" },
+                        { label: "Warranties", active: true },
+                    ]}
+                />
+
+                <div className="flex gap-2 items-center">
+                    <ButtonComponent
+                        title="Add Warranty"
+                        isVisible={true}
+                        className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
+                        icon={<PlusCircle size={16} />}
+                        onClick={() => {
+                            setSelectedWarranty(null);
+                            setAddOpen(true);
+                        }}
+                    >
+                        <PlusCircle size={20} />
+                    </ButtonComponent>
+                </div>
+            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-800 p-3">
                 <div className="flex w-full flex-1 items-center gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
                         <Input
                             placeholder="Search warranty"
                             className="pl-8 bg-slate-100 dark:bg-slate-900"
@@ -118,6 +143,7 @@ export default function WarrantiesPage() {
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
+
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
@@ -144,14 +170,20 @@ export default function WarrantiesPage() {
                                     }
                                     onCheckedChange={(checked) => {
                                         if (checked) {
-                                            const pageIds = paginatedRows.map((r) => r.id);
+                                            const pageIds = paginatedRows.map(
+                                                (r) => r.id
+                                            );
+
                                             setSelectedIds((prev) =>
-                                                Array.from(new Set([...prev, ...pageIds]))
+                                                Array.from(
+                                                    new Set([...prev, ...pageIds])
+                                                )
                                             );
                                         } else {
                                             const pageSet = new Set(
                                                 paginatedRows.map((r) => r.id)
                                             );
+
                                             setSelectedIds((prev) =>
                                                 prev.filter((id) => !pageSet.has(id))
                                             );
@@ -159,12 +191,15 @@ export default function WarrantiesPage() {
                                     }}
                                 />
                             </TableHead>
+
                             <TableHead>Warranty</TableHead>
                             <TableHead>Description</TableHead>
+
                             <TableHead className="inline-flex justify-center items-center gap-1 ">
                                 Duration
                                 <ArrowUpDown size={14} />
                             </TableHead>
+
                             <TableHead>Status</TableHead>
                             <TableHead>Actions</TableHead>
                         </TableRow>
@@ -202,23 +237,40 @@ export default function WarrantiesPage() {
                                                         if (prev.includes(r.id)) return prev;
                                                         return [...prev, r.id];
                                                     }
-                                                    return prev.filter((id) => id !== r.id);
+
+                                                    return prev.filter(
+                                                        (id) => id !== r.id
+                                                    );
                                                 });
                                             }}
                                         />
                                     </TableCell>
-                                    <TableCell className="font-medium">{r.name}</TableCell>
+
+                                    <TableCell className="font-medium">
+                                        {r.name}
+                                    </TableCell>
+
                                     <TableCell className="text-slate-500">
                                         {r.description}
                                     </TableCell>
+
                                     <TableCell className="text-slate-500">
                                         {r.durationValue} {r.durationUnit}
                                     </TableCell>
+
                                     <TableCell>
-                                        <div className="bg-green-600 w-18 items-center rounded-lg text-white flex text-center h-5">
-                                            <Dot className="-mr-3 -ml-2" size={40} /> {r.status}
+                                        <div
+                                            className={`w-22 items-center rounded-lg text-white flex text-center h-5 ${
+                                                r.status === "Active"
+                                                    ? "bg-green-600"
+                                                    : "bg-red-600"
+                                            }`}
+                                        >
+                                            <Dot className="-mr-3 -ml-2" size={40} />
+                                            {r.status}
                                         </div>
                                     </TableCell>
+
                                     <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
@@ -230,6 +282,7 @@ export default function WarrantiesPage() {
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
+
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     className="gap-2"
@@ -240,6 +293,7 @@ export default function WarrantiesPage() {
                                                 >
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
+
                                                 <DropdownMenuItem
                                                     className="gap-2"
                                                     onClick={() => {
@@ -249,15 +303,19 @@ export default function WarrantiesPage() {
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
+
                                                 <DropdownMenuItem
                                                     className="gap-2 text-destructive"
-                                                    onClick={() => handleDelete(r.sku, r.name)}
-                                                    disabled={deletingId === r.sku}
+                                                    onClick={() =>
+                                                        handleDelete(r.id, r.name)
+                                                    }
+                                                    disabled={deletingId === r.id}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
-                                                    {deletingId === r.sku ? "Deleting..." : "Delete"}
+                                                    {deletingId === r.id
+                                                        ? "Deleting..."
+                                                        : "Delete"}
                                                 </DropdownMenuItem>
-
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -268,10 +326,10 @@ export default function WarrantiesPage() {
                 </Table>
             </div>
 
-            {/* Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center text-sm text-muted-foreground">
                     <span className="p-4">Row per page:</span>
+
                     <Select
                         value={String(rowsPerPage)}
                         onValueChange={(value) => {
@@ -283,6 +341,7 @@ export default function WarrantiesPage() {
                         <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
                             <SelectValue />
                         </SelectTrigger>
+
                         <SelectContent>
                             <SelectItem value="10">10</SelectItem>
                             <SelectItem value="25">25</SelectItem>
@@ -334,7 +393,6 @@ export default function WarrantiesPage() {
                 </div>
             </div>
 
-            {/* dynamic modals */}
             <DynamicViewModal
                 open={viewOpen}
                 onOpenChange={setViewOpen}
@@ -352,6 +410,22 @@ export default function WarrantiesPage() {
                 initialData={selectedWarranty || {}}
                 fields={formFields}
                 onSubmit={handleEditSave}
+            />
+
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add warranty"
+                description="Create a new warranty entry."
+                initialData={{
+                    name: "",
+                    description: "",
+                    durationValue: 0,
+                    durationUnit: "Month",
+                    status: "Active",
+                }}
+                fields={formFields}
+                onSubmit={handleAddSave}
             />
 
             <Footer />
