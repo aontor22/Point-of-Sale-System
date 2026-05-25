@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { useEntityModals } from "@/hooks/useEntityModals";
 
@@ -28,6 +28,44 @@ export const CATEGORY_VIEW_FIELDS = [
     { key: "status", label: "Status" },
 ];
 
+const StatusSelectInput = (value, setValue) => {
+    const selectedValue =
+        value === false ||
+        value === "false" ||
+        value === "Inactive"
+            ? "Inactive"
+            : "Active";
+
+    return React.createElement(
+        Select,
+        {
+            value: selectedValue,
+            onValueChange: setValue,
+        },
+        React.createElement(
+            SelectTrigger,
+            { className: "dark:bg-slate-900" },
+            React.createElement(SelectValue, {
+                placeholder: "Select status",
+            })
+        ),
+        React.createElement(
+            SelectContent,
+            null,
+            React.createElement(
+                SelectItem,
+                { value: "Active" },
+                "Active"
+            ),
+            React.createElement(
+                SelectItem,
+                { value: "Inactive" },
+                "Inactive"
+            )
+        )
+    );
+};
+
 export const CATEGORY_FORM_FIELDS = [
     {
         name: "category",
@@ -49,27 +87,7 @@ export const CATEGORY_FORM_FIELDS = [
     {
         name: "status",
         label: "Status",
-        renderInput: (value, setValue) => {
-            const selectedValue =
-                value === false ||
-                value === "false" ||
-                value === "Inactive"
-                    ? "Inactive"
-                    : "Active";
-
-            return (
-                <Select value={selectedValue} onValueChange={setValue}>
-                    <SelectTrigger className="dark:bg-slate-900">
-                        <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-
-                    <SelectContent>
-                        <SelectItem value="Active">Active</SelectItem>
-                        <SelectItem value="Inactive">Inactive</SelectItem>
-                    </SelectContent>
-                </Select>
-            );
-        },
+        renderInput: StatusSelectInput,
     },
 ];
 
@@ -95,8 +113,6 @@ export function useCategory() {
     const mapApiCategoryToUi = (item) => {
         return {
             ...item,
-
-            // existing UI fields
             sku: item.id,
             category: item.name || "",
             categorySlug: item.slug || "",
@@ -176,13 +192,11 @@ export function useCategory() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
 
-    // API already returns filtered data, but keeping this name for existing UI
     const filtered = rows;
 
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
 
-    // API already returns current page rows
     const paginatedRows = filtered;
 
     const allSelectedOnPage =
@@ -440,7 +454,6 @@ export function useCategory() {
     };
 
     return {
-        // filters and basic state
         search,
         setSearch,
         category,
@@ -452,7 +465,6 @@ export function useCategory() {
         loading,
         filtered,
 
-        // pagination
         rowsPerPage,
         setRowsPerPage,
         page,
@@ -462,13 +474,11 @@ export function useCategory() {
         paginatedRows,
         pageItems,
 
-        // selection
         selectedSkus,
         setSelectedSkus,
         allSelectedOnPage,
         someSelectedOnPage,
 
-        // modals
         selectedCategory,
         viewOpen,
         setViewOpen,
@@ -483,11 +493,9 @@ export function useCategory() {
         handleEditSave,
         handleAddSave,
 
-        // delete
         handleDelete,
         deletingId,
 
-        // exports
         handleExportPdf,
         handleExportXls,
         handleExportCurrentCsv,
@@ -495,7 +503,6 @@ export function useCategory() {
         handleExportCurrentXls,
         handleRefresh,
 
-        // dates
         startDate,
         endDate,
         setDateRange,
