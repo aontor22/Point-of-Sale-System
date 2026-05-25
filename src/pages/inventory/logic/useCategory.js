@@ -1,11 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import CATALOG_ROWS from "@/data/ProductData";
 import { useEntityModals } from "@/hooks/useEntityModals";
 
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
+
+import {
+    getCategories,
+    updateCategory,
+    deleteCategory,
+} from "@/services/categoryService";
 
 export const CATEGORY_VIEW_FIELDS = [
     { key: "category", label: "Category" },
@@ -31,30 +36,110 @@ export function useCategory() {
     const [category, setCategory] = useState("all");
     const [store, setStore] = useState("all");
     const [warehouse, setWarehouse] = useState("all");
-    const [loading] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     const [dateRange, setDateRange] = useState([null, null]);
     const [startDate, endDate] = dateRange;
 
-    const filtered = CATALOG_ROWS.filter((r) => {
-        const s = search.toLowerCase();
-        const matchSearch =
-            r.category.toLowerCase().includes(s) ||
-            r.categorySlug.toLowerCase().includes(s);
-        const matchCat = category === "all" || r.status === category;
-        return matchSearch && matchCat;
-    });
-
+    const [rows, setRows] = useState([]);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-    const currentPage = Math.min(page, totalPages);
-
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const paginatedRows = filtered.slice(startIndex, endIndex);
+    const [pagination, setPagination] = useState(null);
 
     const [selectedSkus, setSelectedSkus] = useState([]);
+    const [deletingId, setDeletingId] = useState(null);
+
+    const mapApiCategoryToUi = (item) => {
+        return {
+            ...item,
+
+            // existing UI fields
+            sku: item.id,
+            category: item.name || "",
+            categorySlug: item.slug || "",
+            manufacturedDate: item.createdAt
+                ? new Date(item.createdAt).toLocaleDateString()
+                : "-",
+            status: item.status ? "Active" : "Inactive",
+        };
+    };
+
+    const normalizeCategoryPayload = (data) => {
+        return {
+            name: data.category?.trim(),
+            slug: data.categorySlug?.trim(),
+            status:
+                data.status === true ||
+                data.status === "true" ||
+                data.status === "Active",
+        };
+    };
+
+    const fetchCategories = async ({
+        pageNumber = page,
+        limitNumber = rowsPerPage,
+        searchText = search,
+        statusValue = category,
+    } = {}) => {
+        try {
+            setLoading(true);
+
+            const params = {
+                page: pageNumber,
+                limit: limitNumber,
+            };
+
+            if (searchText.trim()) {
+                params.search = searchText.trim();
+            }
+
+            if (statusValue === "Active") {
+                params.status = "true";
+            }
+
+            if (statusValue === "Inactive") {
+                params.status = "false";
+            }
+
+            const data = await getCategories(params);
+
+            const apiRows = data.categories || [];
+            setRows(apiRows.map(mapApiCategoryToUi));
+            setPagination(data.pagination || null);
+        } catch (error) {
+            console.error("Failed to fetch categories:", error);
+            alert(error.response?.data?.message || "Failed to fetch categories");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchCategories();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, category]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setPage(1);
+            fetchCategories({
+                pageNumber: 1,
+                searchText: search,
+            });
+        }, 500);
+
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search]);
+
+    // API already returns filtered data, but keeping this name for your existing UI
+    const filtered = rows;
+
+    const totalPages = pagination?.totalPages || 1;
+    const currentPage = pagination?.page || page;
+
+    // API already returns current page rows
+    const paginatedRows = filtered;
 
     const allSelectedOnPage =
         paginatedRows.length > 0 &&
@@ -77,39 +162,53 @@ export function useCategory() {
     const viewFields = CATEGORY_VIEW_FIELDS;
     const formFields = CATEGORY_FORM_FIELDS;
 
-    const handleEditSave = (updated) => {
-        console.log("Updated category", updated);
+    const handleEditSave = async (updated) => {
+        if (!updated?.sku) return;
+
+        if (!updated.category?.trim()) {
+            alert("Category name is required");
+            return;
+        }
+
+        if (!updated.categorySlug?.trim()) {
+            alert("Category slug is required");
+            return;
+        }
+
+        try {
+            await updateCategory(updated.sku, normalizeCategoryPayload(updated));
+            await fetchCategories();
+
+            alert("Category updated successfully");
+        } catch (error) {
+            console.error("Failed to update category:", error);
+            alert(error.response?.data?.message || "Failed to update category");
+        }
     };
 
-    const [deletingId, setDeletingId] = useState(null);
-    const [rows, setRows] = useState(CATALOG_ROWS);
-
-    // reusable delete handler
     const handleDelete = async (rowId, labelForConfirm = "") => {
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
                 : "Are you sure you want to delete this item?"
         );
+
         if (!ok) return;
 
         try {
             setDeletingId(rowId);
 
-            // TODO: replace with the real API call
-            // example:
-            // await api.delete(`/-endpoint/${rowId}`);
-            console.log("Delete request sent for id:", rowId);
+            await deleteCategory(rowId);
+            await fetchCategories();
 
-            setRows((prev) => prev.filter((row) => row.id !== rowId));
+            alert("Category deleted successfully");
         } catch (err) {
             console.error("Delete failed:", err);
-            alert("Failed to delete item. Please try again.");
+            alert(err.response?.data?.message || "Failed to delete category");
         } finally {
             setDeletingId(null);
         }
     };
-
 
     const makePageList = () => {
         const pages = [];
@@ -118,11 +217,14 @@ export function useCategory() {
             for (let i = 1; i <= totalPages; i += 1) pages.push(i);
         } else {
             pages.push(1);
+
             let start = Math.max(2, currentPage - 1);
             let end = Math.min(totalPages - 1, currentPage + 1);
 
             if (start > 2) pages.push("ellipsis-start");
+
             for (let i = start; i <= end; i += 1) pages.push(i);
+
             if (end < totalPages - 1) pages.push("ellipsis-end");
 
             pages.push(totalPages);
@@ -133,7 +235,6 @@ export function useCategory() {
 
     const pageItems = makePageList();
 
-    // filtered export data
     const fullFilteredRows = filtered;
 
     const handleExportPdf = () => {
@@ -162,6 +263,7 @@ export function useCategory() {
             14,
             15
         );
+
         doc.save("categories.pdf");
     };
 
@@ -175,12 +277,11 @@ export function useCategory() {
 
         const worksheet = XLSX.utils.json_to_sheet(data);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Categories");
 
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Categories");
         XLSX.writeFile(workbook, "categories.xlsx");
     };
 
-    // paginated exports
     const handleExportCurrentCsv = () => {
         const data = paginatedRows.map((item) => ({
             Category: item.category,
@@ -198,9 +299,11 @@ export function useCategory() {
         const link = document.createElement("a");
         link.href = url;
         link.setAttribute("download", `categories_page_${currentPage}.csv`);
+
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+
         URL.revokeObjectURL(url);
     };
 
@@ -230,6 +333,7 @@ export function useCategory() {
             14,
             15
         );
+
         doc.save(`categories_page_${currentPage}.pdf`);
     };
 
@@ -243,8 +347,8 @@ export function useCategory() {
 
         const worksheet = XLSX.utils.json_to_sheet(data);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "CategoriesPage");
 
+        XLSX.utils.book_append_sheet(workbook, worksheet, "CategoriesPage");
         XLSX.writeFile(workbook, `categories_page_${currentPage}.xlsx`);
     };
 
@@ -255,6 +359,12 @@ export function useCategory() {
         setWarehouse("all");
         setPage(1);
         setSelectedSkus([]);
+
+        fetchCategories({
+            pageNumber: 1,
+            searchText: "",
+            statusValue: "all",
+        });
     };
 
     return {
@@ -297,6 +407,7 @@ export function useCategory() {
         viewFields,
         formFields,
         handleEditSave,
+
         // delete
         handleDelete,
         deletingId,
