@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Routes,
   Route,
@@ -77,12 +77,22 @@ import UserLogin from "./pages/UserLogin";
 import ComingSoon from "./pages/ComingSoon";
 import MaintenancePage from "./pages/Maintenance";
 
+import { logoutUser } from "@/services/authService";
+
 function SimpleLayout() {
   return (
     <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900 flex items-center justify-center">
       <Outlet />
     </div>
   );
+}
+
+function LogoutHandler() {
+  useEffect(() => {
+    logoutUser();
+  }, []);
+
+  return <Navigate to="/login" replace />;
 }
 
 function AppLayout() {
@@ -115,7 +125,7 @@ function AppLayout() {
             onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
           />
 
-          <main className="flex-1 overflow-y-auto no-scrollbar relative z-0 overflow-visible">
+          <main className="flex-1 overflow-y-auto no-scrollbar relative z-0">
             <div className="p-6">
               <Outlet />
             </div>
@@ -133,11 +143,13 @@ function App() {
         {/* Public landing page */}
         <Route path="/" element={<LandingPage />} />
 
+        {/* Logout */}
+        <Route path="/logout" element={<LogoutHandler />} />
+
         {/* Public only login page */}
         <Route element={<PublicOnlyRoute />}>
           <Route element={<SimpleLayout />}>
             <Route path="/login" element={<UserLogin />} />
-            <Route path="/logout" element={<UserLogin />} />
           </Route>
         </Route>
 

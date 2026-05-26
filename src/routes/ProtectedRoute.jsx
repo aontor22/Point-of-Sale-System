@@ -12,12 +12,21 @@ export default function ProtectedRoute() {
     let mounted = true;
 
     const checkAuth = async () => {
-      const valid = await validateSession();
+      try {
+        const valid = await validateSession();
 
-      if (!mounted) return;
+        if (!mounted) return;
 
-      setAllowed(valid);
-      setChecking(false);
+        setAllowed(Boolean(valid));
+      } catch (error) {
+        if (!mounted) return;
+
+        setAllowed(false);
+      } finally {
+        if (!mounted) return;
+
+        setChecking(false);
+      }
     };
 
     checkAuth();
@@ -30,7 +39,9 @@ export default function ProtectedRoute() {
   if (checking) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FBFBFB] dark:bg-slate-900">
-        <div className="text-sm text-slate-500">Checking authentication...</div>
+        <div className="text-sm text-slate-500">
+          Checking authentication...
+        </div>
       </div>
     );
   }
