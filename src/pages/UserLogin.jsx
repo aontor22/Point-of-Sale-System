@@ -35,7 +35,7 @@ export default function LoginScreen() {
 
             await loginUser(password);
 
-            navigate("/");
+            navigate("/dashboard/admin");
         } catch (err) {
             setError(err.response?.data?.message || "Login failed. Please try again.");
         } finally {
