@@ -131,14 +131,25 @@ export function useProductsPage() {
 
     const handleAddSave = async (data) => {
         try {
-            const saved = await createProduct(data);
+            const payload = {
+                name: data.name,
+                sku: data.sku,
+                category: data.category,
+                brand: data.brand,
+                price: Number(data.price || 0),
+                unit: data.unit,
+                qty: Number(data.qty || 0),
+                image: data.image || "",
+            };
+
+            const saved = await createProduct(payload);
             const newProduct = normalizeProduct(saved);
 
             setRows((prev) => [newProduct, ...prev]);
             setAddOpen(false);
         } catch (err) {
-            console.error("Create failed:", err);
-            alert("Failed to add product.");
+            console.log("Create product error:", err.response?.data);
+            alert(err.response?.data?.message || "Failed to add product.");
         }
     };
 
