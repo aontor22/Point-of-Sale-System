@@ -64,6 +64,8 @@ export default function ProductsPage() {
         brand,
         setBrand,
         loading,
+        categories,
+        brands,
 
         rowsPerPage,
         setRowsPerPage,
@@ -172,14 +174,20 @@ export default function ProductsPage() {
                         <SelectTrigger className="w-42.5 dark:bg-slate-900">
                             <SelectValue placeholder="Category" />
                         </SelectTrigger>
+
                         <SelectContent>
                             <SelectItem value="all">All Categories</SelectItem>
-                            <SelectItem value="Computers">Computers</SelectItem>
-                            <SelectItem value="Electronics">Electronics</SelectItem>
-                            <SelectItem value="Shoe">Shoe</SelectItem>
-                            <SelectItem value="Furniture">Furniture</SelectItem>
-                            <SelectItem value="Bags">Bags</SelectItem>
-                            <SelectItem value="Phone">Phone</SelectItem>
+
+                            {categories.map((item) => {
+                                const value = item._id || item.id || item.name;
+                                const label = item.name || item.title || value;
+
+                                return (
+                                    <SelectItem key={value} value={value}>
+                                        {label}
+                                    </SelectItem>
+                                );
+                            })}
                         </SelectContent>
                     </Select>
 
@@ -187,17 +195,20 @@ export default function ProductsPage() {
                         <SelectTrigger className="w-42.5 dark:bg-slate-900">
                             <SelectValue placeholder="Brand" />
                         </SelectTrigger>
+
                         <SelectContent>
                             <SelectItem value="all">All Brands</SelectItem>
-                            <SelectItem value="Lenovo">Lenovo</SelectItem>
-                            <SelectItem value="Beats">Beats</SelectItem>
-                            <SelectItem value="Nike">Nike</SelectItem>
-                            <SelectItem value="Apple">Apple</SelectItem>
-                            <SelectItem value="Amazon">Amazon</SelectItem>
-                            <SelectItem value="Modern Wave">Modern Wave</SelectItem>
-                            <SelectItem value="Berry">Berry</SelectItem>
-                            <SelectItem value="Anime">Anime</SelectItem>
-                            <SelectItem value="The North Face">The North Face</SelectItem>
+
+                            {brands.map((item) => {
+                                const value = item._id || item.id || item.name;
+                                const label = item.name || item.title || value;
+
+                                return (
+                                    <SelectItem key={value} value={value}>
+                                        {label}
+                                    </SelectItem>
+                                );
+                            })}
                         </SelectContent>
                     </Select>
                 </div>
@@ -326,11 +337,11 @@ export default function ProductsPage() {
 
                                         <TableCell>
                                             <Badge variant="secondary" className="font-normal">
-                                                {r.category}
+                                                {r.categoryName || r.category}
                                             </Badge>
                                         </TableCell>
 
-                                        <TableCell>{r.brand}</TableCell>
+                                        <TableCell>{r.brandName || r.brand}</TableCell>
 
                                         <TableCell className="text-right">
                                             ${r.price}

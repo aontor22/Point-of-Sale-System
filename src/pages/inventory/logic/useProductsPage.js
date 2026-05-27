@@ -11,11 +11,14 @@ import {
     importProducts,
 } from "@/services/productService";
 
+import { getCategories } from "@/services/categoryService";
+import { getBrands } from "@/services/brandService";
+
 export const PRODUCT_VIEW_FIELDS = [
     { key: "sku", label: "SKU" },
     { key: "name", label: "Product Name" },
-    { key: "category", label: "Category" },
-    { key: "brand", label: "Brand" },
+    { key: "categoryName", label: "Category" },
+    { key: "brandName", label: "Brand" },
     { key: "price", label: "Price" },
     { key: "unit", label: "Unit" },
     { key: "qty", label: "Quantity" },
@@ -26,20 +29,15 @@ export const PRODUCT_VIEW_FIELDS = [
     },
 ];
 
-export const PRODUCT_FORM_FIELDS = [
-    { name: "name", label: "Product Name", type: "text", required: true },
-    { name: "sku", label: "SKU", type: "text", required: true },
-    { name: "category", label: "Category", type: "text" },
-    { name: "brand", label: "Brand", type: "text" },
-    { name: "price", label: "Price", type: "number" },
-    { name: "unit", label: "Unit", type: "text" },
-    { name: "qty", label: "Quantity", type: "number" },
-];
+export const PRODUCT_FORM_FIELDS = [];
 
 export function useProductsPage() {
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("all");
     const [brand, setBrand] = useState("all");
+
+    const [categories, setCategories] = useState([]);
+    const [brands, setBrands] = useState([]);
 
     const [loading, setLoading] = useState(false);
     const [rows, setRows] = useState([]);
@@ -61,27 +59,78 @@ export function useProductsPage() {
 
     const fileInputRef = useRef(null);
 
-    const viewFields = PRODUCT_VIEW_FIELDS;
-    const formFields = PRODUCT_FORM_FIELDS;
+    const getId = (item) => item?._id || item?.id || item?.sku || item?.SKU;
 
-    const normalizeProduct = (item) => ({
-        id: item.id || item._id || item.sku,
-        _id: item._id,
-        sku: item.sku || "",
-        name: item.name || item.productName || "",
-        category: item.category?.name || item.category || "",
-        brand: item.brand?.name || item.brand || "",
-        price: item.price || 0,
-        unit: item.unit || "",
-        qty: item.qty || item.quantity || 0,
-        image: item.image || item.imageUrl || "",
-        user: item.user || item.createdBy || null,
-        createdAt: item.createdAt,
-    });
-
-    const getProductId = (product) => {
-        return product?._id || product?.id || product?.sku;
+    const getName = (item) => {
+        if (!item) return "";
+        if (typeof item === "string") return item;
+        return item.name || item.title || "";
     };
+
+    const normalizeProduct = (item) => {
+        const categoryValue = item.category;
+        const brandValue = item.brand;
+
+        return {
+            id: item.id || item._id || item.sku || item.SKU,
+            _id: item._id,
+            sku: item.sku || item.SKU || "",
+            SKU: item.SKU || item.sku || "",
+            name: item.name || item.productName || "",
+            category:
+                typeof categoryValue === "object"
+                    ? categoryValue?._id || categoryValue?.id || categoryValue?.name || ""
+                    : categoryValue || "",
+            categoryName:
+                typeof categoryValue === "object"
+                    ? categoryValue?.name || ""
+                    : categoryValue || "",
+            brand:
+                typeof brandValue === "object"
+                    ? brandValue?._id || brandValue?.id || brandValue?.name || ""
+                    : brandValue || "",
+            brandName:
+                typeof brandValue === "object"
+                    ? brandValue?.name || ""
+                    : brandValue || "",
+            price: item.price || 0,
+            unit: item.unit || "",
+            qty: item.qty || item.quantity || 0,
+            image: item.image || item.imageUrl || "",
+            user: item.user || item.createdBy || null,
+            createdAt: item.createdAt,
+        };
+    };
+
+    const formFields = [
+        { name: "name", label: "Product Name", type: "text", required: true },
+        { name: "sku", label: "SKU", type: "text", required: true },
+        {
+            name: "category",
+            label: "Category",
+            type: "select",
+            required: true,
+            options: categories.map((item) => ({
+                label: getName(item),
+                value: item._id || item.id || item.name,
+            })),
+        },
+        {
+            name: "brand",
+            label: "Brand",
+            type: "select",
+            options: brands.map((item) => ({
+                label: getName(item),
+                value: item._id || item.id || item.name,
+            })),
+        },
+        { name: "price", label: "Price", type: "number", required: true },
+        { name: "unit", label: "Unit", type: "text" },
+        { name: "qty", label: "Quantity", type: "number" },
+        { name: "image", label: "Image URL", type: "text" },
+    ];
+
+    const viewFields = PRODUCT_VIEW_FIELDS;
 
     const fetchProducts = async () => {
         try {
@@ -95,37 +144,67 @@ export function useProductsPage() {
 
             setRows(productList.map(normalizeProduct));
         } catch (err) {
-            console.error("Failed to load products:", err);
-            alert("Failed to load products.");
+            console.log("Product load error:", err.response?.data || err);
+            alert(err.response?.data?.message || "Failed to load products.");
         } finally {
             setLoading(false);
         }
     };
 
+    const fetchDropdownData = async () => {
+        try {
+            const [categoryData, brandData] = await Promise.all([
+                getCategories(),
+                getBrands(),
+            ]);
+
+            const categoryList = Array.isArray(categoryData)
+                ? categoryData
+                : categoryData.categories || categoryData.data || [];
+
+            const brandList = Array.isArray(brandData)
+                ? brandData
+                : brandData.brands || brandData.data || [];
+
+            setCategories(categoryList);
+            setBrands(brandList);
+        } catch (err) {
+            console.log("Dropdown load error:", err.response?.data || err);
+        }
+    };
+
     useEffect(() => {
         fetchProducts();
+        fetchDropdownData();
     }, []);
 
     const handleEditSave = async (updated) => {
         try {
-            const id = getProductId(updated);
+            const id = getId(updated);
 
-            const saved = await updateProduct(id, updated);
+            const payload = {
+                name: updated.name,
+                SKU: updated.sku || updated.SKU,
+                category: updated.category,
+                brand: updated.brand,
+                price: Number(updated.price || 0),
+                unit: updated.unit || "",
+                qty: Number(updated.qty || 0),
+                image: updated.image || "",
+            };
+
+            const saved = await updateProduct(id, payload);
             const savedProduct = normalizeProduct(saved);
 
             setRows((prev) =>
-                prev.map((row) =>
-                    getProductId(row) === id || row.sku === updated.sku
-                        ? savedProduct
-                        : row
-                )
+                prev.map((row) => (getId(row) === id ? savedProduct : row))
             );
 
             setEditOpen(false);
             setSelectedProduct(null);
         } catch (err) {
-            console.error("Update failed:", err);
-            alert("Failed to update product.");
+            console.log("Update product error:", err.response?.data || err);
+            alert(err.response?.data?.message || "Failed to update product.");
         }
     };
 
@@ -133,11 +212,11 @@ export function useProductsPage() {
         try {
             const payload = {
                 name: data.name,
-                sku: data.sku,
+                SKU: data.sku || data.SKU,
                 category: data.category,
                 brand: data.brand,
                 price: Number(data.price || 0),
-                unit: data.unit,
+                unit: data.unit || "",
                 qty: Number(data.qty || 0),
                 image: data.image || "",
             };
@@ -148,7 +227,7 @@ export function useProductsPage() {
             setRows((prev) => [newProduct, ...prev]);
             setAddOpen(false);
         } catch (err) {
-            console.log("Create product error:", err.response?.data);
+            console.log("Create product error:", err.response?.data || err);
             alert(err.response?.data?.message || "Failed to add product.");
         }
     };
@@ -168,18 +247,13 @@ export function useProductsPage() {
             await deleteProduct(rowId);
 
             setRows((prev) =>
-                prev.filter(
-                    (row) =>
-                        row.sku !== rowId &&
-                        row.id !== rowId &&
-                        row._id !== rowId
-                )
+                prev.filter((row) => getId(row) !== rowId && row.sku !== rowId)
             );
 
             setSelectedSkus((prev) => prev.filter((sku) => sku !== rowId));
         } catch (err) {
-            console.error("Delete failed:", err);
-            alert("Failed to delete product.");
+            console.log("Delete product error:", err.response?.data || err);
+            alert(err.response?.data?.message || "Failed to delete product.");
         } finally {
             setDeletingId(null);
         }
@@ -191,10 +265,17 @@ export function useProductsPage() {
         const matchSearch =
             r.sku.toLowerCase().includes(s) ||
             r.name.toLowerCase().includes(s) ||
-            r.brand.toLowerCase().includes(s);
+            r.brandName.toLowerCase().includes(s);
 
-        const matchCategory = category === "all" || r.category === category;
-        const matchBrand = brand === "all" || r.brand === brand;
+        const matchCategory =
+            category === "all" ||
+            r.category === category ||
+            r.categoryName === category;
+
+        const matchBrand =
+            brand === "all" ||
+            r.brand === brand ||
+            r.brandName === brand;
 
         return matchSearch && matchCategory && matchBrand;
     });
@@ -290,8 +371,8 @@ export function useProductsPage() {
 
             alert("Products imported successfully.");
         } catch (err) {
-            console.error("Import failed:", err);
-            alert("Failed to import products.");
+            console.log("Import product error:", err.response?.data || err);
+            alert(err.response?.data?.message || "Failed to import products.");
         } finally {
             e.target.value = "";
         }
@@ -299,32 +380,31 @@ export function useProductsPage() {
 
     const fullFilteredRows = filtered;
 
+    const exportRows = (data) =>
+        data.map((item) => ({
+            SKU: item.sku,
+            Name: item.name,
+            Category: item.categoryName,
+            Brand: item.brandName,
+            Price: item.price,
+            Unit: item.unit,
+            Qty: item.qty,
+        }));
+
     const handleExportPdf = () => {
         const doc = new jsPDF();
 
-        const tableColumn = [
-            "SKU",
-            "Name",
-            "Category",
-            "Brand",
-            "Price",
-            "Unit",
-            "Qty",
-        ];
-
-        const tableRows = fullFilteredRows.map((item) => [
-            item.sku,
-            item.name,
-            item.category,
-            item.brand,
-            `$${item.price}`,
-            item.unit,
-            item.qty,
-        ]);
-
         autoTable(doc, {
-            head: [tableColumn],
-            body: tableRows,
+            head: [["SKU", "Name", "Category", "Brand", "Price", "Unit", "Qty"]],
+            body: fullFilteredRows.map((item) => [
+                item.sku,
+                item.name,
+                item.categoryName,
+                item.brandName,
+                `$${item.price}`,
+                item.unit,
+                item.qty,
+            ]),
             startY: 20,
         });
 
@@ -333,17 +413,7 @@ export function useProductsPage() {
     };
 
     const handleExportXls = () => {
-        const data = fullFilteredRows.map((item) => ({
-            SKU: item.sku,
-            Name: item.name,
-            Category: item.category,
-            Brand: item.brand,
-            Price: item.price,
-            Unit: item.unit,
-            Qty: item.qty,
-        }));
-
-        const worksheet = XLSX.utils.json_to_sheet(data);
+        const worksheet = XLSX.utils.json_to_sheet(exportRows(fullFilteredRows));
         const workbook = XLSX.utils.book_new();
 
         XLSX.utils.book_append_sheet(workbook, worksheet, "Products");
@@ -351,17 +421,7 @@ export function useProductsPage() {
     };
 
     const handleExportCurrentCsv = () => {
-        const data = paginatedRows.map((item) => ({
-            SKU: item.sku,
-            Name: item.name,
-            Category: item.category,
-            Brand: item.brand,
-            Price: item.price,
-            Unit: item.unit,
-            Qty: item.qty,
-        }));
-
-        const worksheet = XLSX.utils.json_to_sheet(data);
+        const worksheet = XLSX.utils.json_to_sheet(exportRows(paginatedRows));
         const csv = XLSX.utils.sheet_to_csv(worksheet);
 
         const blob = new Blob([csv], {
@@ -384,29 +444,17 @@ export function useProductsPage() {
     const handleExportCurrentPdf = () => {
         const doc = new jsPDF();
 
-        const tableColumn = [
-            "SKU",
-            "Name",
-            "Category",
-            "Brand",
-            "Price",
-            "Unit",
-            "Qty",
-        ];
-
-        const tableRows = paginatedRows.map((item) => [
-            item.sku,
-            item.name,
-            item.category,
-            item.brand,
-            `$${item.price}`,
-            item.unit,
-            item.qty,
-        ]);
-
         autoTable(doc, {
-            head: [tableColumn],
-            body: tableRows,
+            head: [["SKU", "Name", "Category", "Brand", "Price", "Unit", "Qty"]],
+            body: paginatedRows.map((item) => [
+                item.sku,
+                item.name,
+                item.categoryName,
+                item.brandName,
+                `$${item.price}`,
+                item.unit,
+                item.qty,
+            ]),
             startY: 20,
         });
 
@@ -420,17 +468,7 @@ export function useProductsPage() {
     };
 
     const handleExportCurrentXls = () => {
-        const data = paginatedRows.map((item) => ({
-            SKU: item.sku,
-            Name: item.name,
-            Category: item.category,
-            Brand: item.brand,
-            Price: item.price,
-            Unit: item.unit,
-            Qty: item.qty,
-        }));
-
-        const worksheet = XLSX.utils.json_to_sheet(data);
+        const worksheet = XLSX.utils.json_to_sheet(exportRows(paginatedRows));
         const workbook = XLSX.utils.book_new();
 
         XLSX.utils.book_append_sheet(workbook, worksheet, "Products_Page");
@@ -443,6 +481,7 @@ export function useProductsPage() {
         setBrand("all");
         setPage(1);
         fetchProducts();
+        fetchDropdownData();
     };
 
     return {
@@ -452,6 +491,8 @@ export function useProductsPage() {
         setCategory,
         brand,
         setBrand,
+        categories,
+        brands,
         loading,
 
         rowsPerPage,
