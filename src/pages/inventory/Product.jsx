@@ -57,7 +57,6 @@ export { PRODUCT_VIEW_FIELDS, PRODUCT_FORM_FIELDS };
 
 export default function ProductsPage() {
     const {
-        // filters
         search,
         setSearch,
         category,
@@ -66,7 +65,6 @@ export default function ProductsPage() {
         setBrand,
         loading,
 
-        // pagination
         rowsPerPage,
         setRowsPerPage,
         page,
@@ -76,14 +74,12 @@ export default function ProductsPage() {
         paginatedRows,
         pageItems,
 
-        // selection
         selectedSkus,
         allSelectedOnPage,
         someSelectedOnPage,
         handleToggleAllOnPage,
         handleToggleRow,
 
-        // modals + selected
         selectedProduct,
         setSelectedProduct,
         viewOpen,
@@ -93,17 +89,14 @@ export default function ProductsPage() {
         addOpen,
         setAddOpen,
 
-        // delete
         deletingId,
         handleDelete,
 
-        // field configs + handlers
         viewFields,
         formFields,
         handleEditSave,
         handleAddSave,
 
-        // import + export
         fileInputRef,
         handleImportButtonClick,
         handleFileChange,
@@ -113,8 +106,7 @@ export default function ProductsPage() {
         handleExportCurrentPdf,
         handleExportCurrentXls,
         handleRefresh,
-        
-        // dates
+
         startDate,
         endDate,
         setDateRange,
@@ -128,7 +120,7 @@ export default function ProductsPage() {
                 onChange={(dates) => setDateRange(dates)}
             />
 
-            <div className="flex">
+            <div className="flex items-center justify-between gap-3">
                 <ProductHeader
                     title="Products"
                     breadcrumbs={[
@@ -154,7 +146,6 @@ export default function ProductsPage() {
                 </div>
             </div>
 
-            {/* Hidden file input for Import Product */}
             <input
                 ref={fileInputRef}
                 type="file"
@@ -164,8 +155,7 @@ export default function ProductsPage() {
                 onChange={handleFileChange}
             />
 
-            {/* Filters */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-800 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-800">
                 <div className="flex min-w-[260px] flex-1 items-center gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -218,7 +208,6 @@ export default function ProductsPage() {
                         Filters
                     </Button>
 
-                    {/* PAGINATED EXPORT DROPDOWN (CURRENT PAGE) */}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button
@@ -230,22 +219,22 @@ export default function ProductsPage() {
                                 Export
                             </Button>
                         </DropdownMenuTrigger>
+
                         <DropdownMenuContent align="end" className="w-40">
                             <DropdownMenuItem onClick={handleExportCurrentCsv}>
-                                CSV (this page)
+                                CSV this page
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={handleExportCurrentXls}>
-                                Excel (this page)
+                                Excel this page
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={handleExportCurrentPdf}>
-                                PDF (this page)
+                                PDF this page
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
             </div>
 
-            {/* Table */}
             <div className="overflow-hidden rounded-md border">
                 <Table>
                     <TableHeader>
@@ -281,7 +270,7 @@ export default function ProductsPage() {
                                 <TableCell colSpan={10} className="h-24 text-center">
                                     <div className="inline-flex items-center gap-2 text-muted-foreground">
                                         <Loader2 className="h-4 w-4 animate-spin" />
-                                        Loading products…
+                                        Loading products...
                                     </div>
                                 </TableCell>
                             </TableRow>
@@ -295,131 +284,143 @@ export default function ProductsPage() {
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            paginatedRows.map((r) => (
-                                <TableRow key={r.sku}>
-                                    <TableCell>
-                                        <Checkbox
-                                            checked={selectedSkus.includes(r.sku)}
-                                            onCheckedChange={(checked) =>
-                                                handleToggleRow(r.sku, checked)
-                                            }
-                                        />
-                                    </TableCell>
+                            paginatedRows.map((r) => {
+                                const rowId = r._id || r.id || r.sku;
 
-                                    <TableCell className="font-medium">{r.sku}</TableCell>
+                                return (
+                                    <TableRow key={rowId}>
+                                        <TableCell>
+                                            <Checkbox
+                                                checked={selectedSkus.includes(r.sku)}
+                                                onCheckedChange={(checked) =>
+                                                    handleToggleRow(r.sku, checked)
+                                                }
+                                            />
+                                        </TableCell>
 
-                                    <TableCell>
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100">
-                                                <img
-                                                    src={r.image}
-                                                    alt={r.name}
-                                                    className="h-6 w-6 object-contain"
-                                                    loading="lazy"
-                                                />
+                                        <TableCell className="font-medium">
+                                            {r.sku}
+                                        </TableCell>
+
+                                        <TableCell>
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100">
+                                                    <img
+                                                        src={r.image || "/placeholder.png"}
+                                                        alt={r.name || "Product"}
+                                                        className="h-6 w-6 object-contain"
+                                                        loading="lazy"
+                                                    />
+                                                </div>
+
+                                                <div className="flex flex-col">
+                                                    <span className="font-medium">
+                                                        {r.name}
+                                                    </span>
+                                                    <span className="text-xs text-muted-foreground">
+                                                        #{r.sku}
+                                                    </span>
+                                                </div>
                                             </div>
-                                            <div className="flex flex-col">
-                                                <span className="font-medium">{r.name}</span>
-                                                <span className="text-xs text-muted-foreground">
-                                                    #{r.sku}
+                                        </TableCell>
+
+                                        <TableCell>
+                                            <Badge variant="secondary" className="font-normal">
+                                                {r.category}
+                                            </Badge>
+                                        </TableCell>
+
+                                        <TableCell>{r.brand}</TableCell>
+
+                                        <TableCell className="text-right">
+                                            ${r.price}
+                                        </TableCell>
+
+                                        <TableCell>{r.unit}</TableCell>
+
+                                        <TableCell className="text-right">
+                                            {r.qty}
+                                        </TableCell>
+
+                                        <TableCell>
+                                            <div className="flex items-center gap-2">
+                                                <Avatar className="h-6 w-6">
+                                                    <AvatarImage
+                                                        src={r.user?.avatar}
+                                                        alt={r.user?.name}
+                                                    />
+                                                    <AvatarFallback>
+                                                        {r.user?.name
+                                                            ? r.user.name
+                                                                .split(" ")
+                                                                .map((w) => w[0])
+                                                                .join("")
+                                                                .slice(0, 2)
+                                                            : "UN"}
+                                                    </AvatarFallback>
+                                                </Avatar>
+                                                <span className="text-sm">
+                                                    {r.user?.name || "Unknown"}
                                                 </span>
                                             </div>
-                                        </div>
-                                    </TableCell>
+                                        </TableCell>
 
-                                    <TableCell>
-                                        <Badge variant="secondary" className="font-normal">
-                                            {r.category}
-                                        </Badge>
-                                    </TableCell>
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8"
+                                                    >
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
 
-                                    <TableCell>{r.brand}</TableCell>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedProduct(r);
+                                                            setViewOpen(true);
+                                                        }}
+                                                    >
+                                                        <Eye className="h-4 w-4" /> View
+                                                    </DropdownMenuItem>
 
-                                    <TableCell className="text-right">
-                                        ${r.price}
-                                    </TableCell>
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedProduct(r);
+                                                            setEditOpen(true);
+                                                        }}
+                                                    >
+                                                        <Edit className="h-4 w-4" /> Edit
+                                                    </DropdownMenuItem>
 
-                                    <TableCell>{r.unit}</TableCell>
-
-                                    <TableCell className="text-right">{r.qty}</TableCell>
-
-                                    <TableCell>
-                                        <div className="flex items-center gap-2">
-                                            <Avatar className="h-6 w-6">
-                                                <AvatarImage
-                                                    src={r.user?.avatar}
-                                                    alt={r.user?.name}
-                                                />
-                                                <AvatarFallback>
-                                                    {r.user?.name
-                                                        ? r.user.name
-                                                            .split(" ")
-                                                            .map((w) => w[0])
-                                                            .join("")
-                                                            .slice(0, 2)
-                                                        : "UN"}
-                                                </AvatarFallback>
-                                            </Avatar>
-                                            <span className="text-sm">{r.user?.name}</span>
-                                        </div>
-                                    </TableCell>
-
-                                    <TableCell className="text-right">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8"
-                                                >
-                                                    <MoreHorizontal className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem
-                                                    className="gap-2"
-                                                    onClick={() => {
-                                                        setSelectedProduct(r);
-                                                        setViewOpen(true);
-                                                    }}
-                                                >
-                                                    <Eye className="h-4 w-4" /> View
-                                                </DropdownMenuItem>
-
-                                                <DropdownMenuItem
-                                                    className="gap-2"
-                                                    onClick={() => {
-                                                        setSelectedProduct(r);
-                                                        setEditOpen(true);
-                                                    }}
-                                                >
-                                                    <Edit className="h-4 w-4" /> Edit
-                                                </DropdownMenuItem>
-
-                                                <DropdownMenuItem
-                                                    className="gap-2 text-destructive"
-                                                    onClick={() =>
-                                                        handleDelete(r.sku, r.name)
-                                                    }
-                                                    disabled={deletingId === r.sku}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                    {deletingId === r.sku
-                                                        ? "Deleting..."
-                                                        : "Delete"}
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
-                                </TableRow>
-                            ))
+                                                    <DropdownMenuItem
+                                                        className="gap-2 text-destructive"
+                                                        onClick={() =>
+                                                            handleDelete(rowId, r.name)
+                                                        }
+                                                        disabled={deletingId === rowId}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                        {deletingId === rowId
+                                                            ? "Deleting..."
+                                                            : "Delete"}
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })
                         )}
                     </TableBody>
                 </Table>
             </div>
 
-            {/* Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center text-sm text-muted-foreground">
                     <span>Row per page:</span>
@@ -461,7 +462,7 @@ export default function ProductsPage() {
                                 className={
                                     item === currentPage
                                         ? "bg-blue-600 text-white hover:bg-blue-700"
-                                        : "bg-white dark:bg-slate-700 dark:text-white hover:bg-gray-200 dark:hover:bg-slate-600 text-slate-800"
+                                        : "bg-white text-slate-800 hover:bg-gray-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
                                 }
                                 size="sm"
                                 onClick={() => setPage(item)}
@@ -470,7 +471,7 @@ export default function ProductsPage() {
                             </Button>
                         ) : (
                             <Button key={idx} variant="ghost" size="sm" disabled>
-                                …
+                                ...
                             </Button>
                         )
                     )}
@@ -486,7 +487,6 @@ export default function ProductsPage() {
                 </div>
             </div>
 
-            {/* View modal */}
             <DynamicViewModal
                 open={viewOpen}
                 onOpenChange={setViewOpen}
@@ -498,7 +498,6 @@ export default function ProductsPage() {
                 imageAlt={selectedProduct?.name}
             />
 
-            {/* Edit modal */}
             <DynamicFormModal
                 open={editOpen}
                 onOpenChange={setEditOpen}
@@ -509,7 +508,6 @@ export default function ProductsPage() {
                 onSubmit={handleEditSave}
             />
 
-            {/* Add modal */}
             <DynamicFormModal
                 open={addOpen}
                 onOpenChange={setAddOpen}
