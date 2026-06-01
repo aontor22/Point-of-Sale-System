@@ -211,15 +211,24 @@ export function useProductsPage() {
     const handleAddSave = async (data) => {
         try {
             const payload = {
-                name: data.name,
-                SKU: data.sku || data.SKU,
+                name: data.name?.trim(),
+                productName: data.name?.trim(),
+
+                SKU: data.SKU || data.sku,
+                sku: data.sku || data.SKU,
+
                 category: data.category,
-                brand: data.brand,
-                price: Number(data.price || 0),
+                brand: data.brand || "",
+
+                price: Number(data.price),
                 unit: data.unit || "",
                 qty: Number(data.qty || 0),
+                quantity: Number(data.qty || 0),
+
                 image: data.image || "",
             };
+
+            console.log("Sending product payload:", payload);
 
             const saved = await createProduct(payload);
             const newProduct = normalizeProduct(saved);
