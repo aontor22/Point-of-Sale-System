@@ -546,8 +546,8 @@ export default function LandingPage() {
       <footer className="border-t border-slate-200 bg-white py-7">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 text-sm text-slate-500 md:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-sm font-black text-white">
-              Z
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl">
+              <img src={zensoftLogo} alt="Zensoft Logo" className="h-full w-full object-contain rounded-2xl" />
             </div>
 
             <p>
