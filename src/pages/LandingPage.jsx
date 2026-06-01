@@ -122,8 +122,7 @@ export default function LandingPage() {
       <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-6">
           <div className="flex items-center gap-3">
-            <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-slate-950 text-lg font-black text-white shadow-lg shadow-blue-200">
-              {/* 2. Update the img tag here */}
+            <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl shadow-lg shadow-blue-100">
               <img src={zensoftLogo} alt="Zensoft Logo" className="h-full w-full object-contain rounded-2xl" />
               <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-orange-500" />
             </div>
