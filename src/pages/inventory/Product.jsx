@@ -55,6 +55,16 @@ import {
 
 export { PRODUCT_VIEW_FIELDS, PRODUCT_FORM_FIELDS };
 
+const getInitials = (name = "") => {
+    return name
+        .split(" ")
+        .filter(Boolean)
+        .map((word) => word[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase() || "PR";
+};
+
 export default function ProductsPage() {
     const {
         search,
@@ -179,7 +189,7 @@ export default function ProductsPage() {
                             <SelectItem value="all">All Categories</SelectItem>
 
                             {categories.map((item) => {
-                                const value = item._id || item.id || item.name;
+                                const value = item._id || item.id;
                                 const label = item.name || item.title || value;
 
                                 return (
@@ -200,7 +210,7 @@ export default function ProductsPage() {
                             <SelectItem value="all">All Brands</SelectItem>
 
                             {brands.map((item) => {
-                                const value = item._id || item.id || item.name;
+                                const value = item._id || item.id;
                                 const label = item.name || item.title || value;
 
                                 return (
@@ -315,14 +325,20 @@ export default function ProductsPage() {
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100">
-                                                    <img
-                                                        src={r.image || "/placeholder.png"}
-                                                        alt={r.name || "Product"}
-                                                        className="h-6 w-6 object-contain"
-                                                        loading="lazy"
-                                                    />
-                                                </div>
+                                                {r.image ? (
+                                                    <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100">
+                                                        <img
+                                                            src={r.image}
+                                                            alt={r.name || "Product"}
+                                                            className="h-6 w-6 object-contain"
+                                                            loading="lazy"
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-blue-100 text-xs font-semibold text-blue-700">
+                                                        {getInitials(r.name)}
+                                                    </div>
+                                                )}
 
                                                 <div className="flex flex-col">
                                                     <span className="font-medium">
@@ -347,7 +363,9 @@ export default function ProductsPage() {
                                             ${r.price}
                                         </TableCell>
 
-                                        <TableCell>{r.unit}</TableCell>
+                                        <TableCell>
+                                            {r.unitShortName || r.unitName || r.unit}
+                                        </TableCell>
 
                                         <TableCell className="text-right">
                                             {r.qty}
@@ -361,13 +379,7 @@ export default function ProductsPage() {
                                                         alt={r.user?.name}
                                                     />
                                                     <AvatarFallback>
-                                                        {r.user?.name
-                                                            ? r.user.name
-                                                                .split(" ")
-                                                                .map((w) => w[0])
-                                                                .join("")
-                                                                .slice(0, 2)
-                                                            : "UN"}
+                                                        {getInitials(r.user?.name || "Unknown")}
                                                     </AvatarFallback>
                                                 </Avatar>
                                                 <span className="text-sm">

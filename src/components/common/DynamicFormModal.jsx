@@ -35,11 +35,11 @@ export default function DynamicFormModal({
     }, [initialData, open]);
 
     const handleChange = (e) => {
-        const { name, value } = e.target;
+        const { name, value, files, type } = e.target;
 
         setFormData((prev) => ({
             ...prev,
-            [name]: value,
+            [name]: type === "file" ? files?.[0] || null : value,
         }));
     };
 
@@ -59,7 +59,6 @@ export default function DynamicFormModal({
             <DialogContent className="sm:max-w-lg max-h-[90vh] dark:bg-slate-900 no-scrollbar overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
-
                     {description && (
                         <DialogDescription>{description}</DialogDescription>
                     )}
@@ -122,6 +121,13 @@ export default function DynamicFormModal({
                                             ))}
                                         </SelectContent>
                                     </Select>
+                                ) : field.type === "file" ? (
+                                    <Input
+                                        name={field.name}
+                                        type="file"
+                                        accept={field.accept || "image/*"}
+                                        onChange={handleChange}
+                                    />
                                 ) : (
                                     <Input
                                         name={field.name}

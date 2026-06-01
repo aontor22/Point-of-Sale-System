@@ -6,12 +6,24 @@ export const getProducts = async (params = {}) => {
 };
 
 export const createProduct = async (payload) => {
-    const response = await api.post("/products", payload);
+    const response = await api.post("/products", payload, {
+        headers:
+            payload instanceof FormData
+                ? { "Content-Type": "multipart/form-data" }
+                : {},
+    });
+
     return response.data.data.product;
 };
 
 export const updateProduct = async (id, payload) => {
-    const response = await api.put(`/products/${id}`, payload);
+    const response = await api.put(`/products/${id}`, payload, {
+        headers:
+            payload instanceof FormData
+                ? { "Content-Type": "multipart/form-data" }
+                : {},
+    });
+
     return response.data.data.product;
 };
 

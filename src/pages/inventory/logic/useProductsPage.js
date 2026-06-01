@@ -21,7 +21,7 @@ export const PRODUCT_VIEW_FIELDS = [
     { key: "categoryName", label: "Category" },
     { key: "brandName", label: "Brand" },
     { key: "price", label: "Price" },
-    { key: "unitName", label: "Unit" },
+    { key: "unitShortName", label: "Unit" },
     { key: "qty", label: "Quantity" },
     {
         key: "user",
@@ -66,7 +66,31 @@ export function useProductsPage() {
     const getName = (item) => {
         if (!item) return "";
         if (typeof item === "string") return item;
-        return item.name || item.title || item.unitName || "";
+
+        return (
+            item.name ||
+            item.title ||
+            item.unitName ||
+            item.shortName ||
+            item.short_name ||
+            item.symbol ||
+            ""
+        );
+    };
+
+    const getShortName = (item) => {
+        if (!item) return "";
+        if (typeof item === "string") return item;
+
+        return (
+            item.shortName ||
+            item.short_name ||
+            item.symbol ||
+            item.code ||
+            item.name ||
+            item.unitName ||
+            ""
+        );
     };
 
     const getOptionValue = (item) => item?._id || item?.id;
@@ -83,6 +107,51 @@ export function useProductsPage() {
             return value.name || value.title || value.unitName || "";
         }
         return value;
+    };
+
+    const normalizeUnitShortName = (value) => {
+        if (!value) return "";
+        if (typeof value === "object") return getShortName(value);
+        return value;
+    };
+
+    const normalizeUser = (item) => {
+        const user =
+            item.user ||
+            item.createdBy ||
+            item.created_by ||
+            item.admin ||
+            item.createdUser ||
+            null;
+
+        if (typeof user === "object" && user) {
+            return {
+                ...user,
+                name:
+                    user.name ||
+                    user.fullName ||
+                    user.username ||
+                    user.email ||
+                    "Unknown",
+                avatar: user.avatar || user.image || "",
+            };
+        }
+
+        if (typeof user === "string" && user.trim()) {
+            return {
+                name: user,
+                avatar: "",
+            };
+        }
+
+        return {
+            name:
+                item.createdByName ||
+                item.created_by_name ||
+                item.created_by_username ||
+                "Unknown",
+            avatar: "",
+        };
     };
 
     const normalizeProduct = (item) => {
@@ -107,6 +176,7 @@ export function useProductsPage() {
 
             unit: normalizeRelationId(unitValue),
             unitName: normalizeRelationName(unitValue),
+            unitShortName: normalizeUnitShortName(unitValue),
 
             price:
                 item.price ||
@@ -118,8 +188,8 @@ export function useProductsPage() {
 
             qty: item.qty || item.quantity || item.stock || 0,
 
-            image: item.image || item.imageUrl || "",
-            user: item.user || item.createdBy || null,
+            image: item.image || item.imageUrl || item.photo || "",
+            user: normalizeUser(item),
             createdAt: item.createdAt,
         };
     };
@@ -162,13 +232,19 @@ export function useProductsPage() {
             options: units
                 .filter((item) => getOptionValue(item))
                 .map((item) => ({
-                    label: getName(item),
+                    label: `${getName(item)}${getShortName(item) && getShortName(item) !== getName(item) ? ` (${getShortName(item)})` : ""}`,
                     value: getOptionValue(item),
                 })),
         },
 
         { name: "qty", label: "Quantity", type: "number" },
-        { name: "image", label: "Image URL", type: "text" },
+
+        {
+            name: "image",
+            label: "Product Image",
+            type: "file",
+            accept: "image/*",
+        },
     ];
 
     const viewFields = PRODUCT_VIEW_FIELDS;
@@ -234,6 +310,45 @@ export function useProductsPage() {
         const priceValue = Number(data.price || data.sellingPrice || 0);
         const qtyValue = Number(data.qty || data.quantity || data.stock || 0);
 
+        const hasImageFile = data.image instanceof File;
+
+        if (hasImageFile) {
+            const formData = new FormData();
+
+            formData.append("name", nameValue);
+            formData.append("productName", nameValue);
+            formData.append("product_name", nameValue);
+
+            formData.append("SKU", skuValue);
+            formData.append("sku", skuValue);
+
+            formData.append("category", categoryValue);
+            formData.append("category_id", categoryValue);
+            formData.append("categoryId", categoryValue);
+
+            formData.append("brand", brandValue);
+            formData.append("brand_id", brandValue);
+            formData.append("brandId", brandValue);
+
+            formData.append("unit", unitValue);
+            formData.append("unit_id", unitValue);
+            formData.append("unitId", unitValue);
+
+            formData.append("price", String(priceValue));
+            formData.append("sellingPrice", String(priceValue));
+            formData.append("salesPrice", String(priceValue));
+            formData.append("purchasePrice", String(priceValue));
+            formData.append("salePrice", String(priceValue));
+
+            formData.append("qty", String(qtyValue));
+            formData.append("quantity", String(qtyValue));
+            formData.append("stock", String(qtyValue));
+
+            formData.append("image", data.image);
+
+            return formData;
+        }
+
         return {
             name: nameValue,
             productName: nameValue,
@@ -263,8 +378,6 @@ export function useProductsPage() {
             qty: qtyValue,
             quantity: qtyValue,
             stock: qtyValue,
-
-            image: data.image || "",
         };
     };
 
@@ -291,8 +404,6 @@ export function useProductsPage() {
     const handleAddSave = async (data) => {
         try {
             const payload = makeProductPayload(data);
-
-            console.log("Sending product payload:", payload);
 
             const saved = await createProduct(payload);
             const newProduct = normalizeProduct(saved);
@@ -371,13 +482,11 @@ export function useProductsPage() {
     const handleToggleAllOnPage = (checked) => {
         if (checked) {
             const pageSkus = paginatedRows.map((r) => r.sku);
-
             setSelectedSkus((prev) =>
                 Array.from(new Set([...prev, ...pageSkus]))
             );
         } else {
             const pageSet = new Set(paginatedRows.map((r) => r.sku));
-
             setSelectedSkus((prev) =>
                 prev.filter((sku) => !pageSet.has(sku))
             );
@@ -407,9 +516,7 @@ export function useProductsPage() {
             const end = Math.min(totalPages - 1, currentPage + 1);
 
             if (start > 2) pages.push("ellipsis-start");
-
             for (let i = start; i <= end; i++) pages.push(i);
-
             if (end < totalPages - 1) pages.push("ellipsis-end");
 
             pages.push(totalPages);
@@ -466,7 +573,7 @@ export function useProductsPage() {
             Category: item.categoryName,
             Brand: item.brandName,
             Price: item.price,
-            Unit: item.unitName || item.unit,
+            Unit: item.unitShortName || item.unitName || item.unit,
             Qty: item.qty,
         }));
 
@@ -481,7 +588,7 @@ export function useProductsPage() {
                 item.categoryName,
                 item.brandName,
                 `$${item.price}`,
-                item.unitName || item.unit,
+                item.unitShortName || item.unitName || item.unit,
                 item.qty,
             ]),
             startY: 20,
@@ -531,7 +638,7 @@ export function useProductsPage() {
                 item.categoryName,
                 item.brandName,
                 `$${item.price}`,
-                item.unitName || item.unit,
+                item.unitShortName || item.unitName || item.unit,
                 item.qty,
             ]),
             startY: 20,
