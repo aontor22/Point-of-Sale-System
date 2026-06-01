@@ -74,28 +74,42 @@ export function useProductsPage() {
         return {
             id: item.id || item._id || item.sku || item.SKU,
             _id: item._id,
+
             sku: item.sku || item.SKU || "",
             SKU: item.SKU || item.sku || "",
+
             name: item.name || item.productName || "",
+
             category:
                 typeof categoryValue === "object"
-                    ? categoryValue?._id || categoryValue?.id || categoryValue?.name || ""
+                    ? categoryValue?._id || categoryValue?.id || ""
                     : categoryValue || "",
+
             categoryName:
                 typeof categoryValue === "object"
                     ? categoryValue?.name || ""
                     : categoryValue || "",
+
             brand:
                 typeof brandValue === "object"
-                    ? brandValue?._id || brandValue?.id || brandValue?.name || ""
+                    ? brandValue?._id || brandValue?.id || ""
                     : brandValue || "",
+
             brandName:
                 typeof brandValue === "object"
                     ? brandValue?.name || ""
                     : brandValue || "",
-            price: item.price || 0,
-            unit: item.unit || "",
-            qty: item.qty || item.quantity || 0,
+
+            price:
+                item.price ||
+                item.sellingPrice ||
+                item.purchasePrice ||
+                item.salePrice ||
+                0,
+
+            unit: item.unit || item.unitName || "",
+            qty: item.qty || item.quantity || item.stock || 0,
+
             image: item.image || item.imageUrl || "",
             user: item.user || item.createdBy || null,
             createdAt: item.createdAt,
@@ -105,6 +119,7 @@ export function useProductsPage() {
     const formFields = [
         { name: "name", label: "Product Name", type: "text", required: true },
         { name: "sku", label: "SKU", type: "text", required: true },
+
         {
             name: "category",
             label: "Category",
@@ -112,18 +127,20 @@ export function useProductsPage() {
             required: true,
             options: categories.map((item) => ({
                 label: getName(item),
-                value: item._id || item.id || item.name,
+                value: item._id || item.id,
             })),
         },
+
         {
             name: "brand",
             label: "Brand",
             type: "select",
             options: brands.map((item) => ({
                 label: getName(item),
-                value: item._id || item.id || item.name,
+                value: item._id || item.id,
             })),
         },
+
         { name: "price", label: "Price", type: "number", required: true },
         { name: "unit", label: "Unit", type: "text" },
         { name: "qty", label: "Quantity", type: "number" },
@@ -178,20 +195,42 @@ export function useProductsPage() {
         fetchDropdownData();
     }, []);
 
+    const makeProductPayload = (data) => {
+        const nameValue = data.name?.trim() || "";
+        const skuValue = data.sku || data.SKU || "";
+        const priceValue = Number(data.price || data.sellingPrice || 0);
+        const qtyValue = Number(data.qty || data.quantity || data.stock || 0);
+
+        return {
+            name: nameValue,
+            productName: nameValue,
+
+            SKU: skuValue,
+            sku: skuValue,
+
+            category: data.category || "",
+            brand: data.brand || "",
+
+            price: priceValue,
+            sellingPrice: priceValue,
+            purchasePrice: priceValue,
+            salePrice: priceValue,
+
+            unit: data.unit || "",
+            qty: qtyValue,
+            quantity: qtyValue,
+            stock: qtyValue,
+
+            image: data.image || "",
+        };
+    };
+
     const handleEditSave = async (updated) => {
         try {
             const id = getId(updated);
+            const payload = makeProductPayload(updated);
 
-            const payload = {
-                name: updated.name,
-                SKU: updated.sku || updated.SKU,
-                category: updated.category,
-                brand: updated.brand,
-                price: Number(updated.price || 0),
-                unit: updated.unit || "",
-                qty: Number(updated.qty || 0),
-                image: updated.image || "",
-            };
+            console.log("Updating product payload:", payload);
 
             const saved = await updateProduct(id, payload);
             const savedProduct = normalizeProduct(saved);
@@ -210,23 +249,7 @@ export function useProductsPage() {
 
     const handleAddSave = async (data) => {
         try {
-            const payload = {
-                name: data.name?.trim(),
-                productName: data.name?.trim(),
-
-                SKU: data.SKU || data.sku,
-                sku: data.sku || data.SKU,
-
-                category: data.category,
-                brand: data.brand || "",
-
-                price: Number(data.price),
-                unit: data.unit || "",
-                qty: Number(data.qty || 0),
-                quantity: Number(data.qty || 0),
-
-                image: data.image || "",
-            };
+            const payload = makeProductPayload(data);
 
             console.log("Sending product payload:", payload);
 
@@ -307,10 +330,16 @@ export function useProductsPage() {
     const handleToggleAllOnPage = (checked) => {
         if (checked) {
             const pageSkus = paginatedRows.map((r) => r.sku);
-            setSelectedSkus((prev) => Array.from(new Set([...prev, ...pageSkus])));
+
+            setSelectedSkus((prev) =>
+                Array.from(new Set([...prev, ...pageSkus]))
+            );
         } else {
             const pageSet = new Set(paginatedRows.map((r) => r.sku));
-            setSelectedSkus((prev) => prev.filter((sku) => !pageSet.has(sku)));
+
+            setSelectedSkus((prev) =>
+                prev.filter((sku) => !pageSet.has(sku))
+            );
         }
     };
 
