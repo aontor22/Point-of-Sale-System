@@ -259,8 +259,13 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      <Toaster richColors position="top-right" />
-      
+      <Toaster
+        richColors
+        position="top-right"
+        closeButton
+        duration={2200}
+      />
+
     </CartProvider>
   );
 }

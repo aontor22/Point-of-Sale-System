@@ -275,30 +275,30 @@ export function useUnits() {
 
     const handleAddSave = async (newUnit) => {
         if (!newUnit.unitName?.trim()) {
-            toast.error("Unit name is required");
+            toast.warning("Unit name is required");
             return;
         }
 
         if (!newUnit.unitShortName?.trim()) {
-            toast.error("Unit short name is required");
+            toast.warning("Unit short name is required");
             return;
         }
 
         if (isDuplicateUnit(newUnit)) {
-            toast.error("This unit already exists. Please use a different unit name or short name.");
+            toast.warning("This unit already exists. Please use a different unit name or short name.");
             return;
         }
 
         try {
             await createUnit(normalizeUnitPayload(newUnit));
 
+            toast.success("Unit created successfully");
+
             setPage(1);
 
-            await fetchUnits({
+            fetchUnits({
                 pageNumber: 1,
             });
-
-            toast.success("Unit created successfully");
         } catch (error) {
             console.error("Failed to create unit:", error);
             toast.error(error.response?.data?.message || "Failed to create unit");
@@ -309,26 +309,26 @@ export function useUnits() {
         if (!updated?.sku) return;
 
         if (!updated.unitName?.trim()) {
-            toast.error("Unit name is required");
+            toast.warning("Unit name is required");
             return;
         }
 
         if (!updated.unitShortName?.trim()) {
-            toast.error("Unit short name is required");
+            toast.warning("Unit short name is required");
             return;
         }
 
         if (isDuplicateUnit(updated, updated.sku)) {
-            toast.error("This unit already exists. Please use a different unit name or short name.");
+            toast.warning("This unit already exists. Please use a different unit name or short name.");
             return;
         }
 
         try {
             await updateUnit(updated.sku, normalizeUnitPayload(updated));
 
-            await fetchUnits();
+            toast.info("Unit updated successfully");
 
-            toast.success("Unit updated successfully");
+            fetchUnits();
         } catch (error) {
             console.error("Failed to update unit:", error);
             toast.error(error.response?.data?.message || "Failed to update unit");
@@ -348,9 +348,10 @@ export function useUnits() {
             setDeletingId(rowId);
 
             await deleteUnit(rowId);
-            await fetchUnits();
 
-            toast.success("Unit deleted successfully");
+            toast.error("Unit deleted successfully");
+
+            fetchUnits();
         } catch (err) {
             console.error("Delete failed:", err);
             toast.error(err.response?.data?.message || "Failed to delete unit");
