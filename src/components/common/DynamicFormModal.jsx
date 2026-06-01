@@ -1,5 +1,5 @@
-// src/components/common/DynamicFormModal.jsx
 import React from "react";
+
 import {
     Dialog,
     DialogContent,
@@ -7,10 +7,18 @@ import {
     DialogTitle,
     DialogDescription,
 } from "@/components/ui/dialog";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-// Core Functions
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+
 export default function DynamicFormModal({
     open,
     onOpenChange,
@@ -28,21 +36,30 @@ export default function DynamicFormModal({
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
+
+        setFormData((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
+    };
+
+    const handleValueChange = (name, value) => {
+        setFormData((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
     };
 
     const handleSubmit = () => {
         if (onSubmit) onSubmit(formData);
-        onOpenChange(false);
     };
 
     return (
-
-        // Design
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-lg max-h-[90vh] dark:bg-slate-900 no-scrollbar overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
+
                     {description && (
                         <DialogDescription>{description}</DialogDescription>
                     )}
@@ -61,11 +78,9 @@ export default function DynamicFormModal({
                                             <span className="text-red-500"> *</span>
                                         )}
                                     </label>
+
                                     {field.renderInput(value, (newVal) =>
-                                        setFormData((prev) => ({
-                                            ...prev,
-                                            [field.name]: newVal,
-                                        }))
+                                        handleValueChange(field.name, newVal)
                                     )}
                                 </div>
                             );
@@ -79,12 +94,44 @@ export default function DynamicFormModal({
                                         <span className="text-red-500"> *</span>
                                     )}
                                 </label>
-                                <Input
-                                    name={field.name}
-                                    type={field.type || "text"}
-                                    value={value}
-                                    onChange={handleChange}
-                                />
+
+                                {field.type === "select" ? (
+                                    <Select
+                                        value={value ? String(value) : ""}
+                                        onValueChange={(selectedValue) =>
+                                            handleValueChange(field.name, selectedValue)
+                                        }
+                                    >
+                                        <SelectTrigger className="w-full dark:bg-slate-950">
+                                            <SelectValue
+                                                placeholder={
+                                                    field.placeholder ||
+                                                    `Select ${field.label}`
+                                                }
+                                            />
+                                        </SelectTrigger>
+
+                                        <SelectContent>
+                                            {(field.options || []).map((option) => (
+                                                <SelectItem
+                                                    key={String(option.value)}
+                                                    value={String(option.value)}
+                                                >
+                                                    {option.label}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                ) : (
+                                    <Input
+                                        name={field.name}
+                                        type={field.type || "text"}
+                                        value={value}
+                                        required={field.required}
+                                        placeholder={field.placeholder || ""}
+                                        onChange={handleChange}
+                                    />
+                                )}
                             </div>
                         );
                     })}
@@ -94,6 +141,7 @@ export default function DynamicFormModal({
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
                         Cancel
                     </Button>
+
                     <Button onClick={handleSubmit}>Save</Button>
                 </div>
             </DialogContent>
