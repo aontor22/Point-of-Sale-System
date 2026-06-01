@@ -21,7 +21,7 @@ export const PRODUCT_VIEW_FIELDS = [
     { key: "categoryName", label: "Category" },
     { key: "brandName", label: "Brand" },
     { key: "price", label: "Price" },
-    { key: "unit", label: "Unit" },
+    { key: "unitName", label: "Unit" },
     { key: "qty", label: "Quantity" },
     {
         key: "user",
@@ -66,12 +66,29 @@ export function useProductsPage() {
     const getName = (item) => {
         if (!item) return "";
         if (typeof item === "string") return item;
-        return item.name || item.title || "";
+        return item.name || item.title || item.unitName || "";
+    };
+
+    const getOptionValue = (item) => item?._id || item?.id;
+
+    const normalizeRelationId = (value) => {
+        if (!value) return "";
+        if (typeof value === "object") return value._id || value.id || "";
+        return value;
+    };
+
+    const normalizeRelationName = (value) => {
+        if (!value) return "";
+        if (typeof value === "object") {
+            return value.name || value.title || value.unitName || "";
+        }
+        return value;
     };
 
     const normalizeProduct = (item) => {
-        const categoryValue = item.category;
-        const brandValue = item.brand;
+        const categoryValue = item.category || item.category_id || item.categoryId;
+        const brandValue = item.brand || item.brand_id || item.brandId;
+        const unitValue = item.unit || item.unit_id || item.unitId;
 
         return {
             id: item.id || item._id || item.sku || item.SKU,
@@ -80,36 +97,25 @@ export function useProductsPage() {
             sku: item.sku || item.SKU || "",
             SKU: item.SKU || item.sku || "",
 
-            name: item.name || item.productName || "",
+            name: item.name || item.productName || item.product_name || "",
 
-            category:
-                typeof categoryValue === "object"
-                    ? categoryValue?._id || categoryValue?.id || ""
-                    : categoryValue || "",
+            category: normalizeRelationId(categoryValue),
+            categoryName: normalizeRelationName(categoryValue),
 
-            categoryName:
-                typeof categoryValue === "object"
-                    ? categoryValue?.name || ""
-                    : categoryValue || "",
+            brand: normalizeRelationId(brandValue),
+            brandName: normalizeRelationName(brandValue),
 
-            brand:
-                typeof brandValue === "object"
-                    ? brandValue?._id || brandValue?.id || ""
-                    : brandValue || "",
-
-            brandName:
-                typeof brandValue === "object"
-                    ? brandValue?.name || ""
-                    : brandValue || "",
+            unit: normalizeRelationId(unitValue),
+            unitName: normalizeRelationName(unitValue),
 
             price:
                 item.price ||
                 item.sellingPrice ||
+                item.salesPrice ||
                 item.purchasePrice ||
                 item.salePrice ||
                 0,
 
-            unit: item.unit || item.unitName || "",
             qty: item.qty || item.quantity || item.stock || 0,
 
             image: item.image || item.imageUrl || "",
@@ -127,24 +133,40 @@ export function useProductsPage() {
             label: "Category",
             type: "select",
             required: true,
-            options: categories.map((item) => ({
-                label: getName(item),
-                value: item._id || item.id,
-            })),
+            options: categories
+                .filter((item) => getOptionValue(item))
+                .map((item) => ({
+                    label: getName(item),
+                    value: getOptionValue(item),
+                })),
         },
 
         {
             name: "brand",
             label: "Brand",
             type: "select",
-            options: brands.map((item) => ({
-                label: getName(item),
-                value: item._id || item.id,
-            })),
+            options: brands
+                .filter((item) => getOptionValue(item))
+                .map((item) => ({
+                    label: getName(item),
+                    value: getOptionValue(item),
+                })),
         },
 
         { name: "price", label: "Price", type: "number", required: true },
-        { name: "unit", label: "Unit", type: "text" },
+
+        {
+            name: "unit",
+            label: "Unit",
+            type: "select",
+            options: units
+                .filter((item) => getOptionValue(item))
+                .map((item) => ({
+                    label: getName(item),
+                    value: getOptionValue(item),
+                })),
+        },
+
         { name: "qty", label: "Quantity", type: "number" },
         { name: "image", label: "Image URL", type: "text" },
     ];
@@ -192,8 +214,7 @@ export function useProductsPage() {
 
             setCategories(categoryList);
             setBrands(brandList);
-            setUnits(unitData);
-
+            setUnits(unitList);
         } catch (err) {
             console.log("Dropdown load error:", err.response?.data || err);
         }
@@ -207,25 +228,38 @@ export function useProductsPage() {
     const makeProductPayload = (data) => {
         const nameValue = data.name?.trim() || "";
         const skuValue = data.sku || data.SKU || "";
+        const categoryValue = data.category || "";
+        const brandValue = data.brand || "";
+        const unitValue = data.unit || "";
         const priceValue = Number(data.price || data.sellingPrice || 0);
         const qtyValue = Number(data.qty || data.quantity || data.stock || 0);
 
         return {
             name: nameValue,
             productName: nameValue,
+            product_name: nameValue,
 
             SKU: skuValue,
             sku: skuValue,
 
-            category: data.category || "",
-            brand: data.brand || "",
+            category: categoryValue,
+            category_id: categoryValue,
+            categoryId: categoryValue,
+
+            brand: brandValue,
+            brand_id: brandValue,
+            brandId: brandValue,
+
+            unit: unitValue,
+            unit_id: unitValue,
+            unitId: unitValue,
 
             price: priceValue,
             sellingPrice: priceValue,
+            salesPrice: priceValue,
             purchasePrice: priceValue,
             salePrice: priceValue,
 
-            unit: data.unit || "",
             qty: qtyValue,
             quantity: qtyValue,
             stock: qtyValue,
@@ -238,8 +272,6 @@ export function useProductsPage() {
         try {
             const id = getId(updated);
             const payload = makeProductPayload(updated);
-
-            console.log("Updating product payload:", payload);
 
             const saved = await updateProduct(id, payload);
             const savedProduct = normalizeProduct(saved);
@@ -434,7 +466,7 @@ export function useProductsPage() {
             Category: item.categoryName,
             Brand: item.brandName,
             Price: item.price,
-            Unit: item.unit,
+            Unit: item.unitName || item.unit,
             Qty: item.qty,
         }));
 
@@ -449,7 +481,7 @@ export function useProductsPage() {
                 item.categoryName,
                 item.brandName,
                 `$${item.price}`,
-                item.unit,
+                item.unitName || item.unit,
                 item.qty,
             ]),
             startY: 20,
@@ -499,7 +531,7 @@ export function useProductsPage() {
                 item.categoryName,
                 item.brandName,
                 `$${item.price}`,
-                item.unit,
+                item.unitName || item.unit,
                 item.qty,
             ]),
             startY: 20,
@@ -540,6 +572,7 @@ export function useProductsPage() {
         setBrand,
         categories,
         brands,
+        units,
         loading,
 
         rowsPerPage,
