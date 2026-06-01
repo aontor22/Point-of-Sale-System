@@ -258,7 +258,9 @@ function App() {
         {/* Final fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
       <Toaster richColors position="top-right" />
+      
     </CartProvider>
   );
 }

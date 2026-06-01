@@ -230,7 +230,7 @@ export function useUnits() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch units:", error);
-            alert(error.response?.data?.message || "Failed to fetch units");
+            toast.error(error.response?.data?.message || "Failed to fetch units");
         } finally {
             setLoading(false);
         }
@@ -275,17 +275,17 @@ export function useUnits() {
 
     const handleAddSave = async (newUnit) => {
         if (!newUnit.unitName?.trim()) {
-            alert("Unit name is required");
+            toast.error("Unit name is required");
             return;
         }
 
         if (!newUnit.unitShortName?.trim()) {
-            alert("Unit short name is required");
+            toast.error("Unit short name is required");
             return;
         }
 
         if (isDuplicateUnit(newUnit)) {
-            alert("This unit already exists. Please use a different unit name or short name.");
+            toast.error("This unit already exists. Please use a different unit name or short name.");
             return;
         }
 
@@ -298,10 +298,10 @@ export function useUnits() {
                 pageNumber: 1,
             });
 
-            alert("Unit created successfully");
+            toast.success("Unit created successfully");
         } catch (error) {
             console.error("Failed to create unit:", error);
-            alert(error.response?.data?.message || "Failed to create unit");
+            toast.error(error.response?.data?.message || "Failed to create unit");
         }
     };
 
@@ -309,17 +309,17 @@ export function useUnits() {
         if (!updated?.sku) return;
 
         if (!updated.unitName?.trim()) {
-            alert("Unit name is required");
+            toast.error("Unit name is required");
             return;
         }
 
         if (!updated.unitShortName?.trim()) {
-            alert("Unit short name is required");
+            toast.error("Unit short name is required");
             return;
         }
 
         if (isDuplicateUnit(updated, updated.sku)) {
-            alert("This unit already exists. Please use a different unit name or short name.");
+            toast.error("This unit already exists. Please use a different unit name or short name.");
             return;
         }
 
@@ -328,10 +328,10 @@ export function useUnits() {
 
             await fetchUnits();
 
-            toast.success("Product added successfully");
+            toast.success("Unit updated successfully");
         } catch (error) {
             console.error("Failed to update unit:", error);
-            alert(error.response?.data?.message || "Failed to update unit");
+            toast.error(error.response?.data?.message || "Failed to update unit");
         }
     };
 
@@ -350,10 +350,10 @@ export function useUnits() {
             await deleteUnit(rowId);
             await fetchUnits();
 
-            alert("Unit deleted successfully");
+            toast.success("Unit deleted successfully");
         } catch (err) {
             console.error("Delete failed:", err);
-            alert(err.response?.data?.message || "Failed to delete unit");
+            toast.error(err.response?.data?.message || "Failed to delete unit");
         } finally {
             setDeletingId(null);
         }
