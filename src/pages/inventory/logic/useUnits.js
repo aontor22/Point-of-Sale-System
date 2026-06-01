@@ -15,6 +15,8 @@ import {
     deleteUnit,
 } from "@/services/unitService";
 
+import { toast } from "sonner";
+
 export const UNITS_VIEW_FIELDS = [
     { key: "unitName", label: "Unit" },
     { key: "unitShortName", label: "Short Name" },
@@ -326,7 +328,7 @@ export function useUnits() {
 
             await fetchUnits();
 
-            alert("Unit updated successfully");
+            toast.success("Product added successfully");
         } catch (error) {
             console.error("Failed to update unit:", error);
             alert(error.response?.data?.message || "Failed to update unit");

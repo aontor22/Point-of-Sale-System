@@ -13,6 +13,7 @@ import {
 
 import { getCategories } from "@/services/categoryService";
 import { getBrands } from "@/services/brandService";
+import { getUnits } from "@/services/unitService";
 
 export const PRODUCT_VIEW_FIELDS = [
     { key: "sku", label: "SKU" },
@@ -38,6 +39,7 @@ export function useProductsPage() {
 
     const [categories, setCategories] = useState([]);
     const [brands, setBrands] = useState([]);
+    const [units, setUnits] = useState([]);
 
     const [loading, setLoading] = useState(false);
     const [rows, setRows] = useState([]);
@@ -170,9 +172,10 @@ export function useProductsPage() {
 
     const fetchDropdownData = async () => {
         try {
-            const [categoryData, brandData] = await Promise.all([
+            const [categoryData, brandData, unitData] = await Promise.all([
                 getCategories(),
                 getBrands(),
+                getUnits(),
             ]);
 
             const categoryList = Array.isArray(categoryData)
@@ -183,8 +186,14 @@ export function useProductsPage() {
                 ? brandData
                 : brandData.brands || brandData.data || [];
 
+            const unitList = Array.isArray(unitData)
+                ? unitData
+                : unitData.units || unitData.data || [];
+
             setCategories(categoryList);
             setBrands(brandList);
+            setUnits(unitData);
+
         } catch (err) {
             console.log("Dropdown load error:", err.response?.data || err);
         }

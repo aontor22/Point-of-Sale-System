@@ -79,6 +79,8 @@ import MaintenancePage from "./pages/Maintenance";
 
 import { logoutUser } from "@/services/authService";
 
+import { Toaster } from "sonner";
+
 function SimpleLayout() {
   return (
     <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900 flex items-center justify-center">
@@ -256,6 +258,7 @@ function App() {
         {/* Final fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <Toaster richColors position="top-right" />
     </CartProvider>
   );
 }
