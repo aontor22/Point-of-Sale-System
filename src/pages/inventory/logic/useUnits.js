@@ -187,6 +187,7 @@ export function useUnits() {
         return {
             name: data.unitName?.trim(),
             shortName: data.unitShortName?.trim(),
+            qty: Number(data.qty ?? 0),
             status:
                 data.status === true ||
                 data.status === "true" ||
