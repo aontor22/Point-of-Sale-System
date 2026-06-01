@@ -124,3 +124,31 @@
   display: none;
 }
 
+
+@keyframes toast-slide {
+    from {
+        opacity: 0;
+        transform: translateX(40px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes toast-progress {
+    from {
+        width: 100%;
+    }
+    to {
+        width: 0%;
+    }
+}
+
+.animate-toast-slide {
+    animation: toast-slide 0.35s ease-out;
+}
+
+.animate-toast-progress {
+    animation: toast-progress 2.5s linear forwards;
+}

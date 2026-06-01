@@ -15,7 +15,7 @@ import {
     deleteUnit,
 } from "@/services/unitService";
 
-import { toast } from "sonner";
+import { appToast } from "@/components/ui/AppToast";
 
 export const UNITS_VIEW_FIELDS = [
     { key: "unitName", label: "Unit" },
@@ -230,7 +230,7 @@ export function useUnits() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch units:", error);
-            toast.error(error.response?.data?.message || "Failed to fetch units");
+            appToast.error(error.response?.data?.message || "Failed to fetch units");
         } finally {
             setLoading(false);
         }
@@ -275,24 +275,24 @@ export function useUnits() {
 
     const handleAddSave = async (newUnit) => {
         if (!newUnit.unitName?.trim()) {
-            toast.warning("Unit name is required");
+            appToast.warning("Unit name is required");
             return;
         }
 
         if (!newUnit.unitShortName?.trim()) {
-            toast.warning("Unit short name is required");
+            appToast.warning("Unit short name is required");
             return;
         }
 
         if (isDuplicateUnit(newUnit)) {
-            toast.warning("This unit already exists. Please use a different unit name or short name.");
+            appToast.warning("This unit already exists. Please use a different unit name or short name.");
             return;
         }
 
         try {
             await createUnit(normalizeUnitPayload(newUnit));
 
-            toast.success("Unit created successfully");
+            appToast.success("Unit created successfully");
 
             setPage(1);
 
@@ -301,7 +301,7 @@ export function useUnits() {
             });
         } catch (error) {
             console.error("Failed to create unit:", error);
-            toast.error(error.response?.data?.message || "Failed to create unit");
+            appToast.error(error.response?.data?.message || "Failed to create unit");
         }
     };
 
@@ -309,29 +309,29 @@ export function useUnits() {
         if (!updated?.sku) return;
 
         if (!updated.unitName?.trim()) {
-            toast.warning("Unit name is required");
+            appToast.warning("Unit name is required");
             return;
         }
 
         if (!updated.unitShortName?.trim()) {
-            toast.warning("Unit short name is required");
+            appToast.warning("Unit short name is required");
             return;
         }
 
         if (isDuplicateUnit(updated, updated.sku)) {
-            toast.warning("This unit already exists. Please use a different unit name or short name.");
+            appToast.warning("This unit already exists. Please use a different unit name or short name.");
             return;
         }
 
         try {
             await updateUnit(updated.sku, normalizeUnitPayload(updated));
 
-            toast.info("Unit updated successfully");
+            appToast.info("Unit updated successfully");
 
             fetchUnits();
         } catch (error) {
             console.error("Failed to update unit:", error);
-            toast.error(error.response?.data?.message || "Failed to update unit");
+            appToast.error(error.response?.data?.message || "Failed to update unit");
         }
     };
 
@@ -349,12 +349,12 @@ export function useUnits() {
 
             await deleteUnit(rowId);
 
-            toast.error("Unit deleted successfully");
+            appToast.error("Unit deleted successfully");
 
             fetchUnits();
         } catch (err) {
             console.error("Delete failed:", err);
-            toast.error(err.response?.data?.message || "Failed to delete unit");
+            appToast.error(err.response?.data?.message || "Failed to delete unit");
         } finally {
             setDeletingId(null);
         }

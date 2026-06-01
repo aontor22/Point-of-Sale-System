@@ -79,7 +79,7 @@ import MaintenancePage from "./pages/Maintenance";
 
 import { logoutUser } from "@/services/authService";
 
-import { Toaster } from "sonner";
+// import { Toaster } from "sonner";
 
 function SimpleLayout() {
   return (
@@ -259,12 +259,12 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      <Toaster
+      {/* <Toaster
         richColors
         position="top-right"
         closeButton
         duration={2200}
-      />
+      /> */}
 
     </CartProvider>
   );
