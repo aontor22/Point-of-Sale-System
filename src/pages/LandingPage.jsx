@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import zensoftLogo from '../assets/image.png';
+import zensoftLogo from '@/assets/image.png';
 
 export default function LandingPage() {
   const modules = [
