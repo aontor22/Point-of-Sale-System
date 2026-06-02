@@ -171,24 +171,110 @@ body,
     z-index: 999999;
     width: 100vw;
     height: 100vh;
+    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
     display: flex;
     align-items: center;
     justify-content: center;
-    background:
-        radial-gradient(circle at top, rgba(37, 99, 235, 0.1), transparent 35%),
-        linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
 }
 
 .auth-loader-panel {
-    width: 360px;
-    padding: 34px 32px;
-    border-radius: 22px;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(226, 232, 240, 0.9);
+    width: 380px;
+    padding: 36px 34px;
+    border-radius: 24px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     box-shadow: 0 24px 70px rgba(15, 23, 42, 0.12);
-    backdrop-filter: blur(18px);
     display: flex;
     flex-direction: column;
     align-items: center;
-    animation: authPanelIn 0.45s ease-out;
+    text-align: center;
+    animation: authPanelIn 0.4s ease-out;
+}
+
+.auth-loader-mark {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #2563eb, #ff6a00);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+
+.auth-loader-mark span {
+    color: #ffffff;
+    font-size: 32px;
+    font-weight: 800;
+}
+
+.auth-loader-ring {
+    position: absolute;
+    inset: -8px;
+    border-radius: 28px;
+    border: 2px solid rgba(37, 99, 235, 0.18);
+    border-top-color: #2563eb;
+    animation: authRotate 1s linear infinite;
+}
+
+.auth-loader-content h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.auth-loader-content p {
+    margin: 8px 0 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+}
+
+.auth-loader-bar {
+    margin-top: 24px;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+
+.auth-loader-bar span {
+    display: block;
+    width: 45%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2563eb, #ff6a00);
+    animation: authBarMove 1.2s ease-in-out infinite;
+}
+
+@keyframes authPanelIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes authRotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes authBarMove {
+    0% {
+        transform: translateX(-110%);
+    }
+    50% {
+        transform: translateX(70%);
+    }
+    100% {
+        transform: translateX(230%);
+    }
 }
