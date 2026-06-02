@@ -10,6 +10,11 @@ const generateSlug = (text) => {
     .replace(/-+/g, "-");
 };
 
+const normalizeProductType = (value) => {
+  if (value === "VARIABLE" || value === "variable") return "VARIABLE";
+  return "SIMPLE";
+};
+
 const getProducts = async (req, res, next) => {
   try {
     const {
@@ -140,6 +145,7 @@ const createProduct = async (req, res, next) => {
       storeId,
       warehouseId,
       name,
+      productName,
       slug,
       sku,
       sellingType,
@@ -166,7 +172,9 @@ const createProduct = async (req, res, next) => {
       status,
     } = req.body;
 
-    if (!name || !sku || !categoryId || price === undefined) {
+    const finalName = name || productName;
+
+    if (!finalName || !sku || !categoryId || price === undefined || price === "") {
       return res.status(400).json({
         success: false,
         message: "Product name, SKU, category, and price are required",
@@ -202,38 +210,40 @@ const createProduct = async (req, res, next) => {
       });
     }
 
-    const finalSlug = slug ? generateSlug(slug) : generateSlug(name);
+    const finalSlug = slug ? generateSlug(slug) : generateSlug(finalName);
 
     const product = await prisma.product.create({
       data: {
         companyId: req.user.companyId,
         storeId: storeId || null,
         warehouseId: warehouseId || null,
-        name,
+        name: finalName,
         slug: finalSlug,
         sku,
-        sellingType,
+        sellingType: sellingType || null,
         categoryId,
         subCategoryId: subCategoryId || null,
         brandId: brandId || null,
         unitId: unitId || null,
-        itemCode,
-        barcodeSymbology,
-        description,
-        productType: productType || "SIMPLE",
+        itemCode: itemCode || null,
+        barcodeSymbology: barcodeSymbology || null,
+        description: description || null,
+        productType: normalizeProductType(productType),
         quantity: Number(quantity || 0),
         quantityAlert: Number(quantityAlert || 0),
         costPrice: Number(costPrice || 0),
         price: Number(price),
-        taxType,
-        discountType,
+        taxType: taxType || null,
+        discountType: discountType || null,
         discountValue:
-          discountValue === undefined || discountValue === null || discountValue === ""
+          discountValue === undefined ||
+          discountValue === null ||
+          discountValue === ""
             ? null
             : Number(discountValue),
-        image,
+        image: image || null,
         warrantyId: warrantyId || null,
-        manufacturer,
+        manufacturer: manufacturer || null,
         manufacturedDate: manufacturedDate ? new Date(manufacturedDate) : null,
         expiryDate: expiryDate ? new Date(expiryDate) : null,
         status: status === undefined ? true : Boolean(status),
@@ -247,6 +257,13 @@ const createProduct = async (req, res, next) => {
         brand: true,
         unit: true,
         warranty: true,
+        createdBy: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+          },
+        },
       },
     });
 
@@ -282,6 +299,7 @@ const updateProduct = async (req, res, next) => {
       storeId,
       warehouseId,
       name,
+      productName,
       slug,
       sku,
       sellingType,
@@ -326,11 +344,29 @@ const updateProduct = async (req, res, next) => {
       }
     }
 
+    if (categoryId !== undefined && categoryId) {
+      const category = await prisma.category.findFirst({
+        where: {
+          id: categoryId,
+          companyId: req.user.companyId,
+        },
+      });
+
+      if (!category) {
+        return res.status(404).json({
+          success: false,
+          message: "Category not found",
+        });
+      }
+    }
+
+    const finalName = name !== undefined ? name : productName;
+
     let finalSlug;
     if (slug !== undefined) {
       finalSlug = generateSlug(slug);
-    } else if (name !== undefined) {
-      finalSlug = generateSlug(name);
+    } else if (finalName !== undefined) {
+      finalSlug = generateSlug(finalName);
     }
 
     const product = await prisma.product.update({
@@ -338,31 +374,45 @@ const updateProduct = async (req, res, next) => {
       data: {
         ...(storeId !== undefined && { storeId: storeId || null }),
         ...(warehouseId !== undefined && { warehouseId: warehouseId || null }),
-        ...(name !== undefined && { name }),
+        ...(finalName !== undefined && { name: finalName }),
         ...(finalSlug !== undefined && { slug: finalSlug }),
         ...(sku !== undefined && { sku }),
         ...(sellingType !== undefined && { sellingType }),
         ...(categoryId !== undefined && { categoryId }),
-        ...(subCategoryId !== undefined && { subCategoryId: subCategoryId || null }),
+        ...(subCategoryId !== undefined && {
+          subCategoryId: subCategoryId || null,
+        }),
         ...(brandId !== undefined && { brandId: brandId || null }),
         ...(unitId !== undefined && { unitId: unitId || null }),
-        ...(itemCode !== undefined && { itemCode }),
-        ...(barcodeSymbology !== undefined && { barcodeSymbology }),
-        ...(description !== undefined && { description }),
-        ...(productType !== undefined && { productType }),
-        ...(quantity !== undefined && { quantity: Number(quantity) }),
-        ...(quantityAlert !== undefined && { quantityAlert: Number(quantityAlert) }),
-        ...(costPrice !== undefined && { costPrice: Number(costPrice) }),
+        ...(itemCode !== undefined && { itemCode: itemCode || null }),
+        ...(barcodeSymbology !== undefined && {
+          barcodeSymbology: barcodeSymbology || null,
+        }),
+        ...(description !== undefined && { description: description || null }),
+        ...(productType !== undefined && {
+          productType: normalizeProductType(productType),
+        }),
+        ...(quantity !== undefined && { quantity: Number(quantity || 0) }),
+        ...(quantityAlert !== undefined && {
+          quantityAlert: Number(quantityAlert || 0),
+        }),
+        ...(costPrice !== undefined && { costPrice: Number(costPrice || 0) }),
         ...(price !== undefined && { price: Number(price) }),
-        ...(taxType !== undefined && { taxType }),
-        ...(discountType !== undefined && { discountType }),
+        ...(taxType !== undefined && { taxType: taxType || null }),
+        ...(discountType !== undefined && {
+          discountType: discountType || null,
+        }),
         ...(discountValue !== undefined && {
           discountValue:
-            discountValue === null || discountValue === "" ? null : Number(discountValue),
+            discountValue === null || discountValue === ""
+              ? null
+              : Number(discountValue),
         }),
-        ...(image !== undefined && { image }),
+        ...(image !== undefined && { image: image || null }),
         ...(warrantyId !== undefined && { warrantyId: warrantyId || null }),
-        ...(manufacturer !== undefined && { manufacturer }),
+        ...(manufacturer !== undefined && {
+          manufacturer: manufacturer || null,
+        }),
         ...(manufacturedDate !== undefined && {
           manufacturedDate: manufacturedDate ? new Date(manufacturedDate) : null,
         }),
@@ -379,6 +429,13 @@ const updateProduct = async (req, res, next) => {
         brand: true,
         unit: true,
         warranty: true,
+        createdBy: {
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+          },
+        },
       },
     });
 
@@ -423,10 +480,56 @@ const deleteProduct = async (req, res, next) => {
   }
 };
 
+const generateSku = async (req, res, next) => {
+  try {
+    let sku;
+    let existingProduct = true;
+
+    while (existingProduct) {
+      sku = `SKU-${Date.now().toString().slice(-7)}-${Math.floor(
+        100 + Math.random() * 900
+      )}`;
+
+      existingProduct = await prisma.product.findFirst({
+        where: {
+          companyId: req.user.companyId,
+          sku,
+        },
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "SKU generated successfully",
+      data: { sku },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const generateItemCode = async (req, res, next) => {
+  try {
+    const itemCode = `ITM-${Date.now().toString().slice(-7)}-${Math.floor(
+      100 + Math.random() * 900
+    )}`;
+
+    return res.status(200).json({
+      success: true,
+      message: "Item code generated successfully",
+      data: { itemCode },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getProducts,
   getProductById,
   createProduct,
   updateProduct,
   deleteProduct,
+  generateSku,
+  generateItemCode,
 };

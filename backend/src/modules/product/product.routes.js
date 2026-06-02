@@ -5,6 +5,8 @@ const {
   createProduct,
   updateProduct,
   deleteProduct,
+  generateSku,
+  generateItemCode,
 } = require("./product.controller");
 
 const { auth } = require("../../middleware/auth.middleware");
@@ -13,9 +15,22 @@ const { permission } = require("../../middleware/permission.middleware");
 const router = express.Router();
 
 router.get("/", auth, permission("products.view"), getProducts);
+
+router.get("/generate/sku", auth, permission("products.create"), generateSku);
+
+router.get(
+  "/generate/item-code",
+  auth,
+  permission("products.create"),
+  generateItemCode
+);
+
 router.get("/:id", auth, permission("products.view"), getProductById);
+
 router.post("/", auth, permission("products.create"), createProduct);
+
 router.put("/:id", auth, permission("products.update"), updateProduct);
+
 router.delete("/:id", auth, permission("products.delete"), deleteProduct);
 
 module.exports = router;
