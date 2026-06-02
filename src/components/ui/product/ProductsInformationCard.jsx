@@ -333,6 +333,7 @@ export default function ProductInformationCard({
               <Label htmlFor="unit">
                 <Req>Unit</Req>
               </Label>
+
               <Select
                 value={values.unitId}
                 onValueChange={(v) => set("unitId", v)}
@@ -343,10 +344,12 @@ export default function ProductInformationCard({
                     placeholder={optionsLoading ? "Loading..." : "Select"}
                   />
                 </SelectTrigger>
+
                 <SelectContent>
                   {options.units?.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
-                      {item.shortName || item.name}
+                      {item.name}
+                      {item.shortName ? ` (${item.shortName})` : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
