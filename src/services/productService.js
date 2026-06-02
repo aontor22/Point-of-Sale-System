@@ -52,6 +52,16 @@ export const generateProductItemCode = async () => {
   return response.data.data.itemCode;
 };
 
+export const getBarcodeQrOptions = async () => {
+  const response = await api.get("/products/barcode-qr/options");
+  return response.data.data;
+};
+
+export const getBarcodeQrProducts = async (params = {}) => {
+  const response = await api.get("/products/barcode-qr/products", { params });
+  return response.data.data;
+};
+
 export const getCreateProductOptions = async () => {
   const [
     stores,
