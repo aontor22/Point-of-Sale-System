@@ -139,6 +139,130 @@ const getProductById = async (req, res, next) => {
   }
 };
 
+const getBarcodeQrOptions = async (req, res, next) => {
+  try {
+    const companyId = req.user.companyId;
+
+    const [stores, warehouses] = await Promise.all([
+      prisma.store.findMany({
+        where: {
+          companyId,
+          status: true,
+        },
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+        },
+      }),
+      prisma.warehouse.findMany({
+        where: {
+          companyId,
+          status: true,
+        },
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+        },
+      }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Barcode QR options fetched successfully",
+      data: {
+        stores,
+        warehouses,
+        paperSizes: [
+          { label: "A4", value: "a4" },
+          { label: "A5", value: "a5" },
+          { label: "Label Sheet", value: "label" },
+        ],
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const searchBarcodeQrProducts = async (req, res, next) => {
+  try {
+    const {
+      search = "",
+      storeId,
+      warehouseId,
+      page = 1,
+      limit = 10,
+    } = req.query;
+
+    const where = {
+      companyId: req.user.companyId,
+      status: true,
+      ...(storeId && { storeId }),
+      ...(warehouseId && { warehouseId }),
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: "insensitive" } },
+          { sku: { contains: search, mode: "insensitive" } },
+          { itemCode: { contains: search, mode: "insensitive" } },
+          { barcodeSymbology: { contains: search, mode: "insensitive" } },
+        ],
+      }),
+    };
+
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        skip,
+        take: Number(limit),
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          itemCode: true,
+          barcodeSymbology: true,
+          quantity: true,
+          price: true,
+          image: true,
+          store: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          warehouse: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        },
+      }),
+      prisma.product.count({ where }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Products fetched successfully for barcode QR",
+      data: {
+        products,
+        pagination: {
+          total,
+          page: Number(page),
+          limit: Number(limit),
+          totalPages: Math.ceil(total / Number(limit)),
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createProduct = async (req, res, next) => {
   try {
     const {
@@ -527,6 +651,8 @@ const generateItemCode = async (req, res, next) => {
 module.exports = {
   getProducts,
   getProductById,
+  getBarcodeQrOptions,
+  searchBarcodeQrProducts,
   createProduct,
   updateProduct,
   deleteProduct,
