@@ -58,6 +58,7 @@ export default function AddProductView() {
     subCategories: [],
     brands: [],
     units: [],
+    warranties: [],
   });
 
   const [loading, setLoading] = useState(false);
@@ -131,7 +132,13 @@ export default function AddProductView() {
 
       <PricingStocksSection values={pricing} onChange={setPricing} />
       <ImagesSection files={images} setFiles={setImages} />
-      <CustomFieldsSection values={customs} onChange={setCustoms} />
+
+      <CustomFieldsSection
+        values={customs}
+        onChange={setCustoms}
+        warranties={options.warranties}
+        optionsLoading={optionsLoading}
+      />
 
       <div className="flex items-center justify-end gap-3">
         <Button

@@ -53,15 +53,23 @@ export const generateProductItemCode = async () => {
 };
 
 export const getCreateProductOptions = async () => {
-  const [stores, warehouses, categories, subCategories, brands, units] =
-    await Promise.all([
-      api.get("/stores", { params: { limit: 100 } }),
-      api.get("/warehouses", { params: { limit: 100 } }),
-      api.get("/categories", { params: { limit: 100 } }),
-      api.get("/sub-categories", { params: { limit: 100 } }),
-      api.get("/brands", { params: { limit: 100 } }),
-      api.get("/units", { params: { limit: 100 } }),
-    ]);
+  const [
+    stores,
+    warehouses,
+    categories,
+    subCategories,
+    brands,
+    units,
+    warranties,
+  ] = await Promise.all([
+    api.get("/stores", { params: { limit: 100 } }),
+    api.get("/warehouses", { params: { limit: 100 } }),
+    api.get("/categories", { params: { limit: 100 } }),
+    api.get("/sub-categories", { params: { limit: 100 } }),
+    api.get("/brands", { params: { limit: 100 } }),
+    api.get("/units", { params: { limit: 100 } }),
+    api.get("/warranties", { params: { limit: 100 } }),
+  ]);
 
   return {
     stores: stores.data.data.stores || [],
@@ -73,5 +81,6 @@ export const getCreateProductOptions = async () => {
       [],
     brands: brands.data.data.brands || [],
     units: units.data.data.units || [],
+    warranties: warranties.data.data.warranties || [],
   };
 };

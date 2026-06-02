@@ -13,7 +13,13 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronUpCircle, List } from "lucide-react";
 
-export default function CustomFieldsSection({ values, onCollapse, onChange }) {
+export default function CustomFieldsSection({
+  values,
+  onCollapse,
+  onChange,
+  warranties = [],
+  optionsLoading = false,
+}) {
   const [tabs, setTabs] = useState({
     warranties: true,
     manufacturer: true,
@@ -101,18 +107,21 @@ export default function CustomFieldsSection({ values, onCollapse, onChange }) {
                 <Select
                   value={values.warrantyId}
                   onValueChange={(v) => set("warrantyId", v)}
+                  disabled={optionsLoading}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select" />
+                    <SelectValue
+                      placeholder={optionsLoading ? "Loading..." : "Select"}
+                    />
                   </SelectTrigger>
+
                   <SelectContent>
-                    <SelectItem value="no_warranty">No Warranty</SelectItem>
-                    <SelectItem value="brand_warranty">
-                      Brand Warranty
-                    </SelectItem>
-                    <SelectItem value="seller_warranty">
-                      Seller Warranty
-                    </SelectItem>
+                    {warranties?.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                        {item.duration ? ` - ${item.duration}` : ""}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
