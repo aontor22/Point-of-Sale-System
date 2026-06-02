@@ -2,6 +2,8 @@ const express = require("express");
 const {
   getProducts,
   getProductById,
+  getBarcodeQrOptions,
+  searchBarcodeQrProducts,
   createProduct,
   updateProduct,
   deleteProduct,
@@ -23,6 +25,20 @@ router.get(
   auth,
   permission("products.create"),
   generateItemCode
+);
+
+router.get(
+  "/barcode-qr/options",
+  auth,
+  permission("products.view"),
+  getBarcodeQrOptions
+);
+
+router.get(
+  "/barcode-qr/products",
+  auth,
+  permission("products.view"),
+  searchBarcodeQrProducts
 );
 
 router.get("/:id", auth, permission("products.view"), getProductById);
