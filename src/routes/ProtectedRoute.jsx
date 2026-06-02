@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { validateSession } from "@/services/authService";
+import AuthLoader from "@/components/ui/AuthLoader";
 
 export default function ProtectedRoute() {
   const location = useLocation();
@@ -40,7 +41,7 @@ export default function ProtectedRoute() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FBFBFB] dark:bg-slate-900">
         <div className="text-sm text-slate-500">
-          Checking authentication...
+          return <AuthLoader />;
         </div>
       </div>
     );

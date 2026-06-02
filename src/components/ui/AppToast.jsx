@@ -1,7 +1,7 @@
 import React from "react";
 import { toast } from "sonner";
 import {
-    CheckCircle,
+    Check,
     AlertCircle,
     AlertTriangle,
     Info,
@@ -10,7 +10,7 @@ import {
 
 const toastConfig = {
     success: {
-        icon: CheckCircle,
+        icon: Check,
         color: "#16a34a",
     },
     error: {
@@ -32,15 +32,13 @@ function CustomToast({ id, type = "success", message }) {
     const Icon = config.icon;
 
     return (
-        <div
-            className="relative flex w-[360px] items-center gap-4 overflow-hidden rounded-md border border-slate-200 bg-white px-5 py-4 shadow-[0_8px_25px_rgba(15,23,42,0.18)] animate-toast-slide"
-        >
-            <Icon
-                size={28}
-                style={{ color: config.color }}
-                className="shrink-0"
-                fill="currentColor"
-            />
+        <div className="relative z-[999999] flex w-[360px] items-center gap-4 overflow-hidden rounded-md border border-slate-200 bg-white px-5 py-4 shadow-[0_8px_25px_rgba(15,23,42,0.18)] animate-toast-slide">
+            <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                style={{ backgroundColor: config.color }}
+            >
+                <Icon size={18} color="#ffffff" strokeWidth={3} />
+            </div>
 
             <p className="flex-1 text-[15px] font-medium text-slate-600">
                 {message}
