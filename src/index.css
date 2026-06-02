@@ -164,7 +164,6 @@ body,
     min-height: 100%;
     margin: 0;
 }
-
 .auth-loader-screen {
     position: fixed;
     inset: 0;
@@ -177,9 +176,9 @@ body,
     justify-content: center;
 }
 
-.auth-loader-panel {
-    width: 380px;
-    padding: 36px 34px;
+.auth-lottie-card {
+    width: 360px;
+    padding: 34px 32px;
     border-radius: 24px;
     background: #ffffff;
     border: 1px solid #e2e8f0;
@@ -191,41 +190,19 @@ body,
     animation: authPanelIn 0.4s ease-out;
 }
 
-.auth-loader-mark {
-    position: relative;
-    width: 72px;
-    height: 72px;
-    border-radius: 22px;
-    background: linear-gradient(135deg, #2563eb, #ff6a00);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 24px;
+.auth-lottie-animation {
+    width: 180px;
+    height: 180px;
 }
 
-.auth-loader-mark span {
-    color: #ffffff;
-    font-size: 32px;
-    font-weight: 800;
-}
-
-.auth-loader-ring {
-    position: absolute;
-    inset: -8px;
-    border-radius: 28px;
-    border: 2px solid rgba(37, 99, 235, 0.18);
-    border-top-color: #2563eb;
-    animation: authRotate 1s linear infinite;
-}
-
-.auth-loader-content h3 {
-    margin: 0;
+.auth-lottie-card h3 {
+    margin: 10px 0 0;
     font-size: 18px;
     font-weight: 700;
     color: #0f172a;
 }
 
-.auth-loader-content p {
+.auth-lottie-card p {
     margin: 8px 0 0;
     font-size: 13px;
     font-weight: 500;
@@ -258,12 +235,6 @@ body,
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
-    }
-}
-
-@keyframes authRotate {
-    to {
-        transform: rotate(360deg);
     }
 }
 

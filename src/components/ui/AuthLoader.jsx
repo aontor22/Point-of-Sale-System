@@ -1,18 +1,20 @@
 import React from "react";
+import Lottie from "lottie-react";
+import authAnimation from "@/assets/lottie/auth-loader.json";
 
 export default function AuthLoader() {
     return (
         <div className="auth-loader-screen">
-            <div className="auth-loader-panel">
-                <div className="auth-loader-mark">
-                    <div className="auth-loader-ring"></div>
-                    <span>Z</span>
-                </div>
+            <div className="auth-lottie-card">
+                <Lottie
+                    animationData={authAnimation}
+                    loop
+                    autoplay
+                    className="auth-lottie-animation"
+                />
 
-                <div className="auth-loader-content">
-                    <h3>Verifying Session</h3>
-                    <p>Please wait while we secure your workspace</p>
-                </div>
+                <h3>Verifying Session</h3>
+                <p>Please wait while we secure your workspace</p>
 
                 <div className="auth-loader-bar">
                     <span></span>
