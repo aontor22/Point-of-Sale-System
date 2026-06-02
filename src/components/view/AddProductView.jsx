@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ProductInformationCard from "../ui/product/ProductsInformationCard";
 import PricingStocksSection from "../ui/product/PricingStocksSection";
@@ -9,6 +9,7 @@ import {
   createProduct,
   generateProductItemCode,
   generateProductSku,
+  getCreateProductOptions,
 } from "@/services/productService";
 
 export default function AddProductView() {
@@ -50,7 +51,33 @@ export default function AddProductView() {
     expiryDate: "",
   });
 
+  const [options, setOptions] = useState({
+    stores: [],
+    warehouses: [],
+    categories: [],
+    subCategories: [],
+    brands: [],
+    units: [],
+  });
+
   const [loading, setLoading] = useState(false);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+
+  useEffect(() => {
+    const loadOptions = async () => {
+      try {
+        setOptionsLoading(true);
+        const data = await getCreateProductOptions();
+        setOptions(data);
+      } catch (error) {
+        console.error("Failed to load product options", error);
+      } finally {
+        setOptionsLoading(false);
+      }
+    };
+
+    loadOptions();
+  }, []);
 
   const handleGenerateSku = async () => {
     const sku = await generateProductSku();
@@ -75,6 +102,7 @@ export default function AddProductView() {
       discountValue: pricing.discountValue || null,
       image: images?.[0]?.name || null,
       ...customs,
+      warrantyId: customs.warrantyId || null,
       status: true,
     };
 
@@ -82,6 +110,8 @@ export default function AddProductView() {
       setLoading(true);
       await createProduct(payload);
       navigate("/products");
+    } catch (error) {
+      console.error("Product create failed", error);
     } finally {
       setLoading(false);
     }
@@ -92,6 +122,8 @@ export default function AddProductView() {
       <ProductInformationCard
         values={productInfo}
         onChange={setProductInfo}
+        options={options}
+        optionsLoading={optionsLoading}
         onGenerateSku={handleGenerateSku}
         onGenerateItemCode={handleGenerateItemCode}
         onAddCategory={() => console.log("Open Add Category modal")}
@@ -102,7 +134,12 @@ export default function AddProductView() {
       <CustomFieldsSection values={customs} onChange={setCustoms} />
 
       <div className="flex items-center justify-end gap-3">
-        <Button type="button" variant="outline" onClick={() => navigate("/products")}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => navigate("/products")}
+          disabled={loading}
+        >
           Cancel
         </Button>
 

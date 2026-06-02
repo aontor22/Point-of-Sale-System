@@ -51,3 +51,27 @@ export const generateProductItemCode = async () => {
   const response = await api.get("/products/generate/item-code");
   return response.data.data.itemCode;
 };
+
+export const getCreateProductOptions = async () => {
+  const [stores, warehouses, categories, subCategories, brands, units] =
+    await Promise.all([
+      api.get("/stores", { params: { limit: 100 } }),
+      api.get("/warehouses", { params: { limit: 100 } }),
+      api.get("/categories", { params: { limit: 100 } }),
+      api.get("/sub-categories", { params: { limit: 100 } }),
+      api.get("/brands", { params: { limit: 100 } }),
+      api.get("/units", { params: { limit: 100 } }),
+    ]);
+
+  return {
+    stores: stores.data.data.stores || [],
+    warehouses: warehouses.data.data.warehouses || [],
+    categories: categories.data.data.categories || [],
+    subCategories:
+      subCategories.data.data.subCategories ||
+      subCategories.data.data.subcategories ||
+      [],
+    brands: brands.data.data.brands || [],
+    units: units.data.data.units || [],
+  };
+};

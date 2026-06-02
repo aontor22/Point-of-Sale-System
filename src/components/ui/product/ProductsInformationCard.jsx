@@ -46,9 +46,19 @@ const makeSlug = (text) =>
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
 
+const optionName = (item) =>
+  item?.name ||
+  item?.shortName ||
+  item?.title ||
+  item?.storeName ||
+  item?.warehouseName ||
+  "Unnamed";
+
 export default function ProductInformationCard({
   values,
   onChange,
+  options = {},
+  optionsLoading = false,
   onCollapse,
   onGenerateSku,
   onGenerateItemCode,
@@ -66,6 +76,15 @@ export default function ProductInformationCard({
       return;
     }
 
+    if (key === "categoryId") {
+      onChange({
+        ...values,
+        categoryId: value,
+        subCategoryId: "",
+      });
+      return;
+    }
+
     onChange({ ...values, [key]: value });
   };
 
@@ -73,6 +92,12 @@ export default function ProductInformationCard({
     setCollapsed((v) => !v);
     onCollapse?.();
   };
+
+  const filteredSubCategories = values.categoryId
+    ? options.subCategories?.filter(
+        (item) => item.categoryId === values.categoryId
+      )
+    : options.subCategories || [];
 
   return (
     <div className="rounded-md border bg-white dark:bg-slate-800">
@@ -105,16 +130,23 @@ export default function ProductInformationCard({
               <Label htmlFor="store">
                 <Req>Store</Req>
               </Label>
+
               <Select
                 value={values.storeId}
                 onValueChange={(v) => set("storeId", v)}
+                disabled={optionsLoading}
               >
                 <SelectTrigger id="store" className="h-10 w-full">
-                  <SelectValue placeholder="Select" />
+                  <SelectValue
+                    placeholder={optionsLoading ? "Loading..." : "Select"}
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="main">Main Store</SelectItem>
-                  <SelectItem value="outlet-1">Outlet 1</SelectItem>
+                  {options.stores?.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {optionName(item)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -123,16 +155,23 @@ export default function ProductInformationCard({
               <Label htmlFor="warehouse">
                 <Req>Warehouse</Req>
               </Label>
+
               <Select
                 value={values.warehouseId}
                 onValueChange={(v) => set("warehouseId", v)}
+                disabled={optionsLoading}
               >
                 <SelectTrigger id="warehouse" className="h-10 w-full">
-                  <SelectValue placeholder="Select" />
+                  <SelectValue
+                    placeholder={optionsLoading ? "Loading..." : "Select"}
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="dhk">Dhaka WH</SelectItem>
-                  <SelectItem value="ctg">Chattogram WH</SelectItem>
+                  {options.warehouses?.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {optionName(item)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -225,15 +264,19 @@ export default function ProductInformationCard({
               <Select
                 value={values.categoryId}
                 onValueChange={(v) => set("categoryId", v)}
+                disabled={optionsLoading}
               >
                 <SelectTrigger id="category" className="h-10 w-full">
-                  <SelectValue placeholder="Select" />
+                  <SelectValue
+                    placeholder={optionsLoading ? "Loading..." : "Select"}
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="computers">Computers</SelectItem>
-                  <SelectItem value="electronics">Electronics</SelectItem>
-                  <SelectItem value="bags">Bags</SelectItem>
-                  <SelectItem value="furniture">Furniture</SelectItem>
+                  {options.categories?.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {optionName(item)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -243,13 +286,19 @@ export default function ProductInformationCard({
               <Select
                 value={values.subCategoryId}
                 onValueChange={(v) => set("subCategoryId", v)}
+                disabled={optionsLoading}
               >
                 <SelectTrigger id="subCategory" className="h-10 w-full">
-                  <SelectValue placeholder="Select" />
+                  <SelectValue
+                    placeholder={optionsLoading ? "Loading..." : "Select"}
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="laptop">Laptop</SelectItem>
-                  <SelectItem value="watch">Watch</SelectItem>
+                  {filteredSubCategories?.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {optionName(item)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -263,14 +312,19 @@ export default function ProductInformationCard({
               <Select
                 value={values.brandId}
                 onValueChange={(v) => set("brandId", v)}
+                disabled={optionsLoading}
               >
                 <SelectTrigger id="brand" className="h-10 w-full">
-                  <SelectValue placeholder="Select" />
+                  <SelectValue
+                    placeholder={optionsLoading ? "Loading..." : "Select"}
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="apple">Apple</SelectItem>
-                  <SelectItem value="lenovo">Lenovo</SelectItem>
-                  <SelectItem value="nike">Nike</SelectItem>
+                  {options.brands?.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {optionName(item)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -282,14 +336,19 @@ export default function ProductInformationCard({
               <Select
                 value={values.unitId}
                 onValueChange={(v) => set("unitId", v)}
+                disabled={optionsLoading}
               >
                 <SelectTrigger id="unit" className="h-10 w-full">
-                  <SelectValue placeholder="Select" />
+                  <SelectValue
+                    placeholder={optionsLoading ? "Loading..." : "Select"}
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pc">Pc</SelectItem>
-                  <SelectItem value="box">Box</SelectItem>
-                  <SelectItem value="kg">Kg</SelectItem>
+                  {options.units?.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.shortName || item.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
