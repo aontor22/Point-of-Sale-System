@@ -66,6 +66,7 @@ export default function BarcodeGeneratorCard({
 
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [productsLoading, setProductsLoading] = useState(false);
+  const [generated, setGenerated] = useState(false);
 
   const isQrMode = mode === "qr";
 
@@ -122,12 +123,20 @@ export default function BarcodeGeneratorCard({
     return () => clearTimeout(timer);
   }, [search, warehouseId, storeId]);
 
+  useEffect(() => {
+    setGenerated(false);
+  }, [mode, selectedProducts, showStoreName, showProductName, showPrice, paperSize]);
+
   const handleAddProduct = (product) => {
     const exists = selectedProducts.some((item) => item.id === product.id);
 
     if (exists) return;
 
     setSelectedProducts((prev) => [...prev, { ...product, printQty: 1 }]);
+  };
+
+  const handleRemoveProduct = (productId) => {
+    setSelectedProducts((prev) => prev.filter((item) => item.id !== productId));
   };
 
   const handleQtyChange = (productId, value) => {
@@ -140,6 +149,13 @@ export default function BarcodeGeneratorCard({
     );
   };
 
+  const handleGenerate = () => {
+    if (selectedProducts.length === 0) return;
+
+    setGenerated(true);
+    onGenerateQr?.();
+  };
+
   const handleReset = () => {
     setWarehouseId("");
     setStoreId("");
@@ -147,10 +163,20 @@ export default function BarcodeGeneratorCard({
     setSearch("");
     setProducts([]);
     setSelectedProducts([]);
+    setGenerated(false);
     onResetBarcode?.();
   };
 
   const handlePrint = () => {
+    if (!generated) {
+      setGenerated(true);
+      setTimeout(() => {
+        onPrintBarcode?.();
+        window.print();
+      }, 80);
+      return;
+    }
+
     onPrintBarcode?.();
     window.print();
   };
@@ -163,6 +189,16 @@ export default function BarcodeGeneratorCard({
 
   const generateCodeValue = (product) => {
     return product.itemCode || product.sku || product.id || "N/A";
+  };
+
+  const generateQrValue = (product) => {
+    return JSON.stringify({
+      id: product.id,
+      name: product.name,
+      sku: product.sku,
+      itemCode: product.itemCode,
+      price: product.price,
+    });
   };
 
   return (
@@ -282,30 +318,37 @@ export default function BarcodeGeneratorCard({
                 </div>
               ) : products.length > 0 ? (
                 <div className="divide-y bg-white dark:bg-slate-700/50">
-                  {products.map((product) => (
-                    <div
-                      key={product.id}
-                      className="grid grid-cols-5 items-center px-4 py-2 text-xs"
-                    >
-                      <div className="font-medium text-slate-700 dark:text-slate-200">
-                        {product.name}
+                  {products.map((product) => {
+                    const exists = selectedProducts.some(
+                      (item) => item.id === product.id
+                    );
+
+                    return (
+                      <div
+                        key={product.id}
+                        className="grid grid-cols-5 items-center px-4 py-2 text-xs"
+                      >
+                        <div className="font-medium text-slate-700 dark:text-slate-200">
+                          {product.name}
+                        </div>
+                        <div>{product.sku || "-"}</div>
+                        <div>{product.itemCode || "-"}</div>
+                        <div>{product.quantity || 0}</div>
+                        <div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={exists ? "secondary" : "outline"}
+                            className="h-7 cursor-pointer text-xs"
+                            onClick={() => handleAddProduct(product)}
+                            disabled={exists}
+                          >
+                            {exists ? "Added" : "Add"}
+                          </Button>
+                        </div>
                       </div>
-                      <div>{product.sku || "-"}</div>
-                      <div>{product.itemCode || "-"}</div>
-                      <div>{product.quantity || 0}</div>
-                      <div>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="h-7 cursor-pointer text-xs"
-                          onClick={() => handleAddProduct(product)}
-                        >
-                          Add
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="flex flex-col items-center bg-white dark:bg-slate-700/50 justify-center px-4 py-8 text-xs text-slate-400">
@@ -320,18 +363,19 @@ export default function BarcodeGeneratorCard({
 
           {selectedProducts.length > 0 && (
             <div className="overflow-hidden rounded-md border">
-              <div className="grid grid-cols-4 border-b bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-600">
+              <div className="grid grid-cols-5 border-b bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-600">
                 <div>Selected Product</div>
                 <div>SKU</div>
                 <div>Code</div>
                 <div>Print Qty</div>
+                <div>Action</div>
               </div>
 
               <div className="divide-y">
                 {selectedProducts.map((product) => (
                   <div
                     key={product.id}
-                    className="grid grid-cols-4 items-center px-4 py-2 text-xs"
+                    className="grid grid-cols-5 items-center px-4 py-2 text-xs"
                   >
                     <div>{product.name}</div>
                     <div>{product.sku || "-"}</div>
@@ -345,6 +389,15 @@ export default function BarcodeGeneratorCard({
                         handleQtyChange(product.id, e.target.value)
                       }
                     />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 w-fit cursor-pointer text-xs text-red-600"
+                      onClick={() => handleRemoveProduct(product.id)}
+                    >
+                      Remove
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -395,7 +448,7 @@ export default function BarcodeGeneratorCard({
             </div>
           </div>
 
-          {printableItems.length > 0 && (
+          {generated && printableItems.length > 0 && (
             <div className="print-area rounded-md border bg-white p-4">
               <div
                 className={`grid gap-4 ${
@@ -429,13 +482,7 @@ export default function BarcodeGeneratorCard({
                       <div className="mt-2">
                         {isQrMode ? (
                           <QRCodeCanvas
-                            value={JSON.stringify({
-                              id: product.id,
-                              name: product.name,
-                              sku: product.sku,
-                              itemCode: product.itemCode,
-                              price: product.price,
-                            })}
+                            value={generateQrValue(product)}
                             size={90}
                           />
                         ) : (
@@ -466,7 +513,7 @@ export default function BarcodeGeneratorCard({
             <Button
               type="button"
               variant="outline"
-              onClick={onGenerateQr}
+              onClick={handleGenerate}
               disabled={selectedProducts.length === 0}
               className="flex items-center cursor-pointer gap-2"
             >
