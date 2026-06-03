@@ -466,7 +466,7 @@ export default function BarcodeGeneratorCard({
                   return (
                     <div
                       key={`${product.id}-${index}`}
-                      className="barcode-print-card flex min-h-[140px] flex-col items-center justify-center rounded border p-3 text-center"
+                      className="barcode-print-card flex h-[130px] w-[170px] flex-col items-center justify-center overflow-hidden rounded border p-2 text-center"
                     >
                       {showStoreName && (
                         <p className="text-[11px] font-semibold">
@@ -489,10 +489,10 @@ export default function BarcodeGeneratorCard({
                         ) : (
                           <Barcode
                             value={codeValue}
-                            width={1.5}
-                            height={45}
+                            width={0.8}
+                            height={38}
                             displayValue
-                            fontSize={11}
+                            fontSize={9}
                             margin={0}
                           />
                         )}

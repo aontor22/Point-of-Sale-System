@@ -269,17 +269,34 @@ body,
     min-height: 100vh !important;
     background: white !important;
     border: 0 !important;
-    padding: 12px !important;
+    padding: 10mm !important;
     margin: 0 !important;
     z-index: 999999 !important;
   }
 
+  .barcode-print-only > div {
+    display: grid !important;
+    grid-template-columns: repeat(3, 170px) !important;
+    gap: 10px !important;
+    justify-content: start !important;
+    align-items: start !important;
+  }
+
   .barcode-print-card {
-    break-inside: avoid;
-    page-break-inside: avoid;
+    width: 170px !important;
+    height: 130px !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .barcode-print-card svg {
+    max-width: 150px !important;
+    height: auto !important;
   }
 
   @page {
+    size: A4 portrait;
     margin: 8mm;
   }
 }
