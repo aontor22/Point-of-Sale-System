@@ -783,6 +783,180 @@ const getLowStockProducts = async (req, res, next) => {
   }
 };
 
+const XLSX = require("xlsx");
+
+const parseBoolean = (value) => {
+  if (value === undefined || value === null || value === "") return true;
+  return value === true || value === "true" || value === "ACTIVE" || value === "Active";
+};
+
+const parseNumber = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  const number = Number(value);
+  return Number.isNaN(number) ? fallback : number;
+};
+
+const parseDate = (value) => {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const findByName = async (model, companyId, name) => {
+  if (!name) return null;
+
+  return prisma[model].findFirst({
+    where: {
+      companyId,
+      name: {
+        equals: String(name).trim(),
+        mode: "insensitive",
+      },
+    },
+  });
+};
+
+const importProducts = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Excel or CSV file is required",
+      });
+    }
+
+    const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
+    const sheetName = workbook.SheetNames[0];
+    const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {
+      defval: "",
+    });
+
+    if (!rows.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Uploaded file is empty",
+      });
+    }
+
+    const created = [];
+    const failed = [];
+
+    for (let index = 0; index < rows.length; index += 1) {
+      const row = rows[index];
+
+      try {
+        const name = row.name || row.Name || row["Product Name"];
+        const sku = row.sku || row.SKU;
+        const price = row.price || row.Price;
+
+        if (!name || !sku || price === "") {
+          failed.push({
+            row: index + 2,
+            reason: "Product name, SKU and price are required",
+          });
+          continue;
+        }
+
+        const existingProduct = await prisma.product.findFirst({
+          where: {
+            companyId: req.user.companyId,
+            sku: String(sku).trim(),
+          },
+        });
+
+        if (existingProduct) {
+          failed.push({
+            row: index + 2,
+            reason: "SKU already exists",
+          });
+          continue;
+        }
+
+        const categoryName = row.category || row.Category;
+        const storeName = row.store || row.Store;
+        const warehouseName = row.warehouse || row.Warehouse;
+        const brandName = row.brand || row.Brand;
+        const unitName = row.unit || row.Unit;
+        const warrantyName = row.warranty || row.Warranty;
+
+        const category = await findByName("category", req.user.companyId, categoryName);
+
+        if (!category) {
+          failed.push({
+            row: index + 2,
+            reason: `Category not found: ${categoryName || "empty"}`,
+          });
+          continue;
+        }
+
+        const store = await findByName("store", req.user.companyId, storeName);
+        const warehouse = await findByName("warehouse", req.user.companyId, warehouseName);
+        const brand = await findByName("brand", req.user.companyId, brandName);
+        const unit = await findByName("unit", req.user.companyId, unitName);
+        const warranty = await findByName("warranty", req.user.companyId, warrantyName);
+
+        const product = await prisma.product.create({
+          data: {
+            companyId: req.user.companyId,
+            storeId: store?.id || null,
+            warehouseId: warehouse?.id || null,
+            name: String(name).trim(),
+            slug: generateSlug(row.slug || row.Slug || name),
+            sku: String(sku).trim(),
+            sellingType: row.sellingType || row["Selling Type"] || null,
+            categoryId: category.id,
+            brandId: brand?.id || null,
+            unitId: unit?.id || null,
+            itemCode: row.itemCode || row["Item Code"] || null,
+            barcodeSymbology: row.barcodeSymbology || row["Barcode Symbology"] || null,
+            description: row.description || row.Description || null,
+            productType:
+              row.productType === "VARIABLE" || row["Product Type"] === "VARIABLE"
+                ? "VARIABLE"
+                : "SIMPLE",
+            quantity: parseNumber(row.quantity || row.Quantity, 0),
+            quantityAlert: parseNumber(row.quantityAlert || row["Quantity Alert"], 0),
+            costPrice: parseNumber(row.costPrice || row["Cost Price"], 0),
+            price: parseNumber(price, 0),
+            taxType: row.taxType || row["Tax Type"] || null,
+            discountType: row.discountType || row["Discount Type"] || null,
+            discountValue:
+              row.discountValue || row["Discount Value"]
+                ? parseNumber(row.discountValue || row["Discount Value"], 0)
+                : null,
+            image: row.image || row.Image || null,
+            warrantyId: warranty?.id || null,
+            manufacturer: row.manufacturer || row.Manufacturer || null,
+            manufacturedDate: parseDate(row.manufacturedDate || row["Manufactured Date"]),
+            expiryDate: parseDate(row.expiryDate || row["Expiry Date"]),
+            status: parseBoolean(row.status || row.Status),
+            createdById: req.user.id,
+          },
+        });
+
+        created.push(product);
+      } catch (error) {
+        failed.push({
+          row: index + 2,
+          reason: error.message,
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Bulk upload processed successfully",
+      data: {
+        imported: created.length,
+        failed: failed.length,
+        failedRows: failed,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getProducts,
   getProductById,
@@ -794,5 +968,6 @@ module.exports = {
   generateSku,
   generateItemCode,
   getExpiredProducts,
-  getLowStockProducts,  
+  getLowStockProducts,
+  importProducts,
 };
