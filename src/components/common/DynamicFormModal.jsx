@@ -50,8 +50,10 @@ export default function DynamicFormModal({
         }));
     };
 
-    const handleSubmit = () => {
-        if (onSubmit) onSubmit(formData);
+    const handleSubmit = async () => {
+        if (onSubmit) {
+            await onSubmit(formData);
+        }
     };
 
     return (
