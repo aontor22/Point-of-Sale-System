@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { ProductBulkUploadView } from "@/components/view/BulkView";
 import { importProducts } from "@/services/productService";
+import { appToast } from "@/components/ui/AppToast";
 
 export function ProductBulkUpload({ className, onFilesSelected }) {
   const inputRef = useRef(null);
@@ -18,7 +19,7 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
     );
 
     if (!validFiles.length) {
-      alert("Only .xls, .xlsx, and .csv files are allowed");
+      appToast.warning("Only .xls, .xlsx, and .csv files are allowed");
       return;
     }
 
@@ -32,7 +33,7 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
 
   const handleUpload = async () => {
     if (!selectedFiles.length) {
-      alert("Please select a file first");
+      appToast.warning("Please select a file first");
       return;
     }
 
@@ -45,10 +46,21 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
       const response = await importProducts(formData);
       setResult(response.data);
 
-      alert("Bulk upload processed successfully");
+      appToast.success("Bulk upload processed successfully");
     } catch (error) {
-      console.error("Bulk upload failed", error);
-      alert(error?.response?.data?.message || "Failed to upload products");
+      console.error("Bulk upload failed", {
+        message: error.message,
+        code: error.code,
+        status: error?.response?.status,
+        data: error?.response?.data,
+        request: error?.request,
+      });
+
+      appToast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to upload products"
+      );
     } finally {
       setUploading(false);
     }

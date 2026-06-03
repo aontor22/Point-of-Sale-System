@@ -72,6 +72,14 @@ export const getLowStockProducts = async (params = {}) => {
   return response.data.data;
 };
 
+export const importProducts = async (formData) => {
+  const response = await api.post("/products/import", formData, {
+    timeout: 60000,
+  });
+
+  return response.data;
+};
+
 export const getCreateProductOptions = async () => {
   const [
     stores,
