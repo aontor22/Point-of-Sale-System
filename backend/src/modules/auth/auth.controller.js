@@ -60,6 +60,7 @@ const formatUserResponse = (user) => {
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
+    console.log("LOGIN BODY:", req.body);
 
     if (!email || !password) {
       return res.status(400).json({
@@ -85,6 +86,19 @@ const login = async (req, res, next) => {
       },
     });
 
+    console.log("LOGIN EMAIL:", email);
+
+    const allUsers = await prisma.user.findMany({
+      select: {
+        email: true,
+        status: true,
+        password: true,
+      },
+    });
+
+    console.log("ALL USERS:", allUsers);
+    console.log("FOUND USER:", user ? user.email : null);
+
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -100,6 +114,7 @@ const login = async (req, res, next) => {
     }
 
     const isPasswordMatched = await bcrypt.compare(password, user.password);
+    console.log("PASSWORD MATCH:", isPasswordMatched);
 
     if (!isPasswordMatched) {
       return res.status(401).json({

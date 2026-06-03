@@ -1,4 +1,6 @@
 const express = require("express");
+const multer = require("multer");
+const upload = multer({ storage: multer.memoryStorage() });
 const {
   getProducts,
   getProductById,
@@ -9,6 +11,9 @@ const {
   deleteProduct,
   generateSku,
   generateItemCode,
+  getExpiredProducts,
+  getLowStockProducts,
+  importProducts,
 } = require("./product.controller");
 
 const { auth } = require("../../middleware/auth.middleware");
@@ -39,6 +44,28 @@ router.get(
   auth,
   permission("products.view"),
   searchBarcodeQrProducts
+);
+
+router.get(
+  "/reports/expired",
+  auth,
+  permission("products.view"),
+  getExpiredProducts
+);
+
+router.get(
+  "/reports/low-stock",
+  auth,
+  permission("products.view"),
+  getLowStockProducts
+);
+
+router.post(
+  "/import",
+  auth,
+  permission("products.create"),
+  upload.single("file"),
+  importProducts
 );
 
 router.get("/:id", auth, permission("products.view"), getProductById);
