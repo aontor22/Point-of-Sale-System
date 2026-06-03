@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Upload, Loader2, FileSpreadsheet } from "lucide-react";
 import { importProducts } from "@/services/productService";
 
-export function ProductBulkUpload() {
+export default function ProductBulkUpload() {
   const inputRef = useRef(null);
 
   const [file, setFile] = useState(null);
@@ -66,6 +66,9 @@ export function ProductBulkUpload() {
         role="button"
         tabIndex={0}
         onClick={() => inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") inputRef.current?.click();
+        }}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -77,7 +80,9 @@ export function ProductBulkUpload() {
           handleFile(e.dataTransfer.files?.[0]);
         }}
         className={`flex min-h-[260px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center transition ${
-          dragging ? "border-blue-500 bg-blue-50" : "border-slate-300 bg-white"
+          dragging
+            ? "border-blue-500 bg-blue-50 dark:bg-slate-900"
+            : "border-slate-300 bg-white dark:bg-slate-900"
         }`}
       >
         <input
@@ -92,7 +97,7 @@ export function ProductBulkUpload() {
           <Upload size={40} />
         </div>
 
-        <p className="text-lg font-medium text-slate-900">
+        <p className="text-lg font-medium text-slate-900 dark:text-slate-100">
           Drop your file here or click to browse
         </p>
 
@@ -101,7 +106,7 @@ export function ProductBulkUpload() {
         </p>
 
         {file && (
-          <div className="mt-5 flex items-center gap-2 rounded-md border bg-slate-50 px-4 py-2 text-sm">
+          <div className="mt-5 flex items-center gap-2 rounded-md border bg-slate-50 px-4 py-2 text-sm dark:bg-slate-800">
             <FileSpreadsheet size={18} />
             <span>{file.name}</span>
           </div>
@@ -113,7 +118,7 @@ export function ProductBulkUpload() {
           type="button"
           onClick={handleReset}
           disabled={uploading}
-          className="rounded-md border px-4 py-2 text-sm hover:bg-slate-50"
+          className="rounded-md border px-4 py-2 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-slate-900"
         >
           Reset
         </button>
@@ -130,7 +135,7 @@ export function ProductBulkUpload() {
       </div>
 
       {result && (
-        <div className="mt-6 rounded-md border bg-slate-50 p-4 text-sm">
+        <div className="mt-6 rounded-md border bg-slate-50 p-4 text-sm dark:bg-slate-900">
           <p>
             Imported: <strong>{result.imported}</strong>
           </p>
@@ -155,3 +160,5 @@ export function ProductBulkUpload() {
     </div>
   );
 }
+
+export { ProductBulkUpload };
