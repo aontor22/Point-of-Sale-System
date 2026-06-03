@@ -12,7 +12,7 @@ import {
 import { useEntityModals } from "@/hooks/useEntityModals";
 import { appToast } from "@/components/ui/AppToast";
 
-const formatDate = (value) => {
+const formatDisplayDate = (value) => {
   if (!value) return "-";
 
   return new Date(value).toLocaleDateString("en-GB", {
@@ -22,14 +22,29 @@ const formatDate = (value) => {
   });
 };
 
+const formatDateInput = (value) => {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toISOString().slice(0, 10);
+};
+
 const mapProductRow = (product) => {
   return {
     id: product.id,
     sku: product.sku || "-",
     name: product.name || "-",
     image: product.image || "",
-    manufacturedDate: formatDate(product.manufacturedDate),
-    expiredDate: formatDate(product.expiryDate),
+
+    manufacturedDate: formatDateInput(product.manufacturedDate),
+    expiredDate: formatDateInput(product.expiryDate),
+
+    manufacturedDateDisplay: formatDisplayDate(product.manufacturedDate),
+    expiredDateDisplay: formatDisplayDate(product.expiryDate),
+
     raw: product,
   };
 };
@@ -75,7 +90,9 @@ export function useExpiredProducts() {
     } catch (error) {
       console.error("Failed to load expired products", error);
       setRows([]);
-      appToast.error(error.response?.data?.message || "Failed to load expired products");
+      appToast.error(
+        error.response?.data?.message || "Failed to load expired products"
+      );
     } finally {
       setLoading(false);
     }
@@ -87,6 +104,7 @@ export function useExpiredProducts() {
     }, 300);
 
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, startDate, endDate]);
 
   const filtered = rows;
@@ -112,15 +130,15 @@ export function useExpiredProducts() {
   const viewFields = [
     { key: "sku", label: "SKU" },
     { key: "name", label: "Product Name" },
-    { key: "manufacturedDate", label: "Manufactured Date" },
-    { key: "expiredDate", label: "Expired Date" },
+    { key: "manufacturedDateDisplay", label: "Manufactured Date" },
+    { key: "expiredDateDisplay", label: "Expired Date" },
   ];
 
   const formFields = [
     { name: "name", label: "Product Name", type: "text", required: true },
     { name: "sku", label: "SKU", type: "text", required: true },
-    { name: "manufacturedDate", label: "Manufactured Date", type: "text" },
-    { name: "expiredDate", label: "Expired Date", type: "text" },
+    { name: "manufacturedDate", label: "Manufactured Date", type: "date" },
+    { name: "expiredDate", label: "Expired Date", type: "date" },
   ];
 
   const handleEditSave = async (updated) => {
@@ -136,8 +154,8 @@ export function useExpiredProducts() {
         ...updated.raw,
         name: updated.name,
         sku: updated.sku,
-        manufacturedDate: updated.raw?.manufacturedDate,
-        expiryDate: updated.raw?.expiryDate,
+        manufacturedDate: updated.manufacturedDate || null,
+        expiryDate: updated.expiredDate || null,
       };
 
       await updateProduct(productId, payload);
@@ -171,12 +189,17 @@ export function useExpiredProducts() {
 
     try {
       setDeletingId(rowId);
+
       await deleteProduct(productId);
+
       setRows((prev) => prev.filter((item) => item.id !== productId));
+
       appToast.error("Expired product deleted successfully");
     } catch (err) {
       console.error("Delete failed:", err);
-      appToast.error(err.response?.data?.message || "Failed to delete item. Please try again.");
+      appToast.error(
+        err.response?.data?.message || "Failed to delete item. Please try again."
+      );
     } finally {
       setDeletingId(null);
     }
@@ -189,11 +212,14 @@ export function useExpiredProducts() {
       for (let i = 1; i <= totalPages; i += 1) pages.push(i);
     } else {
       pages.push(1);
+
       let start = Math.max(2, currentPage - 1);
       let end = Math.min(totalPages - 1, currentPage + 1);
 
       if (start > 2) pages.push("ellipsis-start");
+
       for (let i = start; i <= end; i += 1) pages.push(i);
+
       if (end < totalPages - 1) pages.push("ellipsis-end");
 
       pages.push(totalPages);
@@ -211,8 +237,8 @@ export function useExpiredProducts() {
     const tableRows = filtered.map((item) => [
       item.sku,
       item.name,
-      item.manufacturedDate,
-      item.expiredDate,
+      item.manufacturedDateDisplay,
+      item.expiredDateDisplay,
     ]);
 
     autoTable(doc, {
@@ -229,14 +255,14 @@ export function useExpiredProducts() {
     const data = filtered.map((item) => ({
       SKU: item.sku,
       Name: item.name,
-      ManufacturedDate: item.manufacturedDate,
-      ExpiredDate: item.expiredDate,
+      ManufacturedDate: item.manufacturedDateDisplay,
+      ExpiredDate: item.expiredDateDisplay,
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "ExpiredProducts");
 
+    XLSX.utils.book_append_sheet(workbook, worksheet, "ExpiredProducts");
     XLSX.writeFile(workbook, "expired-products.xlsx");
   };
 
@@ -244,8 +270,8 @@ export function useExpiredProducts() {
     const data = paginatedRows.map((item) => ({
       SKU: item.sku,
       Name: item.name,
-      ManufacturedDate: item.manufacturedDate,
-      ExpiredDate: item.expiredDate,
+      ManufacturedDate: item.manufacturedDateDisplay,
+      ExpiredDate: item.expiredDateDisplay,
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(data);
@@ -257,9 +283,11 @@ export function useExpiredProducts() {
     const link = document.createElement("a");
     link.href = url;
     link.setAttribute("download", `expired-products_page_${currentPage}.csv`);
+
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+
     URL.revokeObjectURL(url);
   };
 
@@ -270,8 +298,8 @@ export function useExpiredProducts() {
     const tableRows = paginatedRows.map((item) => [
       item.sku,
       item.name,
-      item.manufacturedDate,
-      item.expiredDate,
+      item.manufacturedDateDisplay,
+      item.expiredDateDisplay,
     ]);
 
     autoTable(doc, {
@@ -293,14 +321,14 @@ export function useExpiredProducts() {
     const data = paginatedRows.map((item) => ({
       SKU: item.sku,
       Name: item.name,
-      ManufacturedDate: item.manufacturedDate,
-      ExpiredDate: item.expiredDate,
+      ManufacturedDate: item.manufacturedDateDisplay,
+      ExpiredDate: item.expiredDateDisplay,
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "ExpiredProductsPage");
 
+    XLSX.utils.book_append_sheet(workbook, worksheet, "ExpiredProductsPage");
     XLSX.writeFile(workbook, `expired-products_page_${currentPage}.xlsx`);
   };
 
@@ -316,6 +344,7 @@ export function useExpiredProducts() {
     setSearch,
     loading,
     filtered,
+
     rowsPerPage,
     setRowsPerPage,
     page,
@@ -323,11 +352,13 @@ export function useExpiredProducts() {
     totalPages,
     currentPage,
     paginatedRows,
+
     selectedSkus,
     setSelectedSkus,
     allSelectedOnPage,
     someSelectedOnPage,
     pageItems,
+
     handleExportPdf,
     handleExportXls,
     handleExportCurrentCsv,
