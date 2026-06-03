@@ -249,3 +249,37 @@ body,
         transform: translateX(230%);
     }
 }
+
+/* Barcode + QR code Print Page*/
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .barcode-print-only,
+  .barcode-print-only * {
+    visibility: visible !important;
+  }
+
+  .barcode-print-only {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    min-height: 100vh !important;
+    background: white !important;
+    border: 0 !important;
+    padding: 12px !important;
+    margin: 0 !important;
+    z-index: 999999 !important;
+  }
+
+  .barcode-print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page {
+    margin: 8mm;
+  }
+}

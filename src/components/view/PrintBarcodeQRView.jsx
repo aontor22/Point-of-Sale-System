@@ -45,7 +45,6 @@ export default function BarcodeGeneratorCard({
   onPrintBarcode,
 }) {
   const [collapsed, setCollapsed] = useState(false);
-
   const [showStoreName, setShowStoreName] = useState(true);
   const [showProductName, setShowProductName] = useState(true);
   const [showPrice, setShowPrice] = useState(true);
@@ -129,7 +128,6 @@ export default function BarcodeGeneratorCard({
 
   const handleAddProduct = (product) => {
     const exists = selectedProducts.some((item) => item.id === product.id);
-
     if (exists) return;
 
     setSelectedProducts((prev) => [...prev, { ...product, printQty: 1 }]);
@@ -151,7 +149,6 @@ export default function BarcodeGeneratorCard({
 
   const handleGenerate = () => {
     if (selectedProducts.length === 0) return;
-
     setGenerated(true);
     onGenerateQr?.();
   };
@@ -170,10 +167,12 @@ export default function BarcodeGeneratorCard({
   const handlePrint = () => {
     if (!generated) {
       setGenerated(true);
+
       setTimeout(() => {
         onPrintBarcode?.();
         window.print();
-      }, 80);
+      }, 100);
+
       return;
     }
 
@@ -380,6 +379,7 @@ export default function BarcodeGeneratorCard({
                     <div>{product.name}</div>
                     <div>{product.sku || "-"}</div>
                     <div>{product.itemCode || "-"}</div>
+
                     <Input
                       type="number"
                       min="1"
@@ -389,6 +389,7 @@ export default function BarcodeGeneratorCard({
                         handleQtyChange(product.id, e.target.value)
                       }
                     />
+
                     <Button
                       type="button"
                       size="sm"
@@ -449,7 +450,7 @@ export default function BarcodeGeneratorCard({
           </div>
 
           {generated && printableItems.length > 0 && (
-            <div className="print-area rounded-md border bg-white p-4">
+            <div className="barcode-print-only rounded-md border bg-white p-4">
               <div
                 className={`grid gap-4 ${
                   paperSize === "a5"
@@ -465,7 +466,7 @@ export default function BarcodeGeneratorCard({
                   return (
                     <div
                       key={`${product.id}-${index}`}
-                      className="flex min-h-[140px] flex-col items-center justify-center rounded border p-3 text-center"
+                      className="barcode-print-card flex min-h-[140px] flex-col items-center justify-center rounded border p-3 text-center"
                     >
                       {showStoreName && (
                         <p className="text-[11px] font-semibold">
