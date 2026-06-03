@@ -252,6 +252,91 @@ body,
 
 /* Barcode + QR code Print Page*/
 
+.barcode-print-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.barcode-print-card {
+  width: 180px;
+  min-height: 150px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 8px;
+  background: #ffffff;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.barcode-label-card {
+  width: 190px;
+  height: 125px;
+}
+
+.qr-print-card {
+  width: 180px;
+  height: 195px;
+}
+
+.label-top-text {
+  min-height: 28px;
+  margin-bottom: 4px;
+  line-height: 1.15;
+}
+
+.store-name,
+.product-name {
+  max-width: 160px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #000000;
+}
+
+.store-name {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.product-name {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.code-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.code-box svg,
+.code-box canvas {
+  display: block;
+  shape-rendering: crispEdges;
+}
+
+.code-value {
+  max-width: 170px;
+  margin-top: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 8px;
+  color: #000000;
+}
+
+.price-text {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #000000;
+}
+
 @media print {
   body * {
     visibility: hidden !important;
@@ -267,32 +352,49 @@ body,
     inset: 0 !important;
     width: 100% !important;
     min-height: 100vh !important;
-    background: white !important;
+    background: #ffffff !important;
     border: 0 !important;
-    padding: 10mm !important;
+    padding: 8mm !important;
     margin: 0 !important;
     z-index: 999999 !important;
   }
 
-  .barcode-print-only > div {
+  .barcode-print-grid {
     display: grid !important;
-    grid-template-columns: repeat(3, 170px) !important;
+    grid-template-columns: repeat(3, 190px) !important;
     gap: 10px !important;
     justify-content: start !important;
     align-items: start !important;
   }
 
   .barcode-print-card {
-    width: 170px !important;
-    height: 130px !important;
-    overflow: hidden !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+    background: #ffffff !important;
+    border: 1px solid #d1d5db !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  .barcode-print-card svg {
-    max-width: 150px !important;
-    height: auto !important;
+  .barcode-label-card {
+    width: 190px !important;
+    height: 125px !important;
+    padding: 6px !important;
+  }
+
+  .qr-print-card {
+    width: 190px !important;
+    height: 205px !important;
+    padding: 8px !important;
+  }
+
+  .code-box svg,
+  .code-box canvas {
+    max-width: 100% !important;
+    image-rendering: pixelated !important;
+    image-rendering: crisp-edges !important;
+    shape-rendering: crispEdges !important;
   }
 
   @page {

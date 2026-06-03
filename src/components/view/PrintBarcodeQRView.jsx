@@ -45,6 +45,7 @@ export default function BarcodeGeneratorCard({
   onPrintBarcode,
 }) {
   const [collapsed, setCollapsed] = useState(false);
+
   const [showStoreName, setShowStoreName] = useState(true);
   const [showProductName, setShowProductName] = useState(true);
   const [showPrice, setShowPrice] = useState(true);
@@ -68,11 +69,6 @@ export default function BarcodeGeneratorCard({
   const [generated, setGenerated] = useState(false);
 
   const isQrMode = mode === "qr";
-
-  const toggle = () => {
-    setCollapsed((v) => !v);
-    onCollapse?.();
-  };
 
   useEffect(() => {
     const loadOptions = async () => {
@@ -124,7 +120,19 @@ export default function BarcodeGeneratorCard({
 
   useEffect(() => {
     setGenerated(false);
-  }, [mode, selectedProducts, showStoreName, showProductName, showPrice, paperSize]);
+  }, [
+    mode,
+    selectedProducts,
+    showStoreName,
+    showProductName,
+    showPrice,
+    paperSize,
+  ]);
+
+  const toggle = () => {
+    setCollapsed((v) => !v);
+    onCollapse?.();
+  };
 
   const handleAddProduct = (product) => {
     const exists = selectedProducts.some((item) => item.id === product.id);
@@ -148,7 +156,7 @@ export default function BarcodeGeneratorCard({
   };
 
   const handleGenerate = () => {
-    if (selectedProducts.length === 0) return;
+    if (!selectedProducts.length) return;
     setGenerated(true);
     onGenerateQr?.();
   };
@@ -167,12 +175,10 @@ export default function BarcodeGeneratorCard({
   const handlePrint = () => {
     if (!generated) {
       setGenerated(true);
-
       setTimeout(() => {
         onPrintBarcode?.();
         window.print();
-      }, 100);
-
+      }, 150);
       return;
     }
 
@@ -201,7 +207,7 @@ export default function BarcodeGeneratorCard({
   };
 
   return (
-    <div className="rounded-md border bg-white dark:bg-slate-800 shadow-sm">
+    <div className="rounded-md border bg-white shadow-sm dark:bg-slate-800">
       <div className="flex items-center justify-between px-4 py-2">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-blue-800">
           <Info size={16} />
@@ -301,9 +307,9 @@ export default function BarcodeGeneratorCard({
             </div>
           </div>
 
-          <div className="bg-slate-50 dark:bg-slate-900 rounded p-5">
-            <div className="overflow-hidden rounded-md border border-slate-200 dark:border-slate-800/20 bg-slate-50 dark:bg-slate-800/20">
-              <div className="grid grid-cols-5 border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/20 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <div className="rounded bg-slate-50 p-5 dark:bg-slate-900">
+            <div className="overflow-hidden rounded-md border border-slate-200 bg-slate-50 dark:border-slate-800/20 dark:bg-slate-800/20">
+              <div className="grid grid-cols-5 border-b border-slate-200 bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-800/20 dark:text-slate-400">
                 <div>Product</div>
                 <div>SKU</div>
                 <div>Code</div>
@@ -312,7 +318,7 @@ export default function BarcodeGeneratorCard({
               </div>
 
               {productsLoading ? (
-                <div className="flex flex-col items-center bg-white dark:bg-slate-700/50 justify-center px-4 py-8 text-xs text-slate-400">
+                <div className="flex flex-col items-center justify-center bg-white px-4 py-8 text-xs text-slate-400 dark:bg-slate-700/50">
                   Loading products...
                 </div>
               ) : products.length > 0 ? (
@@ -350,7 +356,7 @@ export default function BarcodeGeneratorCard({
                   })}
                 </div>
               ) : (
-                <div className="flex flex-col items-center bg-white dark:bg-slate-700/50 justify-center px-4 py-8 text-xs text-slate-400">
+                <div className="flex flex-col items-center justify-center bg-white px-4 py-8 text-xs text-slate-400 dark:bg-slate-700/50">
                   <span className="mb-1 text-lg" role="img" aria-label="no-data">
                     📄
                   </span>
@@ -410,7 +416,7 @@ export default function BarcodeGeneratorCard({
               <Req>Paper Size</Req>
             </Label>
 
-            <div className="mt-1 flex items-center justify-around gap-6">
+            <div className="mt-1 flex flex-wrap items-center justify-around gap-6">
               <div className="w-full max-w-md">
                 <Select value={paperSize} onValueChange={setPaperSize}>
                   <SelectTrigger id="paperSize" className="h-10 w-full">
@@ -427,19 +433,17 @@ export default function BarcodeGeneratorCard({
                 </Select>
               </div>
 
-              <div className="flex items-center gap-8">
+              <div className="flex flex-wrap items-center gap-8">
                 <ToggleInline
                   label="Show Store Name"
                   checked={showStoreName}
                   onCheckedChange={setShowStoreName}
                 />
-
                 <ToggleInline
                   label="Show Product Name"
                   checked={showProductName}
                   onCheckedChange={setShowProductName}
                 />
-
                 <ToggleInline
                   label="Show Price"
                   checked={showPrice}
@@ -451,57 +455,56 @@ export default function BarcodeGeneratorCard({
 
           {generated && printableItems.length > 0 && (
             <div className="barcode-print-only rounded-md border bg-white p-4">
-              <div
-                className={`grid gap-4 ${
-                  paperSize === "a5"
-                    ? "grid-cols-3"
-                    : paperSize === "label"
-                    ? "grid-cols-4"
-                    : "grid-cols-4"
-                }`}
-              >
+              <div className="barcode-print-grid">
                 {printableItems.map((product, index) => {
                   const codeValue = generateCodeValue(product);
 
                   return (
                     <div
                       key={`${product.id}-${index}`}
-                      className="barcode-print-card flex h-[130px] w-[170px] flex-col items-center justify-center overflow-hidden rounded border p-2 text-center"
+                      className={
+                        isQrMode
+                          ? "barcode-print-card qr-print-card"
+                          : "barcode-print-card barcode-label-card"
+                      }
                     >
-                      {showStoreName && (
-                        <p className="text-[11px] font-semibold">
-                          {product.store?.name || "Store"}
-                        </p>
-                      )}
+                      <div className="label-top-text">
+                        {showStoreName && (
+                          <div className="store-name">
+                            {product.store?.name || ""}
+                          </div>
+                        )}
 
-                      {showProductName && (
-                        <p className="mt-1 text-xs font-medium">
-                          {product.name}
-                        </p>
-                      )}
+                        {showProductName && (
+                          <div className="product-name">{product.name}</div>
+                        )}
+                      </div>
 
-                      <div className="mt-2">
+                      <div className="code-box">
                         {isQrMode ? (
                           <QRCodeCanvas
                             value={generateQrValue(product)}
-                            size={90}
+                            size={112}
+                            level="H"
+                            includeMargin
                           />
                         ) : (
                           <Barcode
                             value={codeValue}
-                            width={0.8}
-                            height={38}
-                            displayValue
-                            fontSize={9}
+                            width={1}
+                            height={42}
+                            displayValue={false}
                             margin={0}
                           />
                         )}
                       </div>
 
+                      {!isQrMode && (
+                        <div className="code-value">{codeValue}</div>
+                      )}
+
                       {showPrice && (
-                        <p className="mt-1 text-xs font-semibold">
-                          Price: {product.price}
-                        </p>
+                        <div className="price-text">Price: {product.price}</div>
                       )}
                     </div>
                   );
@@ -516,7 +519,7 @@ export default function BarcodeGeneratorCard({
               variant="outline"
               onClick={handleGenerate}
               disabled={selectedProducts.length === 0}
-              className="flex items-center cursor-pointer gap-2"
+              className="flex cursor-pointer items-center gap-2"
             >
               <QrCode className="h-4 w-4" />
               {isQrMode ? "Generate QR Code" : "Generate Barcode"}
@@ -526,7 +529,7 @@ export default function BarcodeGeneratorCard({
               type="button"
               variant="secondary"
               onClick={handleReset}
-              className="flex items-center cursor-pointer gap-2 bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+              className="flex cursor-pointer items-center gap-2 bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
             >
               <RotateCcw className="h-4 w-4" />
               Reset {isQrMode ? "QR Code" : "Barcode"}
@@ -536,7 +539,7 @@ export default function BarcodeGeneratorCard({
               type="button"
               onClick={handlePrint}
               disabled={selectedProducts.length === 0}
-              className="flex items-center cursor-pointer gap-2 bg-blue-600 text-white hover:bg-blue-700"
+              className="flex cursor-pointer items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
             >
               <Printer className="h-4 w-4" />
               Print {isQrMode ? "QR Code" : "Barcode"}
@@ -558,7 +561,7 @@ function ToggleInline({ label, checked, onCheckedChange }) {
       <Switch
         checked={checked}
         onCheckedChange={onCheckedChange}
-        className="data-[state=checked]:bg-green-700 cursor-pointer"
+        className="cursor-pointer data-[state=checked]:bg-green-700"
       />
     </div>
   );
