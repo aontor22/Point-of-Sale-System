@@ -9,6 +9,8 @@ const {
   deleteProduct,
   generateSku,
   generateItemCode,
+  getExpiredProducts,
+  getLowStockProducts,
 } = require("./product.controller");
 
 const { auth } = require("../../middleware/auth.middleware");
@@ -39,6 +41,20 @@ router.get(
   auth,
   permission("products.view"),
   searchBarcodeQrProducts
+);
+
+router.get(
+  "/reports/expired",
+  auth,
+  permission("products.view"),
+  getExpiredProducts
+);
+
+router.get(
+  "/reports/low-stock",
+  auth,
+  permission("products.view"),
+  getLowStockProducts
 );
 
 router.get("/:id", auth, permission("products.view"), getProductById);

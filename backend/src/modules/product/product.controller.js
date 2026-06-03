@@ -648,6 +648,141 @@ const generateItemCode = async (req, res, next) => {
   }
 };
 
+const getExpiredProducts = async (req, res, next) => {
+  try {
+    const {
+      search,
+      page = 1,
+      limit = 10,
+      startDate,
+      endDate,
+    } = req.query;
+
+    const today = new Date();
+
+    const where = {
+      companyId: req.user.companyId,
+      status: true,
+      expiryDate: {
+        not: null,
+        lte: today,
+        ...(startDate && { gte: new Date(startDate) }),
+        ...(endDate && { lte: new Date(endDate) }),
+      },
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: "insensitive" } },
+          { sku: { contains: search, mode: "insensitive" } },
+          { itemCode: { contains: search, mode: "insensitive" } },
+        ],
+      }),
+    };
+
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        skip,
+        take: Number(limit),
+        orderBy: { expiryDate: "asc" },
+        include: {
+          store: true,
+          warehouse: true,
+          category: true,
+          brand: true,
+          unit: true,
+          warranty: true,
+        },
+      }),
+      prisma.product.count({ where }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Expired products fetched successfully",
+      data: {
+        products,
+        pagination: {
+          total,
+          page: Number(page),
+          limit: Number(limit),
+          totalPages: Math.ceil(total / Number(limit)),
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getLowStockProducts = async (req, res, next) => {
+  try {
+    const {
+      search,
+      categoryId,
+      storeId,
+      warehouseId,
+      page = 1,
+      limit = 10,
+    } = req.query;
+
+    const where = {
+      companyId: req.user.companyId,
+      status: true,
+      quantity: {
+        lte: prisma.product.fields.quantityAlert,
+      },
+      ...(categoryId && { categoryId }),
+      ...(storeId && { storeId }),
+      ...(warehouseId && { warehouseId }),
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: "insensitive" } },
+          { sku: { contains: search, mode: "insensitive" } },
+          { itemCode: { contains: search, mode: "insensitive" } },
+        ],
+      }),
+    };
+
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        skip,
+        take: Number(limit),
+        orderBy: { quantity: "asc" },
+        include: {
+          store: true,
+          warehouse: true,
+          category: true,
+          brand: true,
+          unit: true,
+          warranty: true,
+        },
+      }),
+      prisma.product.count({ where }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Low stock products fetched successfully",
+      data: {
+        products,
+        pagination: {
+          total,
+          page: Number(page),
+          limit: Number(limit),
+          totalPages: Math.ceil(total / Number(limit)),
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getProducts,
   getProductById,
@@ -658,4 +793,6 @@ module.exports = {
   deleteProduct,
   generateSku,
   generateItemCode,
+  getExpiredProducts,
+  getLowStockProducts,  
 };
