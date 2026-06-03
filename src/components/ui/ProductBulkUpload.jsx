@@ -1,52 +1,162 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ProductBulkUploadView } from "@/components/view/BulkView";
+import { importProducts } from "@/services/productService";
 
 export function ProductBulkUpload({ className, onFilesSelected }) {
-    const [isDragging, setIsDragging] = useState(false);
+  const inputRef = useRef(null);
 
-    const handleFiles = (files) => {
-        if (!files) return;
+  const [isDragging, setIsDragging] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [result, setResult] = useState(null);
 
-        const validFiles = Array.from(files).filter((file) =>
-            /\.(xlsx?|csv)$/i.test(file.name)
-        );
+  const handleFiles = (files) => {
+    if (!files) return;
 
-        if (onFilesSelected) {
-            onFilesSelected(validFiles);
-        }
-    };
-
-    const handleDrop = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragging(false);
-        handleFiles(e.dataTransfer.files);
-    };
-
-    const handleDragOver = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (!isDragging) setIsDragging(true);
-    };
-
-    const handleDragLeave = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragging(false);
-    };
-
-    const handleInputChange = (e) => {
-        handleFiles(e.target.files);
-    };
-
-    return (
-        <ProductBulkUploadView
-            className={className}
-            isDragging={isDragging}
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onInputChange={handleInputChange}
-        />
+    const validFiles = Array.from(files).filter((file) =>
+      /\.(xlsx?|csv)$/i.test(file.name)
     );
+
+    if (!validFiles.length) {
+      alert("Only .xls, .xlsx, and .csv files are allowed");
+      return;
+    }
+
+    setSelectedFiles(validFiles);
+    setResult(null);
+
+    if (onFilesSelected) {
+      onFilesSelected(validFiles);
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFiles.length) {
+      alert("Please select a file first");
+      return;
+    }
+
+    try {
+      setUploading(true);
+
+      const formData = new FormData();
+      formData.append("file", selectedFiles[0]);
+
+      const response = await importProducts(formData);
+      setResult(response.data);
+
+      alert("Bulk upload processed successfully");
+    } catch (error) {
+      console.error("Bulk upload failed", error);
+      alert(error?.response?.data?.message || "Failed to upload products");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleReset = () => {
+    setSelectedFiles([]);
+    setResult(null);
+
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    handleFiles(e.dataTransfer.files);
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleInputChange = (e) => {
+    handleFiles(e.target.files);
+  };
+
+  return (
+    <div className="space-y-4">
+      <ProductBulkUploadView
+        className={className}
+        isDragging={isDragging}
+        inputRef={inputRef}
+        selectedFiles={selectedFiles}
+        uploading={uploading}
+        result={result}
+        onDrop={handleDrop}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onInputChange={handleInputChange}
+        onUpload={handleUpload}
+        onReset={handleReset}
+      />
+
+      {selectedFiles.length > 0 && (
+        <div className="flex items-center justify-between rounded-md border bg-white p-4 dark:bg-slate-800">
+          <div className="text-sm">
+            Selected file:{" "}
+            <span className="font-semibold">{selectedFiles[0].name}</span>
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={uploading}
+              className="rounded-md border px-4 py-2 text-sm hover:bg-slate-50 disabled:opacity-60"
+            >
+              Reset
+            </button>
+
+            <button
+              type="button"
+              onClick={handleUpload}
+              disabled={uploading}
+              className="rounded-md bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              {uploading ? "Uploading..." : "Upload Products"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {result && (
+        <div className="rounded-md border bg-slate-50 p-4 text-sm dark:bg-slate-900">
+          <p>
+            Imported: <strong>{result.imported}</strong>
+          </p>
+          <p>
+            Failed: <strong>{result.failed}</strong>
+          </p>
+
+          {result.failedRows?.length > 0 && (
+            <div className="mt-3">
+              <p className="mb-2 font-semibold text-red-600">Failed rows:</p>
+              <ul className="list-disc space-y-1 pl-5">
+                {result.failedRows.map((item, index) => (
+                  <li key={index}>
+                    Row {item.row}: {item.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
+
+export default ProductBulkUpload;
