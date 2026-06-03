@@ -19,6 +19,8 @@ import {
     deleteBrand,
 } from "@/services/brandService";
 
+import { appToast } from "@/components/ui/AppToast";
+
 export const BRAND_VIEW_FIELDS = [
     { key: "name", label: "Brand Name" },
     { key: "createdDate", label: "Created Date" },
@@ -181,7 +183,7 @@ export function useBrand() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch brands:", error);
-            alert(error.response?.data?.message || "Failed to fetch brands");
+            appToast.error(error.response?.data?.message || "Failed to fetch brands");
         } finally {
             setLoading(false);
         }
@@ -225,7 +227,7 @@ export function useBrand() {
 
     const handleAddSave = async (newBrand) => {
         if (!newBrand.name?.trim()) {
-            alert("Brand name is required");
+            appToast.warning("Brand name is required");
             return;
         }
 
@@ -233,7 +235,7 @@ export function useBrand() {
             const duplicateExists = await checkDuplicateBrandName(newBrand.name);
 
             if (duplicateExists) {
-                alert("This brand already exists. Please use a different brand name.");
+                appToast.warning("This brand already exists. Please use a different brand name.");
                 return;
             }
 
@@ -245,10 +247,10 @@ export function useBrand() {
                 pageNumber: 1,
             });
 
-            alert("Brand created successfully");
+            appToast.success("Brand created successfully");
         } catch (error) {
             console.error("Failed to create brand:", error);
-            alert(error.response?.data?.message || "Failed to create brand");
+            appToast.error(error.response?.data?.message || "Failed to create brand");
         }
     };
 
@@ -256,7 +258,7 @@ export function useBrand() {
         if (!updated?.sku) return;
 
         if (!updated.name?.trim()) {
-            alert("Brand name is required");
+            appToast.warning("Brand name is required");
             return;
         }
 
@@ -267,7 +269,7 @@ export function useBrand() {
             );
 
             if (duplicateExists) {
-                alert("This brand already exists. Please use a different brand name.");
+                appToast.warning("This brand already exists. Please use a different brand name.");
                 return;
             }
 
@@ -275,10 +277,10 @@ export function useBrand() {
 
             await fetchBrands();
 
-            alert("Brand updated successfully");
+            appToast.info("Brand updated successfully");
         } catch (error) {
             console.error("Failed to update brand:", error);
-            alert(error.response?.data?.message || "Failed to update brand");
+            appToast.error(error.response?.data?.message || "Failed to update brand");
         }
     };
 
@@ -297,10 +299,10 @@ export function useBrand() {
             await deleteBrand(rowId);
             await fetchBrands();
 
-            alert("Brand deleted successfully");
+            appToast.error("Brand deleted successfully");
         } catch (err) {
             console.error("Delete failed:", err);
-            alert(err.response?.data?.message || "Failed to delete brand");
+            appToast.error(err.response?.data?.message || "Failed to delete brand");
         } finally {
             setDeletingId(null);
         }

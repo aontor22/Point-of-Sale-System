@@ -21,6 +21,8 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 
+import { appToast } from "@/components/ui/AppToast";
+
 export const CATEGORY_VIEW_FIELDS = [
     { key: "category", label: "Category" },
     { key: "categorySlug", label: "Category Slug" },
@@ -167,7 +169,7 @@ export function useCategory() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch categories:", error);
-            alert(error.response?.data?.message || "Failed to fetch categories");
+            appToast.error(error.response?.data?.message || "Failed to fetch categories");
         } finally {
             setLoading(false);
         }
@@ -222,12 +224,12 @@ export function useCategory() {
 
     const handleAddSave = async (newCategory) => {
         if (!newCategory.category?.trim()) {
-            alert("Category name is required");
+            appToast.warning("Category name is required");
             return;
         }
 
         if (!newCategory.categorySlug?.trim()) {
-            alert("Category slug is required");
+            appToast.warning("Category slug is required");
             return;
         }
 
@@ -240,10 +242,10 @@ export function useCategory() {
                 pageNumber: 1,
             });
 
-            alert("Category created successfully");
+            appToast.success("Category created successfully");
         } catch (error) {
             console.error("Failed to create category:", error);
-            alert(error.response?.data?.message || "Failed to create category");
+            appToast.error(error.response?.data?.message || "Failed to create category");
         }
     };
 
@@ -251,12 +253,12 @@ export function useCategory() {
         if (!updated?.sku) return;
 
         if (!updated.category?.trim()) {
-            alert("Category name is required");
+            appToast.warning("Category name is required");
             return;
         }
 
         if (!updated.categorySlug?.trim()) {
-            alert("Category slug is required");
+            appToast.warning("Category slug is required");
             return;
         }
 
@@ -265,10 +267,10 @@ export function useCategory() {
 
             await fetchCategories();
 
-            alert("Category updated successfully");
+            appToast.info("Category updated successfully");
         } catch (error) {
             console.error("Failed to update category:", error);
-            alert(error.response?.data?.message || "Failed to update category");
+            appToast.error(error.response?.data?.message || "Failed to update category");
         }
     };
 
@@ -287,10 +289,10 @@ export function useCategory() {
             await deleteCategory(rowId);
             await fetchCategories();
 
-            alert("Category deleted successfully");
+            appToast.error("Category deleted successfully");
         } catch (err) {
             console.error("Delete failed:", err);
-            alert(err.response?.data?.message || "Failed to delete category");
+            appToast.error(err.response?.data?.message || "Failed to delete category");
         } finally {
             setDeletingId(null);
         }
@@ -464,7 +466,6 @@ export function useCategory() {
         setWarehouse,
         loading,
         filtered,
-
         rowsPerPage,
         setRowsPerPage,
         page,
@@ -473,12 +474,10 @@ export function useCategory() {
         currentPage,
         paginatedRows,
         pageItems,
-
         selectedSkus,
         setSelectedSkus,
         allSelectedOnPage,
         someSelectedOnPage,
-
         selectedCategory,
         viewOpen,
         setViewOpen,
@@ -492,17 +491,14 @@ export function useCategory() {
         formFields,
         handleEditSave,
         handleAddSave,
-
         handleDelete,
         deletingId,
-
         handleExportPdf,
         handleExportXls,
         handleExportCurrentCsv,
         handleExportCurrentPdf,
         handleExportCurrentXls,
         handleRefresh,
-
         startDate,
         endDate,
         setDateRange,

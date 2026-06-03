@@ -15,6 +15,8 @@ import { getCategories } from "@/services/categoryService";
 import { getBrands } from "@/services/brandService";
 import { getUnits } from "@/services/unitService";
 
+import { appToast } from "@/components/ui/AppToast";
+
 export const PRODUCT_VIEW_FIELDS = [
     { key: "sku", label: "SKU" },
     { key: "name", label: "Product Name" },
@@ -262,7 +264,7 @@ export function useProductsPage() {
             setRows(productList.map(normalizeProduct));
         } catch (err) {
             console.log("Product load error:", err.response?.data || err);
-            alert(err.response?.data?.message || "Failed to load products.");
+            appToast.error(err.response?.data?.message || "Failed to load products.");
         } finally {
             setLoading(false);
         }
@@ -395,9 +397,11 @@ export function useProductsPage() {
 
             setEditOpen(false);
             setSelectedProduct(null);
+
+            appToast.info("Product updated successfully");
         } catch (err) {
             console.log("Update product error:", err.response?.data || err);
-            alert(err.response?.data?.message || "Failed to update product.");
+            appToast.error(err.response?.data?.message || "Failed to update product.");
         }
     };
 
@@ -410,9 +414,11 @@ export function useProductsPage() {
 
             setRows((prev) => [newProduct, ...prev]);
             setAddOpen(false);
+
+            appToast.success("Product added successfully");
         } catch (err) {
             console.log("Create product error:", err.response?.data || err);
-            alert(err.response?.data?.message || "Failed to add product.");
+            appToast.error(err.response?.data?.message || "Failed to add product.");
         }
     };
 
@@ -435,9 +441,11 @@ export function useProductsPage() {
             );
 
             setSelectedSkus((prev) => prev.filter((sku) => sku !== rowId));
+
+            appToast.error("Product deleted successfully");
         } catch (err) {
             console.log("Delete product error:", err.response?.data || err);
-            alert(err.response?.data?.message || "Failed to delete product.");
+            appToast.error(err.response?.data?.message || "Failed to delete product.");
         } finally {
             setDeletingId(null);
         }
@@ -540,7 +548,7 @@ export function useProductsPage() {
         const invalid = files.some((file) => !allowedExt.test(file.name));
 
         if (invalid) {
-            alert("Only CSV, XLS, XLSX and PDF files are allowed.");
+            appToast.warning("Only CSV, XLS, XLSX and PDF files are allowed.");
             e.target.value = "";
             return;
         }
@@ -555,10 +563,10 @@ export function useProductsPage() {
             await importProducts(formData);
             await fetchProducts();
 
-            alert("Products imported successfully.");
+            appToast.success("Products imported successfully.");
         } catch (err) {
             console.log("Import product error:", err.response?.data || err);
-            alert(err.response?.data?.message || "Failed to import products.");
+            appToast.error(err.response?.data?.message || "Failed to import products.");
         } finally {
             e.target.value = "";
         }

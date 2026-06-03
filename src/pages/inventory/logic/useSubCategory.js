@@ -19,6 +19,8 @@ import {
     deleteSubCategory,
 } from "@/services/subCategoryService";
 
+import { appToast } from "@/components/ui/AppToast";
+
 export const SUBCATEGORY_VIEW_FIELDS = [
     { key: "subCategory", label: "Sub Category" },
     { key: "category", label: "Category" },
@@ -98,8 +100,6 @@ export function useSubCategory() {
 
         return {
             ...item,
-
-            // existing UI fields
             sku: item.id,
             subCategory: item.name || item.subCategory || "",
             category: categoryData.name || item.categoryName || item.category || "",
@@ -184,7 +184,7 @@ export function useSubCategory() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch sub categories:", error);
-            alert(error.response?.data?.message || "Failed to fetch sub categories");
+            appToast.error(error.response?.data?.message || "Failed to fetch sub categories");
         } finally {
             setLoading(false);
         }
@@ -304,12 +304,12 @@ export function useSubCategory() {
 
     const handleAddSave = async (newSubCategory) => {
         if (!newSubCategory.subCategory?.trim()) {
-            alert("Sub category name is required");
+            appToast.warning("Sub category name is required");
             return;
         }
 
         if (!newSubCategory.categoryId) {
-            alert("Category is required");
+            appToast.warning("Category is required");
             return;
         }
 
@@ -322,10 +322,10 @@ export function useSubCategory() {
                 pageNumber: 1,
             });
 
-            alert("Sub category created successfully");
+            appToast.success("Sub category created successfully");
         } catch (error) {
             console.error("Failed to create sub category:", error);
-            alert(error.response?.data?.message || "Failed to create sub category");
+            appToast.error(error.response?.data?.message || "Failed to create sub category");
         }
     };
 
@@ -333,12 +333,12 @@ export function useSubCategory() {
         if (!updated?.sku) return;
 
         if (!updated.subCategory?.trim()) {
-            alert("Sub category name is required");
+            appToast.warning("Sub category name is required");
             return;
         }
 
         if (!updated.categoryId) {
-            alert("Category is required");
+            appToast.warning("Category is required");
             return;
         }
 
@@ -347,10 +347,10 @@ export function useSubCategory() {
 
             await fetchSubCategories();
 
-            alert("Sub category updated successfully");
+            appToast.info("Sub category updated successfully");
         } catch (error) {
             console.error("Failed to update sub category:", error);
-            alert(error.response?.data?.message || "Failed to update sub category");
+            appToast.error(error.response?.data?.message || "Failed to update sub category");
         }
     };
 
@@ -369,10 +369,10 @@ export function useSubCategory() {
             await deleteSubCategory(rowId);
             await fetchSubCategories();
 
-            alert("Sub category deleted successfully");
+            appToast.error("Sub category deleted successfully");
         } catch (err) {
             console.error("Delete failed:", err);
-            alert(err.response?.data?.message || "Failed to delete sub category");
+            appToast.error(err.response?.data?.message || "Failed to delete sub category");
         } finally {
             setDeletingId(null);
         }
@@ -404,7 +404,6 @@ export function useSubCategory() {
     const pageItems = makePageList();
 
     return {
-        // filters
         search,
         setSearch,
         category,
@@ -413,10 +412,7 @@ export function useSubCategory() {
         setStore,
         loading,
         filtered,
-
         categoryOptions,
-
-        // pagination
         rowsPerPage,
         setRowsPerPage,
         currentPage,
@@ -424,14 +420,10 @@ export function useSubCategory() {
         pageItems,
         setPage,
         paginatedRows,
-
-        // selection
         selectedSkus,
         setSelectedSkus,
         allSelectedOnPage,
         someSelectedOnPage,
-
-        // modals
         selectedSubCategory,
         viewOpen,
         setViewOpen,
@@ -441,18 +433,12 @@ export function useSubCategory() {
         setAddOpen,
         openView,
         openEdit,
-
-        // configs / form
         viewFields,
         formFields,
         handleEditSave,
         handleAddSave,
-
-        // delete
         handleDelete,
         deletingId,
-
-        // dates
         startDate,
         endDate,
         setDateRange,

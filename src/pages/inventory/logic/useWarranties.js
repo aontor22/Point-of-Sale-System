@@ -15,6 +15,8 @@ import {
     deleteWarranty,
 } from "@/services/warrantyService";
 
+import { appToast } from "@/components/ui/AppToast";
+
 export const WARRANTY_VIEW_FIELDS = [
     { key: "name", label: "Warranty Name" },
     { key: "description", label: "Description" },
@@ -261,7 +263,7 @@ export function useWarranties() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch warranties:", error);
-            alert(error.response?.data?.message || "Failed to fetch warranties");
+            appToast.error(error.response?.data?.message || "Failed to fetch warranties");
         } finally {
             setLoading(false);
         }
@@ -306,12 +308,12 @@ export function useWarranties() {
 
     const handleAddSave = async (newWarranty) => {
         if (!newWarranty.name?.trim()) {
-            alert("Warranty name is required");
+            appToast.warning("Warranty name is required");
             return;
         }
 
         if (isDuplicateWarranty(newWarranty)) {
-            alert("This warranty already exists. Please use a different warranty name or duration.");
+            appToast.warning("This warranty already exists. Please use a different warranty name or duration.");
             return;
         }
 
@@ -324,10 +326,10 @@ export function useWarranties() {
                 pageNumber: 1,
             });
 
-            alert("Warranty created successfully");
+            appToast.success("Warranty created successfully");
         } catch (error) {
             console.error("Failed to create warranty:", error);
-            alert(error.response?.data?.message || "Failed to create warranty");
+            appToast.error(error.response?.data?.message || "Failed to create warranty");
         }
     };
 
@@ -335,12 +337,12 @@ export function useWarranties() {
         if (!updated?.id) return;
 
         if (!updated.name?.trim()) {
-            alert("Warranty name is required");
+            appToast.warning("Warranty name is required");
             return;
         }
 
         if (isDuplicateWarranty(updated, updated.id)) {
-            alert("This warranty already exists. Please use a different warranty name or duration.");
+            appToast.warning("This warranty already exists. Please use a different warranty name or duration.");
             return;
         }
 
@@ -349,10 +351,10 @@ export function useWarranties() {
 
             await fetchWarranties();
 
-            alert("Warranty updated successfully");
+            appToast.info("Warranty updated successfully");
         } catch (error) {
             console.error("Failed to update warranty:", error);
-            alert(error.response?.data?.message || "Failed to update warranty");
+            appToast.error(error.response?.data?.message || "Failed to update warranty");
         }
     };
 
@@ -371,10 +373,10 @@ export function useWarranties() {
             await deleteWarranty(rowId);
             await fetchWarranties();
 
-            alert("Warranty deleted successfully");
+            appToast.error("Warranty deleted successfully");
         } catch (err) {
             console.error("Delete failed:", err);
-            alert(err.response?.data?.message || "Failed to delete warranty");
+            appToast.error(err.response?.data?.message || "Failed to delete warranty");
         } finally {
             setDeletingId(null);
         }
