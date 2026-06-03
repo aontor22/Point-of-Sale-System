@@ -62,6 +62,16 @@ export const getBarcodeQrProducts = async (params = {}) => {
   return response.data.data;
 };
 
+export const getExpiredProducts = async (params = {}) => {
+  const response = await api.get("/products/reports/expired", { params });
+  return response.data.data;
+};
+
+export const getLowStockProducts = async (params = {}) => {
+  const response = await api.get("/products/reports/low-stock", { params });
+  return response.data.data;
+};
+
 export const getCreateProductOptions = async () => {
   const [
     stores,
