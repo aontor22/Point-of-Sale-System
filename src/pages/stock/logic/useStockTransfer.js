@@ -11,6 +11,8 @@ import {
   deleteStockTransfer,
 } from "@/services/stockService";
 
+import { appToast } from "@/components/ui/AppToast";
+
 export const STOCK_TRANSFER_VIEW_FIELDS = [
   { key: "warehouse", label: "From Warehouse" },
   { key: "toWareHouse", label: "To Warehouse" },
@@ -102,6 +104,7 @@ export function useStockTransfer() {
     } catch (error) {
       console.error("Failed to load stock transfers", error);
       setRows([]);
+      appToast.error(error?.response?.data?.message || "Failed to load stock transfers");
     } finally {
       setLoading(false);
     }
@@ -172,10 +175,11 @@ export function useStockTransfer() {
         prev.map((item) => (item.id === selectedItem.id ? mapped : item))
       );
 
+      appToast.info("Stock transfer updated successfully");
       setEditOpen(false);
     } catch (error) {
       console.error("Failed to update stock transfer", error);
-      alert(error?.response?.data?.message || "Failed to update stock transfer");
+      appToast.error(error?.response?.data?.message || "Failed to update stock transfer");
     }
   };
 
@@ -188,10 +192,11 @@ export function useStockTransfer() {
       });
 
       setRows((prev) => [mapTransferRow(transfer), ...prev]);
+      appToast.success("Stock transfer created successfully");
       setAddOpen(false);
     } catch (error) {
       console.error("Failed to create stock transfer", error);
-      alert(error?.response?.data?.message || "Failed to create stock transfer");
+      appToast.error(error?.response?.data?.message || "Failed to create stock transfer");
     }
   };
 
@@ -211,9 +216,10 @@ export function useStockTransfer() {
       setDeletingId(rowId);
       await deleteStockTransfer(id);
       setRows((prev) => prev.filter((item) => item.id !== id));
+      appToast.error("Stock transfer deleted successfully");
     } catch (err) {
       console.error("Delete failed:", err);
-      alert("Failed to delete item. Please try again.");
+      appToast.error("Failed to delete item. Please try again.");
     } finally {
       setDeletingId(null);
     }
@@ -391,12 +397,13 @@ export function useStockTransfer() {
     const invalid = files.some((file) => !allowedExt.test(file.name));
 
     if (invalid) {
-      alert("Only CSV, XLS, XLSX and PDF files are allowed.");
+      appToast.warning("Only CSV, XLS, XLSX and PDF files are allowed.");
       e.target.value = "";
       return;
     }
 
     console.log("Files selected for stock transfer import:", files);
+    appToast.info("File selected successfully");
     e.target.value = "";
   };
 

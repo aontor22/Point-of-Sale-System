@@ -10,6 +10,8 @@ import {
   deleteManageStock,
 } from "@/services/stockService";
 
+import { appToast } from "@/components/ui/AppToast";
+
 export const MANAGE_STOCK_VIEW_FIELDS = [
   { key: "warehouse", label: "Warehouse" },
   { key: "store", label: "Store" },
@@ -96,6 +98,7 @@ export function useManageStock() {
     } catch (error) {
       console.error("Failed to load manage stock", error);
       setRows([]);
+      appToast.error(error?.response?.data?.message || "Failed to load manage stock");
     } finally {
       setLoading(false);
     }
@@ -146,15 +149,17 @@ export function useManageStock() {
         prev.map((item) => (item.id === selectedItem.id ? mapped : item))
       );
 
+      appToast.info("Stock updated successfully");
       setEditOpen(false);
     } catch (error) {
       console.error("Failed to update manage stock", error);
-      alert(error?.response?.data?.message || "Failed to update stock");
+      appToast.error(error?.response?.data?.message || "Failed to update stock");
     }
   };
 
   const handleAddSave = (data) => {
     console.log("New manage stock item", data);
+    appToast.success("Stock item added successfully");
     setAddOpen(false);
   };
 
@@ -174,9 +179,10 @@ export function useManageStock() {
       setDeletingId(rowId);
       await deleteManageStock(stockId);
       setRows((prev) => prev.filter((item) => item.id !== stockId));
+      appToast.error("Stock item deleted successfully");
     } catch (err) {
       console.error("Delete failed:", err);
-      alert("Failed to delete item. Please try again.");
+      appToast.error("Failed to delete item. Please try again.");
     } finally {
       setDeletingId(null);
     }
@@ -194,12 +200,13 @@ export function useManageStock() {
     const invalid = files.some((file) => !allowedExt.test(file.name));
 
     if (invalid) {
-      alert("Only CSV, XLS, XLSX and PDF files are allowed.");
+      appToast.warning("Only CSV, XLS, XLSX and PDF files are allowed.");
       e.target.value = "";
       return;
     }
 
     console.log("Files selected for import:", files);
+    appToast.info("File selected successfully");
     e.target.value = "";
   };
 

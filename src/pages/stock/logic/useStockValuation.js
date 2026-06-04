@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getStockValuation } from "@/services/stockService";
+import { appToast } from "@/components/ui/AppToast";
 
 export const STOCK_VALUATION_VIEW_FIELDS = [
   { key: "name", label: "Product Name" },
@@ -48,7 +49,6 @@ export function useStockValuation() {
   const [loading, setLoading] = useState(false);
 
   const [rows, setRows] = useState([]);
-  const [inventoryValue, setInventoryValue] = useState("0.00");
 
   const fileInputRef = useRef(null);
 
@@ -63,7 +63,6 @@ export function useStockValuation() {
 
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
-
   const [selectedIds, setSelectedIds] = useState([]);
 
   const currentDate = new Date().toLocaleDateString("en-GB", {
@@ -85,11 +84,10 @@ export function useStockValuation() {
       });
 
       setRows((data.products || []).map(mapValuationRow));
-      setInventoryValue(Number(data.inventoryValue || 0).toFixed(2));
     } catch (error) {
       console.error("Failed to load stock valuation", error);
       setRows([]);
-      setInventoryValue("0.00");
+      appToast.error(error?.response?.data?.message || "Failed to load stock valuation");
     } finally {
       setLoading(false);
     }
@@ -104,6 +102,16 @@ export function useStockValuation() {
   }, [search, category, store]);
 
   const filtered = rows;
+
+  const inventoryValue = useMemo(() => {
+    return filtered
+      .reduce((sum, item) => {
+        const qty = Number(item.qty || 0);
+        const costPrice = Number(item.costPrice || 0);
+        return sum + qty * costPrice;
+      }, 0)
+      .toFixed(2);
+  }, [filtered]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const currentPage = Math.min(page, totalPages);
@@ -169,11 +177,13 @@ export function useStockValuation() {
 
   const handleEditSave = (updated) => {
     console.log("Updated stock valuation item:", updated);
+    appToast.info("Stock valuation item updated successfully");
     setEditOpen(false);
   };
 
   const handleAddSave = (data) => {
     console.log("New stock valuation item:", data);
+    appToast.success("Stock valuation item added successfully");
     setAddOpen(false);
   };
 
@@ -189,12 +199,13 @@ export function useStockValuation() {
     const invalid = files.some((file) => !allowedExt.test(file.name));
 
     if (invalid) {
-      alert("Only CSV, XLS, XLSX and PDF files are allowed.");
+      appToast.warning("Only CSV, XLS, XLSX and PDF files are allowed.");
       e.target.value = "";
       return;
     }
 
     console.log("Files selected for stock valuation import:", files);
+    appToast.info("File selected successfully");
     e.target.value = "";
   };
 
@@ -211,9 +222,10 @@ export function useStockValuation() {
         sku: item.sku,
         id: item.id,
       });
+      appToast.error("Stock valuation item deleted successfully");
     } catch (err) {
       console.error("Error deleting item:", err);
-      alert("Failed to delete item. Please try again.");
+      appToast.error("Failed to delete item. Please try again.");
     } finally {
       setDeletingId(null);
     }

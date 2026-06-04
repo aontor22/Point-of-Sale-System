@@ -11,6 +11,8 @@ import {
   deleteStockAdjustment,
 } from "@/services/stockService";
 
+import { appToast } from "@/components/ui/AppToast";
+
 export const STOCK_ADJUSTMENT_VIEW_FIELDS = [
   { key: "warehouse", label: "Warehouse" },
   { key: "store", label: "Store" },
@@ -97,6 +99,7 @@ export function useStockAdjustment() {
     } catch (error) {
       console.error("Failed to load stock adjustments", error);
       setRows([]);
+      appToast.error(error?.response?.data?.message || "Failed to load stock adjustments");
     } finally {
       setLoading(false);
     }
@@ -168,10 +171,11 @@ export function useStockAdjustment() {
         prev.map((item) => (item.id === selectedItem.id ? mapped : item))
       );
 
+      appToast.info("Stock adjustment updated successfully");
       setEditOpen(false);
     } catch (error) {
       console.error("Failed to update stock adjustment", error);
-      alert(error?.response?.data?.message || "Failed to update stock adjustment");
+      appToast.error(error?.response?.data?.message || "Failed to update stock adjustment");
     }
   };
 
@@ -185,10 +189,11 @@ export function useStockAdjustment() {
       });
 
       setRows((prev) => [mapAdjustmentRow(adjustment), ...prev]);
+      appToast.success("Stock adjustment created successfully");
       setAddOpen(false);
     } catch (error) {
       console.error("Failed to create stock adjustment", error);
-      alert(error?.response?.data?.message || "Failed to create stock adjustment");
+      appToast.error(error?.response?.data?.message || "Failed to create stock adjustment");
     }
   };
 
@@ -208,9 +213,10 @@ export function useStockAdjustment() {
       setDeletingId(rowId);
       await deleteStockAdjustment(id);
       setRows((prev) => prev.filter((item) => item.id !== id));
+      appToast.error("Stock adjustment deleted successfully");
     } catch (err) {
       console.error("Delete failed:", err);
-      alert("Failed to delete item. Please try again.");
+      appToast.error("Failed to delete item. Please try again.");
     } finally {
       setDeletingId(null);
     }
@@ -299,12 +305,13 @@ export function useStockAdjustment() {
     const invalid = files.some((file) => !allowedExt.test(file.name));
 
     if (invalid) {
-      alert("Only CSV, XLS, XLSX and PDF files are allowed.");
+      appToast.warning("Only CSV, XLS, XLSX and PDF files are allowed.");
       e.target.value = "";
       return;
     }
 
     console.log("Files selected for stock adjustment import:", files);
+    appToast.info("File selected successfully");
     e.target.value = "";
   };
 
