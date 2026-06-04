@@ -11,7 +11,7 @@ const AddImport = ({ onAddClick, onImportClick }) => {
                 onClick={onAddClick}
             >
                 <PlusCircle className="mr-2 h-4 w-4" />
-                Add Product
+                Add Stock
             </Button>
 
             <Button
