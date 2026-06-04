@@ -49,6 +49,7 @@ router.use("/brands", require("../modules/brand/brand.routes"));
 router.use("/units", require("../modules/unit/unit.routes"));
 router.use("/warranties", require("../modules/warranty/warranty.routes"));
 router.use("/products", require("../modules/product/product.routes"));
+router.use("/stock", require("../modules/stock/stock.routes"));
 router.use("/customers", require("../modules/customer/customer.routes"));
 router.use("/suppliers", require("../modules/supplier/supplier.routes"));
 router.use("/billers", require("../modules/biller/biller.routes"));
