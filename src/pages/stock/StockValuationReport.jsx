@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,8 @@ import InventoryCard from "@/components/ui/stockValuationHeader";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
+import { getCreateProductOptions } from "@/services/productService";
+
 import {
     useStockValuation,
     STOCK_VALUATION_VIEW_FIELDS,
@@ -52,21 +54,17 @@ export { STOCK_VALUATION_VIEW_FIELDS, STOCK_VALUATION_FORM_FIELDS };
 
 export default function ProductsPage() {
     const {
-        // filters
         search,
         setSearch,
         category,
         setCategory,
         store,
         setStore,
-        // warehouse, setWarehouse, // currently unused in UI
         loading,
 
-        // inventory summary
         inventoryValue,
         currentDate,
 
-        // pagination
         rowsPerPage,
         setRowsPerPage,
         page,
@@ -76,14 +74,12 @@ export default function ProductsPage() {
         paginatedRows,
         pageItems,
 
-        // selection
         selectedIds,
         allSelectedOnPage,
         someSelectedOnPage,
         handleToggleAllOnPage,
         handleToggleRow,
 
-        // modals + current item
         selectedItem,
         setSelectedItem,
         viewOpen,
@@ -93,28 +89,44 @@ export default function ProductsPage() {
         addOpen,
         setAddOpen,
 
-        // delete
         deletingId,
         handleDelete,
 
-        // field configs + handlers
         viewFields,
         formFields,
         handleEditSave,
         handleAddSave,
 
-        // import
         fileInputRef,
         handleImportClick,
         handleFileChange,
     } = useStockValuation();
+
+    const [options, setOptions] = useState({
+        categories: [],
+    });
+
+    useEffect(() => {
+        const loadOptions = async () => {
+            try {
+                const data = await getCreateProductOptions();
+
+                setOptions({
+                    categories: data.categories || [],
+                });
+            } catch (error) {
+                console.error("Failed to load stock valuation filters", error);
+            }
+        };
+
+        loadOptions();
+    }, []);
 
     return (
         <div className="space-y-4">
             <ProductsDate />
             <InventoryCard inventoryValue={inventoryValue} date={currentDate} />
 
-            {/* Hidden file input for Import */}
             <input
                 ref={fileInputRef}
                 type="file"
@@ -132,27 +144,41 @@ export default function ProductsPage() {
                             placeholder="Search product, SKU, brand"
                             className="pl-8 bg-slate-100 dark:bg-slate-900"
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
                         />
                     </div>
 
                     <div className="ml-auto gap-3 flex">
-                        <Select value={category} onValueChange={setCategory}>
+                        <Select
+                            value={category}
+                            onValueChange={(value) => {
+                                setCategory(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Category" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Categories</SelectItem>
-                                <SelectItem value="Computers">Computers</SelectItem>
-                                <SelectItem value="Electronics">Electronics</SelectItem>
-                                <SelectItem value="Shoe">Shoe</SelectItem>
-                                <SelectItem value="Furniture">Furniture</SelectItem>
-                                <SelectItem value="Bags">Bags</SelectItem>
-                                <SelectItem value="Phone">Phone</SelectItem>
+                                {options.categories.map((item) => (
+                                    <SelectItem key={item.id} value={item.id}>
+                                        {item.name}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
 
-                        <Select value={store} onValueChange={setStore}>
+                        <Select
+                            value={store}
+                            onValueChange={(value) => {
+                                setStore(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
                                 <SelectValue placeholder="Store" />
                             </SelectTrigger>
@@ -176,7 +202,6 @@ export default function ProductsPage() {
                 </div>
             </div>
 
-            {/* Table */}
             <div className="overflow-hidden rounded-md border">
                 <Table>
                     <TableHeader>
@@ -226,7 +251,7 @@ export default function ProductsPage() {
                             </TableRow>
                         ) : (
                             paginatedRows.map((r) => (
-                                <TableRow key={r.sku}>
+                                <TableRow key={r.id || r.sku}>
                                     <TableCell>
                                         <Checkbox
                                             aria-label={`Select ${r.sku}`}
@@ -240,8 +265,8 @@ export default function ProductsPage() {
                                     <TableCell>{r.sku}</TableCell>
                                     <TableCell>{r.category}</TableCell>
                                     <TableCell>{r.qty}</TableCell>
-                                    <TableCell>{r.costPrice.toFixed(2)}</TableCell>
-                                    <TableCell>{r.totalPrice.toFixed(2)}</TableCell>
+                                    <TableCell>{Number(r.costPrice || 0).toFixed(2)}</TableCell>
+                                    <TableCell>{Number(r.totalPrice || 0).toFixed(2)}</TableCell>
                                     <TableCell>{r.status}</TableCell>
                                     <TableCell>
                                         <DropdownMenu>
@@ -293,7 +318,6 @@ export default function ProductsPage() {
                 </Table>
             </div>
 
-            {/* Pagination */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center text-sm text-muted-foreground">
                     <span className="p-4">Row per page:</span>
@@ -359,7 +383,6 @@ export default function ProductsPage() {
                 </div>
             </div>
 
-            {/* View modal */}
             <DynamicViewModal
                 open={viewOpen}
                 onOpenChange={setViewOpen}
@@ -371,7 +394,6 @@ export default function ProductsPage() {
                 imageAlt={selectedItem?.name}
             />
 
-            {/* Add modal */}
             <DynamicFormModal
                 open={addOpen}
                 onOpenChange={setAddOpen}
@@ -382,7 +404,6 @@ export default function ProductsPage() {
                 onSubmit={handleAddSave}
             />
 
-            {/* Edit modal */}
             <DynamicFormModal
                 open={editOpen}
                 onOpenChange={setEditOpen}

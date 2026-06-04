@@ -1,0 +1,61 @@
+import api from "@/lib/api";
+
+export const getManageStock = async (params = {}) => {
+  const response = await api.get("/stock/manage", { params });
+  return response.data.data;
+};
+
+export const updateManageStock = async (id, payload) => {
+  const response = await api.put(`/stock/manage/${id}`, payload);
+  return response.data.data.stock;
+};
+
+export const deleteManageStock = async (id) => {
+  const response = await api.delete(`/stock/manage/${id}`);
+  return response.data;
+};
+
+export const getStockAdjustments = async (params = {}) => {
+  const response = await api.get("/stock/adjustments", { params });
+  return response.data.data;
+};
+
+export const createStockAdjustment = async (payload) => {
+  const response = await api.post("/stock/adjustments", payload);
+  return response.data.data.adjustment;
+};
+
+export const updateStockAdjustment = async (id, payload) => {
+  const response = await api.put(`/stock/adjustments/${id}`, payload);
+  return response.data.data.adjustment;
+};
+
+export const deleteStockAdjustment = async (id) => {
+  const response = await api.delete(`/stock/adjustments/${id}`);
+  return response.data;
+};
+
+export const getStockTransfers = async (params = {}) => {
+  const response = await api.get("/stock/transfers", { params });
+  return response.data.data;
+};
+
+export const createStockTransfer = async (payload) => {
+  const response = await api.post("/stock/transfers", payload);
+  return response.data.data.transfer;
+};
+
+export const updateStockTransfer = async (id, payload) => {
+  const response = await api.put(`/stock/transfers/${id}`, payload);
+  return response.data.data.transfer;
+};
+
+export const deleteStockTransfer = async (id) => {
+  const response = await api.delete(`/stock/transfers/${id}`);
+  return response.data;
+};
+
+export const getStockValuation = async (params = {}) => {
+  const response = await api.get("/stock/valuation", { params });
+  return response.data.data;
+};

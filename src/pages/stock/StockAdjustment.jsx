@@ -1,39 +1,39 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import {
-    MoreHorizontal,
-    Search,
-    Loader2,
-    Edit,
-    Eye,
-    Trash2,
-    ArrowUpDown,
-    PlusCircle,
+  MoreHorizontal,
+  Search,
+  Loader2,
+  Edit,
+  Eye,
+  Trash2,
+  ArrowUpDown,
+  PlusCircle,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
@@ -44,406 +44,435 @@ import ButtonComponent from "@/components/ui/ChangeButton";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 
+import { getCreateProductOptions } from "@/services/productService";
+
 import {
-    useStockAdjustment,
-    STOCK_ADJUSTMENT_VIEW_FIELDS,
-    STOCK_ADJUSTMENT_FORM_FIELDS,
+  useStockAdjustment,
+  STOCK_ADJUSTMENT_VIEW_FIELDS,
+  STOCK_ADJUSTMENT_FORM_FIELDS,
 } from "./logic/useStockAdjustment";
 
 export { STOCK_ADJUSTMENT_VIEW_FIELDS, STOCK_ADJUSTMENT_FORM_FIELDS };
 
-export default function ProductsPage() {
-    const {
-        search,
-        setSearch,
-        warehouse,
-        setWarehouse,
-        loading,
-
-        rowsPerPage,
-        setRowsPerPage,
-        page,
-        setPage,
-        totalPages,
-        currentPage,
-        paginatedRows,
-        pageItems,
-
-        selectedIds,
-        allSelectedOnPage,
-        someSelectedOnPage,
-        handleToggleAllOnPage,
-        handleToggleRow,
-
-        selectedItem,
-        setSelectedItem,
-        addOpen,
-        setAddOpen,
-        viewOpen,
-        setViewOpen,
-        editOpen,
-        setEditOpen,
-
-        viewFields,
-        adjustmentFormFields,
-        handleEditSave,
-        handleAddSave,
-
-        handleExportPdf,
-        handleExportXls,
-        handleRefresh,
-
-        fileInputRef,
-        handleFileChange,
-        handleAddClick,
-        handleDelete,
-        deletingId,
-    } = useStockAdjustment();
-
+const ProductImage = ({ src, name }) => {
+  if (src) {
     return (
-        <div className="space-y-4">
-            <ProductsDate />
-
-            <div className="flex">
-                <ProductHeader
-                    title="Stock Adjustment"
-                    breadcrumbs={[
-                        { label: "Dashboard" },
-                        { label: "Stock Adjustment", active: true },
-                    ]}
-                />
-
-                <div className="flex gap-2">
-                    <ExportsButtons
-                        onExportPdf={handleExportPdf}
-                        onExportXls={handleExportXls}
-                        onRefresh={handleRefresh}
-                    />
-
-                    <ButtonComponent
-                        title="Add Brand"
-                        icon={<PlusCircle className="mr-2 h-4 w-4" />}
-                        onClick={handleAddClick}
-                        className="bg-[#0b5ed7] mt-2.5 text-white hover:bg-[#0a58ca]"
-                    />
-                </div>
-            </div>
-
-            {/* Hidden file input for Import */}
-            <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv,.xls,.xlsx,.pdf"
-                multiple
-                className="hidden"
-                onChange={handleFileChange}
-            />
-
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-800 p-3">
-                <div className="flex w-full flex-1 items-center gap-2">
-                    <div className="relative w-full max-w-sm">
-                        <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            placeholder="Search product, warehouse, store"
-                            className="pl-8 bg-slate-100 dark:bg-slate-900"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
-                    </div>
-
-                    <div className="ml-auto gap-3 flex">
-                        <Select value={warehouse} onValueChange={setWarehouse}>
-                            <SelectTrigger className="w-42.5 dark:bg-slate-900">
-                                <SelectValue placeholder="Warehouse" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Warehouse</SelectItem>
-                                <SelectItem value="Lavish Warehouse">
-                                    Lavish Warehouse
-                                </SelectItem>
-                                <SelectItem value="Quaint Warehouse">
-                                    Quaint Warehouse
-                                </SelectItem>
-                                <SelectItem value="Traditional Warehouse">
-                                    Traditional Warehouse
-                                </SelectItem>
-                                <SelectItem value="Cool Warehouse">
-                                    Cool Warehouse
-                                </SelectItem>
-                                <SelectItem value="Overflow Warehouse">
-                                    Overflow Warehouse
-                                </SelectItem>
-                                <SelectItem value="Nova Storage Hub">
-                                    Nova Storage Hub
-                                </SelectItem>
-                                <SelectItem value="Retail Supply Hub">
-                                    Retail Supply Hub
-                                </SelectItem>
-                                <SelectItem value="EdgeWare Solutions">
-                                    EdgeWare Solutions
-                                </SelectItem>
-                                <SelectItem value="North Zone Warehouse">
-                                    North Zone Warehouse
-                                </SelectItem>
-                                <SelectItem value="Fulfillment Hub">
-                                    Fulfillment Hub
-                                </SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
-            </div>
-
-            {/* Table */}
-            <div className="overflow-hidden rounded-md border">
-                <Table>
-                    <TableHeader>
-                        <TableRow className="bg-slate-200 dark:bg-slate-800">
-                            <TableHead className="w-10">
-                                <Checkbox
-                                    aria-label="Select all"
-                                    checked={
-                                        allSelectedOnPage
-                                            ? true
-                                            : someSelectedOnPage
-                                                ? "indeterminate"
-                                                : false
-                                    }
-                                    onCheckedChange={handleToggleAllOnPage}
-                                />
-                            </TableHead>
-
-                            <TableHead>Warehouse</TableHead>
-                            <TableHead>Store</TableHead>
-                            <TableHead>Product Name</TableHead>
-                            <TableHead className="inline-flex justify-center items-center gap-1 ">
-                                Date
-                                <ArrowUpDown size={14} />
-                            </TableHead>
-                            <TableHead>Person Name</TableHead>
-                            <TableHead>Qty</TableHead>
-                            <TableHead>Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-
-                    <TableBody>
-                        {loading ? (
-                            <TableRow>
-                                <TableCell colSpan={10} className="h-24 text-center">
-                                    <div className="inline-flex items-center gap-2 text-muted-foreground">
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                        Loading products…
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        ) : paginatedRows.length === 0 ? (
-                            <TableRow>
-                                <TableCell
-                                    colSpan={10}
-                                    className="h-24 text-center text-muted-foreground"
-                                >
-                                    No products found
-                                </TableCell>
-                            </TableRow>
-                        ) : (
-                            paginatedRows.map((r) => (
-                                <TableRow key={r.sku}>
-                                    <TableCell>
-                                        <Checkbox
-                                            aria-label={`Select ${r.sku}`}
-                                            checked={selectedIds.includes(r.sku)}
-                                            onCheckedChange={(checked) =>
-                                                handleToggleRow(r.sku, checked)
-                                            }
-                                        />
-                                    </TableCell>
-                                    <TableCell className="font-medium">
-                                        {r.warehouse}
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="flex flex-col">
-                                            <span className="font-medium">{r.store}</span>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex h-7.5 w-7.5 items-center justify-center rounded-sm bg-slate-100">
-                                                <img
-                                                    src={r.image}
-                                                    alt={r.name}
-                                                    className="h-6 w-6 object-contain"
-                                                    loading="lazy"
-                                                />
-                                            </div>
-                                            <span className="text-sm text-slate-800 dark:text-slate-400">
-                                                {r.name}
-                                            </span>
-                                        </div>
-                                    </TableCell>
-
-                                    <TableCell>{r.manufacturedDate}</TableCell>
-                                    <TableCell>
-                                        <div className="flex items-center gap-3">
-                                            <img
-                                                src={r.personImg}
-                                                alt={r.person}
-                                                className="h-8 w-8 rounded-sm bg-slate-200 object-cover"
-                                                loading="lazy"
-                                            />
-                                            {r.person}
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>{r.qty}</TableCell>
-                                    <TableCell>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8"
-                                                >
-                                                    <MoreHorizontal className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem
-                                                    className="gap-2"
-                                                    onClick={() => {
-                                                        setSelectedItem(r);
-                                                        setViewOpen(true);
-                                                    }}
-                                                >
-                                                    <Eye className="h-4 w-4" /> View
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    className="gap-2"
-                                                    onClick={() => {
-                                                        setSelectedItem(r);
-                                                        setEditOpen(true);
-                                                    }}
-                                                >
-                                                    <Edit className="h-4 w-4" /> Edit
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    className="gap-2 text-destructive"
-                                                    onClick={() => handleDelete(r.sku, r.warehouse)}
-                                                    disabled={deletingId === r.sku}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                    {deletingId === r.sku ? "Deleting..." : "Delete"}
-                                                </DropdownMenuItem>
-
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
-
-            {/* Pagination */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center text-sm text-muted-foreground">
-                    <span className="p-4">Row per page:</span>
-                    <Select
-                        value={String(rowsPerPage)}
-                        onValueChange={(value) => {
-                            const num = Number(value);
-                            setRowsPerPage(num);
-                            setPage(1);
-                        }}
-                    >
-                        <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="10">10</SelectItem>
-                            <SelectItem value="25">25</SelectItem>
-                            <SelectItem value="50">50</SelectItem>
-                            <SelectItem value="100">100</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                <div className="flex items-center gap-1">
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={currentPage === 1}
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    >
-                        Prev
-                    </Button>
-
-                    {pageItems.map((item, idx) =>
-                        typeof item === "number" ? (
-                            <Button
-                                key={idx}
-                                className={
-                                    item === currentPage
-                                        ? "bg-blue-600 text-white hover:bg-blue-700"
-                                        : "bg-white dark:bg-slate-700 dark:text-white hover:bg-gray-200 dark:hover:bg-slate-600 text-slate-800"
-                                }
-                                size="sm"
-                                onClick={() => setPage(item)}
-                            >
-                                {item}
-                            </Button>
-                        ) : (
-                            <Button key={idx} variant="ghost" size="sm" disabled>
-                                …
-                            </Button>
-                        )
-                    )}
-
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={currentPage === totalPages}
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    >
-                        Next
-                    </Button>
-                </div>
-            </div>
-
-            {/* View modal */}
-            <DynamicViewModal
-                open={viewOpen}
-                onOpenChange={setViewOpen}
-                title="Stock adjustment details"
-                description="Quick view of the stock adjustment information."
-                data={selectedItem}
-                fields={viewFields}
-                imageSrc={selectedItem?.image}
-                imageAlt={selectedItem?.name}
-            />
-
-            {/* Add Adjustment Modal */}
-            <DynamicFormModal
-                open={addOpen}
-                onOpenChange={setAddOpen}
-                title="Add Stock Adjustment"
-                description="Create a new stock adjustment entry."
-                initialData={{}}
-                fields={adjustmentFormFields}
-                onSubmit={handleAddSave}
-            />
-
-            {/* Edit Adjustment Modal */}
-            <DynamicFormModal
-                open={editOpen}
-                onOpenChange={setEditOpen}
-                title="Edit Stock Adjustment"
-                description="Update the stock adjustment information."
-                initialData={selectedItem || {}}
-                fields={adjustmentFormFields}
-                onSubmit={handleEditSave}
-            />
-
-            <Footer />
-        </div>
+      <img
+        src={src}
+        alt={name}
+        className="h-6 w-6 object-contain"
+        loading="lazy"
+      />
     );
+  }
+
+  return (
+    <span className="text-xs font-semibold text-slate-600">
+      {name?.slice(0, 2)?.toUpperCase() || "PR"}
+    </span>
+  );
+};
+
+export default function StockAdjustment() {
+  const {
+    search,
+    setSearch,
+    warehouse,
+    setWarehouse,
+    loading,
+
+    rowsPerPage,
+    setRowsPerPage,
+    page,
+    setPage,
+    totalPages,
+    currentPage,
+    paginatedRows,
+    pageItems,
+
+    selectedIds,
+    allSelectedOnPage,
+    someSelectedOnPage,
+    handleToggleAllOnPage,
+    handleToggleRow,
+
+    selectedItem,
+    setSelectedItem,
+    addOpen,
+    setAddOpen,
+    viewOpen,
+    setViewOpen,
+    editOpen,
+    setEditOpen,
+
+    viewFields,
+    adjustmentFormFields,
+    handleEditSave,
+    handleAddSave,
+
+    handleExportPdf,
+    handleExportXls,
+    handleRefresh,
+
+    fileInputRef,
+    handleFileChange,
+    handleAddClick,
+    handleDelete,
+    deletingId,
+  } = useStockAdjustment();
+
+  const [options, setOptions] = useState({
+    warehouses: [],
+  });
+
+  useEffect(() => {
+    const loadOptions = async () => {
+      try {
+        const data = await getCreateProductOptions();
+
+        setOptions({
+          warehouses: data.warehouses || [],
+        });
+      } catch (error) {
+        console.error("Failed to load stock adjustment filters", error);
+      }
+    };
+
+    loadOptions();
+  }, []);
+
+  return (
+    <div className="space-y-4">
+      <ProductsDate />
+
+      <div className="flex">
+        <ProductHeader
+          title="Stock Adjustment"
+          breadcrumbs={[
+            { label: "Dashboard" },
+            { label: "Stock Adjustment", active: true },
+          ]}
+        />
+
+        <div className="flex gap-2">
+          <ExportsButtons
+            onExportPdf={handleExportPdf}
+            onExportXls={handleExportXls}
+            onRefresh={handleRefresh}
+          />
+
+          <ButtonComponent
+            title="Add Adjustment"
+            icon={<PlusCircle className="mr-2 h-4 w-4" />}
+            onClick={handleAddClick}
+            className="bg-[#0b5ed7] mt-2.5 text-white hover:bg-[#0a58ca]"
+          />
+        </div>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".csv,.xls,.xlsx,.pdf"
+        multiple
+        className="hidden"
+        onChange={handleFileChange}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-800">
+        <div className="flex w-full flex-1 items-center gap-2">
+          <div className="relative w-full max-w-sm">
+            <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search product, warehouse, store"
+              className="bg-slate-100 pl-8 dark:bg-slate-900"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+
+          <div className="ml-auto flex gap-3">
+            <Select
+              value={warehouse}
+              onValueChange={(value) => {
+                setWarehouse(value);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-42.5 dark:bg-slate-900">
+                <SelectValue placeholder="Warehouse" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Warehouse</SelectItem>
+                {options.warehouses.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-slate-200 dark:bg-slate-800">
+              <TableHead className="w-10">
+                <Checkbox
+                  aria-label="Select all"
+                  checked={
+                    allSelectedOnPage
+                      ? true
+                      : someSelectedOnPage
+                      ? "indeterminate"
+                      : false
+                  }
+                  onCheckedChange={handleToggleAllOnPage}
+                />
+              </TableHead>
+
+              <TableHead>Warehouse</TableHead>
+              <TableHead>Store</TableHead>
+              <TableHead>Product Name</TableHead>
+              <TableHead className="inline-flex items-center justify-center gap-1">
+                Date
+                <ArrowUpDown size={14} />
+              </TableHead>
+              <TableHead>Person Name</TableHead>
+              <TableHead>Qty</TableHead>
+              <TableHead>Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={10} className="h-24 text-center">
+                  <div className="inline-flex items-center gap-2 text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading products…
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : paginatedRows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={10}
+                  className="h-24 text-center text-muted-foreground"
+                >
+                  No products found
+                </TableCell>
+              </TableRow>
+            ) : (
+              paginatedRows.map((r) => (
+                <TableRow key={r.id || r.sku}>
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Select ${r.sku}`}
+                      checked={selectedIds.includes(r.sku)}
+                      onCheckedChange={(checked) =>
+                        handleToggleRow(r.sku, checked)
+                      }
+                    />
+                  </TableCell>
+
+                  <TableCell className="font-medium">{r.warehouse}</TableCell>
+
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span className="font-medium">{r.store}</span>
+                    </div>
+                  </TableCell>
+
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-7.5 w-7.5 items-center justify-center rounded-sm bg-slate-100">
+                        <ProductImage src={r.image} name={r.name} />
+                      </div>
+                      <span className="text-sm text-slate-800 dark:text-slate-400">
+                        {r.name}
+                      </span>
+                    </div>
+                  </TableCell>
+
+                  <TableCell>{r.manufacturedDate}</TableCell>
+
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      {r.personImg ? (
+                        <img
+                          src={r.personImg}
+                          alt={r.person}
+                          className="h-8 w-8 rounded-sm bg-slate-200 object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-200 text-xs font-semibold text-slate-600">
+                          {r.person
+                            ? r.person
+                                .split(" ")
+                                .map((w) => w[0])
+                                .join("")
+                                .slice(0, 2)
+                            : "UN"}
+                        </div>
+                      )}
+                      {r.person}
+                    </div>
+                  </TableCell>
+
+                  <TableCell>{r.qty}</TableCell>
+
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          className="gap-2"
+                          onClick={() => {
+                            setSelectedItem(r);
+                            setViewOpen(true);
+                          }}
+                        >
+                          <Eye className="h-4 w-4" /> View
+                        </DropdownMenuItem>
+
+                        <DropdownMenuItem
+                          className="gap-2"
+                          onClick={() => {
+                            setSelectedItem(r);
+                            setEditOpen(true);
+                          }}
+                        >
+                          <Edit className="h-4 w-4" /> Edit
+                        </DropdownMenuItem>
+
+                        <DropdownMenuItem
+                          className="gap-2 text-destructive"
+                          onClick={() => handleDelete(r.id, r.name)}
+                          disabled={deletingId === r.id || deletingId === r.sku}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          {deletingId === r.id || deletingId === r.sku
+                            ? "Deleting..."
+                            : "Delete"}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center text-sm text-muted-foreground">
+          <span className="p-4">Row per page:</span>
+          <Select
+            value={String(rowsPerPage)}
+            onValueChange={(value) => {
+              setRowsPerPage(Number(value));
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="25">25</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+              <SelectItem value="100">100</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={currentPage === 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            Prev
+          </Button>
+
+          {pageItems.map((item, idx) =>
+            typeof item === "number" ? (
+              <Button
+                key={idx}
+                className={
+                  item === currentPage
+                    ? "bg-blue-600 text-white hover:bg-blue-700"
+                    : "bg-white text-slate-800 hover:bg-gray-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
+                }
+                size="sm"
+                onClick={() => setPage(item)}
+              >
+                {item}
+              </Button>
+            ) : (
+              <Button key={idx} variant="ghost" size="sm" disabled>
+                …
+              </Button>
+            )
+          )}
+
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
+
+      <DynamicViewModal
+        open={viewOpen}
+        onOpenChange={setViewOpen}
+        title="Stock adjustment details"
+        description="Quick view of the stock adjustment information."
+        data={selectedItem}
+        fields={viewFields}
+        imageSrc={selectedItem?.image}
+        imageAlt={selectedItem?.name}
+      />
+
+      <DynamicFormModal
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        title="Add Stock Adjustment"
+        description="Create a new stock adjustment entry."
+        initialData={{}}
+        fields={adjustmentFormFields}
+        onSubmit={handleAddSave}
+      />
+
+      <DynamicFormModal
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        title="Edit Stock Adjustment"
+        description="Update the stock adjustment information."
+        initialData={selectedItem || {}}
+        fields={adjustmentFormFields}
+        onSubmit={handleEditSave}
+      />
+
+      <Footer />
+    </div>
+  );
 }
