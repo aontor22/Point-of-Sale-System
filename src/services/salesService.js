@@ -1,7 +1,7 @@
 import api from "@/lib/api";
 
-export const getSalesDashboard = async () => {
-  const response = await api.get("/sales/dashboard");
+export const getSalesDashboard = async (params = {}) => {
+  const response = await api.get("/sales/dashboard", { params });
   return response.data.data;
 };
 

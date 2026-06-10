@@ -5,7 +5,13 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Loader2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import { Calendar, ChevronDown, Loader2 } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -36,10 +42,20 @@ export default function SalesAnalyticsCard({
   data = [],
   loading = false,
   year = new Date().getFullYear(),
+  onYearChange,
 }) {
+  const currentYear = new Date().getFullYear();
+  const yearOptions = [
+    currentYear,
+    currentYear - 1,
+    currentYear - 2,
+    currentYear - 3,
+  ];
+
   const chartData = data.length ? data : EMPTY_DATA;
   const maxValue = Math.max(...chartData.map((item) => Number(item.v || 0)), 0);
-  const maxDomain = maxValue > 0 ? Math.ceil(maxValue / 1000) * 1000 + 5000 : 10000;
+  const maxDomain =
+    maxValue > 0 ? Math.ceil(maxValue / 1000) * 1000 + 5000 : 10000;
 
   return (
     <Card className="w-full">
@@ -48,10 +64,26 @@ export default function SalesAnalyticsCard({
           Sales Analytics
         </CardTitle>
 
-        <Button size="sm" variant="outline" className="h-8 gap-2">
-          <Calendar className="h-4 w-4" />
-          {year}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="outline" className="h-8 gap-2">
+              <Calendar className="h-4 w-4" />
+              {year}
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </Button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end">
+            {yearOptions.map((item) => (
+              <DropdownMenuItem
+                key={item}
+                onClick={() => onYearChange?.(item)}
+              >
+                {item}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </CardHeader>
 
       <CardContent className="pt-0">
@@ -128,7 +160,6 @@ export default function SalesAnalyticsCard({
                     strokeWidth: 2,
                     stroke: "rgb(37 99 235)",
                     fill: "rgb(37 99 235)",
-                    filter: "drop-shadow(0 1px 0 rgba(0,0,0,0.15))",
                   }}
                   activeDot={{ r: 5 }}
                   connectNulls

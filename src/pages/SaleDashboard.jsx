@@ -6,9 +6,25 @@ import SalesByCountriesCard from "@/components/ui/SalesByCountriesCard";
 import { getSalesDashboard } from "@/services/salesService";
 
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+const transactionRoutes = {
+  Sale: "/sales/sales/online-orders",
+  Purchase: "/purchases/purchases",
+  Quotation: "/sales/quotation",
+  Expenses: "/finance/expenses",
+  Invoices: "/sales/invoice",
+};
 
 const SaleDashboard = () => {
+  const navigate = useNavigate();
+
+  const currentYear = new Date().getFullYear();
+
   const [loading, setLoading] = useState(false);
+  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [countryRange, setCountryRange] = useState("this_week");
+
   const [dashboardData, setDashboardData] = useState({
     bestSellers: [],
     recentTransactions: {},
@@ -24,7 +40,11 @@ const SaleDashboard = () => {
   const loadDashboard = async () => {
     try {
       setLoading(true);
-      const data = await getSalesDashboard();
+
+      const data = await getSalesDashboard({
+        year: selectedYear,
+        countryRange,
+      });
 
       setDashboardData({
         bestSellers: data.bestSellers || [],
@@ -46,7 +66,16 @@ const SaleDashboard = () => {
 
   useEffect(() => {
     loadDashboard();
-  }, []);
+  }, [selectedYear, countryRange]);
+
+  const handleBestSellerViewAll = () => {
+    navigate("/products");
+  };
+
+  const handleTransactionViewAll = (activeTab) => {
+    const route = transactionRoutes[activeTab] || "/sales/sales/online-orders";
+    navigate(route);
+  };
 
   return (
     <div className="space-y-6">
@@ -55,6 +84,7 @@ const SaleDashboard = () => {
           <BestSellerCard
             items={dashboardData.bestSellers}
             loading={loading}
+            onViewAll={handleBestSellerViewAll}
           />
         </div>
 
@@ -62,6 +92,7 @@ const SaleDashboard = () => {
           <RecentTransactionsCard
             transactionsByTab={dashboardData.recentTransactions}
             loading={loading}
+            onViewAll={handleTransactionViewAll}
           />
         </div>
       </div>
@@ -70,6 +101,8 @@ const SaleDashboard = () => {
         <SalesAnalyticsCard
           data={dashboardData.salesAnalytics}
           loading={loading}
+          year={selectedYear}
+          onYearChange={setSelectedYear}
         />
 
         <SalesByCountriesCard
@@ -77,6 +110,8 @@ const SaleDashboard = () => {
           sales={dashboardData.salesByCountries?.sales}
           changePercent={dashboardData.salesByCountries?.changePercent}
           loading={loading}
+          selectedRange={countryRange}
+          onRangeChange={setCountryRange}
         />
       </div>
 

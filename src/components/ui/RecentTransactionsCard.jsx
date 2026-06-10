@@ -85,13 +85,15 @@ export default function RecentTransactions({
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-slate-100">
             <Receipt className="h-4 w-4 text-slate-700" />
           </span>
+
           <h3 className="text-sm font-medium text-slate-800">
             Recent Transactions
           </h3>
         </div>
 
         <button
-          onClick={onViewAll}
+          type="button"
+          onClick={() => onViewAll?.(active)}
           className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
         >
           View All <ChevronRight className="h-3.5 w-3.5" />
@@ -102,6 +104,7 @@ export default function RecentTransactions({
         <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
           {tabs.map((t) => (
             <button
+              type="button"
               key={t}
               onClick={() => setActive(t)}
               className={[

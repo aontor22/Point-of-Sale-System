@@ -13,11 +13,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Loader2 } from "lucide-react";
 
+const rangeLabels = {
+  this_week: "This Week",
+  last_week: "Last Week",
+  this_month: "This Month",
+  last_3_months: "Last 3 Months",
+};
+
 export default function SalesByCountriesCard({
   label = "No Country",
   sales = 0,
   changePercent = 0,
   loading = false,
+  selectedRange = "this_week",
+  onRangeChange,
 }) {
   const blue = "rgb(30 64 175)";
   const primary = "rgb(37 99 235)";
@@ -35,16 +44,20 @@ export default function SalesByCountriesCard({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="outline" className="h-8 gap-2">
-              This Week
+              {rangeLabels[selectedRange] || "This Week"}
               <ChevronDown className="h-4 w-4 opacity-70" />
             </Button>
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end">
-            <DropdownMenuItem>This Week</DropdownMenuItem>
-            <DropdownMenuItem>Last Week</DropdownMenuItem>
-            <DropdownMenuItem>This Month</DropdownMenuItem>
-            <DropdownMenuItem>Last 3 Months</DropdownMenuItem>
+            {Object.entries(rangeLabels).map(([value, text]) => (
+              <DropdownMenuItem
+                key={value}
+                onClick={() => onRangeChange?.(value)}
+              >
+                {text}
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </CardHeader>
@@ -138,7 +151,7 @@ export default function SalesByCountriesCard({
                   {Number(changePercent || 0) >= 0 ? "▲" : "▼"}{" "}
                   {Math.abs(Number(changePercent || 0))}%
                 </span>{" "}
-                increase compare to last week
+                compare to previous period
               </div>
             </>
           )}

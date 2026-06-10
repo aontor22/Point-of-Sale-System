@@ -16,7 +16,11 @@ const formatPrice = (value) => {
   return `${Number(value || 0).toLocaleString()} BDT`;
 };
 
-export default function BestSellerCard({ items = [], loading = false }) {
+export default function BestSellerCard({
+  items = [],
+  loading = false,
+  onViewAll,
+}) {
   const list = items.map((item, index) => ({
     name: item.name || "Unknown Product",
     price: formatPrice(item.price),
@@ -29,7 +33,12 @@ export default function BestSellerCard({ items = [], loading = false }) {
       <CardHeader className="flex flex-row items-center border-b -pb-0 justify-between space-y-0">
         <CardTitle className="text-sm font-semibold">Best Seller</CardTitle>
 
-        <Button variant="ghost" size="sm" className="h-7 border px-2 text-xs">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 border px-2 text-xs"
+          onClick={onViewAll}
+        >
           View All <ChevronRight className="h-3.5 w-3.5" />
         </Button>
       </CardHeader>
