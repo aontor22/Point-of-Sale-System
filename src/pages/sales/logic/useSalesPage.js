@@ -25,8 +25,17 @@ export const SALES_STATUS_FORM_FIELDS = [
   {
     name: "status",
     label: "Order Status",
-    type: "text",
+    type: "select",
     required: true,
+    placeholder: "Select order status",
+    options: [
+      { label: "Completed", value: "COMPLETED" },
+      { label: "Hold", value: "HOLD" },
+      { label: "Draft", value: "DRAFT" },
+      { label: "Returned", value: "RETURNED" },
+      { label: "Cancelled", value: "CANCELLED" },
+      { label: "Void", value: "VOID" },
+    ],
   },
 ];
 
