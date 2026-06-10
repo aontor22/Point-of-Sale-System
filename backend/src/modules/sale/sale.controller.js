@@ -63,7 +63,20 @@ const SALE_PAGE_CONFIGS = {
   },
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 const toNumber = (value) => Number(value || 0);
 
@@ -101,6 +114,33 @@ const parseDateRange = (startDate, endDate) => {
   }
 
   return Object.keys(createdAt).length ? { createdAt } : {};
+};
+
+const getCountryRangeWhere = (range) => {
+  const now = new Date();
+  const start = new Date();
+  const end = new Date();
+
+  if (range === "last_week") {
+    start.setDate(now.getDate() - 14);
+    end.setDate(now.getDate() - 7);
+  } else if (range === "this_month") {
+    start.setDate(1);
+  } else if (range === "last_3_months") {
+    start.setMonth(now.getMonth() - 3);
+  } else {
+    start.setDate(now.getDate() - 7);
+  }
+
+  start.setHours(0, 0, 0, 0);
+  end.setHours(23, 59, 59, 999);
+
+  return {
+    createdAt: {
+      gte: start,
+      lte: end,
+    },
+  };
 };
 
 const buildSalesWhere = (req, pageConfig = {}) => {
@@ -201,7 +241,7 @@ const mapExpenseTransaction = (expense) => ({
   id: expense.id,
   date: formatDashboardDate(expense.createdAt),
   name: expense.description || expense.vendor || "Expense",
-  orderNo: expense.invoiceNo || expense.id,
+  orderNo: expense.id,
   avatar: null,
   status: toTitleCase(expense.status),
   total: toNumber(expense.amount),
@@ -211,7 +251,9 @@ const getSalesDashboard = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
 
-    const currentYear = new Date().getFullYear();
+    const currentYear = Number(req.query.year || new Date().getFullYear());
+    const countryRange = req.query.countryRange || "this_week";
+
     const yearStart = new Date(currentYear, 0, 1);
     const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59, 999);
 
@@ -296,7 +338,10 @@ const getSalesDashboard = async (req, res, next) => {
       }),
 
       prisma.sale.findMany({
-        where: { companyId },
+        where: {
+          companyId,
+          ...getCountryRangeWhere(countryRange),
+        },
         select: {
           grandTotal: true,
           customer: {
@@ -324,6 +369,7 @@ const getSalesDashboard = async (req, res, next) => {
 
     saleItems.forEach((item) => {
       const productId = item.productId;
+
       const existing = bestSellerMap.get(productId) || {
         productId,
         name: item.product?.name || "Unknown Product",
@@ -357,6 +403,7 @@ const getSalesDashboard = async (req, res, next) => {
 
     countrySales.forEach((sale) => {
       const country = sale.customer?.country || "Unknown";
+
       const existing = countryMap.get(country) || {
         label: country,
         sales: 0,
@@ -425,7 +472,9 @@ const getSalesListByConfig = (configKey) => async (req, res, next) => {
         orderBy: { createdAt: "desc" },
         include: SALE_INCLUDE,
       }),
+
       prisma.sale.count({ where }),
+
       prisma.sale.aggregate({
         where,
         _sum: {
@@ -530,6 +579,7 @@ const updateSaleStatus = async (req, res, next) => {
 
 module.exports = {
   getSalesDashboard,
+
   getOnlineOrders: getSalesListByConfig("onlineOrders"),
   getPosOrders: getSalesListByConfig("posOrders"),
   getInvoices: getSalesListByConfig("invoices"),
@@ -538,6 +588,7 @@ module.exports = {
   getSplitHoldBills: getSalesListByConfig("splitHoldBills"),
   getReturnExchange: getSalesListByConfig("returnExchange"),
   getMultiPaymentSupport: getSalesListByConfig("multiPaymentSupport"),
+
   getSaleById,
   updateSaleStatus,
 };
