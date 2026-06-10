@@ -63,7 +63,29 @@ const SALE_PAGE_CONFIGS = {
   },
 };
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 const toNumber = (value) => Number(value || 0);
+
+const toTitleCase = (value = "") => {
+  return String(value)
+    .toLowerCase()
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+};
+
+const formatDashboardDate = (date) => {
+  if (!date) return "-";
+
+  return new Date(date)
+    .toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
+    .toUpperCase();
+};
 
 const parseDateRange = (startDate, endDate) => {
   const createdAt = {};
@@ -153,6 +175,237 @@ const buildSalesWhere = (req, pageConfig = {}) => {
   }
 
   return where;
+};
+
+const mapSaleTransaction = (sale) => ({
+  id: sale.id,
+  date: formatDashboardDate(sale.createdAt),
+  name: sale.customer?.name || "Walk-in Customer",
+  orderNo: sale.invoiceNo || sale.transactionNo || sale.id,
+  avatar: sale.customer?.image || null,
+  status: toTitleCase(sale.status),
+  total: toNumber(sale.grandTotal),
+});
+
+const mapPurchaseTransaction = (purchase) => ({
+  id: purchase.id,
+  date: formatDashboardDate(purchase.createdAt),
+  name: purchase.supplier?.name || "Supplier",
+  orderNo: purchase.referenceNo || purchase.id,
+  avatar: purchase.supplier?.image || null,
+  status: toTitleCase(purchase.status),
+  total: toNumber(purchase.totalAmount),
+});
+
+const mapExpenseTransaction = (expense) => ({
+  id: expense.id,
+  date: formatDashboardDate(expense.createdAt),
+  name: expense.description || expense.vendor || "Expense",
+  orderNo: expense.invoiceNo || expense.id,
+  avatar: null,
+  status: toTitleCase(expense.status),
+  total: toNumber(expense.amount),
+});
+
+const getSalesDashboard = async (req, res, next) => {
+  try {
+    const companyId = req.user.companyId;
+
+    const currentYear = new Date().getFullYear();
+    const yearStart = new Date(currentYear, 0, 1);
+    const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59, 999);
+
+    const [
+      recentSales,
+      recentPurchases,
+      recentExpenses,
+      quotationSales,
+      invoiceSales,
+      saleItems,
+      yearlySales,
+      countrySales,
+      salesAggregate,
+    ] = await Promise.all([
+      prisma.sale.findMany({
+        where: { companyId },
+        take: 4,
+        orderBy: { createdAt: "desc" },
+        include: SALE_INCLUDE,
+      }),
+
+      prisma.purchase.findMany({
+        where: { companyId },
+        take: 4,
+        orderBy: { createdAt: "desc" },
+        include: {
+          supplier: true,
+        },
+      }),
+
+      prisma.expense.findMany({
+        where: { companyId },
+        take: 4,
+        orderBy: { createdAt: "desc" },
+      }),
+
+      prisma.sale.findMany({
+        where: {
+          companyId,
+          status: "DRAFT",
+        },
+        take: 4,
+        orderBy: { createdAt: "desc" },
+        include: SALE_INCLUDE,
+      }),
+
+      prisma.sale.findMany({
+        where: {
+          companyId,
+          status: {
+            in: ["COMPLETED", "RETURNED", "HOLD", "DRAFT", "CANCELLED", "VOID"],
+          },
+        },
+        take: 4,
+        orderBy: { createdAt: "desc" },
+        include: SALE_INCLUDE,
+      }),
+
+      prisma.saleItem.findMany({
+        where: {
+          sale: {
+            companyId,
+          },
+        },
+        include: {
+          product: true,
+        },
+      }),
+
+      prisma.sale.findMany({
+        where: {
+          companyId,
+          createdAt: {
+            gte: yearStart,
+            lte: yearEnd,
+          },
+        },
+        select: {
+          createdAt: true,
+          grandTotal: true,
+        },
+      }),
+
+      prisma.sale.findMany({
+        where: { companyId },
+        select: {
+          grandTotal: true,
+          customer: {
+            select: {
+              country: true,
+            },
+          },
+        },
+      }),
+
+      prisma.sale.aggregate({
+        where: { companyId },
+        _sum: {
+          grandTotal: true,
+          paidAmount: true,
+          dueAmount: true,
+        },
+        _count: {
+          id: true,
+        },
+      }),
+    ]);
+
+    const bestSellerMap = new Map();
+
+    saleItems.forEach((item) => {
+      const productId = item.productId;
+      const existing = bestSellerMap.get(productId) || {
+        productId,
+        name: item.product?.name || "Unknown Product",
+        price: toNumber(item.product?.price || item.price),
+        image: item.product?.image || null,
+        sales: 0,
+        amount: 0,
+      };
+
+      existing.sales += Number(item.quantity || 0);
+      existing.amount += toNumber(item.subtotal);
+
+      bestSellerMap.set(productId, existing);
+    });
+
+    const bestSellers = Array.from(bestSellerMap.values())
+      .sort((a, b) => b.sales - a.sales)
+      .slice(0, 5);
+
+    const monthlyMap = MONTHS.map((month) => ({
+      m: month,
+      v: 0,
+    }));
+
+    yearlySales.forEach((sale) => {
+      const monthIndex = new Date(sale.createdAt).getMonth();
+      monthlyMap[monthIndex].v += toNumber(sale.grandTotal);
+    });
+
+    const countryMap = new Map();
+
+    countrySales.forEach((sale) => {
+      const country = sale.customer?.country || "Unknown";
+      const existing = countryMap.get(country) || {
+        label: country,
+        sales: 0,
+        amount: 0,
+      };
+
+      existing.sales += 1;
+      existing.amount += toNumber(sale.grandTotal);
+
+      countryMap.set(country, existing);
+    });
+
+    const topCountry =
+      Array.from(countryMap.values()).sort((a, b) => b.sales - a.sales)[0] || {
+        label: "No Country",
+        sales: 0,
+        amount: 0,
+      };
+
+    return res.status(200).json({
+      success: true,
+      message: "Sales dashboard fetched successfully",
+      data: {
+        summary: {
+          totalOrders: salesAggregate._count.id || 0,
+          grandTotal: toNumber(salesAggregate._sum.grandTotal),
+          paidAmount: toNumber(salesAggregate._sum.paidAmount),
+          dueAmount: toNumber(salesAggregate._sum.dueAmount),
+        },
+        bestSellers,
+        recentTransactions: {
+          Sale: recentSales.map(mapSaleTransaction),
+          Purchase: recentPurchases.map(mapPurchaseTransaction),
+          Quotation: quotationSales.map(mapSaleTransaction),
+          Expenses: recentExpenses.map(mapExpenseTransaction),
+          Invoices: invoiceSales.map(mapSaleTransaction),
+        },
+        salesAnalytics: monthlyMap,
+        salesByCountries: {
+          label: topCountry.label,
+          sales: topCountry.sales,
+          amount: topCountry.amount,
+          changePercent: 0,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 const getSalesListByConfig = (configKey) => async (req, res, next) => {
@@ -276,6 +529,7 @@ const updateSaleStatus = async (req, res, next) => {
 };
 
 module.exports = {
+  getSalesDashboard,
   getOnlineOrders: getSalesListByConfig("onlineOrders"),
   getPosOrders: getSalesListByConfig("posOrders"),
   getInvoices: getSalesListByConfig("invoices"),
