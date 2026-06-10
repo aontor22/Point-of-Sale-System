@@ -69,6 +69,14 @@ import Purchase from "./pages/purchase/Purchases";
 import PurchaseReturn from "./pages/purchase/PurchasesReturn";
 import PurchaseOrder from "./pages/purchase/PurchasesOrder";
 
+import OnlineOrders from "./pages/sales/OnlineOrders";
+import POSOrders from "./pages/sales/POSOrders";
+import Invoice from "./pages/sales/Invoice";
+import SalesReturn from "./pages/sales/SalesReturn";
+import Quotation from "./pages/sales/Quotation";
+import SplitHoldBill from "./pages/sales/SplitHoldBill";
+import ReturnExchange from "./pages/sales/ReturnExchange";
+import MultiPaymentSupport from "./pages/sales/MultiPaymentSupport";
 import POS1 from "./pages/sales/POS1";
 import POS2 from "./pages/sales/POS2";
 import POS3 from "./pages/sales/POS3";
@@ -246,6 +254,14 @@ function App() {
               element={<PurchaseOrder />}
             />
 
+            <Route path="/sales/sales/online-orders" element={<OnlineOrders />} />
+            <Route path="/sales/sales/pos-orders" element={<POSOrders />} />
+            <Route path="/sales/invoice" element={<Invoice />} />
+            <Route path="/sales/sales-return" element={<SalesReturn />} />
+            <Route path="/sales/quotation" element={<Quotation />} />
+            <Route path="/sales/pos/split-hold-bill" element={<SplitHoldBill />} />
+            <Route path="/sales/pos/return-exchange" element={<ReturnExchange />} />
+            <Route path="/sales/pos/multi-payment-support" element={<MultiPaymentSupport />} />
             <Route path="/sales/pos/pos-1" element={<POS1 />} />
             <Route path="/sales/pos/pos-2" element={<POS2 />} />
             <Route path="/sales/pos/pos-3" element={<POS3 />} />

@@ -115,8 +115,8 @@ export const sidebarData = [
             {
                 name: "Sales", icon: ChartNoAxesCombined, path: "/sales/sales", subItems: [
 
-                    { name: "Online Orders", path: "sales/sales/online-orders" },
-                    { name: "POS Orders", path: "sales/sales/pos-orders" },
+                    { name: "Online Orders", path: "/sales/sales/online-orders" },
+                    { name: "POS Orders", path: "/sales/sales/pos-orders" },
 
                 ]
             },
@@ -126,12 +126,12 @@ export const sidebarData = [
             {
                 name: "POS", icon: ShoppingCart, path: "/sales/pos", subItems: [
 
-                    { name: "Split/Hold Bill", path: "sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "sales/pos/pos-orders" },
-                    { name: "Multi payment Support", path: "sales/pos/multi-payment-support" },
-                    { name: "POS 1", path: "sales/pos/pos-1" },
-                    { name: "POS 2", path: "sales/pos/pos-2" },
-                    { name: "POS 3", path: "sales/pos/pos-3" },
+                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
+                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
+                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
+                    { name: "POS 1", path: "/sales/pos/pos-1" },
+                    { name: "POS 2", path: "/sales/pos/pos-2" },
+                    { name: "POS 3", path: "/sales/pos/pos-3" },
 
                 ]
             }
@@ -219,9 +219,9 @@ export const sidebarData = [
         items: [
             {
                 name: "General Settings", icon: Settings, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "sales/pos/pos-orders" },
-                    { name: "Multi payment Support", path: "sales/pos/multi-payment-support" },
+                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
+                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
+                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
                     { name: "POS 4", path: "sales/pos/pos-4" },
                     { name: "POS 5", path: "sales/pos/pos-5" },
 
@@ -229,47 +229,47 @@ export const sidebarData = [
             },
             {
                 name: "Website Settings", icon: Globe, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "sales/pos/pos-orders" },
-                    { name: "Multi payment Support", path: "sales/pos/multi-payment-support" },
-                    { name: "POS 1", path: "sales/pos/pos-1" },
-                    { name: "POS 2", path: "sales/pos/pos-2" },
-                    { name: "POS 3", path: "sales/pos/pos-3" },
+                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
+                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
+                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
+                    { name: "POS 1", path: "/sales/pos/pos-1" },
+                    { name: "POS 2", path: "/sales/pos/pos-2" },
+                    { name: "POS 3", path: "/sales/pos/pos-3" },
 
 
                 ]
             }, {
                 name: "App Settings", icon: Smartphone, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "sales/pos/pos-orders" },
-                    { name: "Multi payment Support", path: "sales/pos/multi-payment-support" },
+                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
+                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
+                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
                     { name: "POS 4", path: "sales/pos/pos-4" },
                     { name: "POS 5", path: "sales/pos/pos-5" },
 
                 ]
             }, {
                 name: "System Settings", icon: Monitor, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "sales/pos/pos-orders" },
-                    { name: "Multi payment Support", path: "sales/pos/multi-payment-support" },
+                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
+                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
+                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
                     { name: "POS 4", path: "sales/pos/pos-4" },
                     { name: "POS 5", path: "sales/pos/pos-5" },
 
                 ]
             }, {
                 name: "Financial Settings", icon: TbSettingsDollar, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "sales/pos/pos-orders" },
-                    { name: "Multi payment Support", path: "sales/pos/multi-payment-support" },
+                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
+                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
+                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
                     { name: "POS 4", path: "sales/pos/pos-4" },
                     { name: "POS 5", path: "sales/pos/pos-5" },
 
                 ]
             }, {
                 name: "Other Settings", icon: Bolt, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "sales/pos/pos-orders" },
-                    { name: "Multi payment Support", path: "sales/pos/multi-payment-support" },
+                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
+                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
+                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
                     { name: "POS 4", path: "sales/pos/pos-4" },
                     { name: "POS 5", path: "sales/pos/pos-5" },
 
