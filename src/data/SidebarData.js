@@ -106,7 +106,7 @@ export const sidebarData = [
             { name: "Manage Stock", icon: Settings, path: "/stock/manage" },
             { name: "Stock Adjustment", icon: Settings, path: "/stock/adjustment" },
             { name: "Stock Transfer", icon: Shuffle, path: "/stock/transfer" },
-            { name: "Stock Alert Settings", icon: FileSignal, path: "/stock/alerts" },
+            { name: "Stock Alert Settings", icon: FileSignal, path: "/stock/alert-settings" },
             { name: "Stock Valuation Report", icon: FileChartPie, path: "/reports/stock-valuation" }
         ]
     }, {

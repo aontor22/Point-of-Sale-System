@@ -39,6 +39,7 @@ import BulkUpload from "./pages/inventory/BulkUpload";
 import ManageStock from "./pages/stock/ManageStock";
 import StockAdjustment from "./pages/stock/StockAdjustment";
 import StockTransfer from "./pages/stock/StockTransfer";
+import StockAlertSetting from "./pages/stock/StockAlertSetting";
 import StockValuationReport from "./pages/stock/StockValuationReport";
 
 import SaleReports from "./pages/reports/SaleReports";
@@ -188,6 +189,7 @@ function App() {
             <Route path="/stock/manage" element={<ManageStock />} />
             <Route path="/stock/adjustment" element={<StockAdjustment />} />
             <Route path="/stock/transfer" element={<StockTransfer />} />
+            <Route path="/stock/alert-settings" element={<StockAlertSetting />} />
             <Route
               path="/reports/stock-valuation"
               element={<StockValuationReport />}
