@@ -4,6 +4,7 @@ import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 
 import { getSalesList, updateSaleStatus } from "@/services/salesService";
+import { appToast } from "@/components/ui/AppToast";
 
 export const SALES_VIEW_FIELDS = [
   { key: "invoiceNo", label: "Invoice No" },
@@ -140,6 +141,7 @@ export function useSalesPage({ endpoint }) {
         paidAmount: 0,
         dueAmount: 0,
       });
+      appToast.error(error?.response?.data?.message || "Failed to load sales page");
     } finally {
       setLoading(false);
     }
@@ -216,10 +218,11 @@ export function useSalesPage({ endpoint }) {
       });
       const mapped = mapSaleRow(sale);
       setRows((prev) => prev.map((item) => (item.id === selectedItem.id ? mapped : item)));
+      appToast.info("Sale status updated successfully");
       setEditOpen(false);
     } catch (error) {
       console.error("Failed to update sale status", error);
-      alert(error?.response?.data?.message || "Failed to update sale status");
+      appToast.error(error?.response?.data?.message || "Failed to update sale status");
     }
   };
 
