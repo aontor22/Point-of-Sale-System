@@ -1,0 +1,34 @@
+const express = require("express");
+
+const {
+  getOnlineOrders,
+  getPosOrders,
+  getInvoices,
+  getSalesReturns,
+  getQuotations,
+  getSplitHoldBills,
+  getReturnExchange,
+  getMultiPaymentSupport,
+  getSaleById,
+  updateSaleStatus,
+} = require("./sale.controller");
+
+const { auth } = require("../../middleware/auth.middleware");
+const { permission } = require("../../middleware/permission.middleware");
+
+const router = express.Router();
+
+router.get("/online-orders", auth, permission("sales.view"), getOnlineOrders);
+router.get("/pos-orders", auth, permission("sales.view"), getPosOrders);
+router.get("/invoices", auth, permission("sales.view"), getInvoices);
+router.get("/returns", auth, permission("sales.view"), getSalesReturns);
+router.get("/quotations", auth, permission("sales.view"), getQuotations);
+
+router.get("/pos/split-hold-bills", auth, permission("sales.view"), getSplitHoldBills);
+router.get("/pos/return-exchange", auth, permission("sales.view"), getReturnExchange);
+router.get("/pos/multi-payment-support", auth, permission("sales.view"), getMultiPaymentSupport);
+
+router.get("/:id", auth, permission("sales.view"), getSaleById);
+router.patch("/:id/status", auth, permission("sales.create"), updateSaleStatus);
+
+module.exports = router;
