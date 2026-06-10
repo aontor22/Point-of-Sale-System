@@ -5,6 +5,8 @@ import {
   updateStockAlertSetting,
 } from "@/services/stockAlertService";
 
+import { appToast } from "@/components/ui/AppToast";
+
 export const STOCK_ALERT_VIEW_FIELDS = [
   { key: "name", label: "Product Name" },
   { key: "sku", label: "SKU" },
@@ -100,6 +102,7 @@ export function useStockAlertSetting() {
     } catch (error) {
       console.error("Failed to load stock alert settings", error);
       setRows([]);
+      appToast.error(error?.response?.data?.message || "Failed to load stock alert settings");
     } finally {
       setLoading(false);
     }
@@ -192,11 +195,13 @@ export function useStockAlertSetting() {
         prev.map((item) => (item.id === selectedItem.id ? mapped : item))
       );
 
+      appToast.info("Stock alert updated successfully");
+
       setEditOpen(false);
       loadSettings();
     } catch (error) {
       console.error("Failed to update stock alert setting", error);
-      alert(error?.response?.data?.message || "Failed to update stock alert");
+      appToast.error(error?.response?.data?.message || "Failed to update stock alert");
     }
   };
 
