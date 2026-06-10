@@ -47,6 +47,7 @@ import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
 import {
+import { appToast } from "@/components/ui/AppToast";
     getSuppliers,
     createSupplier,
     updateSupplier,
@@ -185,7 +186,7 @@ export default function SupplierPage() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch suppliers:", error);
-            alert(error.response?.data?.message || "Failed to fetch suppliers");
+            appToast.error(error.response?.data?.message || "Failed to fetch suppliers");
         } finally {
             setLoading(false);
         }
@@ -271,7 +272,7 @@ export default function SupplierPage() {
 
     const handleAddSave = async (formData) => {
         if (!formData.name?.trim()) {
-            alert("Supplier name is required");
+            appToast.error("Supplier name is required");
             return;
         }
 
@@ -279,10 +280,10 @@ export default function SupplierPage() {
             await createSupplier(normalizeSupplierPayload(formData));
             setPage(1);
             await fetchSuppliers({ pageNumber: 1 });
-            alert("Supplier created successfully");
+            appToast.error("Supplier created successfully");
         } catch (error) {
             console.error("Failed to create supplier:", error);
-            alert(error.response?.data?.message || "Failed to create supplier");
+            appToast.error(error.response?.data?.message || "Failed to create supplier");
         }
     };
 
@@ -290,7 +291,7 @@ export default function SupplierPage() {
         if (!selectedSupplier?.id) return;
 
         if (!formData.name?.trim()) {
-            alert("Supplier name is required");
+            appToast.error("Supplier name is required");
             return;
         }
 
@@ -301,10 +302,10 @@ export default function SupplierPage() {
             );
 
             await fetchSuppliers();
-            alert("Supplier updated successfully");
+            appToast.error("Supplier updated successfully");
         } catch (error) {
             console.error("Failed to update supplier:", error);
-            alert(error.response?.data?.message || "Failed to update supplier");
+            appToast.error(error.response?.data?.message || "Failed to update supplier");
         }
     };
 
@@ -319,10 +320,10 @@ export default function SupplierPage() {
             setDeletingId(id);
             await deleteSupplier(id);
             await fetchSuppliers();
-            alert("Supplier deleted successfully");
+            appToast.error("Supplier deleted successfully");
         } catch (error) {
             console.error("Failed to delete supplier:", error);
-            alert(error.response?.data?.message || "Failed to delete supplier");
+            appToast.error(error.response?.data?.message || "Failed to delete supplier");
         } finally {
             setDeletingId(null);
         }

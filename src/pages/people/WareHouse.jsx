@@ -47,6 +47,7 @@ import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
 import {
+import { appToast } from "@/components/ui/AppToast";
     getWarehouses,
     createWarehouse,
     updateWarehouse,
@@ -190,7 +191,7 @@ export default function WarehousePage() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch warehouses:", error);
-            alert(error.response?.data?.message || "Failed to fetch warehouses");
+            appToast.error(error.response?.data?.message || "Failed to fetch warehouses");
         } finally {
             setLoading(false);
         }
@@ -276,7 +277,7 @@ export default function WarehousePage() {
 
     const handleAddSave = async (formData) => {
         if (!formData.name?.trim()) {
-            alert("Warehouse name is required");
+            appToast.error("Warehouse name is required");
             return;
         }
 
@@ -284,10 +285,10 @@ export default function WarehousePage() {
             await createWarehouse(normalizeWarehousePayload(formData));
             setPage(1);
             await fetchWarehouses({ pageNumber: 1 });
-            alert("Warehouse created successfully");
+            appToast.error("Warehouse created successfully");
         } catch (error) {
             console.error("Failed to create warehouse:", error);
-            alert(error.response?.data?.message || "Failed to create warehouse");
+            appToast.error(error.response?.data?.message || "Failed to create warehouse");
         }
     };
 
@@ -295,7 +296,7 @@ export default function WarehousePage() {
         if (!selectedWarehouse?.id) return;
 
         if (!formData.name?.trim()) {
-            alert("Warehouse name is required");
+            appToast.error("Warehouse name is required");
             return;
         }
 
@@ -306,10 +307,10 @@ export default function WarehousePage() {
             );
 
             await fetchWarehouses();
-            alert("Warehouse updated successfully");
+            appToast.error("Warehouse updated successfully");
         } catch (error) {
             console.error("Failed to update warehouse:", error);
-            alert(error.response?.data?.message || "Failed to update warehouse");
+            appToast.error(error.response?.data?.message || "Failed to update warehouse");
         }
     };
 
@@ -324,10 +325,10 @@ export default function WarehousePage() {
             setDeletingId(id);
             await deleteWarehouse(id);
             await fetchWarehouses();
-            alert("Warehouse deleted successfully");
+            appToast.error("Warehouse deleted successfully");
         } catch (error) {
             console.error("Failed to delete warehouse:", error);
-            alert(error.response?.data?.message || "Failed to delete warehouse");
+            appToast.error(error.response?.data?.message || "Failed to delete warehouse");
         } finally {
             setDeletingId(null);
         }

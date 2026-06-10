@@ -46,6 +46,7 @@ import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
 import {
+import { appToast } from "@/components/ui/AppToast";
     getStores,
     createStore,
     updateStore,
@@ -175,7 +176,7 @@ export default function StorePage() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch stores:", error);
-            alert(error.response?.data?.message || "Failed to fetch stores");
+            appToast.error(error.response?.data?.message || "Failed to fetch stores");
         } finally {
             setLoading(false);
         }
@@ -261,7 +262,7 @@ export default function StorePage() {
 
     const handleAddSave = async (formData) => {
         if (!formData.name?.trim()) {
-            alert("Store name is required");
+            appToast.error("Store name is required");
             return;
         }
 
@@ -269,10 +270,10 @@ export default function StorePage() {
             await createStore(normalizeStorePayload(formData));
             setPage(1);
             await fetchStores({ pageNumber: 1 });
-            alert("Store created successfully");
+            appToast.error("Store created successfully");
         } catch (error) {
             console.error("Failed to create store:", error);
-            alert(error.response?.data?.message || "Failed to create store");
+            appToast.error(error.response?.data?.message || "Failed to create store");
         }
     };
 
@@ -280,17 +281,17 @@ export default function StorePage() {
         if (!selectedStore?.id) return;
 
         if (!formData.name?.trim()) {
-            alert("Store name is required");
+            appToast.error("Store name is required");
             return;
         }
 
         try {
             await updateStore(selectedStore.id, normalizeStorePayload(formData));
             await fetchStores();
-            alert("Store updated successfully");
+            appToast.error("Store updated successfully");
         } catch (error) {
             console.error("Failed to update store:", error);
-            alert(error.response?.data?.message || "Failed to update store");
+            appToast.error(error.response?.data?.message || "Failed to update store");
         }
     };
 
@@ -305,10 +306,10 @@ export default function StorePage() {
             setDeletingId(id);
             await deleteStore(id);
             await fetchStores();
-            alert("Store deleted successfully");
+            appToast.error("Store deleted successfully");
         } catch (error) {
             console.error("Failed to delete store:", error);
-            alert(error.response?.data?.message || "Failed to delete store");
+            appToast.error(error.response?.data?.message || "Failed to delete store");
         } finally {
             setDeletingId(null);
         }

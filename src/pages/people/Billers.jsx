@@ -47,6 +47,8 @@ import ExportsButtons from "@/components/ui/ExportsButtons";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
+
+import { appToast } from "@/components/ui/AppToast";
 import {
     getBillers,
     createBiller,
@@ -193,7 +195,7 @@ export default function BillersPage() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch billers:", error);
-            alert(error.response?.data?.message || "Failed to fetch billers");
+            appToast.error(error.response?.data?.message || "Failed to fetch billers");
         } finally {
             setLoading(false);
         }
@@ -279,7 +281,7 @@ export default function BillersPage() {
 
     const handleAddSave = async (formData) => {
         if (!formData.name?.trim()) {
-            alert("Biller name is required");
+            appToast.error("Biller name is required");
             return;
         }
 
@@ -287,10 +289,10 @@ export default function BillersPage() {
             await createBiller(normalizeBillerPayload(formData));
             setPage(1);
             await fetchBillers({ pageNumber: 1 });
-            alert("Biller created successfully");
+            appToast.error("Biller created successfully");
         } catch (error) {
             console.error("Failed to create biller:", error);
-            alert(error.response?.data?.message || "Failed to create biller");
+            appToast.error(error.response?.data?.message || "Failed to create biller");
         }
     };
 
@@ -298,7 +300,7 @@ export default function BillersPage() {
         if (!selectedBiller?.id) return;
 
         if (!formData.name?.trim()) {
-            alert("Biller name is required");
+            appToast.error("Biller name is required");
             return;
         }
 
@@ -309,10 +311,10 @@ export default function BillersPage() {
             );
 
             await fetchBillers();
-            alert("Biller updated successfully");
+            appToast.error("Biller updated successfully");
         } catch (error) {
             console.error("Failed to update biller:", error);
-            alert(error.response?.data?.message || "Failed to update biller");
+            appToast.error(error.response?.data?.message || "Failed to update biller");
         }
     };
 
@@ -327,10 +329,10 @@ export default function BillersPage() {
             setDeletingId(id);
             await deleteBiller(id);
             await fetchBillers();
-            alert("Biller deleted successfully");
+            appToast.error("Biller deleted successfully");
         } catch (error) {
             console.error("Failed to delete biller:", error);
-            alert(error.response?.data?.message || "Failed to delete biller");
+            appToast.error(error.response?.data?.message || "Failed to delete biller");
         } finally {
             setDeletingId(null);
         }

@@ -48,6 +48,7 @@ import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
 import {
+import { appToast } from "@/components/ui/AppToast";
     getCustomers,
     createCustomer,
     updateCustomer,
@@ -187,7 +188,7 @@ export default function CustomerPage() {
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch customers:", error);
-            alert(error.response?.data?.message || "Failed to fetch customers");
+            appToast.error(error.response?.data?.message || "Failed to fetch customers");
         } finally {
             setLoading(false);
         }
@@ -273,7 +274,7 @@ export default function CustomerPage() {
 
     const handleAddSave = async (formData) => {
         if (!formData.name?.trim()) {
-            alert("Customer name is required");
+            appToast.error("Customer name is required");
             return;
         }
 
@@ -281,10 +282,10 @@ export default function CustomerPage() {
             await createCustomer(normalizeCustomerPayload(formData));
             setPage(1);
             await fetchCustomers({ pageNumber: 1 });
-            alert("Customer created successfully");
+            appToast.error("Customer created successfully");
         } catch (error) {
             console.error("Failed to create customer:", error);
-            alert(error.response?.data?.message || "Failed to create customer");
+            appToast.error(error.response?.data?.message || "Failed to create customer");
         }
     };
 
@@ -292,7 +293,7 @@ export default function CustomerPage() {
         if (!selectedCustomer?.id) return;
 
         if (!formData.name?.trim()) {
-            alert("Customer name is required");
+            appToast.error("Customer name is required");
             return;
         }
 
@@ -303,10 +304,10 @@ export default function CustomerPage() {
             );
 
             await fetchCustomers();
-            alert("Customer updated successfully");
+            appToast.error("Customer updated successfully");
         } catch (error) {
             console.error("Failed to update customer:", error);
-            alert(error.response?.data?.message || "Failed to update customer");
+            appToast.error(error.response?.data?.message || "Failed to update customer");
         }
     };
 
@@ -321,10 +322,10 @@ export default function CustomerPage() {
             setDeletingId(id);
             await deleteCustomer(id);
             await fetchCustomers();
-            alert("Customer deleted successfully");
+            appToast.error("Customer deleted successfully");
         } catch (error) {
             console.error("Failed to delete customer:", error);
-            alert(error.response?.data?.message || "Failed to delete customer");
+            appToast.error(error.response?.data?.message || "Failed to delete customer");
         } finally {
             setDeletingId(null);
         }

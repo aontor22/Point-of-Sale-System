@@ -6,6 +6,7 @@ import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 
 import purchaseReturns from "@/data/PurchaseOrderData";
+import { appToast } from "@/components/ui/AppToast";
 
 export default function usePurchasesReturn() {
     const [search, setSearch] = useState("");
@@ -49,7 +50,7 @@ export default function usePurchasesReturn() {
             setRows((prev) => prev.filter((row) => row.returnID !== rowId));
         } catch (err) {
             console.error("Delete failed:", err);
-            alert("Failed to delete item. Please try again.");
+            appToast.error("Failed to delete item. Please try again.");
         } finally {
             setDeletingId(null);
         }
