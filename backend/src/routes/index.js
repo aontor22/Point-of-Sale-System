@@ -50,6 +50,7 @@ router.use("/units", require("../modules/unit/unit.routes"));
 router.use("/warranties", require("../modules/warranty/warranty.routes"));
 router.use("/products", require("../modules/product/product.routes"));
 router.use("/sales", require("../modules/sale/sale.routes"));
+router.use("/purchases", require("../modules/purchase/purchase.routes"));
 router.use("/pos", require("../modules/pos/pos.routes"));
 router.use("/stock", require("../modules/stock/stock.routes"));
 router.use("/stock-alert-settings", require("../modules/stockAlert/stockAlert.routes"));
