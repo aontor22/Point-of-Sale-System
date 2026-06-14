@@ -9,6 +9,7 @@ import {
   getPurchaseReturns,
   updatePurchaseReturn,
 } from "@/services/purchaseService";
+import { appToast } from "@/components/ui/AppToast";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -125,6 +126,7 @@ export default function usePurchasesReturn() {
     } catch (error) {
       console.error("Failed to load purchase returns", error);
       setRows([]);
+      appToast.error(error?.response?.data?.message || "Failed to load purchase returns.");
     } finally {
       setLoading(false);
     }
@@ -193,11 +195,12 @@ export default function usePurchasesReturn() {
       const result = await updatePurchaseReturn(selectedReturn.id, toApiPayload(updated));
       const mapped = mapReturnRow(result.row || result.return);
       setRows((prev) => prev.map((row) => (row.id === selectedReturn.id ? mapped : row)));
+      appToast.info("Purchase return updated successfully");
       setEditOpen(false);
       await loadReturns();
     } catch (error) {
       console.error("Update purchase return failed", error);
-      alert(error?.response?.data?.message || "Failed to update purchase return.");
+      appToast.error(error?.response?.data?.message || "Failed to update purchase return.");
     }
   };
 
@@ -206,11 +209,12 @@ export default function usePurchasesReturn() {
       const result = await createPurchaseReturn(toApiPayload(data));
       const mapped = mapReturnRow(result.row || result.return);
       setRows((prev) => [mapped, ...prev]);
+      appToast.success("Purchase return created successfully");
       setAddOpen(false);
       await loadReturns();
     } catch (error) {
       console.error("Create purchase return failed", error);
-      alert(error?.response?.data?.message || "Failed to create purchase return.");
+      appToast.error(error?.response?.data?.message || "Failed to create purchase return.");
     }
   };
 
@@ -221,11 +225,12 @@ export default function usePurchasesReturn() {
     try {
       setDeletingId(rowId);
       await deletePurchaseReturn(rowId);
+      appToast.error("Purchase return deleted successfully");
       setRows((prev) => prev.filter((row) => row.id !== rowId));
       await loadReturns();
     } catch (error) {
       console.error("Delete purchase return failed", error);
-      alert(error?.response?.data?.message || "Failed to delete purchase return.");
+      appToast.error(error?.response?.data?.message || "Failed to delete purchase return.");
     } finally {
       setDeletingId(null);
     }

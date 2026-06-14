@@ -9,6 +9,7 @@ import {
   updatePurchase,
   deletePurchase,
 } from "@/services/purchaseService";
+import { appToast } from "@/components/ui/AppToast";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -208,6 +209,7 @@ export default function usePurchases() {
     } catch (error) {
       console.error("Failed to load purchases", error);
       setRows([]);
+      appToast.error(error?.response?.data?.message || "Failed to load purchases.");
     } finally {
       setLoading(false);
     }
@@ -328,11 +330,12 @@ export default function usePurchases() {
   const handleAddSave = async (formData) => {
     try {
       await createPurchase(cleanPayload(formData));
+      appToast.success("Purchase created successfully");
       setAddOpen(false);
       await loadPurchases();
     } catch (error) {
       console.error("Create purchase failed:", error);
-      alert(error?.response?.data?.message || "Failed to create purchase.");
+      appToast.error(error?.response?.data?.message || "Failed to create purchase.");
     }
   };
 
@@ -341,11 +344,12 @@ export default function usePurchases() {
       if (!selectedItem?.poID) return;
 
       await updatePurchase(selectedItem.poID, cleanPayload(formData));
+      appToast.info("Purchase updated successfully");
       setEditOpen(false);
       await loadPurchases();
     } catch (error) {
       console.error("Update purchase failed:", error);
-      alert(error?.response?.data?.message || "Failed to update purchase.");
+      appToast.error(error?.response?.data?.message || "Failed to update purchase.");
     }
   };
 
@@ -356,11 +360,12 @@ export default function usePurchases() {
     try {
       setDeletingId(rowId);
       await deletePurchase(rowId);
+      appToast.error("Purchase deleted successfully");
       setRows((prev) => prev.filter((row) => row.poID !== rowId));
       await loadPurchases();
     } catch (error) {
       console.error("Delete failed:", error);
-      alert(error?.response?.data?.message || "Failed to delete purchase.");
+      appToast.error(error?.response?.data?.message || "Failed to delete purchase.");
     } finally {
       setDeletingId(null);
     }

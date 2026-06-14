@@ -9,6 +9,7 @@ import {
   getPurchaseOrders,
   updatePurchaseOrder,
 } from "@/services/purchaseService";
+import { appToast } from "@/components/ui/AppToast";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -121,6 +122,7 @@ export default function usePurchasesOrder() {
     } catch (error) {
       console.error("Failed to load purchase orders", error);
       setRows([]);
+      appToast.error(error?.response?.data?.message || "Failed to load purchase orders.");
     } finally {
       setLoading(false);
     }
@@ -191,11 +193,12 @@ export default function usePurchasesOrder() {
       const result = await updatePurchaseOrder(selectedProduct.id, toApiPayload(updated));
       const mapped = mapOrderRow(result.row || result.order);
       setRows((prev) => prev.map((row) => (row.id === selectedProduct.id ? mapped : row)));
+      appToast.info("Purchase order updated successfully");
       setEditOpen(false);
       await loadOrders();
     } catch (error) {
       console.error("Update purchase order failed", error);
-      alert(error?.response?.data?.message || "Failed to update purchase order.");
+      appToast.error(error?.response?.data?.message || "Failed to update purchase order.");
     }
   };
 
@@ -204,11 +207,12 @@ export default function usePurchasesOrder() {
       const result = await createPurchaseOrder(toApiPayload(data));
       const mapped = mapOrderRow(result.row || result.order);
       setRows((prev) => [mapped, ...prev]);
+      appToast.success("Purchase order created successfully");
       setAddOpen(false);
       await loadOrders();
     } catch (error) {
       console.error("Create purchase order failed", error);
-      alert(error?.response?.data?.message || "Failed to create purchase order.");
+      appToast.error(error?.response?.data?.message || "Failed to create purchase order.");
     }
   };
 
@@ -219,11 +223,12 @@ export default function usePurchasesOrder() {
     try {
       setDeletingId(rowId);
       await deletePurchaseOrder(rowId);
+      appToast.error("Purchase order deleted successfully");
       setRows((prev) => prev.filter((row) => row.id !== rowId));
       await loadOrders();
     } catch (error) {
       console.error("Delete purchase order failed", error);
-      alert(error?.response?.data?.message || "Failed to delete purchase order.");
+      appToast.error(error?.response?.data?.message || "Failed to delete purchase order.");
     } finally {
       setDeletingId(null);
     }
