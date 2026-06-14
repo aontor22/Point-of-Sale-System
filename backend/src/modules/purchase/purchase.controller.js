@@ -324,26 +324,34 @@ const getPurchaseOptions = async (req, res, next) => {
     const companyId = req.user.companyId;
 
     const [suppliers, products, stores, warehouses, purchaseOrders] = await Promise.all([
+      // Match the Supplier page list: include both Active and Inactive suppliers.
+      // Purchase filters/forms should not hide a supplier just because its status is inactive.
       prisma.supplier.findMany({
-        where: { companyId, status: true },
+        where: { companyId },
         orderBy: { name: "asc" },
-        select: { id: true, code: true, name: true },
+        select: { id: true, code: true, name: true, status: true },
       }),
+
+      // Match the Products page list: load all company products for purchase dropdowns/forms.
       prisma.product.findMany({
-        where: { companyId, status: true },
+        where: { companyId },
         orderBy: { name: "asc" },
         include: { category: true, brand: true, unit: true },
       }),
+
+      // Keep filters consistent with existing Store/Warehouse pages as well.
       prisma.store.findMany({
-        where: { companyId, status: true },
+        where: { companyId },
         orderBy: { name: "asc" },
-        select: { id: true, name: true },
+        select: { id: true, name: true, status: true },
       }),
+
       prisma.warehouse.findMany({
-        where: { companyId, status: true },
+        where: { companyId },
         orderBy: { name: "asc" },
-        select: { id: true, name: true },
+        select: { id: true, name: true, status: true },
       }),
+
       prisma.purchaseOrder.findMany({
         where: { companyId },
         orderBy: { createdAt: "desc" },
