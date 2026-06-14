@@ -15,7 +15,7 @@ const MONTHS = [
   "Dec",
 ];
 
-const money = (value) => Number(value || 0);
+const toNumber = (value) => Number(value || 0);
 
 const formatDate = (date) => {
   if (!date) return "-";
@@ -74,7 +74,11 @@ const containsSearch = (fields, search) => {
   if (!search) return true;
   const query = String(search).toLowerCase();
 
-  return fields.some((field) => String(field || "").toLowerCase().includes(query));
+  return fields.some((field) =>
+    String(field || "")
+      .toLowerCase()
+      .includes(query)
+  );
 };
 
 const sendReport = (res, title, allRows, summary, req) => {
@@ -92,66 +96,128 @@ const sendReport = (res, title, allRows, summary, req) => {
   });
 };
 
+const getReportOptions = async (req, res, next) => {
+  try {
+    const companyId = req.user.companyId;
+
+    const [stores, products, categories, brands, units, customers, suppliers] =
+      await Promise.all([
+        prisma.store.findMany({
+          where: { companyId, status: true },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true },
+        }),
+        prisma.product.findMany({
+          where: { companyId, status: true },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, sku: true },
+        }),
+        prisma.category.findMany({
+          where: { companyId, status: true },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true },
+        }),
+        prisma.brand.findMany({
+          where: { companyId, status: true },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true },
+        }),
+        prisma.unit.findMany({
+          where: { companyId, status: true },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, shortName: true },
+        }),
+        prisma.customer.findMany({
+          where: { companyId, status: true },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, code: true },
+        }),
+        prisma.supplier.findMany({
+          where: { companyId, status: true },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, code: true },
+        }),
+      ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Report options fetched successfully",
+      data: {
+        stores,
+        products,
+        categories,
+        brands,
+        units,
+        customers,
+        suppliers,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getSalesReport = async (req, res, next) => {
   try {
-    const { search, status, paymentMethod } = req.query;
-    const where = {
-      companyId: req.user.companyId,
-      ...(status && status !== "all" && { status }),
-      ...getDateRange(req),
-    };
+    const { search, storeId, productId } = req.query;
+    const companyId = req.user.companyId;
 
-    const sales = await prisma.sale.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
+    const saleItems = await prisma.saleItem.findMany({
+      where: {
+        sale: {
+          companyId,
+          ...(storeId && storeId !== "all" && { storeId }),
+          ...getDateRange(req),
+        },
+        ...(productId && productId !== "all" && { productId }),
+      },
+      orderBy: { sale: { createdAt: "desc" } },
       include: {
-        customer: true,
-        store: true,
-        warehouse: true,
-        items: true,
-        payments: true,
+        product: {
+          include: {
+            category: true,
+            brand: true,
+          },
+        },
+        sale: true,
       },
     });
 
-    const filtered = sales.filter((sale) => {
-      const methodMatch =
-        !paymentMethod ||
-        paymentMethod === "all" ||
-        sale.payments.some((payment) => payment.paymentMethod === paymentMethod);
+    const productMap = new Map();
 
-      const searchMatch = containsSearch(
-        [sale.invoiceNo, sale.transactionNo, sale.customer?.name, sale.store?.name],
-        search
-      );
+    saleItems.forEach((item) => {
+      const product = item.product;
+      const key = item.productId;
+      const existing = productMap.get(key) || {
+        id: key,
+        sku: product?.sku || "-",
+        productName: product?.name || "Unknown Product",
+        productImage: product?.image || null,
+        brand: product?.brand?.name || "-",
+        category: product?.category?.name || "-",
+        soldQty: 0,
+        soldAmount: 0,
+        instockQty: Number(product?.quantity || 0),
+      };
 
-      return methodMatch && searchMatch;
+      existing.soldQty += Number(item.quantity || 0);
+      existing.soldAmount += toNumber(item.subtotal);
+      productMap.set(key, existing);
     });
 
-    const rows = filtered.map((sale) => ({
-      id: sale.id,
-      date: formatDate(sale.createdAt),
-      invoiceNo: sale.invoiceNo,
-      transactionNo: sale.transactionNo,
-      customer: sale.customer?.name || "Walk-in Customer",
-      store: sale.store?.name || "-",
-      warehouse: sale.warehouse?.name || "-",
-      totalItems: sale.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
-      status: titleCase(sale.status),
-      paymentMethod: sale.payments[0]?.paymentMethod || "-",
-      grandTotal: money(sale.grandTotal),
-      paidAmount: money(sale.paidAmount),
-      dueAmount: money(sale.dueAmount),
-    }));
+    const rows = Array.from(productMap.values()).filter((row) =>
+      containsSearch([row.sku, row.productName, row.brand, row.category], search)
+    );
 
     return sendReport(
       res,
       "Sales Report",
       rows,
       {
-        totalOrders: rows.length,
-        totalSales: rows.reduce((sum, row) => sum + row.grandTotal, 0),
-        paidAmount: rows.reduce((sum, row) => sum + row.paidAmount, 0),
-        dueAmount: rows.reduce((sum, row) => sum + row.dueAmount, 0),
+        newSales: rows.reduce((sum, row) => sum + row.soldAmount, 0),
+        totalOrders: saleItems.length,
+        totalProducts: rows.length,
+        unitsSold: rows.reduce((sum, row) => sum + row.soldQty, 0),
       },
       req
     );
@@ -162,46 +228,48 @@ const getSalesReport = async (req, res, next) => {
 
 const getPurchaseReport = async (req, res, next) => {
   try {
-    const { search, status, paymentMethod } = req.query;
-    const where = {
-      companyId: req.user.companyId,
-      ...(status && status !== "all" && { status }),
-      ...(paymentMethod && paymentMethod !== "all" && { paymentMethod }),
-      ...getDateRange(req),
-    };
+    const { search, storeId, productId } = req.query;
+    const companyId = req.user.companyId;
 
-    const purchases = await prisma.purchase.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
+    const purchaseItems = await prisma.purchaseItem.findMany({
+      where: {
+        purchase: {
+          companyId,
+          ...(storeId && storeId !== "all" && { storeId }),
+          ...getDateRange(req),
+        },
+        ...(productId && productId !== "all" && { productId }),
+      },
+      orderBy: { purchase: { createdAt: "desc" } },
       include: {
-        supplier: true,
-        store: true,
-        warehouse: true,
-        items: true,
+        product: {
+          include: {
+            category: true,
+          },
+        },
+        purchase: true,
       },
     });
 
-    const rows = purchases
-      .filter((purchase) =>
+    const rows = purchaseItems
+      .map((item) => ({
+        id: item.id,
+        referenceNo: item.purchase?.referenceNo || "-",
+        sku: item.product?.sku || "-",
+        dueDate: formatDate(item.purchase?.dueDate || item.purchase?.createdAt),
+        productName: item.product?.name || "Unknown Product",
+        productImage: item.product?.image || null,
+        category: item.product?.category?.name || "-",
+        instockQty: Number(item.product?.quantity || 0),
+        purchaseQty: Number(item.quantity || 0),
+        purchaseAmount: toNumber(item.subtotal),
+      }))
+      .filter((row) =>
         containsSearch(
-          [purchase.referenceNo, purchase.supplier?.name, purchase.store?.name],
+          [row.referenceNo, row.sku, row.productName, row.category],
           search
         )
-      )
-      .map((purchase) => ({
-        id: purchase.id,
-        date: formatDate(purchase.createdAt),
-        referenceNo: purchase.referenceNo,
-        supplier: purchase.supplier?.name || "-",
-        store: purchase.store?.name || "-",
-        warehouse: purchase.warehouse?.name || "-",
-        totalItems: purchase.totalItems || purchase.items.length,
-        status: titleCase(purchase.status),
-        paymentMethod: purchase.paymentMethod || "-",
-        totalAmount: money(purchase.totalAmount),
-        paidAmount: money(purchase.paidAmount),
-        dueAmount: money(purchase.dueAmount),
-      }));
+      );
 
     return sendReport(
       res,
@@ -209,9 +277,9 @@ const getPurchaseReport = async (req, res, next) => {
       rows,
       {
         totalPurchases: rows.length,
-        totalAmount: rows.reduce((sum, row) => sum + row.totalAmount, 0),
-        paidAmount: rows.reduce((sum, row) => sum + row.paidAmount, 0),
-        dueAmount: rows.reduce((sum, row) => sum + row.dueAmount, 0),
+        totalQty: rows.reduce((sum, row) => sum + row.purchaseQty, 0),
+        purchaseAmount: rows.reduce((sum, row) => sum + row.purchaseAmount, 0),
+        totalStock: rows.reduce((sum, row) => sum + row.instockQty, 0),
       },
       req
     );
@@ -222,51 +290,36 @@ const getPurchaseReport = async (req, res, next) => {
 
 const getInventoryReport = async (req, res, next) => {
   try {
-    const { search, categoryId, warehouseId, storeId } = req.query;
-    const where = {
-      companyId: req.user.companyId,
-      ...(categoryId && categoryId !== "all" && { categoryId }),
-      ...(warehouseId && warehouseId !== "all" && { warehouseId }),
-      ...(storeId && storeId !== "all" && { storeId }),
-    };
+    const { search, categoryId, productId, unitId } = req.query;
 
     const products = await prisma.product.findMany({
-      where,
+      where: {
+        companyId: req.user.companyId,
+        ...(categoryId && categoryId !== "all" && { categoryId }),
+        ...(productId && productId !== "all" && { id: productId }),
+        ...(unitId && unitId !== "all" && { unitId }),
+      },
       orderBy: { createdAt: "desc" },
       include: {
         category: true,
         brand: true,
         unit: true,
-        warehouse: true,
-        store: true,
       },
     });
 
     const rows = products
-      .filter((product) =>
-        containsSearch([product.name, product.sku, product.itemCode, product.category?.name], search)
-      )
-      .map((product) => {
-        const qty = Number(product.quantity || 0);
-        const cost = money(product.costPrice);
-
-        return {
-          id: product.id,
-          sku: product.sku,
-          productName: product.name,
-          category: product.category?.name || "-",
-          brand: product.brand?.name || "-",
-          store: product.store?.name || "-",
-          warehouse: product.warehouse?.name || "-",
-          unit: product.unit?.shortName || product.unit?.name || "-",
-          quantity: qty,
-          alertQty: Number(product.quantityAlert || 0),
-          costPrice: cost,
-          salePrice: money(product.price),
-          stockValue: qty * cost,
-          status: product.status ? "Active" : "Inactive",
-        };
-      });
+      .map((product) => ({
+        id: product.id,
+        sku: product.sku,
+        productName: product.name,
+        productImage: product.image || null,
+        category: product.category?.name || "-",
+        unit: product.unit?.shortName || product.unit?.name || "-",
+        instock: Number(product.quantity || 0),
+      }))
+      .filter((row) =>
+        containsSearch([row.sku, row.productName, row.category, row.unit], search)
+      );
 
     return sendReport(
       res,
@@ -274,9 +327,15 @@ const getInventoryReport = async (req, res, next) => {
       rows,
       {
         totalProducts: rows.length,
-        totalStock: rows.reduce((sum, row) => sum + row.quantity, 0),
-        lowStock: rows.filter((row) => row.quantity <= row.alertQty).length,
-        stockValue: rows.reduce((sum, row) => sum + row.stockValue, 0),
+        totalStock: rows.reduce((sum, row) => sum + row.instock, 0),
+        lowStock: products.filter(
+          (product) => Number(product.quantity || 0) <= Number(product.quantityAlert || 0)
+        ).length,
+        stockValue: products.reduce(
+          (sum, product) =>
+            sum + Number(product.quantity || 0) * toNumber(product.costPrice),
+          0
+        ),
       },
       req
     );
@@ -287,15 +346,15 @@ const getInventoryReport = async (req, res, next) => {
 
 const getInvoiceReport = async (req, res, next) => {
   try {
-    const { search, status } = req.query;
-    const where = {
-      companyId: req.user.companyId,
-      ...(status && status !== "all" && { status }),
-      ...getDateRange(req),
-    };
+    const { search, customerId, status } = req.query;
 
     const sales = await prisma.sale.findMany({
-      where,
+      where: {
+        companyId: req.user.companyId,
+        ...(customerId && customerId !== "all" && { customerId }),
+        ...(status && status !== "all" && { status }),
+        ...getDateRange(req),
+      },
       orderBy: { createdAt: "desc" },
       include: {
         customer: true,
@@ -304,33 +363,32 @@ const getInvoiceReport = async (req, res, next) => {
     });
 
     const rows = sales
-      .filter((sale) =>
-        containsSearch([sale.invoiceNo, sale.transactionNo, sale.customer?.name], search)
-      )
       .map((sale) => ({
         id: sale.id,
-        invoiceDate: formatDate(sale.createdAt),
         invoiceNo: sale.invoiceNo,
-        transactionNo: sale.transactionNo,
         customer: sale.customer?.name || "Walk-in Customer",
-        status: titleCase(sale.status),
-        paymentStatus: titleCase(sale.payments[0]?.status || (money(sale.dueAmount) > 0 ? "PARTIAL" : "PAID")),
-        subtotal: money(sale.subtotal),
-        tax: money(sale.tax),
-        discount: money(sale.discount),
-        grandTotal: money(sale.grandTotal),
-        dueAmount: money(sale.dueAmount),
-      }));
+        dueDate: formatDate(sale.dueDate || sale.createdAt),
+        amount: toNumber(sale.grandTotal),
+        paid: toNumber(sale.paidAmount),
+        amountDue: toNumber(sale.dueAmount),
+        status:
+          toNumber(sale.dueAmount) > 0
+            ? "Unpaid"
+            : titleCase(sale.payments[0]?.status || "PAID"),
+      }))
+      .filter((row) =>
+        containsSearch([row.invoiceNo, row.customer, row.status], search)
+      );
 
     return sendReport(
       res,
       "Invoice Report",
       rows,
       {
-        totalInvoices: rows.length,
-        invoiceAmount: rows.reduce((sum, row) => sum + row.grandTotal, 0),
-        collected: rows.reduce((sum, row) => sum + row.grandTotal - row.dueAmount, 0),
-        dueAmount: rows.reduce((sum, row) => sum + row.dueAmount, 0),
+        totalAmount: rows.reduce((sum, row) => sum + row.amount, 0),
+        totalPaid: rows.reduce((sum, row) => sum + row.paid, 0),
+        totalUnpaid: rows.reduce((sum, row) => sum + row.amountDue, 0),
+        overdue: rows.filter((row) => row.status === "Unpaid").length,
       },
       req
     );
@@ -341,41 +399,52 @@ const getInvoiceReport = async (req, res, next) => {
 
 const getSupplierReport = async (req, res, next) => {
   try {
-    const { search } = req.query;
+    const { search, supplierId, status, paymentMethod } = req.query;
     const companyId = req.user.companyId;
 
-    const [suppliers, purchaseGroups] = await Promise.all([
-      prisma.supplier.findMany({
-        where: { companyId },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.purchase.groupBy({
-        by: ["supplierId"],
-        where: { companyId },
-        _count: { _all: true },
-        _sum: { totalAmount: true, dueAmount: true },
-      }),
-    ]);
-
-    const groupMap = new Map(purchaseGroups.map((item) => [item.supplierId, item]));
+    const suppliers = await prisma.supplier.findMany({
+      where: {
+        companyId,
+        ...(supplierId && supplierId !== "all" && { id: supplierId }),
+      },
+      orderBy: { createdAt: "desc" },
+      include: {
+        purchases: {
+          where: {
+            ...(status && status !== "all" && { status }),
+            ...(paymentMethod && paymentMethod !== "all" && { paymentMethod }),
+            ...getDateRange(req),
+          },
+        },
+      },
+    });
 
     const rows = suppliers
-      .filter((supplier) => containsSearch([supplier.code, supplier.name, supplier.email, supplier.phone], search))
       .map((supplier) => {
-        const group = groupMap.get(supplier.id);
+        const amount = supplier.purchases.reduce(
+          (sum, purchase) => sum + toNumber(purchase.totalAmount),
+          0
+        );
+        const latest = supplier.purchases[0];
+
         return {
           id: supplier.id,
+          reference: latest?.referenceNo || supplier.code || "-",
           code: supplier.code,
           supplier: supplier.name,
-          email: supplier.email || "-",
-          phone: supplier.phone || "-",
-          country: supplier.country || "-",
-          totalPurchases: group?._count?._all || 0,
-          totalAmount: money(group?._sum?.totalAmount),
-          dueAmount: money(group?._sum?.dueAmount),
-          status: supplier.status ? "Active" : "Inactive",
+          supplierImage: supplier.image || null,
+          totalItems: supplier.purchases.reduce(
+            (sum, purchase) => sum + Number(purchase.totalItems || 0),
+            0
+          ),
+          amount,
+          paymentMethod: latest?.paymentMethod || "-",
+          status: supplier.status ? "Received" : "Inactive",
         };
-      });
+      })
+      .filter((row) =>
+        containsSearch([row.reference, row.code, row.supplier, row.status], search)
+      );
 
     return sendReport(
       res,
@@ -383,9 +452,9 @@ const getSupplierReport = async (req, res, next) => {
       rows,
       {
         totalSuppliers: rows.length,
-        totalPurchases: rows.reduce((sum, row) => sum + row.totalPurchases, 0),
-        totalAmount: rows.reduce((sum, row) => sum + row.totalAmount, 0),
-        dueAmount: rows.reduce((sum, row) => sum + row.dueAmount, 0),
+        totalItems: rows.reduce((sum, row) => sum + row.totalItems, 0),
+        totalAmount: rows.reduce((sum, row) => sum + row.amount, 0),
+        activeSuppliers: rows.filter((row) => row.status !== "Inactive").length,
       },
       req
     );
@@ -396,41 +465,54 @@ const getSupplierReport = async (req, res, next) => {
 
 const getCustomerReport = async (req, res, next) => {
   try {
-    const { search } = req.query;
+    const { search, customerId, paymentStatus, paymentMethod } = req.query;
     const companyId = req.user.companyId;
 
-    const [customers, saleGroups] = await Promise.all([
-      prisma.customer.findMany({
-        where: { companyId },
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.sale.groupBy({
-        by: ["customerId"],
-        where: { companyId },
-        _count: { _all: true },
-        _sum: { grandTotal: true, dueAmount: true },
-      }),
-    ]);
-
-    const groupMap = new Map(saleGroups.map((item) => [item.customerId, item]));
+    const customers = await prisma.customer.findMany({
+      where: {
+        companyId,
+        ...(customerId && customerId !== "all" && { id: customerId }),
+      },
+      orderBy: { createdAt: "desc" },
+      include: {
+        sales: {
+          where: {
+            ...getDateRange(req),
+            ...(paymentStatus && paymentStatus !== "all"
+              ? { payments: { some: { status: paymentStatus } } }
+              : {}),
+            ...(paymentMethod && paymentMethod !== "all"
+              ? { payments: { some: { paymentMethod } } }
+              : {}),
+          },
+          include: {
+            payments: true,
+          },
+        },
+      },
+    });
 
     const rows = customers
-      .filter((customer) => containsSearch([customer.code, customer.name, customer.email, customer.phone], search))
       .map((customer) => {
-        const group = groupMap.get(customer.id);
+        const latest = customer.sales[0];
         return {
           id: customer.id,
+          reference: latest?.invoiceNo || customer.code || "-",
           code: customer.code,
           customer: customer.name,
-          email: customer.email || "-",
-          phone: customer.phone || "-",
-          country: customer.country || "-",
-          totalOrders: group?._count?._all || 0,
-          totalAmount: money(group?._sum?.grandTotal),
-          dueAmount: money(group?._sum?.dueAmount),
-          status: customer.status ? "Active" : "Inactive",
+          customerImage: customer.image || null,
+          totalOrders: customer.sales.length,
+          amount: customer.sales.reduce(
+            (sum, sale) => sum + toNumber(sale.grandTotal),
+            0
+          ),
+          paymentMethod: latest?.payments?.[0]?.paymentMethod || "-",
+          status: customer.status ? "Completed" : "Inactive",
         };
-      });
+      })
+      .filter((row) =>
+        containsSearch([row.reference, row.code, row.customer, row.status], search)
+      );
 
     return sendReport(
       res,
@@ -439,8 +521,8 @@ const getCustomerReport = async (req, res, next) => {
       {
         totalCustomers: rows.length,
         totalOrders: rows.reduce((sum, row) => sum + row.totalOrders, 0),
-        totalAmount: rows.reduce((sum, row) => sum + row.totalAmount, 0),
-        dueAmount: rows.reduce((sum, row) => sum + row.dueAmount, 0),
+        totalAmount: rows.reduce((sum, row) => sum + row.amount, 0),
+        activeCustomers: rows.filter((row) => row.status !== "Inactive").length,
       },
       req
     );
@@ -451,26 +533,28 @@ const getCustomerReport = async (req, res, next) => {
 
 const getProductReport = async (req, res, next) => {
   try {
-    const { search, categoryId } = req.query;
+    const { search, storeId, categoryId, brandId, productId } = req.query;
     const companyId = req.user.companyId;
 
     const [products, saleGroups] = await Promise.all([
       prisma.product.findMany({
         where: {
           companyId,
+          ...(storeId && storeId !== "all" && { storeId }),
           ...(categoryId && categoryId !== "all" && { categoryId }),
+          ...(brandId && brandId !== "all" && { brandId }),
+          ...(productId && productId !== "all" && { id: productId }),
         },
         orderBy: { createdAt: "desc" },
         include: {
           category: true,
           brand: true,
-          unit: true,
         },
       }),
       prisma.saleItem.groupBy({
         by: ["productId"],
         where: {
-          sale: { companyId },
+          sale: { companyId, ...getDateRange(req) },
         },
         _sum: { quantity: true, subtotal: true },
       }),
@@ -479,24 +563,24 @@ const getProductReport = async (req, res, next) => {
     const groupMap = new Map(saleGroups.map((item) => [item.productId, item]));
 
     const rows = products
-      .filter((product) => containsSearch([product.sku, product.name, product.category?.name, product.brand?.name], search))
       .map((product) => {
         const group = groupMap.get(product.id);
         return {
           id: product.id,
           sku: product.sku,
           productName: product.name,
+          productImage: product.image || null,
           category: product.category?.name || "-",
           brand: product.brand?.name || "-",
-          unit: product.unit?.shortName || product.unit?.name || "-",
-          availableQty: Number(product.quantity || 0),
-          soldQty: Number(group?._sum?.quantity || 0),
-          costPrice: money(product.costPrice),
-          salePrice: money(product.price),
-          salesAmount: money(group?._sum?.subtotal),
-          status: product.status ? "Active" : "Inactive",
+          qty: Number(product.quantity || 0),
+          price: toNumber(product.price),
+          totalOrdered: Number(group?._sum?.quantity || 0),
+          revenue: toNumber(group?._sum?.subtotal),
         };
-      });
+      })
+      .filter((row) =>
+        containsSearch([row.sku, row.productName, row.category, row.brand], search)
+      );
 
     return sendReport(
       res,
@@ -504,9 +588,9 @@ const getProductReport = async (req, res, next) => {
       rows,
       {
         totalProducts: rows.length,
-        totalStock: rows.reduce((sum, row) => sum + row.availableQty, 0),
-        soldQty: rows.reduce((sum, row) => sum + row.soldQty, 0),
-        salesAmount: rows.reduce((sum, row) => sum + row.salesAmount, 0),
+        totalStock: rows.reduce((sum, row) => sum + row.qty, 0),
+        totalOrdered: rows.reduce((sum, row) => sum + row.totalOrdered, 0),
+        revenue: rows.reduce((sum, row) => sum + row.revenue, 0),
       },
       req
     );
@@ -518,21 +602,19 @@ const getProductReport = async (req, res, next) => {
 const getExpenseReport = async (req, res, next) => {
   try {
     const { search, status, paymentMethod } = req.query;
-    const where = {
-      companyId: req.user.companyId,
-      ...(status && status !== "all" && { status }),
-      ...(paymentMethod && paymentMethod !== "all" && { paymentMethod }),
-      ...getDateRange(req, "expenseDate"),
-    };
 
     const expenses = await prisma.expense.findMany({
-      where,
+      where: {
+        companyId: req.user.companyId,
+        ...(status && status !== "all" && { status }),
+        ...(paymentMethod && paymentMethod !== "all" && { paymentMethod }),
+        ...getDateRange(req, "expenseDate"),
+      },
       orderBy: { expenseDate: "desc" },
       include: { category: true },
     });
 
     const rows = expenses
-      .filter((expense) => containsSearch([expense.description, expense.vendor, expense.category?.name], search))
       .map((expense) => ({
         id: expense.id,
         date: formatDate(expense.expenseDate),
@@ -540,9 +622,15 @@ const getExpenseReport = async (req, res, next) => {
         vendor: expense.vendor || "-",
         description: expense.description || "-",
         paymentMethod: expense.paymentMethod || "-",
-        amount: money(expense.amount),
+        amount: toNumber(expense.amount),
         status: titleCase(expense.status),
-      }));
+      }))
+      .filter((row) =>
+        containsSearch(
+          [row.category, row.vendor, row.description, row.paymentMethod, row.status],
+          search
+        )
+      );
 
     return sendReport(
       res,
@@ -551,8 +639,12 @@ const getExpenseReport = async (req, res, next) => {
       {
         totalExpenses: rows.length,
         totalAmount: rows.reduce((sum, row) => sum + row.amount, 0),
-        paidAmount: rows.filter((row) => row.status === "Paid").reduce((sum, row) => sum + row.amount, 0),
-        pendingAmount: rows.filter((row) => row.status !== "Paid").reduce((sum, row) => sum + row.amount, 0),
+        paidAmount: rows
+          .filter((row) => row.status === "Paid")
+          .reduce((sum, row) => sum + row.amount, 0),
+        pendingAmount: rows
+          .filter((row) => row.status !== "Paid")
+          .reduce((sum, row) => sum + row.amount, 0),
       },
       req
     );
@@ -564,21 +656,19 @@ const getExpenseReport = async (req, res, next) => {
 const getIncomeReport = async (req, res, next) => {
   try {
     const { search, status, paymentMethod } = req.query;
-    const where = {
-      companyId: req.user.companyId,
-      ...(status && status !== "all" && { status }),
-      ...(paymentMethod && paymentMethod !== "all" && { paymentMethod }),
-      ...getDateRange(req, "incomeDate"),
-    };
 
     const incomes = await prisma.income.findMany({
-      where,
+      where: {
+        companyId: req.user.companyId,
+        ...(status && status !== "all" && { status }),
+        ...(paymentMethod && paymentMethod !== "all" && { paymentMethod }),
+        ...getDateRange(req, "incomeDate"),
+      },
       orderBy: { incomeDate: "desc" },
       include: { category: true },
     });
 
     const rows = incomes
-      .filter((income) => containsSearch([income.source, income.invoiceNo, income.category?.name], search))
       .map((income) => ({
         id: income.id,
         date: formatDate(income.incomeDate),
@@ -586,9 +676,15 @@ const getIncomeReport = async (req, res, next) => {
         category: income.category?.name || "-",
         invoiceNo: income.invoiceNo || "-",
         paymentMethod: income.paymentMethod || "-",
-        amount: money(income.amount),
+        amount: toNumber(income.amount),
         status: titleCase(income.status),
-      }));
+      }))
+      .filter((row) =>
+        containsSearch(
+          [row.source, row.category, row.invoiceNo, row.paymentMethod, row.status],
+          search
+        )
+      );
 
     return sendReport(
       res,
@@ -597,8 +693,12 @@ const getIncomeReport = async (req, res, next) => {
       {
         totalIncomes: rows.length,
         totalAmount: rows.reduce((sum, row) => sum + row.amount, 0),
-        receivedAmount: rows.filter((row) => row.status === "Received").reduce((sum, row) => sum + row.amount, 0),
-        pendingAmount: rows.filter((row) => row.status !== "Received").reduce((sum, row) => sum + row.amount, 0),
+        receivedAmount: rows
+          .filter((row) => row.status === "Received")
+          .reduce((sum, row) => sum + row.amount, 0),
+        pendingAmount: rows
+          .filter((row) => row.status !== "Received")
+          .reduce((sum, row) => sum + row.amount, 0),
       },
       req
     );
@@ -609,10 +709,12 @@ const getIncomeReport = async (req, res, next) => {
 
 const getTaxReport = async (req, res, next) => {
   try {
-    const { search } = req.query;
+    const { search, customerId } = req.query;
+
     const sales = await prisma.sale.findMany({
       where: {
         companyId: req.user.companyId,
+        ...(customerId && customerId !== "all" && { customerId }),
         ...getDateRange(req),
       },
       orderBy: { createdAt: "desc" },
@@ -620,18 +722,20 @@ const getTaxReport = async (req, res, next) => {
     });
 
     const rows = sales
-      .filter((sale) => money(sale.tax) > 0)
-      .filter((sale) => containsSearch([sale.invoiceNo, sale.transactionNo, sale.customer?.name], search))
+      .filter((sale) => toNumber(sale.tax) > 0)
       .map((sale) => ({
         id: sale.id,
         date: formatDate(sale.createdAt),
         invoiceNo: sale.invoiceNo,
         customer: sale.customer?.name || "Walk-in Customer",
-        taxableAmount: money(sale.subtotal),
-        taxAmount: money(sale.tax),
-        grandTotal: money(sale.grandTotal),
+        taxableAmount: toNumber(sale.subtotal),
+        taxAmount: toNumber(sale.tax),
+        grandTotal: toNumber(sale.grandTotal),
         status: titleCase(sale.status),
-      }));
+      }))
+      .filter((row) =>
+        containsSearch([row.invoiceNo, row.customer, row.status], search)
+      );
 
     return sendReport(
       res,
@@ -676,7 +780,7 @@ const getProfitLossReport = async (req, res, next) => {
       }),
     ]);
 
-    const monthRows = MONTHS.map((month, index) => ({
+    const rows = MONTHS.map((month, index) => ({
       id: `${currentYear}-${index + 1}`,
       month,
       sales: 0,
@@ -688,41 +792,42 @@ const getProfitLossReport = async (req, res, next) => {
     }));
 
     sales.forEach((sale) => {
-      monthRows[new Date(sale.createdAt).getMonth()].sales += money(sale.grandTotal);
+      rows[new Date(sale.createdAt).getMonth()].sales += toNumber(sale.grandTotal);
     });
 
     purchases.forEach((purchase) => {
-      monthRows[new Date(purchase.createdAt).getMonth()].purchases += money(purchase.totalAmount);
+      rows[new Date(purchase.createdAt).getMonth()].purchases += toNumber(
+        purchase.totalAmount
+      );
     });
 
     expenses.forEach((expense) => {
-      monthRows[new Date(expense.expenseDate).getMonth()].expenses += money(expense.amount);
+      rows[new Date(expense.expenseDate).getMonth()].expenses += toNumber(
+        expense.amount
+      );
     });
 
     incomes.forEach((income) => {
-      monthRows[new Date(income.incomeDate).getMonth()].income += money(income.amount);
+      rows[new Date(income.incomeDate).getMonth()].income += toNumber(income.amount);
     });
 
-    const rows = monthRows.map((row) => {
-      const grossProfit = row.sales + row.income - row.purchases;
-      const netProfit = grossProfit - row.expenses;
-
-      return { ...row, grossProfit, netProfit };
-    });
-
-    const filteredRows = rows.filter((row) =>
-      containsSearch([row.month], req.query.search)
-    );
+    const mappedRows = rows
+      .map((row) => {
+        const grossProfit = row.sales + row.income - row.purchases;
+        const netProfit = grossProfit - row.expenses;
+        return { ...row, grossProfit, netProfit };
+      })
+      .filter((row) => containsSearch([row.month], req.query.search));
 
     return sendReport(
       res,
       "Profit & Loss",
-      filteredRows,
+      mappedRows,
       {
-        totalRevenue: filteredRows.reduce((sum, row) => sum + row.sales + row.income, 0),
-        totalCost: filteredRows.reduce((sum, row) => sum + row.purchases, 0),
-        totalExpense: filteredRows.reduce((sum, row) => sum + row.expenses, 0),
-        netProfit: filteredRows.reduce((sum, row) => sum + row.netProfit, 0),
+        totalRevenue: mappedRows.reduce((sum, row) => sum + row.sales + row.income, 0),
+        totalCost: mappedRows.reduce((sum, row) => sum + row.purchases, 0),
+        totalExpense: mappedRows.reduce((sum, row) => sum + row.expenses, 0),
+        netProfit: mappedRows.reduce((sum, row) => sum + row.netProfit, 0),
       },
       req
     );
@@ -771,19 +876,23 @@ const getAnnualReport = async (req, res, next) => {
     sales.forEach((sale) => {
       const row = rows[new Date(sale.createdAt).getMonth()];
       row.orders += 1;
-      row.sales += money(sale.grandTotal);
+      row.sales += toNumber(sale.grandTotal);
     });
 
     purchases.forEach((purchase) => {
-      rows[new Date(purchase.createdAt).getMonth()].purchases += money(purchase.totalAmount);
+      rows[new Date(purchase.createdAt).getMonth()].purchases += toNumber(
+        purchase.totalAmount
+      );
     });
 
     expenses.forEach((expense) => {
-      rows[new Date(expense.expenseDate).getMonth()].expenses += money(expense.amount);
+      rows[new Date(expense.expenseDate).getMonth()].expenses += toNumber(
+        expense.amount
+      );
     });
 
     incomes.forEach((income) => {
-      rows[new Date(income.incomeDate).getMonth()].income += money(income.amount);
+      rows[new Date(income.incomeDate).getMonth()].income += toNumber(income.amount);
     });
 
     rows.forEach((row) => {
@@ -812,6 +921,7 @@ const getAnnualReport = async (req, res, next) => {
 };
 
 module.exports = {
+  getReportOptions,
   getSalesReport,
   getPurchaseReport,
   getInventoryReport,

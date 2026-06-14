@@ -1,6 +1,7 @@
 const express = require("express");
 
 const {
+  getReportOptions,
   getSalesReport,
   getPurchaseReport,
   getInventoryReport,
@@ -19,6 +20,8 @@ const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
 
 const router = express.Router();
+
+router.get("/options", auth, permission("reports.view"), getReportOptions);
 
 router.get("/sales", auth, permission("reports.view"), getSalesReport);
 router.get("/purchases", auth, permission("reports.view"), getPurchaseReport);
