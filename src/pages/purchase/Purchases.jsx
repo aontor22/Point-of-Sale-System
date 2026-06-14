@@ -42,6 +42,8 @@ import Footer from "@/components/ui/Footer";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import PurchasesOverview from "@/components/view/PurchaseView";
 import ProductsHeader from "@/components/ui/ProductHeader";
+import DynamicViewModal from "@/components/common/DynamicViewModal";
+import DynamicFormModal from "@/components/common/DynamicFormModal";
 import usePurchases from "./logic/usePurchases";
 
 const paymentClass = (status) => {
@@ -89,6 +91,22 @@ export default function Purchases() {
         allSelectedOnPage,
         someSelectedOnPage,
         deletingId,
+
+        selectedItem,
+        viewOpen,
+        setViewOpen,
+        editOpen,
+        setEditOpen,
+        addOpen,
+        setAddOpen,
+        viewFields,
+        addFormFields,
+        editFormFields,
+        handleView,
+        handleEdit,
+        handleAddSave,
+        handleEditSave,
+
         handleToggleAllOnPage,
         handleToggleRow,
         handleDelete,
@@ -208,7 +226,7 @@ export default function Purchases() {
 
                     <ButtonComponent
                         title="New Purchase"
-                        onClick={() => alert("Purchase create API is ready. Add form can be connected here.")}
+                        onClick={() => setAddOpen(true)}
                         className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
                         icon={<Plus size={16} />}
                     >
@@ -320,10 +338,16 @@ export default function Purchases() {
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem className="gap-2">
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => handleView(r)}
+                                                    >
                                                         <Eye className="h-4 w-4" /> View
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem className="gap-2">
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => handleEdit(r)}
+                                                    >
                                                         <Edit className="h-4 w-4" /> Edit
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
@@ -408,6 +432,45 @@ export default function Purchases() {
                     </div>
                 </div>
             </div>
+
+            <DynamicViewModal
+                open={viewOpen}
+                onOpenChange={setViewOpen}
+                title="Purchase details"
+                description="Quick view of the purchase information."
+                data={selectedItem}
+                fields={viewFields}
+            />
+
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="New Purchase"
+                description="Create a new purchase entry."
+                initialData={{
+                    supplierId: "none",
+                    productId: "none",
+                    quantity: 1,
+                    costPrice: 0,
+                    paymentStatus: "PENDING",
+                    paymentMethod: "CASH",
+                    deliveryStatus: "PROCESSING",
+                    storeId: "none",
+                    warehouseId: "none",
+                }}
+                fields={addFormFields}
+                onSubmit={handleAddSave}
+            />
+
+            <DynamicFormModal
+                open={editOpen}
+                onOpenChange={setEditOpen}
+                title="Edit Purchase"
+                description="Update purchase supplier, payment and delivery information."
+                initialData={selectedItem || {}}
+                fields={editFormFields}
+                onSubmit={handleEditSave}
+            />
 
             <Footer />
         </div>

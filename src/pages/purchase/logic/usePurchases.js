@@ -5,6 +5,8 @@ import * as XLSX from "xlsx";
 import {
   getPurchases,
   getPurchaseOptions,
+  createPurchase,
+  updatePurchase,
   deletePurchase,
 } from "@/services/purchaseService";
 
@@ -26,6 +28,19 @@ const normalizeStatus = (value = "") => {
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 };
+
+const formatInputDate = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString().slice(0, 10);
+};
+
+const toEnumValue = (value = "") =>
+  String(value || "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "_");
 
 const mapPurchaseRow = (item) => ({
   id: item.id,
@@ -58,13 +73,108 @@ export default function usePurchases() {
     paidOrders: 0,
     pendingOrders: 0,
   });
-  const [options, setOptions] = useState({ suppliers: [], products: [] });
+  const [options, setOptions] = useState({
+    suppliers: [],
+    products: [],
+    stores: [],
+    warehouses: [],
+  });
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState([]);
   const [deletingId, setDeletingId] = useState(null);
 
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [viewOpen, setViewOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+
   const [startDate, endDate] = dateRange;
+
+  const supplierOptions = [
+    { label: "No Supplier", value: "none" },
+    ...options.suppliers.map((item) => ({ label: item.name, value: item.id })),
+  ];
+
+  const productOptions = [
+    { label: "No Product", value: "none" },
+    ...options.products.map((item) => ({
+      label: `${item.name}${item.sku ? ` (${item.sku})` : ""}`,
+      value: item.id,
+    })),
+  ];
+
+  const storeOptions = [
+    { label: "No Store", value: "none" },
+    ...(options.stores || []).map((item) => ({ label: item.name, value: item.id })),
+  ];
+
+  const warehouseOptions = [
+    { label: "No Warehouse", value: "none" },
+    ...(options.warehouses || []).map((item) => ({ label: item.name, value: item.id })),
+  ];
+
+  const paymentStatusOptions = [
+    { label: "Paid", value: "PAID" },
+    { label: "Pending", value: "PENDING" },
+    { label: "Partial", value: "PARTIAL" },
+    { label: "Overdue", value: "OVERDUE" },
+  ];
+
+  const paymentMethodOptions = [
+    { label: "Cash", value: "CASH" },
+    { label: "Card", value: "CARD" },
+    { label: "Bank", value: "BANK" },
+    { label: "bKash", value: "BKASH" },
+    { label: "Nagad", value: "NAGAD" },
+    { label: "Rocket", value: "ROCKET" },
+    { label: "PayPal", value: "PAYPAL" },
+    { label: "Stripe", value: "STRIPE" },
+  ];
+
+  const deliveryStatusOptions = [
+    { label: "Delivered", value: "DELIVERED" },
+    { label: "Processing", value: "PROCESSING" },
+    { label: "In Transit", value: "IN_TRANSIT" },
+    { label: "Delayed", value: "DELAYED" },
+  ];
+
+  const viewFields = [
+    { key: "poCode", label: "Purchase ID" },
+    { key: "poSupplier", label: "Supplier" },
+    { key: "poDate", label: "Date" },
+    { key: "poProduct", label: "Product" },
+    { key: "poQuantity", label: "Quantity" },
+    { key: "poUnitPrice", label: "Unit Price", render: (value) => `$${Number(value || 0)}` },
+    { key: "poTotalAmount", label: "Total Amount", render: (value) => `$${Number(value || 0)}` },
+    { key: "poPaymentStatus", label: "Payment" },
+    { key: "poDeliveryStatus", label: "Delivery" },
+  ];
+
+  const addFormFields = [
+    { name: "referenceNo", label: "Purchase ID", type: "text", placeholder: "Auto generated if empty" },
+    { name: "supplierId", label: "Supplier", type: "select", required: true, options: supplierOptions },
+    { name: "productId", label: "Product", type: "select", required: true, options: productOptions },
+    { name: "quantity", label: "Quantity", type: "number", required: true },
+    { name: "costPrice", label: "Unit Price", type: "number", required: true },
+    { name: "paymentStatus", label: "Payment Status", type: "select", required: true, options: paymentStatusOptions },
+    { name: "paymentMethod", label: "Payment Method", type: "select", required: true, options: paymentMethodOptions },
+    { name: "deliveryStatus", label: "Delivery Status", type: "select", required: true, options: deliveryStatusOptions },
+    { name: "storeId", label: "Store", type: "select", options: storeOptions },
+    { name: "warehouseId", label: "Warehouse", type: "select", options: warehouseOptions },
+    { name: "dueDate", label: "Due Date", type: "date" },
+  ];
+
+  const editFormFields = [
+    { name: "referenceNo", label: "Purchase ID", type: "text", required: true },
+    { name: "supplierId", label: "Supplier", type: "select", required: true, options: supplierOptions },
+    { name: "paymentStatus", label: "Payment Status", type: "select", required: true, options: paymentStatusOptions },
+    { name: "paymentMethod", label: "Payment Method", type: "select", required: true, options: paymentMethodOptions },
+    { name: "deliveryStatus", label: "Delivery Status", type: "select", required: true, options: deliveryStatusOptions },
+    { name: "storeId", label: "Store", type: "select", options: storeOptions },
+    { name: "warehouseId", label: "Warehouse", type: "select", options: warehouseOptions },
+    { name: "dueDate", label: "Due Date", type: "date" },
+  ];
 
   const loadOptions = async () => {
     try {
@@ -72,6 +182,8 @@ export default function usePurchases() {
       setOptions({
         suppliers: data.suppliers || [],
         products: data.products || [],
+        stores: data.stores || [],
+        warehouses: data.warehouses || [],
       });
     } catch (error) {
       console.error("Failed to load purchase options", error);
@@ -177,6 +289,64 @@ export default function usePurchases() {
       if (checked) return prev.includes(id) ? prev : [...prev, id];
       return prev.filter((item) => item !== id);
     });
+  };
+
+
+  const getEditInitialData = (row) => ({
+    ...row,
+    referenceNo: row.poCode || "",
+    supplierId: row.poSupplierId || "none",
+    storeId: row.raw?.storeId || "none",
+    warehouseId: row.raw?.warehouseId || "none",
+    paymentStatus: row.raw?.payments?.[0]?.status || toEnumValue(row.poPaymentStatus) || "PENDING",
+    paymentMethod:
+      row.raw?.paymentMethod || row.raw?.payments?.[0]?.paymentMethod || "CASH",
+    deliveryStatus: row.raw?.status || toEnumValue(row.poDeliveryStatus) || "PENDING",
+    dueDate: formatInputDate(row.raw?.dueDate),
+  });
+
+  const handleView = (row) => {
+    setSelectedItem(row);
+    setViewOpen(true);
+  };
+
+  const handleEdit = (row) => {
+    setSelectedItem(getEditInitialData(row));
+    setEditOpen(true);
+  };
+
+  const cleanPayload = (payload) => ({
+    ...payload,
+    supplierId: payload.supplierId === "none" ? null : payload.supplierId,
+    productId: payload.productId === "none" ? null : payload.productId,
+    storeId: payload.storeId === "none" ? null : payload.storeId,
+    warehouseId: payload.warehouseId === "none" ? null : payload.warehouseId,
+    quantity: payload.quantity ? Number(payload.quantity) : undefined,
+    costPrice: payload.costPrice ? Number(payload.costPrice) : undefined,
+  });
+
+  const handleAddSave = async (formData) => {
+    try {
+      await createPurchase(cleanPayload(formData));
+      setAddOpen(false);
+      await loadPurchases();
+    } catch (error) {
+      console.error("Create purchase failed:", error);
+      alert(error?.response?.data?.message || "Failed to create purchase.");
+    }
+  };
+
+  const handleEditSave = async (formData) => {
+    try {
+      if (!selectedItem?.poID) return;
+
+      await updatePurchase(selectedItem.poID, cleanPayload(formData));
+      setEditOpen(false);
+      await loadPurchases();
+    } catch (error) {
+      console.error("Update purchase failed:", error);
+      alert(error?.response?.data?.message || "Failed to update purchase.");
+    }
   };
 
   const handleDelete = async (rowId, labelForConfirm = "") => {
@@ -294,6 +464,23 @@ export default function usePurchases() {
     allSelectedOnPage,
     someSelectedOnPage,
     deletingId,
+
+    selectedItem,
+    setSelectedItem,
+    viewOpen,
+    setViewOpen,
+    editOpen,
+    setEditOpen,
+    addOpen,
+    setAddOpen,
+    viewFields,
+    addFormFields,
+    editFormFields,
+    handleView,
+    handleEdit,
+    handleAddSave,
+    handleEditSave,
+
     handleToggleAllOnPage,
     handleToggleRow,
     handleDelete,
