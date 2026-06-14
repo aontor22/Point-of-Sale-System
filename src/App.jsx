@@ -49,6 +49,11 @@ import InvoiceReports from "./pages/reports/InvoiceReports";
 import SupplierReports from "./pages/reports/SupplierReports";
 import CustomerReports from "./pages/reports/CustomerReports";
 import ProductReports from "./pages/reports/ProductReports";
+import ExpenseReports from "./pages/reports/ExpenseReports";
+import IncomeReports from "./pages/reports/IncomeReports";
+import TaxReports from "./pages/reports/TaxReports";
+import ProfitLossReports from "./pages/reports/ProfitLossReports";
+import AnnualReports from "./pages/reports/AnnualReports";
 
 import Customer from "./pages/people/Customer";
 import Billers from "./pages/people/Billers";
@@ -227,6 +232,26 @@ function App() {
             <Route
               path="/reports/product-report"
               element={<ProductReports />}
+            />
+            <Route
+              path="/reports/expense-report"
+              element={<ExpenseReports />}
+            />
+            <Route
+              path="/reports/income-report"
+              element={<IncomeReports />}
+            />
+            <Route
+              path="/reports/tax-report"
+              element={<TaxReports />}
+            />
+            <Route
+              path="/reports/profit-&-loss"
+              element={<ProfitLossReports />}
+            />
+            <Route
+              path="/reports/annual-report"
+              element={<AnnualReports />}
             />
 
             <Route path="/peoples/customers" element={<Customer />} />
