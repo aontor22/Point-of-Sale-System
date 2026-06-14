@@ -1,85 +1,156 @@
-import React, { useState } from "react";
-import { ChevronLeft, ChevronRight, RefreshCcwDot, Search } from "lucide-react";
+import React from "react";
+import { Search } from "lucide-react";
 
 import ButtonComponent from "@/components/ui/ChangeButton";
-import Pos2CatView, { POS_CATEGORIES } from "@/components/view/Pos2CatView";
-import Pos3ProductView from "@/components/view/Pos3ProductView";
 import Footer from "@/components/ui/Footer";
 import { Input } from "@/components/ui/input";
-import Pos3Sidebar from "@/components/ui/pos/Pos3Sidebar";
+import PosOrderSidebar from "@/components/ui/pos/PosOrderSidebar";
+import CategoryCard from "@/components/ui/pos/Pos2Card";
+import ProductCard from "@/components/ui/pos/Pos3ProductCard";
+import { usePosRegister } from "./logic/usePosRegister";
 
-export default function POS1() {
-    const [isInventoryReportVisible, setInventoryReportVisible] = useState(true);
-    const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
-    const [search, setSearch] = useState("");
+export default function POS3() {
+  const {
+    loading,
+    saving,
+    search,
+    setSearch,
+    activeCategoryIndex,
+    setActiveCategoryIndex,
+    categories,
+    products,
+    customers,
+    stores,
+    warehouses,
+    customerId,
+    setCustomerId,
+    storeId,
+    setStoreId,
+    warehouseId,
+    setWarehouseId,
+    paymentMethod,
+    setPaymentMethod,
+    cartArray,
+    productCount,
+    subTotal,
+    tax,
+    discount,
+    shipping,
+    grandTotal,
+    addToCart,
+    incrementQty,
+    decrementQty,
+    removeItem,
+    clearCart,
+    submitOrder,
+  } = usePosRegister();
 
-    const totalCategories = POS_CATEGORIES.length;
+  const name = "Udoy Chowdhury";
+  const currentdate = new Date().toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 
-    const handlePrevCategory = () => {
-        setActiveCategoryIndex((prev) =>
-            prev === 0 ? totalCategories - 1 : prev - 1
-        );
-    };
-
-    const handleNextCategory = () => {
-        setActiveCategoryIndex((prev) =>
-            prev === totalCategories - 1 ? 0 : prev + 1
-        );
-    };
-    const name = "Udoy CHowdhury";
-    const currentdate = new Date().toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric"
-    });
-
-    const [expanded, setExpanded] = useState(true);
-
-    return (
-        <div className="space-y-6">
-            <div className="flex gap-4 items-start">
-                <div className="flex-1 space-y-4">
-                    <div className="flex justify-between pb-4 items-center">
-                        <div className="flex-1">
-                            <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">
-                                Welcome, {name}
-                            </h1>
-                            <span className="text-slate-500">{currentdate}</span>
-                        </div>
-                        <div className="relative w-auto max-w-sm">
-                            <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                placeholder="Search products"
-                                className="pl-8"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
-                        </div>
-                        <ButtonComponent
-                            title="View All Categories"
-                            isVisible={isInventoryReportVisible}
-                            className="bg-indigo-900 ml-2 text-white gap-2 hover:bg-orange-600"
-                            icon=""
-                        />
-                    </div>
-
-                    <div className="flex-1 border-gray-200 dark:border-slate-700">
-                        <Pos2CatView
-                            activeIndex={activeCategoryIndex}
-                            onChangeActive={setActiveCategoryIndex}
-                        />
-                    </div>
-                    <div className="flex-1">
-                        <Pos3ProductView isSidebarCollapsed={!expanded} />
-                    </div>
-                </div>
-
-                <div className="w-[460px] xl:w-[420px] shrink-0">
-                    <Pos3Sidebar orderId="#0" />
-                </div>
+  return (
+    <div className="space-y-6">
+      <div className="flex items-start gap-4">
+        <div className="flex-1 space-y-4">
+          <div className="flex items-center justify-between gap-3 pb-4">
+            <div className="flex-1">
+              <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">
+                Welcome, {name}
+              </h1>
+              <span className="text-slate-500">{currentdate}</span>
             </div>
 
-            <Footer />
+            <div className="relative w-auto max-w-sm">
+              <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+              <Input
+                placeholder="Search products"
+                className="pl-8"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <ButtonComponent
+              title="View All Categories"
+              className="ml-2 bg-indigo-900 text-white gap-2 hover:bg-orange-600"
+              icon=""
+              onClick={() => setActiveCategoryIndex(0)}
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            {categories.map((cat, index) => (
+              <CategoryCard
+                key={cat.id}
+                label={cat.title || cat.name}
+                isActive={index === activeCategoryIndex}
+                onClick={() => setActiveCategoryIndex(index)}
+              />
+            ))}
+          </div>
+
+          {loading ? (
+            <div className="rounded-md border bg-white p-8 text-center text-sm text-slate-500">
+              Loading products...
+            </div>
+          ) : products.length === 0 ? (
+            <div className="rounded-md border bg-white p-8 text-center text-sm text-slate-500">
+              No products found
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 pb-4 md:grid-cols-3 xl:grid-cols-5">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  name={product.name}
+                  price={product.price}
+                  quantity={product.quantity}
+                  imageSrc={product.imageSrc}
+                  onAdd={() => addToCart(product)}
+                  onClick={() => addToCart(product)}
+                />
+              ))}
+            </div>
+          )}
         </div>
-    );
+
+        <div className="w-[340px] shrink-0 xl:w-[360px]">
+          <PosOrderSidebar
+            compact
+            customers={customers}
+            stores={stores}
+            warehouses={warehouses}
+            customerId={customerId}
+            setCustomerId={setCustomerId}
+            storeId={storeId}
+            setStoreId={setStoreId}
+            warehouseId={warehouseId}
+            setWarehouseId={setWarehouseId}
+            paymentMethod={paymentMethod}
+            setPaymentMethod={setPaymentMethod}
+            cartArray={cartArray}
+            productCount={productCount}
+            subTotal={subTotal}
+            tax={tax}
+            discount={discount}
+            shipping={shipping}
+            grandTotal={grandTotal}
+            saving={saving}
+            incrementQty={incrementQty}
+            decrementQty={decrementQty}
+            removeItem={removeItem}
+            clearCart={clearCart}
+            submitOrder={submitOrder}
+          />
+        </div>
+      </div>
+
+      <Footer />
+    </div>
+  );
 }

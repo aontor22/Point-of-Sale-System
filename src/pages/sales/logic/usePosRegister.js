@@ -1,0 +1,296 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  createPosOrder,
+  getPosOptions,
+  getPosProducts,
+} from "@/services/posService";
+
+const makeFallbackImage = (name = "Product") => {
+  const label = encodeURIComponent(name.slice(0, 2).toUpperCase());
+
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='140'%3E%3Crect width='180' height='140' rx='12' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34' font-family='Arial' fill='%23475569'%3E${label}%3C/text%3E%3C/svg%3E`;
+};
+
+const mapProduct = (item) => ({
+  id: item.id,
+  key: item.id,
+  name: item.name || "-",
+  sku: item.sku || "-",
+  categoryId: item.categoryId || "",
+  category: item.category?.name || "-",
+  price: Number(item.price || 0),
+  quantity: Number(item.quantity || 0),
+  quantityText: `${Number(item.quantity || 0)} ${
+    item.unit?.shortName || item.unit?.name || "Pcs"
+  }`,
+  priceText: `${Number(item.price || 0).toLocaleString()} BDT`,
+  imageSrc: item.image || makeFallbackImage(item.name || "Product"),
+  raw: item,
+});
+
+const getCartArray = (cart) => Object.values(cart);
+
+export function usePosRegister() {
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [search, setSearch] = useState("");
+  const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+
+  const [customers, setCustomers] = useState([]);
+  const [stores, setStores] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
+
+  const [customerId, setCustomerId] = useState("walk-in");
+  const [storeId, setStoreId] = useState("all");
+  const [warehouseId, setWarehouseId] = useState("all");
+  const [paymentMethod, setPaymentMethod] = useState("CASH");
+
+  const [cart, setCart] = useState({});
+
+  const activeCategory = categories[activeCategoryIndex];
+  const activeCategoryId = activeCategory?.id || "all";
+
+  const loadOptions = async () => {
+    try {
+      const data = await getPosOptions();
+      const apiCategories = data.categories || [];
+      const totalProducts = apiCategories.reduce(
+        (sum, item) => sum + Number(item._count?.products || 0),
+        0
+      );
+
+      setCategories([
+        {
+          id: "all",
+          title: "All Categories",
+          name: "All Categories",
+          itemsText: `${totalProducts} Items`,
+        },
+        ...apiCategories.map((item) => ({
+          id: item.id,
+          title: item.name,
+          name: item.name,
+          itemsText: `${Number(item._count?.products || 0)} Items`,
+        })),
+      ]);
+
+      setCustomers(data.customers || []);
+      setStores(data.stores || []);
+      setWarehouses(data.warehouses || []);
+    } catch (error) {
+      console.error("Failed to load POS options", error);
+    }
+  };
+
+  const loadProducts = async () => {
+    try {
+      setLoading(true);
+
+      const data = await getPosProducts({
+        search,
+        categoryId: activeCategoryId,
+        storeId,
+        warehouseId,
+        limit: 100,
+      });
+
+      setProducts((data.products || []).map(mapProduct));
+    } catch (error) {
+      console.error("Failed to load POS products", error);
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadOptions();
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadProducts();
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search, activeCategoryId, storeId, warehouseId]);
+
+  const cartArray = useMemo(() => getCartArray(cart), [cart]);
+
+  const productCount = cartArray.reduce(
+    (sum, item) => sum + Number(item.qty || 0),
+    0
+  );
+
+  const subTotal = cartArray.reduce(
+    (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
+    0
+  );
+
+  const tax = 0;
+  const discount = 0;
+  const shipping = 0;
+  const grandTotal = subTotal + tax + shipping - discount;
+
+  const addToCart = (product) => {
+    setCart((prev) => {
+      const existing = prev[product.id];
+
+      if (existing) {
+        if (existing.qty >= product.quantity) return prev;
+
+        return {
+          ...prev,
+          [product.id]: {
+            ...existing,
+            qty: existing.qty + 1,
+          },
+        };
+      }
+
+      return {
+        ...prev,
+        [product.id]: {
+          ...product,
+          qty: 1,
+        },
+      };
+    });
+  };
+
+  const incrementQty = (key) => {
+    setCart((prev) => {
+      const item = prev[key];
+      if (!item) return prev;
+      if (item.qty >= item.quantity) return prev;
+
+      return {
+        ...prev,
+        [key]: {
+          ...item,
+          qty: item.qty + 1,
+        },
+      };
+    });
+  };
+
+  const decrementQty = (key) => {
+    setCart((prev) => {
+      const item = prev[key];
+      if (!item) return prev;
+
+      if (item.qty <= 1) {
+        const { [key]: removed, ...rest } = prev;
+        return rest;
+      }
+
+      return {
+        ...prev,
+        [key]: {
+          ...item,
+          qty: item.qty - 1,
+        },
+      };
+    });
+  };
+
+  const removeItem = (key) => {
+    setCart((prev) => {
+      const { [key]: removed, ...rest } = prev;
+      return rest;
+    });
+  };
+
+  const clearCart = () => {
+    setCart({});
+  };
+
+  const submitOrder = async (status = "COMPLETED") => {
+    if (cartArray.length === 0) {
+      alert("Please select at least one product.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const payload = {
+        customerId,
+        storeId,
+        warehouseId,
+        status,
+        paymentMethod,
+        paidAmount: status === "COMPLETED" ? grandTotal : 0,
+        discount,
+        tax,
+        shipping,
+        items: cartArray.map((item) => ({
+          productId: item.id,
+          quantity: item.qty,
+          price: item.price,
+        })),
+      };
+
+      const sale = await createPosOrder(payload);
+
+      clearCart();
+      await loadProducts();
+
+      alert(
+        status === "COMPLETED"
+          ? `Order completed: ${sale.invoiceNo}`
+          : `Order saved: ${sale.invoiceNo}`
+      );
+    } catch (error) {
+      console.error("Failed to create POS order", error);
+      alert(error?.response?.data?.message || "Failed to create POS order.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return {
+    loading,
+    saving,
+
+    search,
+    setSearch,
+
+    activeCategoryIndex,
+    setActiveCategoryIndex,
+    categories,
+    products,
+
+    customers,
+    stores,
+    warehouses,
+
+    customerId,
+    setCustomerId,
+    storeId,
+    setStoreId,
+    warehouseId,
+    setWarehouseId,
+    paymentMethod,
+    setPaymentMethod,
+
+    cartArray,
+    productCount,
+    subTotal,
+    tax,
+    discount,
+    shipping,
+    grandTotal,
+
+    addToCart,
+    incrementQty,
+    decrementQty,
+    removeItem,
+    clearCart,
+    submitOrder,
+    loadProducts,
+  };
+}

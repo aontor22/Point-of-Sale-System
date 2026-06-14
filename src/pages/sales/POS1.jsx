@@ -1,123 +1,212 @@
-import React, { useState } from "react";
+import React from "react";
 import { ChevronLeft, ChevronRight, RefreshCcwDot, Search } from "lucide-react";
 import { GrPowerReset } from "react-icons/gr";
 import { BsCart3 } from "react-icons/bs";
+import { useNavigate } from "react-router-dom";
 
 import ButtonComponent from "@/components/ui/ChangeButton";
 import ProductsDate from "@/components/ui/ProductsDate";
-import PosCatView, { POS_CATEGORIES } from "@/components/view/PosCatView";
-import PosProductView from "@/components/view/PosProductView";
 import Footer from "@/components/ui/Footer";
 import { Input } from "@/components/ui/input";
-import PosSidebar from "@/components/ui/pos/PosSidebar";
+import CategoryCard from "@/components/ui/pos/PosCategoryCard";
+import ProductCard from "@/components/ui/pos/PosProductCard";
+import PosOrderSidebar from "@/components/ui/pos/PosOrderSidebar";
+import { usePosRegister } from "./logic/usePosRegister";
 
 export default function POS1() {
-    const [isInventoryReportVisible, setInventoryReportVisible] = useState(true);
-    const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
-    const [search, setSearch] = useState("");
+  const navigate = useNavigate();
 
-    const totalCategories = POS_CATEGORIES.length;
+  const {
+    loading,
+    saving,
+    search,
+    setSearch,
+    activeCategoryIndex,
+    setActiveCategoryIndex,
+    categories,
+    products,
+    customers,
+    stores,
+    warehouses,
+    customerId,
+    setCustomerId,
+    storeId,
+    setStoreId,
+    warehouseId,
+    setWarehouseId,
+    paymentMethod,
+    setPaymentMethod,
+    cartArray,
+    productCount,
+    subTotal,
+    tax,
+    discount,
+    shipping,
+    grandTotal,
+    addToCart,
+    incrementQty,
+    decrementQty,
+    removeItem,
+    clearCart,
+    submitOrder,
+    loadProducts,
+  } = usePosRegister();
 
-    const handlePrevCategory = () => {
-        setActiveCategoryIndex((prev) =>
-            prev === 0 ? totalCategories - 1 : prev - 1
-        );
-    };
+  const totalCategories = categories.length || 1;
 
-    const handleNextCategory = () => {
-        setActiveCategoryIndex((prev) =>
-            prev === totalCategories - 1 ? 0 : prev + 1
-        );
-    };
+  const handlePrevCategory = () => {
+    setActiveCategoryIndex((prev) =>
+      prev === 0 ? totalCategories - 1 : prev - 1
+    );
+  };
 
-    return (
-        <div className="space-y-6">
-            <ProductsDate />
+  const handleNextCategory = () => {
+    setActiveCategoryIndex((prev) =>
+      prev === totalCategories - 1 ? 0 : prev + 1
+    );
+  };
 
-            <div className="flex gap-4 items-start">
-                <div className="flex-1 space-y-4">
-                    <div className="flex gap-2 p-2.5 bg-white dark:bg-slate-800 rounded-md shadow-md border border-gray-200 dark:border-slate-700">
-                        <ButtonComponent
-                            title="View Orders"
-                            isVisible={isInventoryReportVisible}
-                            className="bg-teal-600 text-white gap-2 hover:bg-orange-600"
-                            icon={<BsCart3 size={16} />}
-                        />
+  return (
+    <div className="space-y-6">
+      <ProductsDate />
 
-                        <ButtonComponent
-                            title="Reset"
-                            isVisible={isInventoryReportVisible}
-                            className="bg-indigo-600 text-white gap-2 hover:bg-orange-600"
-                            icon={<GrPowerReset size={16} />}
-                        />
+      <div className="flex items-start gap-4">
+        <div className="flex-1 space-y-4">
+          <div className="flex gap-2 rounded-md border border-gray-200 bg-white p-2.5 shadow-md dark:border-slate-700 dark:bg-slate-800">
+            <ButtonComponent
+              title="View Orders"
+              className="bg-teal-600 text-white gap-2 hover:bg-orange-600"
+              icon={<BsCart3 size={16} />}
+              onClick={() => navigate("/sales/sales/pos-orders")}
+            />
 
-                        <ButtonComponent
-                            title="Transactions"
-                            isVisible={isInventoryReportVisible}
-                            className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
-                            icon={<RefreshCcwDot size={16} />}
-                        />
-                    </div>
+            <ButtonComponent
+              title="Reset"
+              className="bg-indigo-600 text-white gap-2 hover:bg-orange-600"
+              icon={<GrPowerReset size={16} />}
+              onClick={clearCart}
+            />
 
-                    <div className="flex-1 border-b border-gray-200 dark:border-slate-700 py-4">
-                        <div className="flex justify-between pb-4 items-center">
-                            <h1 className="text-xl pb-4 font-semibold text-slate-800 dark:text-slate-300">
-                                Categories
-                            </h1>
-                            <div className="gap-2 flex">
-                                <ButtonComponent
-                                    title=""
-                                    isVisible={isInventoryReportVisible}
-                                    onClick={handlePrevCategory}
-                                    className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white gap-2 border rounded-full hover:bg-slate-600"
-                                    icon={<ChevronLeft size={16} />}
-                                />
+            <ButtonComponent
+              title="Transactions"
+              className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
+              icon={<RefreshCcwDot size={16} />}
+              onClick={loadProducts}
+            />
+          </div>
 
-                                <ButtonComponent
-                                    title=""
-                                    isVisible={isInventoryReportVisible}
-                                    onClick={handleNextCategory}
-                                    className="bg-orange-500 text-white gap-2 border rounded-3xl hover:bg-slate-600"
-                                    icon={<ChevronRight size={16} />}
-                                />
-                            </div>
-                        </div>
+          <div className="border-b border-gray-200 py-4 dark:border-slate-700">
+            <div className="flex items-center justify-between pb-4">
+              <h1 className="pb-4 text-xl font-semibold text-slate-800 dark:text-slate-300">
+                Categories
+              </h1>
 
-                        <PosCatView
-                            activeIndex={activeCategoryIndex}
-                            onChangeActive={setActiveCategoryIndex}
-                        />
-                    </div>
+              <div className="flex gap-2">
+                <ButtonComponent
+                  title=""
+                  onClick={handlePrevCategory}
+                  className="rounded-full border bg-white text-slate-800 gap-2 hover:bg-slate-600 dark:bg-slate-800 dark:text-white"
+                  icon={<ChevronLeft size={16} />}
+                />
 
-                    <div className="flex-1">
-                        <div className="flex justify-between pb-4 items-center">
-                            <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">
-                                Products
-                            </h1>
-                            <div className="relative w-full max-w-sm">
-                                <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input
-                                    placeholder="Search products..."
-                                    className="pl-8"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                />
-                            </div>
-                        </div>
-
-                        <PosProductView
-                            activeIndex={activeCategoryIndex}
-                            onChangeActive={setActiveCategoryIndex}
-                        />
-                    </div>
-                </div>
-
-                <div className="w-[340px] xl:w-[360px] shrink-0">
-                    <PosSidebar orderId="#0" productCount={0} grandTotal={0} />
-                </div>
+                <ButtonComponent
+                  title=""
+                  onClick={handleNextCategory}
+                  className="rounded-3xl border bg-orange-500 text-white gap-2 hover:bg-slate-600"
+                  icon={<ChevronRight size={16} />}
+                />
+              </div>
             </div>
 
-            <Footer />
+            <div className="grid grid-cols-2 gap-4 pb-4 md:grid-cols-4 xl:grid-cols-4">
+              {categories.map((cat, index) => (
+                <CategoryCard
+                  key={cat.id}
+                  title={cat.title || cat.name}
+                  itemsText={cat.itemsText}
+                  active={index === activeCategoryIndex}
+                  onClick={() => setActiveCategoryIndex(index)}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between pb-4">
+              <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">
+                Products
+              </h1>
+
+              <div className="relative w-full max-w-sm">
+                <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+                <Input
+                  placeholder="Search products..."
+                  className="pl-8"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="rounded-md border bg-white p-8 text-center text-sm text-slate-500">
+                Loading products...
+              </div>
+            ) : products.length === 0 ? (
+              <div className="rounded-md border bg-white p-8 text-center text-sm text-slate-500">
+                No products found
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 pb-4 md:grid-cols-2 xl:grid-cols-4">
+                {products.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    category={product.category}
+                    name={product.name}
+                    quantityText={product.quantityText}
+                    priceText={product.priceText}
+                    imageSrc={product.imageSrc}
+                    className="cursor-pointer hover:outline-orange-500"
+                    onClick={() => addToCart(product)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-    );
+
+        <div className="w-[340px] shrink-0 xl:w-[360px]">
+          <PosOrderSidebar
+            customers={customers}
+            stores={stores}
+            warehouses={warehouses}
+            customerId={customerId}
+            setCustomerId={setCustomerId}
+            storeId={storeId}
+            setStoreId={setStoreId}
+            warehouseId={warehouseId}
+            setWarehouseId={setWarehouseId}
+            paymentMethod={paymentMethod}
+            setPaymentMethod={setPaymentMethod}
+            cartArray={cartArray}
+            productCount={productCount}
+            subTotal={subTotal}
+            tax={tax}
+            discount={discount}
+            shipping={shipping}
+            grandTotal={grandTotal}
+            saving={saving}
+            incrementQty={incrementQty}
+            decrementQty={decrementQty}
+            removeItem={removeItem}
+            clearCart={clearCart}
+            submitOrder={submitOrder}
+          />
+        </div>
+      </div>
+
+      <Footer />
+    </div>
+  );
 }
