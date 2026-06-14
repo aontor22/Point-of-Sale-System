@@ -1,5 +1,4 @@
-// PurchasesReturn.jsx
-import React from "react";
+import React, { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,41 +19,30 @@ import {
     Table,
     TableBody,
     TableCell,
-    TableFooter,
     TableHead,
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import {
     Loader2,
-    ArrowUpDown,
     Search,
-    Dot,
-    PlusCircle,
-    Download,
-    Plus,
-    Mail,
-    PhoneCall,
     Trash2,
     Edit,
     Eye,
     MoreHorizontal,
     Upload,
+    Plus,
 } from "lucide-react";
 
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import PurchasesOverview from "@/components/view/PurchasesReturnView";
-
-// Modals
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import ProductsHeader from "@/components/ui/ProductHeader";
-
 import usePurchasesReturn from "./logic/usePurchasesReturn";
 
 const RETURN_VIEW_FIELDS = [
@@ -69,21 +57,28 @@ const RETURN_VIEW_FIELDS = [
     { key: "status", label: "Status" },
 ];
 
-const RETURN_FORM_FIELDS = [
-    { name: "returnCode", label: "Return ID", type: "text", required: true },
-    { name: "purchaseOrderCode", label: "Purchase Order Code", type: "text", required: true },
-    { name: "supplier", label: "Supplier", type: "text", required: true },
-    { name: "returnDate", label: "Return Date", type: "text", required: true },
-    { name: "product", label: "Product", type: "text", required: true },
-    { name: "qtyReturned", label: "Qty Returned", type: "number", required: true },
-    { name: "refundAmount", label: "Refund Amount", type: "number", required: true },
-    { name: "reason", label: "Reason", type: "text" },
-    { name: "status", label: "Status", type: "text" },
-];
+const statusClass = (status) => {
+    if (status === "Approved") return "bg-blue-600 text-white";
+    if (status === "Pending") return "bg-amber-500 text-white";
+    if (status === "Completed") return "bg-green-600 text-white";
+    if (status === "Processing") return "bg-orange-600 text-white";
+    if (status === "Rejected") return "bg-red-600 text-white";
+    return "bg-slate-200 text-slate-600";
+};
+
+const reasonClass = (reason) => {
+    if (reason === "Defective Units") return "bg-red-100 text-red-600";
+    if (reason === "Wrong Model") return "bg-purple-100 text-purple-600";
+    if (reason === "Damaged in Transit") return "bg-orange-100 text-orange-600";
+    if (reason === "Customer Order Cancelled") return "bg-slate-200 text-slate-600";
+    if (reason === "Excess Stock") return "bg-blue-100 text-blue-600";
+    if (reason === "Wrong Specifications") return "bg-purple-100 text-purple-600";
+    if (reason === "Quality Issues") return "bg-pink-100 text-pink-600";
+    return "bg-slate-100 text-slate-600";
+};
 
 export default function PurchasesReturn() {
     const {
-        // state
         search,
         setSearch,
         category,
@@ -104,8 +99,8 @@ export default function PurchasesReturn() {
         dateRange,
         setDateRange,
         deletingId,
+        options,
         isInventoryReportVisible,
-        setInventoryReportVisible,
         rowsPerPage,
         setRowsPerPage,
         currentPage,
@@ -115,16 +110,12 @@ export default function PurchasesReturn() {
         selectedIds,
         allSelectedOnPage,
         someSelectedOnPage,
-
-        // derived
         filtered,
         totalReturns,
         totalItemsReturned,
         pendingReturns,
         completedReturns,
         totalRefund,
-
-        // handlers
         handleToggleAllOnPage,
         handleToggleRow,
         handleEditSave,
@@ -137,16 +128,74 @@ export default function PurchasesReturn() {
     } = usePurchasesReturn();
 
     const [startDate, endDate] = dateRange;
-
     const viewFields = RETURN_VIEW_FIELDS;
-    const formFields = RETURN_FORM_FIELDS;
+
+    const formFields = useMemo(
+        () => [
+            { name: "returnCode", label: "Return ID", type: "text", required: true },
+            { name: "purchaseOrderCode", label: "Purchase Order Code", type: "text", required: true },
+            {
+                name: "supplierId",
+                label: "Supplier",
+                type: "select",
+                required: true,
+                options: options.suppliers.map((item) => ({
+                    label: item.name,
+                    value: item.id,
+                })),
+            },
+            { name: "returnDateRaw", label: "Return Date", type: "date", required: true },
+            {
+                name: "productId",
+                label: "Product",
+                type: "select",
+                required: true,
+                options: options.products.map((item) => ({
+                    label: item.name,
+                    value: item.id,
+                })),
+            },
+            { name: "qtyReturned", label: "Qty Returned", type: "number", required: true },
+            { name: "refundAmount", label: "Refund Amount", type: "number", required: true },
+            {
+                name: "reason",
+                label: "Reason",
+                type: "select",
+                options: [
+                    { label: "Defective Units", value: "Defective Units" },
+                    { label: "Wrong Model", value: "Wrong Model" },
+                    { label: "Damaged in Transit", value: "Damaged in Transit" },
+                    { label: "Customer Order Cancelled", value: "Customer Order Cancelled" },
+                    { label: "Excess Stock", value: "Excess Stock" },
+                    { label: "Wrong Specifications", value: "Wrong Specifications" },
+                    { label: "Quality Issues", value: "Quality Issues" },
+                ],
+            },
+            {
+                name: "status",
+                label: "Status",
+                type: "select",
+                options: [
+                    { label: "Pending", value: "Pending" },
+                    { label: "Approved", value: "Approved" },
+                    { label: "Processing", value: "Processing" },
+                    { label: "Completed", value: "Completed" },
+                    { label: "Rejected", value: "Rejected" },
+                ],
+            },
+        ],
+        [options.suppliers, options.products]
+    );
 
     return (
         <div className="space-y-4">
             <ProductsDate
                 startDate={startDate}
                 endDate={endDate}
-                onChange={(dates) => setDateRange(dates)}
+                onChange={(dates) => {
+                    setDateRange(dates);
+                    setPage(1);
+                }}
             />
 
             <ProductsHeader
@@ -173,27 +222,43 @@ export default function PurchasesReturn() {
                             placeholder="Search product, SKU, brand"
                             className="pl-8"
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
                         />
                     </div>
 
                     <div className="ml-auto gap-3 flex">
-                        <Select value={status} onValueChange={setStatus}>
+                        <Select
+                            value={status}
+                            onValueChange={(value) => {
+                                setStatus(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger className="w-42.5">
-                                <SelectValue placeholder="Status" />
+                                <SelectValue placeholder="All Status" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Approved">Approved</SelectItem>
                                 <SelectItem value="Pending">Pending</SelectItem>
                                 <SelectItem value="Completed">Completed</SelectItem>
-                                <SelectItem value="Rejected">Rejected</SelectItem>
                                 <SelectItem value="Processing">Processing</SelectItem>
+                                <SelectItem value="Rejected">Rejected</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Select value={reasons} onValueChange={setReason}>
+
+                        <Select
+                            value={reasons}
+                            onValueChange={(value) => {
+                                setReason(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger className="w-42.5">
-                                <SelectValue placeholder="Select Reason" />
+                                <SelectValue placeholder="All Reasons" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Reasons</SelectItem>
@@ -207,25 +272,27 @@ export default function PurchasesReturn() {
                             </SelectContent>
                         </Select>
 
-                        <Select value={category} onValueChange={setCategory}>
+                        <Select
+                            value={category}
+                            onValueChange={(value) => {
+                                setCategory(value);
+                                setPage(1);
+                            }}
+                        >
                             <SelectTrigger className="w-42.5">
-                                <SelectValue placeholder="All Supplier" />
+                                <SelectValue placeholder="All Suppliers" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Suppliers</SelectItem>
-                                <SelectItem value="Tech Supplies Co.">Tech Supplies Co.</SelectItem>
-                                <SelectItem value="Apple Distributors Inc.">Apple Distributors Inc.</SelectItem>
-                                <SelectItem value="Audio Excellence Ltd.">Audio Excellence Ltd.</SelectItem>
-                                <SelectItem value="Dell Technologies">Dell Technologies</SelectItem>
-                                <SelectItem value="Logitech International">Logitech International</SelectItem>
-                                <SelectItem value="LG Electronics">LG Electronics</SelectItem>
-                                <SelectItem value="Canon Inc.">Canon Inc.</SelectItem>
+                                {options.suppliers.map((item) => (
+                                    <SelectItem key={item.id} value={item.id}>
+                                        {item.name}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
-
                     </div>
 
-                    {/* PAGINATED EXPORT DROPDOWN (CURRENT PAGE) */}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button
@@ -238,27 +305,22 @@ export default function PurchasesReturn() {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onClick={handleExportCurrentCsv}>
-                                CSV (this page)
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={handleExportCurrentXls}>
-                                Excel (this page)
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={handleExportCurrentPdf}>
-                                PDF (this page)
-                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={handleExportCurrentCsv}>CSV (this page)</DropdownMenuItem>
+                            <DropdownMenuItem onClick={handleExportCurrentXls}>Excel (this page)</DropdownMenuItem>
+                            <DropdownMenuItem onClick={handleExportCurrentPdf}>PDF (this page)</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
 
                     <ButtonComponent
                         title="New Return"
                         isVisible={isInventoryReportVisible}
-                        onClick={() => setAddOpen(true)}
+                        onClick={() => {
+                            setSelectedReturn(null);
+                            setAddOpen(true);
+                        }}
                         className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
                         icon={<Plus size={16} />}
-                    >
-                        <PlusCircle size={20} />
-                    </ButtonComponent>
+                    />
                 </div>
 
                 <div className="overflow-hidden">
@@ -272,13 +334,12 @@ export default function PurchasesReturn() {
                                             allSelectedOnPage
                                                 ? true
                                                 : someSelectedOnPage
-                                                    ? "indeterminate"
-                                                    : false
+                                                ? "indeterminate"
+                                                : false
                                         }
                                         onCheckedChange={handleToggleAllOnPage}
                                     />
                                 </TableHead>
-
                                 <TableHead>Return ID</TableHead>
                                 <TableHead>Purchase Order</TableHead>
                                 <TableHead>Supplier</TableHead>
@@ -295,20 +356,17 @@ export default function PurchasesReturn() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={10} className="h-24 text-center">
+                                    <TableCell colSpan={11} className="h-24 text-center">
                                         <div className="inline-flex items-center gap-2 text-muted-foreground">
                                             <Loader2 className="h-4 w-4 animate-spin" />
-                                            Loading products…
+                                            Loading purchase returns…
                                         </div>
                                     </TableCell>
                                 </TableRow>
                             ) : filtered.length === 0 ? (
                                 <TableRow>
-                                    <TableCell
-                                        colSpan={10}
-                                        className="h-24 text-center text-muted-foreground"
-                                    >
-                                        No products found
+                                    <TableCell colSpan={11} className="h-24 text-center text-muted-foreground">
+                                        No purchase returns found
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -316,104 +374,32 @@ export default function PurchasesReturn() {
                                     <TableRow key={r.returnID}>
                                         <TableCell>
                                             <Checkbox
-                                                aria-label={`Select ${r.returnID}`}
+                                                aria-label={`Select ${r.returnCode}`}
                                                 checked={selectedIds.includes(r.returnID)}
-                                                onCheckedChange={(checked) =>
-                                                    handleToggleRow(
-                                                        r.returnID,
-                                                        checked
-                                                    )
-                                                }
+                                                onCheckedChange={(checked) => handleToggleRow(r.returnID, checked)}
                                             />
                                         </TableCell>
-
                                         <TableCell>{r.returnCode}</TableCell>
-
-                                        <TableCell className="whitespace-nowrap">
-                                            {r.purchaseOrderCode}
-                                        </TableCell>
-
-                                        <TableCell className="whitespace-normal wrap-break-words">
-                                            {r.supplier}
-                                        </TableCell>
-
+                                        <TableCell>{r.purchaseOrderCode}</TableCell>
+                                        <TableCell>{r.supplier}</TableCell>
                                         <TableCell>{r.returnDate}</TableCell>
-
-                                        <TableCell className="whitespace-normal wrap-break-words">
-                                            {r.product}
-                                        </TableCell>
-
-                                        <TableCell className="whitespace-normal wrap-break-words">
-                                            {r.qtyReturned}
-                                        </TableCell>
-
-                                        <TableCell className="whitespace-normal wrap-break-words">
-                                            ${r.refundAmount}
-                                        </TableCell>
-
+                                        <TableCell>{r.product}</TableCell>
+                                        <TableCell>{r.qtyReturned}</TableCell>
+                                        <TableCell>${Number(r.refundAmount || 0)}</TableCell>
                                         <TableCell>
-                                            <div
-                                                className={`
-                                                    inline-flex items-center justify-center
-                                                    px-3 py-1 min-w-20 h-7
-                                                    rounded-full text-xs font-medium
-                                                    ${r.reason === "Excess Stock"
-                                                        ? "bg-blue-100 text-blue-600"
-                                                        : r.reason ===
-                                                            "Wrong Specifications"
-                                                            ? "bg-purple-100 text-purple-600"
-                                                            : r.reason ===
-                                                                "Defective Units"
-                                                                ? "bg-red-100 text-red-600"
-                                                                : r.reason ===
-                                                                    "Wrong Model"
-                                                                    ? "bg-purple-100 text-purple-600"
-                                                                    : r.reason ===
-                                                                        "Damaged in Transit"
-                                                                        ? "bg-orange-100 text-orange-600"
-                                                                        : r.reason ===
-                                                                            "Quality Issues"
-                                                                            ? "bg-pink-100 text-pink-600"
-                                                                            : "bg-slate-200 text-slate-600"
-                                                    }
-                                                `}
-                                            >
+                                            <div className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-medium ${reasonClass(r.reason)}`}>
                                                 {r.reason}
                                             </div>
                                         </TableCell>
-
                                         <TableCell>
-                                            <div
-                                                className={`
-                                                    inline-flex items-center justify-center
-                                                    px-3 py-1 min-w-20 h-7
-                                                    rounded-full text-xs font-medium
-                                                    ${r.status === "Approved"
-                                                        ? "bg-blue-600 text-white"
-                                                        : r.status === "Pending"
-                                                            ? "bg-amber-500 text-white"
-                                                            : r.status === "Completed"
-                                                                ? "bg-green-600 text-white"
-                                                                : r.status === "Processing"
-                                                                    ? "bg-orange-600 text-white"
-                                                                    : r.status === "Rejected"
-                                                                        ? "bg-red-600 text-white"
-                                                                        : "bg-slate-200 text-slate-600"
-                                                    }
-                                                `}
-                                            >
+                                            <div className={`inline-flex min-w-20 items-center justify-center rounded-full px-3 py-1 text-xs font-medium ${statusClass(r.status)}`}>
                                                 {r.status}
                                             </div>
                                         </TableCell>
-
                                         <TableCell>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-8 w-8"
-                                                    >
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
@@ -438,20 +424,11 @@ export default function PurchasesReturn() {
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
                                                         className="gap-2 text-destructive"
-                                                        onClick={() =>
-                                                            handleDelete(
-                                                                r.returnID,
-                                                                r.returnCode
-                                                            )
-                                                        }
-                                                        disabled={
-                                                            deletingId === r.returnID
-                                                        }
+                                                        disabled={deletingId === r.returnID}
+                                                        onClick={() => handleDelete(r.returnID, r.returnCode)}
                                                     >
                                                         <Trash2 className="h-4 w-4" />
-                                                        {deletingId === r.returnID
-                                                            ? "Deleting..."
-                                                            : "Delete"}
+                                                        {deletingId === r.returnID ? "Deleting..." : "Delete"}
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
@@ -463,15 +440,13 @@ export default function PurchasesReturn() {
                     </Table>
                 </div>
 
-                {/* Pagination */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center text-sm text-muted-foreground">
                         <span className="p-4">Row per page:</span>
                         <Select
                             value={String(rowsPerPage)}
                             onValueChange={(value) => {
-                                const num = Number(value);
-                                setRowsPerPage(num);
+                                setRowsPerPage(Number(value));
                                 setPage(1);
                             }}
                         >
@@ -488,87 +463,59 @@ export default function PurchasesReturn() {
                     </div>
 
                     <div className="flex items-center gap-1">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={currentPage === 1}
-                            onClick={() =>
-                                setPage((p) => Math.max(1, p - 1))
-                            }
-                        >
+                        <Button variant="ghost" size="sm" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
                             Prev
                         </Button>
-
                         {pageItems.map((item, idx) =>
                             typeof item === "number" ? (
                                 <Button
                                     key={idx}
-                                    className={
-                                        item === currentPage
-                                            ? "bg-blue-600 text-white hover:bg-blue-700"
-                                            : "bg-white dark:bg-slate-700 dark:text-white hover:bg-gray-200 dark:hover:bg-slate-600 text-slate-800"
-                                    }
+                                    className={item === currentPage ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white dark:bg-slate-700 dark:text-white hover:bg-gray-200 dark:hover:bg-slate-600 text-slate-800"}
                                     size="sm"
                                     onClick={() => setPage(item)}
                                 >
                                     {item}
                                 </Button>
                             ) : (
-                                <Button
-                                    key={idx}
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled
-                                >
+                                <Button key={idx} variant="ghost" size="sm" disabled>
                                     …
                                 </Button>
                             )
                         )}
-
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={currentPage === totalPages}
-                            onClick={() =>
-                                setPage((p) => Math.min(totalPages, p + 1))
-                            }
-                        >
+                        <Button variant="ghost" size="sm" disabled={currentPage === totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
                             Next
                         </Button>
                     </div>
                 </div>
             </div>
 
-            {/* View modal */}
             <DynamicViewModal
                 open={viewOpen}
                 onOpenChange={setViewOpen}
-                title="Return details"
-                description="Quick view of the return information."
+                title="Purchase return details"
+                description="Quick view of the purchase return information."
                 data={selectedReturn}
                 fields={viewFields}
             />
 
-            {/* Edit modal */}
-            <DynamicFormModal
-                open={editOpen}
-                onOpenChange={setEditOpen}
-                title="Edit return"
-                description="Update the return information."
-                initialData={selectedReturn || {}}
-                fields={formFields}
-                onSubmit={handleEditSave}
-            />
-
-            {/* Add modal */}
             <DynamicFormModal
                 open={addOpen}
                 onOpenChange={setAddOpen}
-                title="Add return"
-                description="Create a new return entry."
-                initialData={{}}
+                title="Create purchase return"
+                description="Create a new purchase return."
+                initialData={{ status: "Pending" }}
                 fields={formFields}
                 onSubmit={handleAddSave}
+            />
+
+            <DynamicFormModal
+                open={editOpen}
+                onOpenChange={setEditOpen}
+                title="Edit purchase return"
+                description="Update purchase return information."
+                initialData={selectedReturn || {}}
+                fields={formFields}
+                onSubmit={handleEditSave}
             />
 
             <Footer />
