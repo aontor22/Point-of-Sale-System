@@ -1,13 +1,104 @@
 import React from "react";
-import { Search } from "lucide-react";
+import {
+  AlertTriangle,
+  Barcode,
+  ChevronDown,
+  Filter,
+  PackageSearch,
+  Search,
+  ShoppingCart,
+  Store,
+  User,
+  UserPlus2,
+} from "lucide-react";
 
-import ButtonComponent from "@/components/ui/ChangeButton";
 import Footer from "@/components/ui/Footer";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import PosOrderSidebar from "@/components/ui/pos/PosOrderSidebar";
-import CategoryCard from "@/components/ui/pos/Pos2Card";
-import ProductCard from "@/components/ui/pos/Pos2ProductCard";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import Pos2CheckoutPanel from "@/components/ui/pos/Pos2CheckoutPanel";
 import { usePosRegister } from "./logic/usePosRegister";
+
+const formatMoney = (value) => `৳ ${Number(value || 0).toLocaleString()}`;
+
+const SummaryCard = ({ icon, label, value, tone = "blue" }) => {
+  const tones = {
+    blue: "bg-blue-50 text-blue-600",
+    green: "bg-green-50 text-green-600",
+    purple: "bg-purple-50 text-purple-600",
+    orange: "bg-orange-50 text-orange-600",
+  };
+
+  return (
+    <div className="flex min-w-[170px] items-center gap-3 rounded-xl border bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${tones[tone]}`}>
+        {icon}
+      </div>
+      <div>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
+        <p className="text-sm font-bold text-slate-900 dark:text-white">{value}</p>
+      </div>
+    </div>
+  );
+};
+
+const ProductCard = ({ product, onAdd }) => {
+  const isLow = product.quantity <= 10;
+
+  return (
+    <div className="group overflow-hidden rounded-2xl border bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
+      <div className="relative flex h-36 items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-900/50">
+        <img
+          src={product.imageSrc}
+          alt={product.name}
+          className="h-full w-full rounded-xl object-contain p-2"
+          loading="lazy"
+        />
+        <Badge
+          className={`absolute left-3 top-3 border-0 ${
+            isLow
+              ? "bg-orange-100 text-orange-700 hover:bg-orange-100"
+              : "bg-green-100 text-green-700 hover:bg-green-100"
+          }`}
+        >
+          {isLow ? "Low Stock" : "Available"}
+        </Badge>
+      </div>
+
+      <div className="mt-3">
+        <p className="line-clamp-1 text-sm font-bold text-slate-900 dark:text-white">
+          {product.name}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">SKU: {product.sku}</p>
+
+        <div className="mt-3 flex items-end justify-between gap-2">
+          <div>
+            <p className="text-sm font-bold text-blue-600">{product.priceText}</p>
+            <p className="text-xs font-semibold text-emerald-600">
+              Stock: {product.quantity}
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="h-8 border-blue-200 px-3 text-xs font-semibold text-blue-600 hover:bg-blue-50"
+            onClick={() => onAdd(product)}
+          >
+            + Add
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export default function POS2() {
   const {
@@ -22,6 +113,7 @@ export default function POS2() {
     customers,
     stores,
     warehouses,
+    summary,
     customerId,
     setCustomerId,
     storeId,
@@ -30,6 +122,8 @@ export default function POS2() {
     setWarehouseId,
     paymentMethod,
     setPaymentMethod,
+    orderType,
+    setOrderType,
     cartArray,
     productCount,
     subTotal,
@@ -45,109 +139,238 @@ export default function POS2() {
     submitOrder,
   } = usePosRegister();
 
-  const name = "Udoy Chowdhury";
-  const currentdate = new Date().toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-4">
-        <div className="flex-1 space-y-4">
-          <div className="flex items-center justify-between gap-3 pb-4">
-            <div className="flex-1">
-              <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">
-                Welcome, {name}
-              </h1>
-              <span className="text-slate-500">{currentdate}</span>
-            </div>
-
-            <div className="relative w-auto max-w-sm">
-              <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-
-              <Input
-                placeholder="Search products"
-                className="pl-8"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-
-            <ButtonComponent
-              title="View All Categories"
-              className="ml-2 bg-orange-600 text-white gap-2 hover:bg-orange-600"
-              icon=""
-              onClick={() => setActiveCategoryIndex(0)}
-            />
+    <div className="min-h-screen space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            POS 2
+          </h1>
+          <div className="mt-1 flex items-center gap-2 text-sm text-slate-500">
+            <span>Dashboard</span>
+            <span>/</span>
+            <span className="font-medium text-slate-700 dark:text-slate-300">POS 2</span>
           </div>
-
-          <div className="flex flex-wrap gap-3">
-            {categories.map((cat, index) => (
-              <CategoryCard
-                key={cat.id}
-                label={cat.title || cat.name}
-                isActive={index === activeCategoryIndex}
-                onClick={() => setActiveCategoryIndex(index)}
-              />
-            ))}
-          </div>
-
-          {loading ? (
-            <div className="rounded-md border bg-white p-8 text-center text-sm text-slate-500">
-              Loading products...
-            </div>
-          ) : products.length === 0 ? (
-            <div className="rounded-md border bg-white p-8 text-center text-sm text-slate-500">
-              No products found
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 pb-4 md:grid-cols-3 xl:grid-cols-5">
-              {products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  name={product.name}
-                  price={product.price}
-                  quantity={product.quantity}
-                  imageSrc={product.imageSrc}
-                  onAdd={() => addToCart(product)}
-                  onClick={() => addToCart(product)}
-                />
-              ))}
-            </div>
-          )}
         </div>
 
-        <div className="w-[340px] shrink-0 xl:w-[360px]">
-          <PosOrderSidebar
-            compact
-            customers={customers}
-            stores={stores}
-            warehouses={warehouses}
-            customerId={customerId}
-            setCustomerId={setCustomerId}
-            storeId={storeId}
-            setStoreId={setStoreId}
-            warehouseId={warehouseId}
-            setWarehouseId={setWarehouseId}
-            paymentMethod={paymentMethod}
-            setPaymentMethod={setPaymentMethod}
-            cartArray={cartArray}
-            productCount={productCount}
-            subTotal={subTotal}
-            tax={tax}
-            discount={discount}
-            shipping={shipping}
-            grandTotal={grandTotal}
-            saving={saving}
-            incrementQty={incrementQty}
-            decrementQty={decrementQty}
-            removeItem={removeItem}
-            clearCart={clearCart}
-            submitOrder={submitOrder}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <SummaryCard
+            icon={<Store className="h-5 w-5" />}
+            label="Today's Sales"
+            value={formatMoney(summary.todaySales)}
+            tone="blue"
+          />
+          <SummaryCard
+            icon={<ShoppingCart className="h-5 w-5" />}
+            label="Total Orders"
+            value={Number(summary.totalOrders || 0).toLocaleString()}
+            tone="green"
+          />
+          <SummaryCard
+            icon={<User className="h-5 w-5" />}
+            label="Last Customer"
+            value={summary.lastCustomer || "Walk-in Customer"}
+            tone="purple"
+          />
+          <SummaryCard
+            icon={<AlertTriangle className="h-5 w-5" />}
+            label="Low Stock Alerts"
+            value={`${Number(summary.lowStockCount || 0)} Items`}
+            tone="orange"
           />
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_360px] 2xl:grid-cols-[1fr_390px]">
+        <div className="space-y-4">
+          <div className="rounded-2xl border bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-500">
+                  Customer
+                </label>
+                <div className="flex gap-2">
+                  <Select value={customerId} onValueChange={setCustomerId}>
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Walk-in Customer" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="walk-in">Walk-in Customer</SelectItem>
+                      {customers.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" size="icon" className="h-10 w-10">
+                    <UserPlus2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-500">
+                  Warehouse
+                </label>
+                <Select value={warehouseId || "all"} onValueChange={setWarehouseId}>
+                  <SelectTrigger className="h-10">
+                    <SelectValue placeholder="Select Warehouse" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Warehouse</SelectItem>
+                    {warehouses.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-500">
+                  Store
+                </label>
+                <Select value={storeId || "all"} onValueChange={setStoreId}>
+                  <SelectTrigger className="h-10">
+                    <SelectValue placeholder="Select Store" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Store</SelectItem>
+                    {stores.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_460px]">
+              <div className="relative">
+                <Barcode className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  placeholder="Scan barcode or search product..."
+                  className="h-10 pl-9"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  Order Type
+                </span>
+                {[
+                  { label: "Sale", value: "SALE" },
+                  { label: "Return", value: "RETURN" },
+                  { label: "Quotation", value: "QUOTATION" },
+                ].map((item) => (
+                  <Button
+                    key={item.value}
+                    type="button"
+                    variant={orderType === item.value ? "default" : "outline"}
+                    className={orderType === item.value ? "bg-blue-600 hover:bg-blue-700" : ""}
+                    onClick={() => setOrderType(item.value)}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div className="flex flex-wrap gap-2">
+              {categories.map((cat, index) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setActiveCategoryIndex(index)}
+                  className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${
+                    index === activeCategoryIndex
+                      ? "border-blue-600 bg-blue-600 text-white shadow-sm"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  }`}
+                >
+                  {cat.title || cat.name}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+              >
+                More <ChevronDown className="ml-1 inline h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-3">
+              <div className="relative min-w-[260px] flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  placeholder="Search products by name, SKU or barcode..."
+                  className="h-10 pl-9"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+
+              <Button type="button" variant="outline" className="h-10 gap-2">
+                <Filter className="h-4 w-4" />
+                Filters
+              </Button>
+
+              <Button type="button" variant="outline" className="h-10 gap-2">
+                Sort: Popular
+                <ChevronDown className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="mt-4">
+              {loading ? (
+                <div className="flex h-[360px] items-center justify-center rounded-xl border border-dashed text-sm text-slate-500">
+                  Loading products...
+                </div>
+              ) : products.length === 0 ? (
+                <div className="flex h-[360px] flex-col items-center justify-center rounded-xl border border-dashed text-sm text-slate-500">
+                  <PackageSearch className="mb-3 h-8 w-8" />
+                  No products found
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                  {products.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onAdd={addToCart}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <Pos2CheckoutPanel
+          cartArray={cartArray}
+          productCount={productCount}
+          subTotal={subTotal}
+          tax={tax}
+          discount={discount}
+          shipping={shipping}
+          grandTotal={grandTotal}
+          paymentMethod={paymentMethod}
+          setPaymentMethod={setPaymentMethod}
+          saving={saving}
+          incrementQty={incrementQty}
+          decrementQty={decrementQty}
+          removeItem={removeItem}
+          clearCart={clearCart}
+          submitOrder={submitOrder}
+        />
       </div>
 
       <Footer />

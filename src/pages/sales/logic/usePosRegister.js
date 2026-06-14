@@ -8,12 +8,11 @@ import {
 const makeFallbackImage = (name = "Product") => {
   const label = encodeURIComponent(name.slice(0, 2).toUpperCase());
 
-  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='140'%3E%3Crect width='180' height='140' rx='12' fill='%23e2e8f0'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34' font-family='Arial' fill='%23475569'%3E${label}%3C/text%3E%3C/svg%3E`;
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180'%3E%3Crect width='240' height='180' rx='16' fill='%23eef2ff'/%3E%3Ccircle cx='120' cy='80' r='44' fill='%23dbeafe'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='38' font-family='Arial' font-weight='700' fill='%232563eb'%3E${label}%3C/text%3E%3C/svg%3E`;
 };
 
 const mapProduct = (item) => ({
   id: item.id,
-  key: item.id,
   name: item.name || "-",
   sku: item.sku || "-",
   categoryId: item.categoryId || "",
@@ -23,7 +22,7 @@ const mapProduct = (item) => ({
   quantityText: `${Number(item.quantity || 0)} ${
     item.unit?.shortName || item.unit?.name || "Pcs"
   }`,
-  priceText: `${Number(item.price || 0).toLocaleString()} BDT`,
+  priceText: `৳ ${Number(item.price || 0).toLocaleString()}`,
   imageSrc: item.image || makeFallbackImage(item.name || "Product"),
   raw: item,
 });
@@ -42,11 +41,18 @@ export function usePosRegister() {
   const [customers, setCustomers] = useState([]);
   const [stores, setStores] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
+  const [summary, setSummary] = useState({
+    todaySales: 0,
+    totalOrders: 0,
+    lowStockCount: 0,
+    lastCustomer: "Walk-in Customer",
+  });
 
   const [customerId, setCustomerId] = useState("walk-in");
-  const [storeId, setStoreId] = useState("all");
-  const [warehouseId, setWarehouseId] = useState("all");
+  const [storeId, setStoreId] = useState("");
+  const [warehouseId, setWarehouseId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
+  const [orderType, setOrderType] = useState("SALE");
 
   const [cart, setCart] = useState({});
 
@@ -57,17 +63,16 @@ export function usePosRegister() {
     try {
       const data = await getPosOptions();
       const apiCategories = data.categories || [];
-      const totalProducts = apiCategories.reduce(
-        (sum, item) => sum + Number(item._count?.products || 0),
-        0
-      );
 
       setCategories([
         {
           id: "all",
-          title: "All Categories",
-          name: "All Categories",
-          itemsText: `${totalProducts} Items`,
+          title: "All Products",
+          name: "All Products",
+          itemsText: `${apiCategories.reduce(
+            (sum, item) => sum + Number(item._count?.products || 0),
+            0
+          )} Items`,
         },
         ...apiCategories.map((item) => ({
           id: item.id,
@@ -80,6 +85,10 @@ export function usePosRegister() {
       setCustomers(data.customers || []);
       setStores(data.stores || []);
       setWarehouses(data.warehouses || []);
+      setSummary(data.summary || {});
+
+      if (data.stores?.[0]?.id) setStoreId(data.stores[0].id);
+      if (data.warehouses?.[0]?.id) setWarehouseId(data.warehouses[0].id);
     } catch (error) {
       console.error("Failed to load POS options", error);
     }
@@ -92,8 +101,8 @@ export function usePosRegister() {
       const data = await getPosProducts({
         search,
         categoryId: activeCategoryId,
-        storeId,
-        warehouseId,
+        storeId: storeId || "all",
+        warehouseId: warehouseId || "all",
         limit: 100,
       });
 
@@ -130,8 +139,8 @@ export function usePosRegister() {
     0
   );
 
-  const tax = 0;
-  const discount = 0;
+  const tax = Number((subTotal * 0.075).toFixed(2));
+  const discount = cartArray.length >= 3 ? 500 : 0;
   const shipping = 0;
   const grandTotal = subTotal + tax + shipping - discount;
 
@@ -218,9 +227,9 @@ export function usePosRegister() {
       setSaving(true);
 
       const payload = {
-        customerId,
-        storeId,
-        warehouseId,
+        customerId: customerId === "walk-in" ? null : customerId,
+        storeId: storeId && storeId !== "all" ? storeId : null,
+        warehouseId: warehouseId && warehouseId !== "all" ? warehouseId : null,
         status,
         paymentMethod,
         paidAmount: status === "COMPLETED" ? grandTotal : 0,
@@ -237,6 +246,7 @@ export function usePosRegister() {
       const sale = await createPosOrder(payload);
 
       clearCart();
+      await loadOptions();
       await loadProducts();
 
       alert(
@@ -255,19 +265,16 @@ export function usePosRegister() {
   return {
     loading,
     saving,
-
     search,
     setSearch,
-
     activeCategoryIndex,
     setActiveCategoryIndex,
     categories,
     products,
-
     customers,
     stores,
     warehouses,
-
+    summary,
     customerId,
     setCustomerId,
     storeId,
@@ -276,7 +283,8 @@ export function usePosRegister() {
     setWarehouseId,
     paymentMethod,
     setPaymentMethod,
-
+    orderType,
+    setOrderType,
     cartArray,
     productCount,
     subTotal,
@@ -284,7 +292,6 @@ export function usePosRegister() {
     discount,
     shipping,
     grandTotal,
-
     addToCart,
     incrementQty,
     decrementQty,
