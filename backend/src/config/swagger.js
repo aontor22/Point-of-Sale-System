@@ -1,3 +1,4 @@
+const path = require("path");
 const swaggerJsdoc = require("swagger-jsdoc");
 
 const swaggerSpec = swaggerJsdoc({
@@ -33,7 +34,7 @@ const swaggerSpec = swaggerJsdoc({
       },
     ],
   },
-  apis: ["./src/docs/*.js"],
+  apis: [path.join(__dirname, "../docs/*.js")],
 });
 
 module.exports = swaggerSpec;
