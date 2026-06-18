@@ -12,6 +12,7 @@ router.get("/health", (req, res) => {
 });
 
 router.use("/auth", require("../modules/auth/auth.routes"));
+router.use("/dashboard", require("../modules/dashboard/dashboard.routes"));
 
 router.get("/protected-test", auth, (req, res) => {
   res.json({
