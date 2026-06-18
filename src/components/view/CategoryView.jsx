@@ -1,10 +1,4 @@
 import InsightsRow from "../ui/InsightsRow";
-import tc1 from "../../assets/products/tc1.svg";
-import tc2 from "../../assets/products/tc2.svg";
-import tc3 from "../../assets/products/tc3.svg";
-import tc4 from "../../assets/products/tc4.svg";
-import tc5 from "../../assets/products/tc5.svg";
-
 export default function CategoryView({
   data = {},
   categoryPeriod = "weekly",
@@ -27,20 +21,12 @@ export default function CategoryView({
     },
   };
 
-  const fallbackCustomers = [
-    { name: "Carlos Curran", city: "Dhaka", orders: 20, amount: "8965", avatar: tc1 },
-    { name: "Stan Gaunter", city: "Dhaka", orders: 25, amount: "6985", avatar: tc2 },
-    { name: "Richard Wilson", city: "Gazipur", orders: 15, amount: "5366", avatar: tc3 },
-    { name: "Mary Bronson", city: "Rangpur", orders: 9, amount: "4569", avatar: tc4 },
-    { name: "Annie Tremblay", city: "Khulna", orders: 17, amount: "35698", avatar: tc5 },
-  ];
-
   return (
     <InsightsRow
       catsData={data.topCategories}
       categoryTotals={data.categoryTotals}
       heatmapData={data.heatmap || fallbackHeatmapData}
-      customers={data.topCustomers?.length ? data.topCustomers : fallbackCustomers}
+      customers={data.topCustomers || []}
       categoryPeriod={categoryPeriod}
       orderStatsPeriod={orderStatsPeriod}
       onCategoryPeriodChange={onCategoryPeriodChange}
