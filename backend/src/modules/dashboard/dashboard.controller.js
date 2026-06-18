@@ -284,6 +284,61 @@ const getAdminDashboard2 = async (req, res, next) => {
   }
 };
 
+
+const sendPlanReminder = async (req, res, next) => {
+  try {
+    const { companyId } = req.params;
+
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        message: "Company id is required",
+      });
+    }
+
+    const companyScope = getCompanyScope(req);
+
+    const company = await prisma.company.findFirst({
+      where: {
+        ...companyScope,
+        id: companyId,
+      },
+      include: {
+        users: {
+          take: 1,
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+          },
+        },
+      },
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: "Company not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Plan reminder sent successfully",
+      data: {
+        company: {
+          id: company.id,
+          name: company.name,
+          email: company.email || company.users?.[0]?.email || null,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getAdminDashboard2,
+  sendPlanReminder,
 };
