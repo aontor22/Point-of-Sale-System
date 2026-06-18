@@ -58,10 +58,20 @@ export default function RecentTransactionsPanel({
             {list.slice(0, 5).map((item, index) => {
               const name = item.name || item.companyName || item.customer || "Unknown";
               const orderNo =
-                item.orderNo || item.invoiceNo || item.transactionNo || item.referenceNo || "-";
+                item.order ||
+                item.orderNo ||
+                item.invoiceNo ||
+                item.transactionNo ||
+                item.referenceNo ||
+                "-";
               const date = item.date || item.createdAt || "-";
-              const amount = Number(item.total || item.amount || item.grandTotal || 0);
               const status = item.status || item.plan || "";
+              const amountText =
+                item.change !== undefined && item.change !== null
+                  ? String(item.change)
+                  : `+${Number(
+                      item.total || item.amount || item.grandTotal || 0
+                    ).toLocaleString()}`;
 
               return (
                 <div
@@ -69,9 +79,9 @@ export default function RecentTransactionsPanel({
                   className="flex min-h-[34px] items-center justify-between gap-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    {item.avatar || item.image ? (
+                    {item.avatar || item.image || item.img ? (
                       <img
-                        src={item.avatar || item.image}
+                        src={item.avatar || item.image || item.img}
                         alt={name}
                         className="h-9 w-9 shrink-0 rounded-full object-cover"
                       />
@@ -91,7 +101,9 @@ export default function RecentTransactionsPanel({
                       </p>
 
                       <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                        <span className="text-blue-600">#{orderNo}</span>
+                        <span className="text-blue-600">
+                          #{String(orderNo).replace(/^#/, "")}
+                        </span>
                         <span className="mx-1">•</span>
                         {date}
                       </p>
@@ -100,7 +112,7 @@ export default function RecentTransactionsPanel({
 
                   <div className="shrink-0 text-right">
                     <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                      +{amount.toLocaleString()}
+                      {amountText}
                     </p>
                     <p className="text-[11px] uppercase text-slate-500 dark:text-slate-400">
                       {status}

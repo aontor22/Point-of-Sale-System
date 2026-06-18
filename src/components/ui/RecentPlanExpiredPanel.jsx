@@ -23,6 +23,7 @@ export default function RecentPlanExpiredPanel({
   companies = [],
   data = [],
   loading = false,
+  reminderLoadingId = null,
   onViewAll,
   onSendReminder,
 }) {
@@ -58,7 +59,13 @@ export default function RecentPlanExpiredPanel({
           <div className="space-y-4">
             {list.slice(0, 5).map((item, index) => {
               const name = item.name || item.companyName || item.title || "Unknown Company";
-              const expiredDate = item.expiredDate || item.expiryDate || item.expiredAt || "-";
+              const expiredDate =
+                item.expired ||
+                item.expiredDate ||
+                item.expiryDate ||
+                item.expiredAt ||
+                "-";
+              const isSending = reminderLoadingId === item.id;
 
               return (
                 <div
@@ -66,9 +73,9 @@ export default function RecentPlanExpiredPanel({
                   className="flex min-h-[42px] items-center justify-between gap-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    {item.logo || item.image ? (
+                    {item.logo || item.image || item.img ? (
                       <img
-                        src={item.logo || item.image}
+                        src={item.logo || item.image || item.img}
                         alt={name}
                         className="h-10 w-10 shrink-0 rounded-full object-cover"
                       />
@@ -78,7 +85,7 @@ export default function RecentPlanExpiredPanel({
                           fallbackColors[index % fallbackColors.length]
                         }`}
                       >
-                        {getInitials(name)}
+                        {item.initials || getInitials(name)}
                       </div>
                     )}
 
@@ -95,10 +102,11 @@ export default function RecentPlanExpiredPanel({
 
                   <button
                     type="button"
+                    disabled={isSending}
                     onClick={() => onSendReminder?.(item)}
-                    className="shrink-0 text-xs font-medium text-blue-600 underline hover:text-blue-800"
+                    className="shrink-0 text-xs font-medium text-blue-600 underline hover:text-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Send Reminder
+                    {isSending ? "Sending..." : "Send Reminder"}
                   </button>
                 </div>
               );

@@ -66,9 +66,9 @@ export default function RecentlyRegisteredPanel({
                   className="flex min-h-[42px] items-center justify-between gap-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    {item.logo || item.image ? (
+                    {item.logo || item.image || item.img ? (
                       <img
-                        src={item.logo || item.image}
+                        src={item.logo || item.image || item.img}
                         alt={name}
                         className="h-10 w-10 shrink-0 rounded-full object-cover"
                       />
@@ -78,7 +78,7 @@ export default function RecentlyRegisteredPanel({
                           fallbackColors[index % fallbackColors.length]
                         }`}
                       >
-                        {getInitials(name)}
+                        {item.initials || getInitials(name)}
                       </div>
                     )}
 
