@@ -227,9 +227,6 @@ const getAdminDashboard = async (req, res, next) => {
       suppliers,
       products,
       categories,
-      saleItems,
-      recentSales,
-      topCustomerSales,
       todayOrders,
       totalOrders,
     ] = await Promise.all([
@@ -298,23 +295,6 @@ const getAdminDashboard = async (req, res, next) => {
         orderBy: { createdAt: "desc" },
       }),
       prisma.category.findMany({ where: { companyId }, include: { products: true } }),
-      prisma.saleItem.findMany({
-        where: { sale: { companyId } },
-        include: {
-          product: { include: { category: true } },
-          sale: { include: { customer: true } },
-        },
-      }),
-      prisma.sale.findMany({
-        where: { companyId },
-        take: 5,
-        orderBy: { createdAt: "desc" },
-        include: { customer: true, items: { include: { product: true } } },
-      }),
-      prisma.sale.findMany({
-        where: { companyId },
-        include: { customer: true },
-      }),
       prisma.sale.count({
         where: {
           companyId,
@@ -323,6 +303,13 @@ const getAdminDashboard = async (req, res, next) => {
       }),
       prisma.sale.count({ where: { companyId } }),
     ]);
+
+    const saleItems = sales.flatMap((sale) =>
+      (sale.items || []).map((item) => ({
+        ...item,
+        sale,
+      }))
+    );
 
     const salesForSalesPurchase = sales.filter((sale) =>
       isWithinRange(sale.createdAt, salesPurchaseRange, currentYear)
@@ -342,7 +329,7 @@ const getAdminDashboard = async (req, res, next) => {
     const salesForHeatmap = sales.filter((sale) =>
       isWithinRange(sale.createdAt, orderStatsRange, currentYear)
     );
-    const customerSalesForRange = topCustomerSales.filter((sale) =>
+    const customerSalesForRange = sales.filter((sale) =>
       isWithinRange(sale.createdAt, customerRange, currentYear)
     );
 
@@ -476,8 +463,19 @@ const getAdminDashboard = async (req, res, next) => {
 
     const topCustomerMap = new Map();
 
+    customers.forEach((customer) => {
+      topCustomerMap.set(customer.id, {
+        id: customer.id,
+        name: customer.name,
+        city: customer.country || customer.address || "-",
+        orders: 0,
+        amount: 0,
+        avatar: customer.image || null,
+      });
+    });
+
     customerSalesForRange.forEach((sale) => {
-      if (!sale.customer) return;
+      if (!sale.customer || !sale.customerId) return;
 
       const existing = topCustomerMap.get(sale.customerId) || {
         id: sale.customerId,
@@ -494,7 +492,11 @@ const getAdminDashboard = async (req, res, next) => {
     });
 
     const topCustomers = Array.from(topCustomerMap.values())
-      .sort((a, b) => b.amount - a.amount)
+      .sort((a, b) => {
+        if (b.amount !== a.amount) return b.amount - a.amount;
+        if (b.orders !== a.orders) return b.orders - a.orders;
+        return String(a.name || "").localeCompare(String(b.name || ""));
+      })
       .slice(0, 5)
       .map((item) => ({ ...item, amount: Math.round(item.amount) }));
 
