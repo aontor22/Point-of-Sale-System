@@ -20,7 +20,7 @@ const DEFAULT_STATS = [
     key: "salesBalance",
     icon: DollarSign,
     title: "Total Sales Balance",
-    value: "248,389,078",
+    value: 0,
     changePercent: 48,
     trendText: "+48% vs Last Month",
     trend: "up",
@@ -33,7 +33,7 @@ const DEFAULT_STATS = [
     key: "salesReturn",
     icon: Receipt,
     title: "Total Sales Return",
-    value: "248,478,145",
+    value: 0,
     changePercent: -18,
     trendText: "-18% vs Last Month",
     trend: "down",
@@ -46,7 +46,7 @@ const DEFAULT_STATS = [
     key: "salesPayment",
     icon: CreditCard,
     title: "Total Sales Payment",
-    value: "8,980,097",
+    value: 0,
     changePercent: 31,
     trendText: "+31% vs Last Month",
     trend: "up",
@@ -59,7 +59,7 @@ const DEFAULT_STATS = [
     key: "purchaseReturn",
     icon: ShoppingCart,
     title: "Total Purchase Return",
-    value: "78,456,798",
+    value: 0,
     changePercent: 26,
     trendText: "+26% vs Last Month",
     trend: "up",
@@ -71,7 +71,13 @@ const DEFAULT_STATS = [
 ];
 
 const formatNumber = (value) => {
-  if (typeof value === "string") return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const numeric = Number(value.replace(/,/g, ""));
+    if (Number.isNaN(numeric)) return value;
+    return numeric.toLocaleString("en-US", {
+      maximumFractionDigits: numeric % 1 === 0 ? 0 : 2,
+    });
+  }
 
   const num = Number(value || 0);
 
@@ -80,17 +86,23 @@ const formatNumber = (value) => {
   });
 };
 
+const toNumericValue = (value) => {
+  if (typeof value === "number") return value;
+  if (typeof value === "string") return Number(value.replace(/,/g, "")) || 0;
+  return Number(value || 0);
+};
+
 const makeSeriesFromValue = (value, key) => {
   const fallback = DEFAULT_SERIES[key] || DEFAULT_SERIES.salesBalance;
-  const numeric = Number(String(value ?? 0).replace(/,/g, ""));
+  const numeric = Math.abs(toNumericValue(value));
 
   if (!numeric) return fallback;
 
-  const seed = Math.abs(Math.round(numeric)) % 37;
-  const multiplier = Math.max(1, Math.log10(Math.max(numeric, 10)) / 2);
+  const seed = Math.abs(Math.round(numeric)) % 31;
+  const multiplier = Math.max(1, Math.log10(Math.max(numeric, 10)) / 2.8);
 
   return fallback.map((point, index) => {
-    const wave = ((seed + index * 7) % 18) - 9;
+    const wave = ((seed + index * 5) % 14) - 7;
     return Math.max(1, Math.round(point * multiplier + wave));
   });
 };
@@ -116,7 +128,9 @@ const buildAreaPath = (values, width = 234, height = 48) => {
   });
 
   const line = points
-    .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`)
+    .map(
+      ([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`
+    )
     .join(" ");
 
   return {
@@ -164,20 +178,49 @@ const MiniAreaChart = ({ color = "#22C55E", series = [] }) => {
   );
 };
 
-const normalizeApiItems = (items = [], stats = []) => {
-  const source = items.length ? items : stats;
+const getApiItem = (source, key) => {
+  if (!source) return {};
+
+  if (Array.isArray(source)) {
+    return source.find((item) => item?.key === key) || {};
+  }
+
+  if (typeof source === "object") {
+    const value = source[key];
+
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      return {
+        key,
+        ...value,
+        value: value.value ?? value.amount ?? value.total ?? 0,
+      };
+    }
+
+    if (value !== undefined && value !== null) {
+      return { key, value };
+    }
+  }
+
+  return {};
+};
+
+const normalizeApiItems = (items, stats) => {
+  const source = Array.isArray(items) && items.length ? items : stats;
 
   return DEFAULT_STATS.map((base) => {
-    const found = source.find((item) => item.key === base.key) || {};
+    const found = getApiItem(source, base.key);
+    const value = found.value ?? base.value;
     const rawChange = found.changePercent ?? base.changePercent ?? 0;
     const changePercent = Number(rawChange || 0);
     const trend = found.trend || (changePercent < 0 ? "down" : "up");
-    const fallbackSeries = makeSeriesFromValue(found.value ?? base.value, base.key);
+    const fallbackSeries = makeSeriesFromValue(value, base.key);
 
     return {
       ...base,
       ...found,
-      value: found.value ?? base.value,
+      key: base.key,
+      icon: base.icon,
+      value,
       trend,
       changePercent,
       trendText:
@@ -188,7 +231,7 @@ const normalizeApiItems = (items = [], stats = []) => {
   });
 };
 
-const StatsGrid = ({ items = [], stats = [] }) => {
+const StatsGrid = ({ items = [], stats = {}, loading = false, onCardClick }) => {
   const mergedStats = normalizeApiItems(items, stats);
 
   return (
@@ -201,11 +244,14 @@ const StatsGrid = ({ items = [], stats = [] }) => {
         const arrowClr = up ? "text-emerald-600" : "text-rose-600";
 
         return (
-          <div
+          <button
+            type="button"
             key={s.key}
-            className={`${s.cardBg} rounded-2xl border border-slate-200/60 p-6 shadow-md transition-all hover:shadow-lg`}
+            disabled={loading}
+            onClick={() => onCardClick?.(s.key)}
+            className={`${s.cardBg} group rounded-2xl border border-slate-200/60 p-6 text-left shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-70`}
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.iconBg}`}>
                 <Icon size={20} className={s.iconColor} />
               </div>
@@ -224,13 +270,13 @@ const StatsGrid = ({ items = [], stats = [] }) => {
 
             <p className="mb-2 text-sm font-medium text-slate-600">{s.title}</p>
             <p className="mb-4 text-3xl font-extrabold text-slate-900">
-              {formatNumber(s.value)}
+              {loading ? "..." : formatNumber(s.value)}
             </p>
 
             <div className="mt-2 h-20 overflow-hidden rounded-md">
               <MiniAreaChart color={s.chartColor} series={s.series} />
             </div>
-          </div>
+          </button>
         );
       })}
     </div>
