@@ -104,6 +104,49 @@ const getHourSlotIndex = (date) => {
   return 5;
 };
 
+const getRangeBounds = (range = "1Y", year = new Date().getFullYear()) => {
+  const now = new Date();
+  const end = new Date(now);
+  const start = new Date(now);
+  const value = String(range || "1Y");
+
+  if (["1Y", "this_year", "yearly"].includes(value)) {
+    return {
+      start: new Date(Number(year), 0, 1),
+      end: new Date(Number(year), 11, 31, 23, 59, 59, 999),
+    };
+  }
+
+  if (["6M", "last_6_months"].includes(value)) {
+    start.setMonth(now.getMonth() - 6);
+  } else if (["3M", "last_3_months"].includes(value)) {
+    start.setMonth(now.getMonth() - 3);
+  } else if (["1M", "this_month", "monthly"].includes(value)) {
+    start.setDate(1);
+  } else if (["1W", "this_week", "weekly"].includes(value)) {
+    start.setDate(now.getDate() - 7);
+  } else if (["1D", "today"].includes(value)) {
+    start.setHours(0, 0, 0, 0);
+  } else {
+    start.setDate(now.getDate() - 7);
+  }
+
+  start.setHours(0, 0, 0, 0);
+  end.setHours(23, 59, 59, 999);
+
+  return { start, end };
+};
+
+const isWithinRange = (date, range, year) => {
+  if (!date) return false;
+
+  const currentDate = new Date(date);
+  if (Number.isNaN(currentDate.getTime())) return false;
+
+  const { start, end } = getRangeBounds(range, year);
+  return currentDate >= start && currentDate <= end;
+};
+
 const getStatusTone = (status = "") => {
   const value = String(status).toUpperCase();
 
@@ -158,6 +201,13 @@ const getAdminDashboard = async (req, res, next) => {
     }
 
     const currentYear = Number(req.query.year || new Date().getFullYear());
+    const salesPurchaseRange = req.query.salesPurchaseRange || "1Y";
+    const customerRange = req.query.customerRange || "today";
+    const recentSalesRange = req.query.recentSalesRange || "today";
+    const topSellingRange = req.query.topSellingRange || "today";
+    const categoryRange = req.query.categoryRange || "weekly";
+    const orderStatsRange = req.query.orderStatsRange || "weekly";
+
     const yearStart = new Date(currentYear, 0, 1);
     const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59, 999);
     const todayStart = new Date();
@@ -274,6 +324,28 @@ const getAdminDashboard = async (req, res, next) => {
       prisma.sale.count({ where: { companyId } }),
     ]);
 
+    const salesForSalesPurchase = sales.filter((sale) =>
+      isWithinRange(sale.createdAt, salesPurchaseRange, currentYear)
+    );
+    const purchasesForSalesPurchase = purchases.filter((purchase) =>
+      isWithinRange(purchase.createdAt, salesPurchaseRange, currentYear)
+    );
+    const salesForRecent = sales
+      .filter((sale) => isWithinRange(sale.createdAt, recentSalesRange, currentYear))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const saleItemsForTopSelling = saleItems.filter((item) =>
+      isWithinRange(item.sale?.createdAt, topSellingRange, currentYear)
+    );
+    const saleItemsForCategories = saleItems.filter((item) =>
+      isWithinRange(item.sale?.createdAt, categoryRange, currentYear)
+    );
+    const salesForHeatmap = sales.filter((sale) =>
+      isWithinRange(sale.createdAt, orderStatsRange, currentYear)
+    );
+    const customerSalesForRange = topCustomerSales.filter((sale) =>
+      isWithinRange(sale.createdAt, customerRange, currentYear)
+    );
+
     const totalSalesBalance = sales.reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
     const totalSalesReturn = sales
       .filter((sale) => sale.status === "RETURNED")
@@ -297,7 +369,7 @@ const getAdminDashboard = async (req, res, next) => {
         qty: Number(product.quantity || 0),
       }));
 
-    const mappedRecentSales = recentSales.map((sale) => {
+    const mappedRecentSales = salesForRecent.slice(0, 5).map((sale) => {
       const firstItem = sale.items?.[0];
 
       return {
@@ -313,7 +385,7 @@ const getAdminDashboard = async (req, res, next) => {
 
     const topProductMap = new Map();
 
-    saleItems.forEach((item) => {
+    saleItemsForTopSelling.forEach((item) => {
       if (!item.product) return;
 
       const existing = topProductMap.get(item.productId) || {
@@ -337,14 +409,18 @@ const getAdminDashboard = async (req, res, next) => {
 
     const monthly = makeMonthlyRows();
 
-    purchases.forEach((purchase) => {
+    purchasesForSalesPurchase.forEach((purchase) => {
       const index = new Date(purchase.createdAt).getMonth();
       monthly[index].purchase += Math.round(toNumber(purchase.totalAmount) / 1000);
     });
 
-    sales.forEach((sale) => {
+    salesForSalesPurchase.forEach((sale) => {
       const index = new Date(sale.createdAt).getMonth();
       monthly[index].sales += Math.round(toNumber(sale.grandTotal) / 1000);
+    });
+
+    sales.forEach((sale) => {
+      const index = new Date(sale.createdAt).getMonth();
       monthly[index].revenue += Math.round(toNumber(sale.grandTotal) / 1000);
     });
 
@@ -363,7 +439,7 @@ const getAdminDashboard = async (req, res, next) => {
       });
     });
 
-    saleItems.forEach((item) => {
+    saleItemsForCategories.forEach((item) => {
       const category = item.product?.category;
       if (!category) return;
 
@@ -386,7 +462,7 @@ const getAdminDashboard = async (req, res, next) => {
     const heatmap = makeEmptyHeatmap();
     const heatCounter = {};
 
-    sales.forEach((sale) => {
+    salesForHeatmap.forEach((sale) => {
       const day = getWeekdayIndex(sale.createdAt);
       const slot = getHourSlotIndex(sale.createdAt);
       const key = `${day}-${slot}`;
@@ -400,7 +476,7 @@ const getAdminDashboard = async (req, res, next) => {
 
     const topCustomerMap = new Map();
 
-    topCustomerSales.forEach((sale) => {
+    customerSalesForRange.forEach((sale) => {
       if (!sale.customer) return;
 
       const existing = topCustomerMap.get(sale.customerId) || {
@@ -431,10 +507,13 @@ const getAdminDashboard = async (req, res, next) => {
     };
 
     const firstTimeCustomers = customers.filter((customer) => {
-      const orderCount = topCustomerSales.filter((sale) => sale.customerId === customer.id).length;
-      return orderCount <= 1;
+      const orderCount = customerSalesForRange.filter((sale) => sale.customerId === customer.id).length;
+      return orderCount === 1;
     }).length;
-    const returningCustomers = Math.max(customers.length - firstTimeCustomers, 0);
+    const returningCustomers = customers.filter((customer) => {
+      const orderCount = customerSalesForRange.filter((sale) => sale.customerId === customer.id).length;
+      return orderCount > 1;
+    }).length;
 
     const productLowAlert = lowStockProducts[0];
 
