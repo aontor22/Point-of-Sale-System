@@ -1,282 +1,504 @@
 const prisma = require("../../config/prisma");
 
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
 const toNumber = (value) => Number(value || 0);
+
+const toTitleCase = (value = "") => {
+  return String(value)
+    .toLowerCase()
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+};
 
 const formatDate = (value) => {
   if (!value) return "-";
 
-  return new Date(value).toLocaleDateString("en-GB", {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return date.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
 };
 
-const getStartOfToday = () => {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
+const formatTodayDate = (value) => {
+  if (!value) return "Today";
+
+  const date = new Date(value);
+  const today = new Date();
+
+  if (date.toDateString() === today.toDateString()) {
+    return "Today";
+  }
+
+  return formatDate(date);
 };
 
-const getPreviousMonthStart = () => {
-  const date = new Date();
-  date.setMonth(date.getMonth() - 1);
-  date.setHours(0, 0, 0, 0);
-  return date;
+const getInitials = (name = "") => {
+  const words = String(name || "NA").trim().split(" ");
+  return words
+    .slice(0, 2)
+    .map((word) => word.charAt(0))
+    .join("")
+    .toUpperCase();
 };
 
-const getPercentChange = (current, previous) => {
-  const currentValue = toNumber(current);
-  const previousValue = toNumber(previous);
+const getCompanyId = async (req) => {
+  if (req.user?.companyId) return req.user.companyId;
 
-  if (previousValue === 0 && currentValue === 0) return 0;
-  if (previousValue === 0) return 100;
+  const company = await prisma.company.findFirst({
+    orderBy: { createdAt: "asc" },
+    select: { id: true },
+  });
 
-  return Number((((currentValue - previousValue) / previousValue) * 100).toFixed(2));
+  return company?.id || null;
 };
 
-const makeBadge = (value) => {
-  const numeric = Number(value || 0);
-  return `${numeric >= 0 ? "+" : ""}${numeric}%`;
+const makeMonthlyRows = () =>
+  MONTHS.map((month) => ({
+    name: month,
+    m: month,
+    purchase: 0,
+    sales: 0,
+    revenue: 0,
+    expense: 0,
+  }));
+
+const makeEmptyHeatmap = () => ({
+  period: "Weekly",
+  days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  hours: ["2 am", "4 am", "6 am", "8 am", "10 am", "12 pm"],
+  dataMap: {},
+});
+
+const getWeekdayIndex = (date) => {
+  const day = new Date(date).getDay();
+  return day === 0 ? 6 : day - 1;
 };
 
-const makeSpark = (base = 1) => {
-  const start = Math.max(Number(base || 1), 1);
-  return [
-    Math.max(2, start % 7),
-    Math.max(3, (start + 2) % 9),
-    Math.max(4, (start + 4) % 10),
-    Math.max(5, (start + 5) % 12),
-    Math.max(4, (start + 3) % 10),
-    Math.max(6, (start + 7) % 12),
-    Math.max(5, (start + 9) % 12),
-  ];
+const getHourSlotIndex = (date) => {
+  const hour = new Date(date).getHours();
+
+  if (hour < 4) return 0;
+  if (hour < 6) return 1;
+  if (hour < 8) return 2;
+  if (hour < 10) return 3;
+  if (hour < 12) return 4;
+  return 5;
 };
 
-const getCompanyScope = (req) => {
-  if (req.user?.roleType === "SUPER_ADMIN") return {};
-  if (req.user?.companyId) return { id: req.user.companyId };
-  return {};
+const getStatusTone = (status = "") => {
+  const value = String(status).toUpperCase();
+
+  if (["COMPLETED", "PAID", "RECEIVED", "APPROVED"].includes(value)) return "Completed";
+  if (["CANCELLED", "VOID", "FAILED"].includes(value)) return "Canceled";
+  if (["HOLD", "DRAFT", "PENDING", "PENDING_APPROVAL"].includes(value)) return "Onhold";
+  if (["RETURNED", "REFUNDED"].includes(value)) return "Returned";
+
+  return "Processing";
 };
 
-const getCompanyRelationScope = (req) => {
-  if (req.user?.roleType === "SUPER_ADMIN") return {};
-  if (req.user?.companyId) return { companyId: req.user.companyId };
-  return {};
-};
+const mapSaleTransaction = (sale) => ({
+  id: sale.id,
+  date: formatDate(sale.createdAt).toUpperCase(),
+  name: sale.customer?.name || sale.company?.name || "Walk-in Customer",
+  orderNo: sale.invoiceNo || sale.transactionNo || sale.id,
+  avatar: sale.customer?.image || null,
+  status: toTitleCase(sale.status),
+  total: toNumber(sale.grandTotal),
+});
 
-const getAdminDashboard2 = async (req, res, next) => {
+const mapPurchaseTransaction = (purchase) => ({
+  id: purchase.id,
+  date: formatDate(purchase.createdAt).toUpperCase(),
+  name: purchase.supplier?.name || "Supplier",
+  orderNo: purchase.referenceNo || purchase.id,
+  avatar: purchase.supplier?.image || null,
+  status: toTitleCase(purchase.status),
+  total: toNumber(purchase.totalAmount),
+});
+
+const mapExpenseTransaction = (expense) => ({
+  id: expense.id,
+  date: formatDate(expense.createdAt).toUpperCase(),
+  name: expense.description || expense.vendor || "Expense",
+  orderNo: expense.id,
+  avatar: null,
+  status: toTitleCase(expense.status),
+  total: toNumber(expense.amount),
+});
+
+const getAdminDashboard = async (req, res, next) => {
   try {
-    const companyWhere = getCompanyScope(req);
-    const relationWhere = getCompanyRelationScope(req);
-    const todayStart = getStartOfToday();
-    const previousMonthStart = getPreviousMonthStart();
+    const companyId = await getCompanyId(req);
+
+    if (!companyId) {
+      return res.status(200).json({
+        success: true,
+        message: "Admin dashboard fetched successfully",
+        data: {},
+      });
+    }
+
+    const currentYear = Number(req.query.year || new Date().getFullYear());
+    const yearStart = new Date(currentYear, 0, 1);
+    const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59, 999);
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
 
     const [
-      totalCompanies,
-      activeCompanies,
-      previousCompanies,
-      previousActiveCompanies,
-      newCompaniesToday,
-      totalSubscribers,
-      activeSubscribers,
-      previousSubscribers,
-      salesAggregate,
-      previousSalesAggregate,
+      user,
+      sales,
+      purchases,
+      purchaseReturns,
+      payments,
+      expenses,
+      incomes,
+      customers,
+      suppliers,
+      products,
+      categories,
+      saleItems,
       recentSales,
-      recentlyRegistered,
-      recentExpiredCompanies,
+      topCustomerSales,
+      todayOrders,
+      totalOrders,
     ] = await Promise.all([
-      prisma.company.count({ where: companyWhere }),
-
-      prisma.company.count({
-        where: {
-          ...companyWhere,
-          status: true,
-        },
-      }),
-
-      prisma.company.count({
-        where: {
-          ...companyWhere,
-          createdAt: { lt: previousMonthStart },
-        },
-      }),
-
-      prisma.company.count({
-        where: {
-          ...companyWhere,
-          status: true,
-          createdAt: { lt: previousMonthStart },
-        },
-      }),
-
-      prisma.company.count({
-        where: {
-          ...companyWhere,
-          createdAt: { gte: todayStart },
-        },
-      }),
-
-      prisma.user.count({ where: relationWhere }),
-
-      prisma.user.count({
-        where: {
-          ...relationWhere,
-          status: "ACTIVE",
-        },
-      }),
-
-      prisma.user.count({
-        where: {
-          ...relationWhere,
-          createdAt: { lt: previousMonthStart },
-        },
-      }),
-
-      prisma.sale.aggregate({
-        where: relationWhere,
-        _sum: { grandTotal: true },
-        _count: { id: true },
-      }),
-
-      prisma.sale.aggregate({
-        where: {
-          ...relationWhere,
-          createdAt: { lt: previousMonthStart },
-        },
-        _sum: { grandTotal: true },
-        _count: { id: true },
+      prisma.user.findUnique({
+        where: { id: req.user.id },
+        select: { id: true, fullName: true, email: true },
       }),
 
       prisma.sale.findMany({
-        where: relationWhere,
-        take: 5,
-        orderBy: { createdAt: "desc" },
+        where: {
+          companyId,
+          createdAt: { gte: yearStart, lte: yearEnd },
+        },
         include: {
-          company: true,
           customer: true,
+          items: { include: { product: { include: { category: true } } } },
+          payments: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+
+      prisma.purchase.findMany({
+        where: {
+          companyId,
+          createdAt: { gte: yearStart, lte: yearEnd },
+        },
+        include: { supplier: true, items: { include: { product: true } } },
+        orderBy: { createdAt: "desc" },
+      }),
+
+      prisma.purchaseReturn.findMany({
+        where: {
+          companyId,
+          createdAt: { gte: yearStart, lte: yearEnd },
+        },
+        include: { product: true, supplier: true },
+        orderBy: { createdAt: "desc" },
+      }),
+
+      prisma.payment.findMany({
+        where: {
+          companyId,
+          paidAt: { gte: yearStart, lte: yearEnd },
         },
       }),
 
-      prisma.company.findMany({
-        where: companyWhere,
+      prisma.expense.findMany({
+        where: {
+          companyId,
+          expenseDate: { gte: yearStart, lte: yearEnd },
+        },
+      }),
+
+      prisma.income.findMany({
+        where: {
+          companyId,
+          incomeDate: { gte: yearStart, lte: yearEnd },
+        },
+      }),
+
+      prisma.customer.findMany({ where: { companyId }, orderBy: { createdAt: "desc" } }),
+      prisma.supplier.findMany({ where: { companyId }, orderBy: { createdAt: "desc" } }),
+      prisma.product.findMany({
+        where: { companyId },
+        include: { category: true, brand: true, unit: true },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.category.findMany({ where: { companyId }, include: { products: true } }),
+      prisma.saleItem.findMany({
+        where: { sale: { companyId } },
+        include: {
+          product: { include: { category: true } },
+          sale: { include: { customer: true } },
+        },
+      }),
+      prisma.sale.findMany({
+        where: { companyId },
         take: 5,
         orderBy: { createdAt: "desc" },
-        include: {
-          _count: {
-            select: { users: true },
-          },
+        include: { customer: true, items: { include: { product: true } } },
+      }),
+      prisma.sale.findMany({
+        where: { companyId },
+        include: { customer: true },
+      }),
+      prisma.sale.count({
+        where: {
+          companyId,
+          createdAt: { gte: todayStart, lte: todayEnd },
         },
       }),
-
-      prisma.company.findMany({
-        where: companyWhere,
-        take: 5,
-        orderBy: { updatedAt: "desc" },
-        include: {
-          _count: {
-            select: { users: true },
-          },
-        },
-      }),
+      prisma.sale.count({ where: { companyId } }),
     ]);
 
-    const companyChange = getPercentChange(totalCompanies, previousCompanies);
-    const activeCompanyChange = getPercentChange(
-      activeCompanies,
-      previousActiveCompanies
+    const totalSalesBalance = sales.reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
+    const totalSalesReturn = sales
+      .filter((sale) => sale.status === "RETURNED")
+      .reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
+    const totalSalesPayment = payments
+      .filter((payment) => payment.saleId)
+      .reduce((sum, payment) => sum + toNumber(payment.amount), 0);
+    const totalPurchaseReturn = purchaseReturns.reduce(
+      (sum, item) => sum + toNumber(item.refundAmount),
+      0
     );
-    const subscriberChange = getPercentChange(totalSubscribers, previousSubscribers);
-    const earningChange = getPercentChange(
-      salesAggregate._sum.grandTotal,
-      previousSalesAggregate._sum.grandTotal
-    );
 
-    const totalEarnings = toNumber(salesAggregate._sum.grandTotal);
+    const lowStockProducts = products
+      .filter((product) => Number(product.quantity || 0) <= Number(product.quantityAlert || 0))
+      .sort((a, b) => Number(a.quantity || 0) - Number(b.quantity || 0))
+      .slice(0, 5)
+      .map((product) => ({
+        id: product.itemCode || product.sku || product.id,
+        name: product.name,
+        thumb: product.image || null,
+        qty: Number(product.quantity || 0),
+      }));
 
-    const recentTransactions = recentSales.map((sale) => ({
-      id: sale.id,
-      name: sale.company?.name || sale.customer?.name || "Walk-in Customer",
-      order: sale.invoiceNo || sale.transactionNo || sale.id,
-      date: formatDate(sale.createdAt),
-      plan: sale.status || "COMPLETED",
-      change: `+${toNumber(sale.grandTotal).toLocaleString()}`,
-      img: null,
-    }));
-
-    const registered = recentlyRegistered.map((company, index) => ({
-      id: company.id,
-      name: company.name,
-      plan: company.status ? "Active Company" : "Inactive Company",
-      users: company._count?.users || 0,
-      img: null,
-      initials: company.name?.slice(0, 2)?.toUpperCase() || `C${index + 1}`,
-    }));
-
-    const expired = recentExpiredCompanies.map((company, index) => {
-      const expiredDate = new Date(company.updatedAt || company.createdAt);
-      expiredDate.setMonth(expiredDate.getMonth() + 1);
+    const mappedRecentSales = recentSales.map((sale) => {
+      const firstItem = sale.items?.[0];
 
       return {
-        id: company.id,
-        name: company.name,
-        expired: formatDate(expiredDate),
-        img: null,
-        initials: company.name?.slice(0, 2)?.toUpperCase() || `E${index + 1}`,
+        id: sale.id,
+        name: firstItem?.product?.name || sale.invoiceNo || "Sale",
+        cat: firstItem?.product?.category?.name || "Sale",
+        price: toNumber(sale.grandTotal),
+        date: formatTodayDate(sale.createdAt),
+        status: getStatusTone(sale.status),
+        thumb: firstItem?.product?.image || null,
       };
     });
 
+    const topProductMap = new Map();
+
+    saleItems.forEach((item) => {
+      if (!item.product) return;
+
+      const existing = topProductMap.get(item.productId) || {
+        id: item.productId,
+        name: item.product.name,
+        price: toNumber(item.product.price || item.price),
+        change: "25%",
+        thumb: item.product.image || null,
+        quantity: 0,
+        revenue: 0,
+      };
+
+      existing.quantity += Number(item.quantity || 0);
+      existing.revenue += toNumber(item.subtotal);
+      topProductMap.set(item.productId, existing);
+    });
+
+    const topSellingProducts = Array.from(topProductMap.values())
+      .sort((a, b) => b.quantity - a.quantity)
+      .slice(0, 5);
+
+    const monthly = makeMonthlyRows();
+
+    purchases.forEach((purchase) => {
+      const index = new Date(purchase.createdAt).getMonth();
+      monthly[index].purchase += Math.round(toNumber(purchase.totalAmount) / 1000);
+    });
+
+    sales.forEach((sale) => {
+      const index = new Date(sale.createdAt).getMonth();
+      monthly[index].sales += Math.round(toNumber(sale.grandTotal) / 1000);
+      monthly[index].revenue += Math.round(toNumber(sale.grandTotal) / 1000);
+    });
+
+    expenses.forEach((expense) => {
+      const index = new Date(expense.expenseDate).getMonth();
+      monthly[index].expense -= Math.round(toNumber(expense.amount) / 1000);
+    });
+
+    const categorySalesMap = new Map();
+
+    categories.forEach((category) => {
+      categorySalesMap.set(category.id, {
+        label: category.name,
+        sales: 0,
+        color: "#22c55e",
+      });
+    });
+
+    saleItems.forEach((item) => {
+      const category = item.product?.category;
+      if (!category) return;
+
+      const existing = categorySalesMap.get(category.id) || {
+        label: category.name,
+        sales: 0,
+        color: "#22c55e",
+      };
+
+      existing.sales += Number(item.quantity || 0);
+      categorySalesMap.set(category.id, existing);
+    });
+
+    const colors = ["#22c55e", "#f59e0b", "#0f4784", "#2563eb", "#ef4444"];
+    const topCategories = Array.from(categorySalesMap.values())
+      .sort((a, b) => b.sales - a.sales)
+      .slice(0, 3)
+      .map((item, index) => ({ ...item, color: colors[index % colors.length] }));
+
+    const heatmap = makeEmptyHeatmap();
+    const heatCounter = {};
+
+    sales.forEach((sale) => {
+      const day = getWeekdayIndex(sale.createdAt);
+      const slot = getHourSlotIndex(sale.createdAt);
+      const key = `${day}-${slot}`;
+      heatCounter[key] = (heatCounter[key] || 0) + 1;
+    });
+
+    const maxHeat = Math.max(...Object.values(heatCounter), 1);
+    Object.entries(heatCounter).forEach(([key, value]) => {
+      heatmap.dataMap[key] = Math.min(value / maxHeat, 1);
+    });
+
+    const topCustomerMap = new Map();
+
+    topCustomerSales.forEach((sale) => {
+      if (!sale.customer) return;
+
+      const existing = topCustomerMap.get(sale.customerId) || {
+        id: sale.customerId,
+        name: sale.customer.name,
+        city: sale.customer.country || sale.customer.address || "-",
+        orders: 0,
+        amount: 0,
+        avatar: sale.customer.image || null,
+      };
+
+      existing.orders += 1;
+      existing.amount += toNumber(sale.grandTotal);
+      topCustomerMap.set(sale.customerId, existing);
+    });
+
+    const topCustomers = Array.from(topCustomerMap.values())
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 5)
+      .map((item) => ({ ...item, amount: Math.round(item.amount) }));
+
+    const recentTransactionsByTab = {
+      Sale: sales.slice(0, 4).map(mapSaleTransaction),
+      Purchase: purchases.slice(0, 4).map(mapPurchaseTransaction),
+      Quotation: sales.filter((sale) => sale.status === "DRAFT").slice(0, 4).map(mapSaleTransaction),
+      Expenses: expenses.slice(0, 4).map(mapExpenseTransaction),
+      Invoices: sales.slice(0, 4).map(mapSaleTransaction),
+    };
+
+    const firstTimeCustomers = customers.filter((customer) => {
+      const orderCount = topCustomerSales.filter((sale) => sale.customerId === customer.id).length;
+      return orderCount <= 1;
+    }).length;
+    const returningCustomers = Math.max(customers.length - firstTimeCustomers, 0);
+
+    const productLowAlert = lowStockProducts[0];
+
     return res.status(200).json({
       success: true,
-      message: "Admin dashboard 2 fetched successfully",
+      message: "Admin dashboard fetched successfully",
       data: {
-        welcome: {
-          name: req.user?.fullName?.split(" ")?.[0] || "User",
-          newCompanies: newCompaniesToday,
+        header: {
+          name: user?.fullName?.split(" ")?.[0] || "Admin",
+          todayOrders,
+          totalOrders,
+          alert: productLowAlert
+            ? {
+                product: productLowAlert.name,
+                stockNote: `is running Low, already below ${productLowAlert.qty} Pcs.`,
+              }
+            : null,
         },
         stats: {
-          totalCompanies: {
-            title: "Total Companies",
-            value: totalCompanies,
-            badgeText: makeBadge(companyChange),
-            badgeTone: companyChange < 0 ? "danger" : "success",
-            spark: makeSpark(totalCompanies),
-          },
-          activeCompanies: {
-            title: "Active Companies",
-            value: activeCompanies,
-            badgeText: makeBadge(activeCompanyChange),
-            badgeTone: activeCompanyChange < 0 ? "danger" : "success",
-            spark: makeSpark(activeCompanies),
-          },
-          totalSubscribers: {
-            title: "Total Subscribers",
-            value: totalSubscribers,
-            badgeText: makeBadge(subscriberChange),
-            badgeTone: subscriberChange < 0 ? "danger" : "success",
-            spark: makeSpark(totalSubscribers),
-          },
-          totalEarnings: {
-            title: "Total Earnings",
-            value: totalEarnings,
-            badgeText: makeBadge(earningChange),
-            badgeTone: earningChange < 0 ? "danger" : "success",
-            spark: makeSpark(totalEarnings),
-          },
+          salesBalance: totalSalesBalance,
+          salesReturn: totalSalesReturn,
+          salesPayment: totalSalesPayment,
+          purchaseReturn: totalPurchaseReturn,
         },
-        recentTransactions,
-        recentlyRegistered: registered,
-        recentPlanExpired: expired,
-        summary: {
-          totalCompanies,
-          activeCompanies,
-          inactiveCompanies: Math.max(totalCompanies - activeCompanies, 0),
-          totalSubscribers,
-          activeSubscribers,
-          totalOrders: salesAggregate._count.id || 0,
-          totalEarnings,
+        overall: {
+          suppliers: suppliers.length,
+          customers: customers.length,
+          orders: totalOrders,
+          firstTime: firstTimeCustomers,
+          returning: returningCustomers,
         },
+        salesPurchase: {
+          data: monthly.map((item) => ({
+            name: item.name,
+            purchase: item.purchase,
+            sales: item.sales,
+          })),
+          totalPurchase: monthly.reduce((sum, item) => sum + item.purchase, 0),
+          totalSales: monthly.reduce((sum, item) => sum + item.sales, 0),
+        },
+        products: {
+          lowStock: lowStockProducts,
+          recentSales: mappedRecentSales,
+          topSelling: topSellingProducts,
+        },
+        insights: {
+          topCategories,
+          categoryTotals: {
+            categories: categories.length,
+            products: products.length,
+          },
+          heatmap,
+          topCustomers,
+        },
+        salesStatics: {
+          data: monthly.map((item) => ({
+            name: item.name,
+            revenue: item.revenue,
+            expense: item.expense,
+          })),
+          revenue: monthly.reduce((sum, item) => sum + item.revenue, 0) * 1000,
+          expense: Math.abs(monthly.reduce((sum, item) => sum + item.expense, 0) * 1000),
+        },
+        recentTransactions: recentTransactionsByTab,
       },
     });
   } catch (error) {
@@ -284,35 +506,82 @@ const getAdminDashboard2 = async (req, res, next) => {
   }
 };
 
+const getAdminDashboard2 = async (req, res, next) => {
+  try {
+    const companyId = await getCompanyId(req);
+    const [companies, users, sales] = await Promise.all([
+      prisma.company.findMany({
+        orderBy: { createdAt: "desc" },
+        include: { users: true },
+      }),
+      prisma.user.findMany({ where: companyId ? { companyId } : {} }),
+      prisma.sale.findMany({
+        where: companyId ? { companyId } : {},
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        include: { customer: true, company: true },
+      }),
+    ]);
+
+    const activeCompanies = companies.filter((item) => item.status).length;
+    const totalEarnings = sales.reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
+
+    const recentTransactions = sales.map((sale) => ({
+      id: sale.id,
+      name: sale.company?.name || sale.customer?.name || "Zensoft Lab",
+      orderNo: sale.invoiceNo || sale.transactionNo || sale.id,
+      date: formatDate(sale.createdAt),
+      amount: toNumber(sale.grandTotal),
+      status: toTitleCase(sale.status),
+    }));
+
+    const recentlyRegistered = companies.slice(0, 5).map((company) => ({
+      id: company.id,
+      name: company.name,
+      plan: company.status ? "Active Company" : "Inactive Company",
+      users: company.users?.length || 0,
+      initials: getInitials(company.name),
+    }));
+
+    const recentPlanExpired = companies.slice(0, 5).map((company) => ({
+      id: company.id,
+      name: company.name,
+      expiredDate: company.updatedAt ? formatDate(company.updatedAt) : "-",
+      initials: getInitials(company.name),
+    }));
+
+    return res.status(200).json({
+      success: true,
+      message: "Admin dashboard 2 fetched successfully",
+      data: {
+        welcome: {
+          name: req.user?.fullName?.split(" ")?.[0] || "Admin",
+          newCompaniesToday: companies.filter((company) => {
+            const d = new Date(company.createdAt);
+            const today = new Date();
+            return d.toDateString() === today.toDateString();
+          }).length,
+        },
+        stats: {
+          totalCompanies: companies.length,
+          activeCompanies,
+          totalSubscribers: users.length,
+          totalEarnings,
+        },
+        recentTransactions,
+        recentlyRegistered,
+        recentPlanExpired,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 const sendPlanReminder = async (req, res, next) => {
   try {
-    const { companyId } = req.params;
-
-    if (!companyId) {
-      return res.status(400).json({
-        success: false,
-        message: "Company id is required",
-      });
-    }
-
-    const companyScope = getCompanyScope(req);
-
-    const company = await prisma.company.findFirst({
-      where: {
-        ...companyScope,
-        id: companyId,
-      },
-      include: {
-        users: {
-          take: 1,
-          select: {
-            id: true,
-            email: true,
-            fullName: true,
-          },
-        },
-      },
+    const company = await prisma.company.findUnique({
+      where: { id: req.params.companyId },
     });
 
     if (!company) {
@@ -324,14 +593,8 @@ const sendPlanReminder = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "Plan reminder sent successfully",
-      data: {
-        company: {
-          id: company.id,
-          name: company.name,
-          email: company.email || company.users?.[0]?.email || null,
-        },
-      },
+      message: `Reminder marked for ${company.name}`,
+      data: { company },
     });
   } catch (error) {
     next(error);
@@ -339,6 +602,7 @@ const sendPlanReminder = async (req, res, next) => {
 };
 
 module.exports = {
+  getAdminDashboard,
   getAdminDashboard2,
   sendPlanReminder,
 };
