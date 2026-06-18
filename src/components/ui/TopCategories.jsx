@@ -1,6 +1,18 @@
 import React from "react";
-import { PieChart, CalendarDays } from "lucide-react";
+import { PieChart, CalendarDays, ChevronDown } from "lucide-react";
 import Donut from "./Donut";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+const periodLabels = {
+  weekly: "Weekly",
+  monthly: "Monthly",
+  yearly: "Yearly",
+};
 
 const Dot = ({ color }) => (
   <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
@@ -12,49 +24,62 @@ const StatRow = ({ dot, label, value, borderTop }) => (
       <Dot color={dot} />
       <span>{label}</span>
     </div>
-    <div className="text-slate-900 font-semibold">{value}</div>
+    <div className="font-semibold text-slate-900">{value}</div>
   </div>
 );
 
 export default function TopCategoriesCard({
-  period = "Weekly",
+  period = "weekly",
+  onPeriodChange,
   legend = [
-    { label: "Electronics", sales: 698, color: "#22c55e" },
-    { label: "Sports", sales: 545, color: "#f59e0b" },
-    { label: "Lifestyles", sales: 456, color: "#0f4784" },
+    { label: "Electronics", sales: 0, color: "#22c55e" },
+    { label: "Food", sales: 0, color: "#f59e0b" },
+    { label: "Computers", sales: 0, color: "#0f4784" },
   ],
-  totals = { categories: 698, products: 7899 },
+  totals = { categories: 0, products: 0 },
 }) {
+  const safeLegend = legend?.length ? legend : [];
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+    <section className="h-full rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex h-[54px] items-center justify-between border-b border-slate-200 px-4">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-rose-50">
             <PieChart className="h-4 w-4 text-rose-500" />
           </span>
           <h3 className="text-sm font-medium text-slate-800">Top Categories</h3>
         </div>
-        <div className="flex items-center gap-2">
-          <button className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
-            <CalendarDays className="h-3.5 w-3.5" />
-            {period}
-          </button>
-        </div>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
+              <CalendarDays className="h-3.5 w-3.5" />
+              {periodLabels[period] || "Weekly"}
+              <ChevronDown className="h-3.5 w-3.5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-32">
+            {Object.entries(periodLabels).map(([value, label]) => (
+              <DropdownMenuItem key={value} onClick={() => onPeriodChange?.(value)}>
+                {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="px-4 py-4">
-        <div className="flex items-center pl-4 gap-12">
-          <Donut size={150} thickness={20} />
-          <div className="flex">
-            <div className="space-y-3 mb-5">
-              {legend.map((it) => (
-                <div key={it.label} className="flex-1 items-center justify-between">
+        <div className="flex items-center gap-8 pl-3">
+          <Donut size={140} thickness={20} />
+          <div className="min-w-0 flex-1">
+            <div className="mb-3 space-y-3">
+              {safeLegend.map((it) => (
+                <div key={it.label} className="min-w-0">
                   <div className="flex items-center gap-2">
                     <Dot color={it.color} />
-                    <span className="text-sm text-slate-600">{it.label}</span>
+                    <span className="truncate text-sm text-slate-600">{it.label}</span>
                   </div>
-                  <span className="text-slate-900 flex gap-2 font-semibold text-sm">
+                  <span className="flex gap-2 text-sm font-semibold text-slate-900">
                     {it.sales} <span className="font-normal text-slate-500">Sales</span>
                   </span>
                 </div>
@@ -62,8 +87,9 @@ export default function TopCategoriesCard({
             </div>
           </div>
         </div>
-        <h4 className="text-slate-800 font-semibold text-sm mt-5 mb-2">Category Statistics</h4>
-        <div className="rounded-sm border border-slate-200 overflow-hidden">
+
+        <h4 className="mb-2 mt-4 text-sm font-semibold text-slate-800">Category Statistics</h4>
+        <div className="overflow-hidden rounded-sm border border-slate-200">
           <StatRow dot="#3b82f6" label="Total Number Of Categories" value={totals.categories} />
           <StatRow dot="#f97316" borderTop label="Total Number Of Products" value={totals.products} />
         </div>

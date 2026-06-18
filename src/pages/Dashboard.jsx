@@ -20,27 +20,62 @@ const transactionRoutes = {
   Invoices: "/sales/invoice",
 };
 
+const statsRoutes = {
+  salesBalance: "/sales/invoice",
+  salesReturn: "/sales/sales-return",
+  salesPayment: "/sales/invoice",
+  purchaseReturn: "/purchases/purchases-return",
+};
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const currentYear = new Date().getFullYear();
 
   const [year, setYear] = useState(currentYear);
+  const [salesPurchaseRange, setSalesPurchaseRange] = useState("1Y");
+  const [customerRange, setCustomerRange] = useState("today");
+  const [recentSalesRange, setRecentSalesRange] = useState("today");
+  const [topSellingRange, setTopSellingRange] = useState("today");
+  const [categoryRange, setCategoryRange] = useState("weekly");
+  const [orderStatsRange, setOrderStatsRange] = useState("weekly");
   const [alertVisible, setAlertVisible] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [dashboardData, setDashboardData] = useState({});
 
   const loadDashboard = async () => {
     try {
-      const data = await getAdminDashboard({ year });
+      setLoading(true);
+
+      const data = await getAdminDashboard({
+        year,
+        salesPurchaseRange,
+        customerRange,
+        recentSalesRange,
+        topSellingRange,
+        categoryRange,
+        orderStatsRange,
+      });
+
       setDashboardData(data || {});
       setAlertVisible(Boolean(data?.header?.alert));
     } catch (error) {
       console.error("Failed to load admin dashboard", error);
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     loadDashboard();
-  }, [year]);
+  }, [
+    year,
+    salesPurchaseRange,
+    customerRange,
+    recentSalesRange,
+    topSellingRange,
+    categoryRange,
+    orderStatsRange,
+  ]);
 
   const header = dashboardData.header || {};
   const products = dashboardData.products || {};
@@ -52,9 +87,14 @@ const Dashboard = () => {
     navigate(transactionRoutes[activeTab] || "/sales/invoice");
   };
 
+  const handleStatsCardClick = (key) => {
+    const route = statsRoutes[key];
+    if (route) navigate(route);
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="w-full">
+    <div className="space-y-5 pb-2">
+      <div className="w-full space-y-4">
         <AdminHeader
           name={header.name || "Admin"}
           order={header.totalOrders || header.todayOrders || "200+"}
@@ -70,40 +110,52 @@ const Dashboard = () => {
         )}
       </div>
 
-      <StatsGrid stats={dashboardData.stats} />
+      <StatsGrid
+        stats={dashboardData.stats}
+        loading={loading}
+        onCardClick={handleStatsCardClick}
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-stretch">
         <div className="lg:col-span-1">
-          <OverallInformation data={dashboardData.overall} />
+          <OverallInformation
+            data={dashboardData.overall}
+            customerPeriod={customerRange}
+            onCustomerPeriodChange={setCustomerRange}
+          />
         </div>
         <div className="lg:col-span-2">
           <SalesPurchaseCard
             data={salesPurchase.data || []}
             totalPurchase={salesPurchase.totalPurchase}
             totalSales={salesPurchase.totalSales}
+            range={salesPurchaseRange}
+            onRangeChange={setSalesPurchaseRange}
           />
         </div>
       </div>
 
-      <div className="space-y-6">
-        <ProductsView
-          lowStock={products.lowStock || []}
-          recentSales={products.recentSales || []}
-          topSelling={products.topSelling || []}
-          onLowStockViewAll={() => navigate("/products/low-stock")}
-          onRecentSalesPeriod={loadDashboard}
-          onTopSellingPeriod={loadDashboard}
-        />
-      </div>
+      <ProductsView
+        lowStock={products.lowStock || []}
+        recentSales={products.recentSales || []}
+        topSelling={products.topSelling || []}
+        recentSalesPeriod={recentSalesRange}
+        topSellingPeriod={topSellingRange}
+        onLowStockViewAll={() => navigate("/products/low-stock")}
+        onRecentSalesPeriod={setRecentSalesRange}
+        onTopSellingPeriod={setTopSellingRange}
+      />
 
-      <div className="space-y-6">
-        <CategoryView
-          data={insights}
-          onTopCustomersViewAll={() => navigate("/peoples/customers")}
-        />
-      </div>
+      <CategoryView
+        data={insights}
+        categoryPeriod={categoryRange}
+        orderStatsPeriod={orderStatsRange}
+        onCategoryPeriodChange={setCategoryRange}
+        onOrderStatsPeriodChange={setOrderStatsRange}
+        onTopCustomersViewAll={() => navigate("/peoples/customers")}
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
         <SalesStaticsCard
           data={salesStatics.data || []}
           revenue={salesStatics.revenue}
@@ -113,9 +165,11 @@ const Dashboard = () => {
         />
         <RecentTransactionsCard
           transactionsByTab={dashboardData.recentTransactions || {}}
+          loading={loading}
           onViewAll={handleRecentTransactionViewAll}
         />
       </div>
+
       <Footer />
     </div>
   );

@@ -10,6 +10,11 @@ export const getAdminDashboard2 = async (params = {}) => {
   return response.data.data;
 };
 
+export const sendPlanReminder = async (companyId) => {
+  const response = await api.post(`/dashboard/admin2/${companyId}/reminder`);
+  return response.data;
+};
+
 export const sendAdminDashboardReminder = async (companyId, payload = {}) => {
   const response = await api.post(
     `/dashboard/admin2/${companyId}/reminder`,
