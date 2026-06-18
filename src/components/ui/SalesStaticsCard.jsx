@@ -5,7 +5,7 @@ import { PieChart as PieIcon, ChevronDown, ArrowUpLeft, ArrowDownRight, Calendar
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, } from "@/components/ui/dropdown-menu";
 
-const DATA = [
+const DEFAULT_DATA = [
     { name: "Jan", revenue: 22, expense: -12 },
     { name: "Feb", revenue: 28, expense: -15 },
     { name: "Mar", revenue: 24, expense: -14 },
@@ -20,8 +20,19 @@ const DATA = [
     { name: "Dec", revenue: 24, expense: -13 },
 ];
 
-export default function SalesStaticsCard() {
-    const [year, setYear] = React.useState("2025");
+export default function SalesStaticsCard({ data = [], revenue, expense, year: activeYear, onYearChange }) {
+    const [localYear, setLocalYear] = React.useState(String(new Date().getFullYear()));
+    const year = activeYear ? String(activeYear) : localYear;
+    const chartData = data.length ? data : DEFAULT_DATA;
+    const revenueTotal = revenue ?? 48_988_078;
+    const expenseTotal = expense ?? 12_189;
+    const maxValue = Math.max(...chartData.flatMap((item) => [Math.abs(Number(item.revenue || 0)), Math.abs(Number(item.expense || 0))]), 30);
+    const maxDomain = Math.max(30, Math.ceil(maxValue / 10) * 10);
+
+    const handleYearChange = (value) => {
+        setLocalYear(String(value));
+        onYearChange?.(Number(value));
+    };
 
     return (
         <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -41,8 +52,8 @@ export default function SalesStaticsCard() {
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-28">
-                        {["2025", "2024", "2023"].map((y) => (
-                            <DropdownMenuItem key={y} onClick={() => setYear(y)}>
+                        {[new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].map((y) => (
+                            <DropdownMenuItem key={y} onClick={() => handleYearChange(y)}>
                                 {y}
                             </DropdownMenuItem>
                         ))}
@@ -54,7 +65,7 @@ export default function SalesStaticsCard() {
                 <div className="flex items-center gap-2 rounded-sm border px-2.5 py-1">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     <span className="text-sm font-semibold text-emerald-700">
-                        {Intl.NumberFormat("en-BD").format(48_988_078)} BDT
+                        {Intl.NumberFormat("en-BD").format(revenueTotal)} BDT
                     </span>
                     <span className=" flex text-[11px] rounded bg-emerald-100 text-emerald-700 px-1 py-[1px]"><ArrowUpLeft size={12} /> 25%</span>
                     <span className="text-xs text-slate-500">Revenue</span>
@@ -62,7 +73,7 @@ export default function SalesStaticsCard() {
 
                 <div className="flex items-center gap-2 rounded-sm border px-2.5 py-1">
                     <span className="h-2 w-2 rounded-full bg-rose-500" />
-                    <span className="text-sm font-semibold text-rose-700">{Intl.NumberFormat("en-BD").format(12_189)} BDT</span>
+                    <span className="text-sm font-semibold text-rose-700">{Intl.NumberFormat("en-BD").format(expenseTotal)} BDT</span>
                     <span className="flex text-[11px] rounded bg-rose-100 text-rose-700 px-1 py-[1px]"><ArrowDownRight size={12} /> 8%</span>
                     <span className="text-xs text-slate-500">Expense</span>
                 </div>
@@ -70,7 +81,7 @@ export default function SalesStaticsCard() {
 
             <div className="h-[250px] w-full px-2 pb-3">
                 <ResponsiveContainer width="100%" height="100%">
-                    <ReBarChart data={DATA} barCategoryGap={18}>
+                    <ReBarChart data={chartData} barCategoryGap={18}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                         <XAxis
                             dataKey="name"
@@ -79,7 +90,7 @@ export default function SalesStaticsCard() {
                             tick={{ fill: "#64748B", fontSize: 12 }}
                         />
                         <YAxis
-                            domain={[-30, 30]}
+                            domain={[-maxDomain, maxDomain]}
                             axisLine={false}
                             tickLine={false}
                             tick={{ fill: "#64748B", fontSize: 12 }}

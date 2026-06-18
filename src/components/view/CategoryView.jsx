@@ -5,11 +5,8 @@ import tc3 from '../../assets/products/tc3.svg'
 import tc4 from '../../assets/products/tc4.svg'
 import tc5 from '../../assets/products/tc5.svg'
 
-
-export default function CategoryView() {
-
-
-  const heatmapData = {
+export default function CategoryView({ data = {}, onTopCustomersViewAll }) {
+  const fallbackHeatmapData = {
     period: "Weekly",
     days: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
     hours: ["2 am","4 am","6 am","8 am","10 am","12 pm"],
@@ -18,7 +15,7 @@ export default function CategoryView() {
     },
   };
 
-  const customers = [
+  const fallbackCustomers = [
     { name: "Carlos Curran", city: "Dhaka",   orders: 20, amount: "8965", avatar: tc1 },
     { name: "Stan Gaunter",  city: "Dhaka",   orders: 25, amount: "6985", avatar: tc2 },
     { name: "Richard Wilson",city: "Gazipur", orders: 15, amount: "5366", avatar: tc3 },
@@ -28,9 +25,11 @@ export default function CategoryView() {
 
   return (
     <InsightsRow
-      catsData
-      heatmapData={heatmapData}
-      customers={customers}
+      catsData={data.topCategories}
+      categoryTotals={data.categoryTotals}
+      heatmapData={data.heatmap || fallbackHeatmapData}
+      customers={(data.topCustomers && data.topCustomers.length) ? data.topCustomers : fallbackCustomers}
+      onTopCustomersViewAll={onTopCustomersViewAll}
     />
   );
 }

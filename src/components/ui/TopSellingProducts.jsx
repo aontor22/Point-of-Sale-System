@@ -1,5 +1,5 @@
 import React from "react";
-import { Trophy, ChevronDown, ChevronUp, ArrowUpLeft, ArrowDownRight } from "lucide-react";
+import { Trophy, ChevronDown, ArrowUpLeft, ArrowDownRight } from "lucide-react";
 
 const Pill = ({ children, up = true }) => (
   <span
@@ -10,6 +10,12 @@ const Pill = ({ children, up = true }) => (
     {up ? <ArrowUpLeft size={16}/> : <ArrowDownRight size={16}/>}
     {children}
   </span>
+);
+
+const FallbackThumb = ({ name }) => (
+  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
+    {String(name || "PR").slice(0, 2).toUpperCase()}
+  </div>
 );
 
 export default function TopSellingProducts({ items = [], period = "Today", onChangePeriod }) {
@@ -23,6 +29,7 @@ export default function TopSellingProducts({ items = [], period = "Today", onCha
           <h3 className="text-sm font-medium text-slate-800">Top Selling Products</h3>
         </div>
         <button
+          type="button"
           onClick={onChangePeriod}
           className="text-xs inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 hover:bg-slate-50"
         >
@@ -30,22 +37,32 @@ export default function TopSellingProducts({ items = [], period = "Today", onCha
         </button>
       </div>
 
-      <div className="divide-y">
-        {items.map((p, i) => {
-          const up = String(p.change).trim().startsWith("+");
-          return (
-            <div key={i} className="px-4 py-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <img src={p.thumb} alt={p.name} className="h-9 w-9 rounded-md object-cover ring-1 ring-slate-200" />
-                <div className="min-w-0">
-                  <div className="text-sm text-slate-800 truncate">{p.name}</div>
-                  <div className="text-xs text-slate-500">{p.price} BDT</div>
+      <div className="divide-y min-h-[258px]">
+        {items.length === 0 ? (
+          <div className="flex h-[258px] items-center justify-center text-sm text-slate-500">
+            No top selling products found
+          </div>
+        ) : (
+          items.slice(0, 5).map((p, i) => {
+            const up = !String(p.change).trim().startsWith("-");
+            return (
+              <div key={p.id || i} className="px-4 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {p.thumb ? (
+                    <img src={p.thumb} alt={p.name} className="h-9 w-9 rounded-md object-cover ring-1 ring-slate-200" />
+                  ) : (
+                    <FallbackThumb name={p.name} />
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-sm text-slate-800 truncate">{p.name}</div>
+                    <div className="text-xs text-slate-500">{Number(p.price || 0).toLocaleString()} BDT</div>
+                  </div>
                 </div>
+                <Pill up={up}>{p.change || "25%"}</Pill>
               </div>
-              <Pill up={up}>{p.change}</Pill>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
     </div>
   );

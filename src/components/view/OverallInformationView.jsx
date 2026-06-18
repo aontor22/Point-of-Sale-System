@@ -1,11 +1,9 @@
-import React, { useState } from "react";
+import React from "react";
 import { Info } from "lucide-react";
 import OverallInfo from "../ui/OverallInfo";
 import CustomersOverview from "../ui/CustomersOverview";
 
-
-export default function OverallInformation() {
-
+export default function OverallInformation({ data = {} }) {
     return (
         <section className="rounded-xl bg-white shadow-sm overflow-hidden">
             <div className="flex items-center gap-2 px-5 py-3 bg-slate-50 border-b border-slate-200">
@@ -17,15 +15,26 @@ export default function OverallInformation() {
 
             <div className="border-b ">
                 <div className=" mx-auto">
-                    <OverallInfo suppliers={6987} customers={4896} orders={487} />
+                    <OverallInfo
+                        suppliers={data.suppliers ?? 6987}
+                        customers={data.customers ?? 4896}
+                        orders={data.orders ?? 487}
+                    />
                 </div>
             </div>
 
-
             <div className="">
-                <CustomersOverview />
+                <CustomersOverview
+                    firstTime={{
+                        value: data.firstTime !== undefined ? String(data.firstTime) : "6.5K",
+                        badge: "2.5%",
+                    }}
+                    returning={{
+                        value: data.returning !== undefined ? String(data.returning) : "4.5K",
+                        badge: "2.1%",
+                    }}
+                />
             </div>
-
         </section>
     );
 }

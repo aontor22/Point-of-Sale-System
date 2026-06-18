@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import { ShoppingCart, ChevronDown } from "lucide-react";
 
-const DATA = [
+const DEFAULT_DATA = [
     { name: "Jan", purchase: 8, sales: 28 },
     { name: "Feb", purchase: 12, sales: 18 },
     { name: "Mar", purchase: 10, sales: 12 },
@@ -29,11 +29,14 @@ const DATA = [
     { name: "Dec", purchase: 6, sales: 16 },
 ];
 
-export default function SalesPurchaseCard() {
+export default function SalesPurchaseCard({ data = [], totalPurchase, totalSales }) {
     const [range, setRange] = React.useState("1Y");
 
-    const totalPurchase = DATA.reduce((a, b) => a + b.purchase, 0); // -> 120K
-    const totalSales = DATA.reduce((a, b) => a + b.sales, 0);    // -> 269K
+    const chartData = data.length ? data : DEFAULT_DATA;
+    const purchaseTotal = totalPurchase ?? chartData.reduce((a, b) => a + Number(b.purchase || 0), 0);
+    const salesTotal = totalSales ?? chartData.reduce((a, b) => a + Number(b.sales || 0), 0);
+    const maxValue = Math.max(...chartData.map((item) => Number(item.purchase || 0) + Number(item.sales || 0)), 60);
+    const maxDomain = Math.ceil(maxValue / 10) * 10;
 
     return (
         <Card className="rounded-2xl border-slate-200 shadow-sm">
@@ -80,7 +83,6 @@ export default function SalesPurchaseCard() {
 
             <CardContent className="pt-0">
                 <div className="relative">
-                    {/* mini summary boxes inside chart (top-left) */}
                     <div className="absolute z-10 top-2 left-2 flex gap-2">
                         <div className="rounded-md border border-slate-200 bg-white/95 px-2.5 py-1 shadow-sm">
                             <div className="text-[11px] text-slate-500 flex items-center gap-1">
@@ -88,7 +90,7 @@ export default function SalesPurchaseCard() {
                                 Total Purchase
                             </div>
                             <div className="text-slate-800 font-semibold text-sm">
-                                {totalPurchase}K
+                                {purchaseTotal}K
                             </div>
                         </div>
                         <div className="rounded-md border border-slate-200 bg-white/95 px-2.5 py-1 shadow-sm">
@@ -97,15 +99,14 @@ export default function SalesPurchaseCard() {
                                 Total Sales
                             </div>
                             <div className="text-slate-800 font-semibold text-sm">
-                                {totalSales}K
+                                {salesTotal}K
                             </div>
                         </div>
                     </div>
 
-                    {/* chart */}
                     <div className="h-[300px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                            <ReBarChart data={DATA} barCategoryGap={18}>
+                            <ReBarChart data={chartData} barCategoryGap={18}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                                 <XAxis
                                     dataKey="name"
@@ -114,7 +115,7 @@ export default function SalesPurchaseCard() {
                                     tick={{ fill: "#64748B", fontSize: 12 }}
                                 />
                                 <YAxis
-                                    domain={[0, 60]} // 0..60K like the screenshot
+                                    domain={[0, maxDomain]}
                                     axisLine={false}
                                     tickLine={false}
                                     tick={{ fill: "#64748B", fontSize: 12 }}
@@ -125,9 +126,8 @@ export default function SalesPurchaseCard() {
                                     contentStyle={{ borderRadius: 12, border: "1px solid #E5E7EB" }}
                                     formatter={(val, name) => [`${val}K`, name === "purchase" ? "Purchase" : "Sales"]}
                                 />
-                                {/* stacked: green bottom, blue top */}
                                 <Bar dataKey="purchase" stackId="a" name="purchase" fill="#22C55E" radius={[0, 0, 0, 0]} barSize={35} />
-                                <Bar dataKey="sales" stackId="a" name="sales" fill="#93C5FD" radius={[0, 0, 0, 0]} barSize={35}/>
+                                <Bar dataKey="sales" stackId="a" name="sales" fill="#93C5FD" radius={[0, 0, 0, 0]} barSize={35} />
                             </ReBarChart>
                         </ResponsiveContainer>
                     </div>

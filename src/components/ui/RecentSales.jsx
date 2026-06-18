@@ -12,6 +12,12 @@ const Pill = ({ children, tone = "gray" }) => {
   return <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${tones[tone]}`}>{children}</span>;
 };
 
+const FallbackThumb = ({ name }) => (
+  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
+    {String(name || "SL").slice(0, 2).toUpperCase()}
+  </div>
+);
+
 export default function RecentSales({ items = [], period = "Today", onChangePeriod }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -23,6 +29,7 @@ export default function RecentSales({ items = [], period = "Today", onChangePeri
           <h3 className="text-sm font-medium text-slate-800">Recent Sales</h3>
         </div>
         <button
+          type="button"
           onClick={onChangePeriod}
           className="text-xs inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 hover:bg-slate-50"
         >
@@ -30,31 +37,41 @@ export default function RecentSales({ items = [], period = "Today", onChangePeri
         </button>
       </div>
 
-      <div className="divide-y">
-        {items.map((s, i) => {
-          const tone =
-            s.status === "Completed" ? "success"
-            : s.status === "Cancelled" ? "danger"
-            : s.status === "Ongoing" ? "warning"
-            : "info";
-          return (
-            <div key={i} className="px-4 py-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <img src={s.thumb} alt={s.name} className="h-9 w-9 rounded-md object-cover ring-1 ring-slate-200" />
-                <div className="min-w-0">
-                  <div className="text-sm text-slate-800 truncate">{s.name}</div>
-                  <div className="text-xs text-slate-500">
-                    {s.cat} • {s.price} BDT
+      <div className="divide-y min-h-[258px]">
+        {items.length === 0 ? (
+          <div className="flex h-[258px] items-center justify-center text-sm text-slate-500">
+            No recent sales found
+          </div>
+        ) : (
+          items.slice(0, 5).map((s, i) => {
+            const tone =
+              s.status === "Completed" ? "success"
+              : s.status === "Canceled" || s.status === "Cancelled" ? "danger"
+              : s.status === "Onhold" || s.status === "Hold" ? "warning"
+              : "info";
+            return (
+              <div key={s.id || i} className="px-4 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {s.thumb ? (
+                    <img src={s.thumb} alt={s.name} className="h-9 w-9 rounded-md object-cover ring-1 ring-slate-200" />
+                  ) : (
+                    <FallbackThumb name={s.name} />
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-sm text-slate-800 truncate">{s.name}</div>
+                    <div className="text-xs text-slate-500">
+                      {s.cat} • {Number(s.price || 0).toLocaleString()} BDT
+                    </div>
                   </div>
                 </div>
+                <div className="flex items-center gap-2">
+                  <Pill tone="gray">{s.date}</Pill>
+                  <Pill tone={tone}>{s.status}</Pill>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Pill tone="gray">{s.date}</Pill>
-                <Pill tone={tone}>{s.status}</Pill>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
     </div>
   );

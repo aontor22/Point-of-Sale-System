@@ -1,11 +1,24 @@
-import { CreditCard, DollarSign, Receipt, ShoppingCart, TrendingDown, TrendingUp } from "lucide-react";
+import {
+    CreditCard,
+    DollarSign,
+    Receipt,
+    ShoppingCart,
+    TrendingDown,
+    TrendingUp,
+} from "lucide-react";
 import React from "react";
 import sum1 from "../../assets/SummaryCard/Icon.svg";
 import sum2 from "../../assets/SummaryCard/Icon1.svg";
 import sum3 from "../../assets/SummaryCard/Icon2.svg";
 import sum4 from "../../assets/SummaryCard/Icon3.svg";
 
-const stats = [
+const formatAmount = (value) => {
+    return Number(value || 0).toLocaleString("en-US", {
+        maximumFractionDigits: 0,
+    });
+};
+
+const defaultStats = [
     {
         key: "salesBalance",
         icon: DollarSign,
@@ -56,10 +69,18 @@ const stats = [
     },
 ];
 
-const StatsGrid = () => {
+const StatsGrid = ({ stats }) => {
+    const mappedStats = defaultStats.map((item) => ({
+        ...item,
+        value:
+            stats && Object.prototype.hasOwnProperty.call(stats, item.key)
+                ? formatAmount(stats[item.key])
+                : item.value,
+    }));
+
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            {stats.map((s) => {
+            {mappedStats.map((s) => {
                 const Icon = s.icon;
                 const up = s.trend === "up";
                 const pillBg = up ? "bg-emerald-100" : "bg-rose-100";
