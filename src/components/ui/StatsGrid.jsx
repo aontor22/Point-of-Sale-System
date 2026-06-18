@@ -20,8 +20,9 @@ const DEFAULT_STATS = [
     key: "salesBalance",
     icon: DollarSign,
     title: "Total Sales Balance",
-    value: 0,
-    changePercent: 0,
+    value: "248,389,078",
+    changePercent: 48,
+    trendText: "+48% vs Last Month",
     trend: "up",
     cardBg: "bg-green-50",
     iconBg: "bg-green-100",
@@ -32,8 +33,9 @@ const DEFAULT_STATS = [
     key: "salesReturn",
     icon: Receipt,
     title: "Total Sales Return",
-    value: 0,
-    changePercent: 0,
+    value: "248,478,145",
+    changePercent: -18,
+    trendText: "-18% vs Last Month",
     trend: "down",
     cardBg: "bg-blue-50",
     iconBg: "bg-blue-100",
@@ -44,8 +46,9 @@ const DEFAULT_STATS = [
     key: "salesPayment",
     icon: CreditCard,
     title: "Total Sales Payment",
-    value: 0,
-    changePercent: 0,
+    value: "8,980,097",
+    changePercent: 31,
+    trendText: "+31% vs Last Month",
     trend: "up",
     cardBg: "bg-purple-50",
     iconBg: "bg-purple-100",
@@ -56,8 +59,9 @@ const DEFAULT_STATS = [
     key: "purchaseReturn",
     icon: ShoppingCart,
     title: "Total Purchase Return",
-    value: 0,
-    changePercent: 0,
+    value: "78,456,798",
+    changePercent: 26,
+    trendText: "+26% vs Last Month",
     trend: "up",
     cardBg: "bg-orange-50",
     iconBg: "bg-orange-100",
@@ -67,6 +71,8 @@ const DEFAULT_STATS = [
 ];
 
 const formatNumber = (value) => {
+  if (typeof value === "string") return value;
+
   const num = Number(value || 0);
 
   return num.toLocaleString("en-US", {
@@ -74,15 +80,28 @@ const formatNumber = (value) => {
   });
 };
 
-const normalizeSeries = (series = [], fallback = []) => {
-  const values = Array.isArray(series) && series.length ? series : fallback;
-  const numericValues = values.map((value) => Number(value || 0));
+const makeSeriesFromValue = (value, key) => {
+  const fallback = DEFAULT_SERIES[key] || DEFAULT_SERIES.salesBalance;
+  const numeric = Number(String(value ?? 0).replace(/,/g, ""));
 
-  if (numericValues.every((value) => value === 0)) {
-    return fallback;
-  }
+  if (!numeric) return fallback;
 
-  return numericValues;
+  const seed = Math.abs(Math.round(numeric)) % 37;
+  const multiplier = Math.max(1, Math.log10(Math.max(numeric, 10)) / 2);
+
+  return fallback.map((point, index) => {
+    const wave = ((seed + index * 7) % 18) - 9;
+    return Math.max(1, Math.round(point * multiplier + wave));
+  });
+};
+
+const normalizeSeries = (series, fallback) => {
+  const source = Array.isArray(series) && series.length ? series : fallback;
+  const values = source.map((value) => Number(value || 0));
+
+  if (!values.length || values.every((value) => value === 0)) return fallback;
+
+  return values;
 };
 
 const buildAreaPath = (values, width = 234, height = 48) => {
@@ -100,15 +119,15 @@ const buildAreaPath = (values, width = 234, height = 48) => {
     .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`)
     .join(" ");
 
-  const area = `${line} L${width} ${height} L0 ${height} Z`;
-
-  return { line, area };
+  return {
+    line,
+    area: `${line} L${width} ${height} L0 ${height} Z`,
+  };
 };
 
 const MiniAreaChart = ({ color = "#22C55E", series = [] }) => {
   const id = React.useId().replace(/:/g, "");
-  const values = normalizeSeries(series, DEFAULT_SERIES.salesBalance);
-  const { line, area } = buildAreaPath(values);
+  const { line, area } = buildAreaPath(series);
 
   return (
     <svg
@@ -119,34 +138,58 @@ const MiniAreaChart = ({ color = "#22C55E", series = [] }) => {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id={`paint-${id}`} x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`stat-card-gradient-${id}`}
+          x1="0"
+          y1="0"
+          x2="0"
+          y2="48"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor={color} stopOpacity="0.3" />
           <stop offset="1" stopColor={color} stopOpacity="0.05" />
         </linearGradient>
       </defs>
 
-      <path d={area} fill={`url(#paint-${id})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth="2.1" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={area} fill={`url(#stat-card-gradient-${id})`} />
+      <path
+        d={line}
+        fill="none"
+        stroke={color}
+        strokeWidth="2.1"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
     </svg>
   );
 };
 
-const StatsGrid = ({ items = [], stats = [] }) => {
-  const apiStats = items.length ? items : stats;
+const normalizeApiItems = (items = [], stats = []) => {
+  const source = items.length ? items : stats;
 
-  const mergedStats = DEFAULT_STATS.map((base) => {
-    const found = apiStats.find((item) => item.key === base.key) || {};
-    const changePercent = Number(found.changePercent ?? base.changePercent ?? 0);
+  return DEFAULT_STATS.map((base) => {
+    const found = source.find((item) => item.key === base.key) || {};
+    const rawChange = found.changePercent ?? base.changePercent ?? 0;
+    const changePercent = Number(rawChange || 0);
+    const trend = found.trend || (changePercent < 0 ? "down" : "up");
+    const fallbackSeries = makeSeriesFromValue(found.value ?? base.value, base.key);
 
     return {
       ...base,
       ...found,
       value: found.value ?? base.value,
+      trend,
       changePercent,
-      trend: found.trend || (changePercent < 0 ? "down" : "up"),
-      series: normalizeSeries(found.series, DEFAULT_SERIES[base.key]),
+      trendText:
+        found.trendText ||
+        `${trend === "down" ? "-" : "+"}${Math.abs(changePercent)}% vs Last Month`,
+      series: normalizeSeries(found.series, fallbackSeries),
     };
   });
+};
+
+const StatsGrid = ({ items = [], stats = [] }) => {
+  const mergedStats = normalizeApiItems(items, stats);
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -156,8 +199,6 @@ const StatsGrid = ({ items = [], stats = [] }) => {
         const pillBg = up ? "bg-emerald-100" : "bg-rose-100";
         const pillText = up ? "text-emerald-700" : "text-rose-700";
         const arrowClr = up ? "text-emerald-600" : "text-rose-600";
-        const trendPrefix = up ? "+" : "-";
-        const trendValue = Math.abs(Number(s.changePercent || 0)).toFixed(0);
 
         return (
           <div
@@ -169,20 +210,22 @@ const StatsGrid = ({ items = [], stats = [] }) => {
                 <Icon size={20} className={s.iconColor} />
               </div>
 
-              <div className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 ${pillBg} ${pillText}`}>
+              <div
+                className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 ${pillBg} ${pillText}`}
+              >
                 {up ? (
                   <TrendingUp size={14} className={arrowClr} />
                 ) : (
                   <TrendingDown size={14} className={arrowClr} />
                 )}
-                <span className="text-xs font-medium leading-none">
-                  {trendPrefix}{trendValue}% vs Last Month
-                </span>
+                <span className="text-xs font-medium leading-none">{s.trendText}</span>
               </div>
             </div>
 
             <p className="mb-2 text-sm font-medium text-slate-600">{s.title}</p>
-            <p className="mb-4 text-3xl font-extrabold text-slate-900">{formatNumber(s.value)}</p>
+            <p className="mb-4 text-3xl font-extrabold text-slate-900">
+              {formatNumber(s.value)}
+            </p>
 
             <div className="mt-2 h-20 overflow-hidden rounded-md">
               <MiniAreaChart color={s.chartColor} series={s.series} />
