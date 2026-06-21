@@ -42,8 +42,15 @@ import Footer from "@/components/ui/Footer";
 import ProductsHeader from "@/components/ui/ProductHeader";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import ExportsButtons from "@/components/ui/ExportsButtons";
-import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import PromoVisualCard from "@/components/ui/promo/PromoVisualCard";
 import { appToast } from "@/components/ui/AppToast";
 
 const formatMoney = (value) => `$${Number(value || 0).toLocaleString()}`;
@@ -473,14 +480,49 @@ export default function PromoTablePage({ config }) {
         </div>
       </div>
 
-      <DynamicViewModal
-        open={viewOpen}
-        onOpenChange={setViewOpen}
-        title={`${config.singular} details`}
-        description={`Quick view of the selected ${config.singular.toLowerCase()}.`}
-        data={selectedItem}
-        fields={config.viewFields}
-      />
+      {selectedItem && (
+        <Dialog open={viewOpen} onOpenChange={setViewOpen}>
+          <DialogContent className="sm:max-w-2xl max-h-[90vh] no-scrollbar dark:bg-slate-900 overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{`${config.singular} details`}</DialogTitle>
+              <DialogDescription>
+                {`Quick view of the selected ${config.singular.toLowerCase()}.`}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="mt-2">
+              <PromoVisualCard
+                type={config.visualType || config.singular}
+                item={selectedItem}
+              />
+            </div>
+
+            <div className="mt-5 rounded-xl border bg-slate-50 p-4 dark:bg-slate-800/70">
+              <div className="grid gap-3 text-sm sm:grid-cols-2">
+                {config.viewFields.map((field) => {
+                  const value = selectedItem[field.key];
+
+                  return (
+                    <div
+                      key={field.key}
+                      className="rounded-lg bg-white px-3 py-2 shadow-sm dark:bg-slate-900"
+                    >
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        {field.label}
+                      </p>
+                      <div className="mt-1 break-words text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        {field.render
+                          ? field.render(value, selectedItem)
+                          : value ?? "-"}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       <DynamicFormModal
         open={addOpen}
