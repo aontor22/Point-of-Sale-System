@@ -59,5 +59,6 @@ router.use("/reports", require("../modules/report/report.routes"));
 router.use("/customers", require("../modules/customer/customer.routes"));
 router.use("/suppliers", require("../modules/supplier/supplier.routes"));
 router.use("/billers", require("../modules/biller/biller.routes"));
+router.use("/promo", require("../modules/promo/promo.routes"));
 
 module.exports = router;
