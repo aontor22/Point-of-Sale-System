@@ -74,6 +74,10 @@ import Purchase from "./pages/purchase/Purchases";
 import PurchaseReturn from "./pages/purchase/PurchasesReturn";
 import PurchaseOrder from "./pages/purchase/PurchasesOrder";
 
+import Coupons from "./pages/promo/Coupons";
+import GiftCard from "./pages/promo/GiftCard";
+import Discount from "./pages/promo/Discount";
+
 import OnlineOrders from "./pages/sales/OnlineOrders";
 import POSOrders from "./pages/sales/POSOrders";
 import Invoice from "./pages/sales/Invoice";
@@ -278,6 +282,10 @@ function App() {
               path="/purchases/purchases-order"
               element={<PurchaseOrder />}
             />
+
+            <Route path="/promo/coupons" element={<Coupons />} />
+            <Route path="/promo/gift-card" element={<GiftCard />} />
+            <Route path="/promo/discount" element={<Discount />} />
 
             <Route path="/sales/sales/online-orders" element={<OnlineOrders />} />
             <Route path="/sales/sales/pos-orders" element={<POSOrders />} />
