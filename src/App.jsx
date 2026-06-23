@@ -63,6 +63,12 @@ import WareHouses from "./pages/people/WareHouse";
 
 import Expense from "./pages/finance&accounts/Expense";
 import Income from "./pages/finance&accounts/Income";
+import BankAccounts from "./pages/finance&accounts/BankAccounts";
+import MoneyTransfer from "./pages/finance&accounts/MoneyTransfer";
+import BalanceSheet from "./pages/finance&accounts/BalanceSheet";
+import TrialBalance from "./pages/finance&accounts/TrialBalance";
+import CashFlow from "./pages/finance&accounts/CashFlow";
+import AccountStatement from "./pages/finance&accounts/AccountStatement";
 
 import Employee from "./pages/hrm/Employee";
 import Attendance from "./pages/hrm/Attendance";
@@ -266,6 +272,12 @@ function App() {
 
             <Route path="/finance/expenses" element={<Expense />} />
             <Route path="/finance/income" element={<Income />} />
+            <Route path="/finance/bank-accounts" element={<BankAccounts />} />
+            <Route path="/finance/money-transfer" element={<MoneyTransfer />} />
+            <Route path="/finance/balance-sheet" element={<BalanceSheet />} />
+            <Route path="/finance/trial-balance" element={<TrialBalance />} />
+            <Route path="/finance/cash-flow" element={<CashFlow />} />
+            <Route path="/finance/account-statement" element={<AccountStatement />} />
 
             <Route path="/hrm/employees" element={<Employee />} />
             <Route path="/hrm/attendance" element={<Attendance />} />
