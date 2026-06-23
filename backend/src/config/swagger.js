@@ -9,8 +9,8 @@ const swaggerSpec = {
   },
   servers: [
     {
-      url: "https://point-of-sale-system-production.up.railway.app/api",
-      description: "Railway Production Server",
+      url: "https://point-of-sale-system-edrw.onrender.com/api",
+      description: "Render Production Server",
     },
     {
       url: "http://localhost:5000/api",
