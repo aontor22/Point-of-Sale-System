@@ -73,6 +73,12 @@ import AccountStatement from "./pages/finance&accounts/AccountStatement";
 import Employee from "./pages/hrm/Employee";
 import Attendance from "./pages/hrm/Attendance";
 import AddEmployee from "./pages/hrm/AddEmployee";
+import Departments from "./pages/hrm/Departments";
+import Designation from "./pages/hrm/Designation";
+import Shifts from "./pages/hrm/Shifts";
+import Leaves from "./pages/hrm/Leaves";
+import Holidays from "./pages/hrm/Holidays";
+import Payroll from "./pages/hrm/Payroll";
 
 import Users from "./pages/userManagement/Users";
 
@@ -280,7 +286,13 @@ function App() {
             <Route path="/finance/account-statement" element={<AccountStatement />} />
 
             <Route path="/hrm/employees" element={<Employee />} />
+            <Route path="/hrm/departments" element={<Departments />} />
+            <Route path="/hrm/designation" element={<Designation />} />
+            <Route path="/hrm/shifts" element={<Shifts />} />
             <Route path="/hrm/attendance" element={<Attendance />} />
+            <Route path="/hrm/leaves" element={<Leaves />} />
+            <Route path="/hrm/holidays" element={<Holidays />} />
+            <Route path="/hrm/payroll" element={<Payroll />} />
             <Route path="/hrm/employees/add" element={<AddEmployee />} />
 
             <Route path="/user/users" element={<Users />} />
