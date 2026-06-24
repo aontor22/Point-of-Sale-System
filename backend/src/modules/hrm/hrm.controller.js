@@ -27,6 +27,28 @@ const formatDateOnly = (date) => {
   return d;
 };
 
+const calculateWorkMinutes = (checkIn, checkOut) => {
+  const start = toDateOrNull(checkIn);
+  const end = toDateOrNull(checkOut);
+
+  if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return null;
+  }
+
+  const diffMinutes = Math.round((end.getTime() - start.getTime()) / 60000);
+  return diffMinutes > 0 ? diffMinutes : null;
+};
+
+const resolveWorkMinutes = ({ checkIn, checkOut, workMinutes }) => {
+  if (workMinutes !== undefined && workMinutes !== null && workMinutes !== "") {
+    const numeric = Number(workMinutes);
+    return Number.isNaN(numeric) ? null : numeric;
+  }
+
+  return calculateWorkMinutes(checkIn, checkOut);
+};
+
+
 const getDateWhere = (startDate, endDate, fieldName = "createdAt") => {
   const range = {};
   if (startDate) range.gte = new Date(startDate);
@@ -406,7 +428,13 @@ const createEmployee = async (req, res, next) => {
         employmentType: normalizeEnum(req.body.employmentType, EMPLOYMENT_TYPES, "FULL_TIME"),
         streetAddress: req.body.streetAddress || null,
         city: req.body.city || null,
+        state: req.body.state || null,
+        zipCode: req.body.zipCode || null,
         country: req.body.country || null,
+        emergencyContactName: req.body.emergencyContactName || null,
+        emergencyRelationship: req.body.emergencyRelationship || null,
+        emergencyPhone: req.body.emergencyPhone || null,
+        notes: req.body.notes || null,
         status: normalizeEnum(req.body.status, EMPLOYEE_STATUSES, "ACTIVE"),
       },
       include: { department: true, position: true },
@@ -433,8 +461,17 @@ const updateEmployee = async (req, res, next) => {
         ...(req.body.positionId !== undefined && { positionId: req.body.positionId || null }),
         ...(req.body.monthlySalary !== undefined && { monthlySalary: req.body.monthlySalary ? Number(req.body.monthlySalary) : null }),
         ...(req.body.employmentType !== undefined && { employmentType: normalizeEnum(req.body.employmentType, EMPLOYMENT_TYPES, "FULL_TIME") }),
+        ...(req.body.photo !== undefined && { photo: req.body.photo || null }),
+        ...(req.body.employmentType !== undefined && { employmentType: normalizeEnum(req.body.employmentType, EMPLOYMENT_TYPES, "FULL_TIME") }),
+        ...(req.body.streetAddress !== undefined && { streetAddress: req.body.streetAddress || null }),
         ...(req.body.city !== undefined && { city: req.body.city || null }),
+        ...(req.body.state !== undefined && { state: req.body.state || null }),
+        ...(req.body.zipCode !== undefined && { zipCode: req.body.zipCode || null }),
         ...(req.body.country !== undefined && { country: req.body.country || null }),
+        ...(req.body.emergencyContactName !== undefined && { emergencyContactName: req.body.emergencyContactName || null }),
+        ...(req.body.emergencyRelationship !== undefined && { emergencyRelationship: req.body.emergencyRelationship || null }),
+        ...(req.body.emergencyPhone !== undefined && { emergencyPhone: req.body.emergencyPhone || null }),
+        ...(req.body.notes !== undefined && { notes: req.body.notes || null }),
         ...(req.body.status !== undefined && { status: normalizeEnum(req.body.status, EMPLOYEE_STATUSES, "ACTIVE") }),
       },
       include: { department: true, position: true },
@@ -491,7 +528,7 @@ const createAttendance = async (req, res, next) => {
       update: {
         checkIn: toDateOrNull(req.body.checkIn),
         checkOut: toDateOrNull(req.body.checkOut),
-        workMinutes: req.body.workMinutes ? Number(req.body.workMinutes) : null,
+        workMinutes: resolveWorkMinutes(req.body),
         location: req.body.location || null,
         status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT"),
       },
@@ -501,7 +538,7 @@ const createAttendance = async (req, res, next) => {
         date,
         checkIn: toDateOrNull(req.body.checkIn),
         checkOut: toDateOrNull(req.body.checkOut),
-        workMinutes: req.body.workMinutes ? Number(req.body.workMinutes) : null,
+        workMinutes: resolveWorkMinutes(req.body),
         location: req.body.location || null,
         status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT"),
       },
@@ -517,6 +554,14 @@ const updateAttendance = async (req, res, next) => {
   try {
     const existing = await prisma.attendance.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Attendance not found" });
+
+    const nextCheckIn = req.body.checkIn !== undefined ? req.body.checkIn : existing.checkIn;
+    const nextCheckOut = req.body.checkOut !== undefined ? req.body.checkOut : existing.checkOut;
+    const shouldUpdateWorkMinutes =
+      req.body.workMinutes !== undefined ||
+      req.body.checkIn !== undefined ||
+      req.body.checkOut !== undefined;
+
     const attendance = await prisma.attendance.update({
       where: { id: req.params.id },
       data: {
@@ -524,7 +569,13 @@ const updateAttendance = async (req, res, next) => {
         ...(req.body.date !== undefined && { date: formatDateOnly(req.body.date) }),
         ...(req.body.checkIn !== undefined && { checkIn: toDateOrNull(req.body.checkIn) }),
         ...(req.body.checkOut !== undefined && { checkOut: toDateOrNull(req.body.checkOut) }),
-        ...(req.body.workMinutes !== undefined && { workMinutes: req.body.workMinutes ? Number(req.body.workMinutes) : null }),
+        ...(shouldUpdateWorkMinutes && {
+          workMinutes: resolveWorkMinutes({
+            checkIn: nextCheckIn,
+            checkOut: nextCheckOut,
+            workMinutes: req.body.workMinutes,
+          }),
+        }),
         ...(req.body.location !== undefined && { location: req.body.location || null }),
         ...(req.body.status !== undefined && { status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT") }),
       },
