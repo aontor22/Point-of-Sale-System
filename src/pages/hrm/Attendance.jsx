@@ -479,6 +479,7 @@ export default function Attendance() {
     const [search, setSearch] = React.useState("");
     const [employeeId, setEmployeeId] = React.useState("all");
     const [status, setStatus] = React.useState("all");
+    const [selectedDate, setSelectedDate] = React.useState(toDateInputValue(new Date()));
     const [loading, setLoading] = React.useState(false);
     const [rows, setRows] = React.useState([]);
     const [summary, setSummary] = React.useState({});
@@ -522,6 +523,8 @@ export default function Attendance() {
                 search,
                 employeeId,
                 status,
+                startDate: selectedDate,
+                endDate: selectedDate,
                 page,
                 limit: rowsPerPage,
             });
@@ -543,7 +546,7 @@ export default function Attendance() {
     useEffect(() => {
         const timer = setTimeout(loadAttendance, 250);
         return () => clearTimeout(timer);
-    }, [search, employeeId, status, page, rowsPerPage]);
+    }, [search, employeeId, status, selectedDate, page, rowsPerPage]);
 
     const handleAddSave = async (payload) => {
         try {
@@ -642,8 +645,15 @@ export default function Attendance() {
             <ProductsDate />
 
             <div className="w-full">
-                <AttendanceHeader attendanceRate={summary.attendanceRate || 0} />
-                <EmployeeView summary={{ ...summary, totalEmployees: employees.length }} />
+                <AttendanceHeader
+                    attendanceRate={summary.attendanceRate || 0}
+                    date={selectedDate}
+                    onDateChange={(value) => {
+                        setSelectedDate(value);
+                        setPage(1);
+                    }}
+                />
+                <EmployeeView summary={{ ...summary, totalEmployees: summary.totalEmployees ?? employees.length }} />
             </div>
 
             <div className="w-full flex flex-col flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-900">

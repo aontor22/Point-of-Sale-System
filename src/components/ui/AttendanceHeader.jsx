@@ -1,43 +1,72 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-export function AttendanceHeader({ attendanceRate = 0.6 }) {
-    const [date, setDate] = useState(new Date());
+const pad = (num) => String(num).padStart(2, "0");
+
+const toInputValue = (value) => {
+    const date = value ? new Date(value) : new Date();
+    if (Number.isNaN(date.getTime())) return "";
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+const fromInputValue = (value) => {
+    if (!value) return new Date();
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day);
+};
+
+export function AttendanceHeader({ attendanceRate = 0, date: controlledDate, onDateChange }) {
+    const [localDate, setLocalDate] = useState(controlledDate ? fromInputValue(controlledDate) : new Date());
+
+    useEffect(() => {
+        if (!controlledDate) return;
+        setLocalDate(fromInputValue(controlledDate));
+    }, [controlledDate]);
+
+    const date = controlledDate ? fromInputValue(controlledDate) : localDate;
+
+    const updateDate = (nextDate) => {
+        const inputValue = toInputValue(nextDate);
+        setLocalDate(nextDate);
+        onDateChange?.(inputValue);
+    };
 
     const handlePrevDay = () => {
         const d = new Date(date);
         d.setDate(d.getDate() - 1);
-        setDate(d);
+        updateDate(d);
     };
 
     const handleNextDay = () => {
         const d = new Date(date);
         d.setDate(d.getDate() + 1);
-        setDate(d);
+        updateDate(d);
     };
 
-    const handleToday = () => setDate(new Date());
+    const handleToday = () => updateDate(new Date());
 
     const handleChange = (e) => {
         const value = e.target.value;
         if (!value) return;
-        setDate(new Date(value));
+        updateDate(fromInputValue(value));
     };
 
-    const inputValue = date.toISOString().split("T")[0];
+    const inputValue = toInputValue(date);
     const formattedDate = format(date, "EEEE, MMMM d, yyyy");
+    const safeAttendanceRate = Number(attendanceRate || 0);
 
     return (
         <div className="w-full mb-6">
             <Card className="rounded-2xl shadow-md border border-slate-100 bg-white dark:bg-slate-800">
                 <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between py-4 px-6">
-                    {/* Left section */}
                     <div className="flex items-center gap-3">
                         <Button
+                            type="button"
                             variant="outline"
                             size="icon"
                             className="rounded-full h-9 w-9 shadow-sm"
@@ -46,8 +75,7 @@ export function AttendanceHeader({ attendanceRate = 0.6 }) {
                             <ChevronLeft className="h-4 w-4" />
                         </Button>
 
-                        {/* Date pill with custom formatted text over real input */}
-                        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full border bg-white shadow-sm relative">
+                        <div className="flex items-center gap-2 px-4 py-1.5 rounded-full border bg-white shadow-sm relative dark:bg-slate-900">
                             <CalendarIcon className="h-4 w-4 text-slate-500" />
                             <div className="relative">
                                 <input
@@ -57,14 +85,14 @@ export function AttendanceHeader({ attendanceRate = 0.6 }) {
                                     className="absolute inset-0 opacity-0 cursor-pointer"
                                 />
 
-                                {/* Visible formatted text */}
-                                <span className="text-sm text-slate-700 pointer-events-none whitespace-nowrap">
+                                <span className="text-sm text-slate-700 pointer-events-none whitespace-nowrap dark:text-slate-200">
                                     {formattedDate}
                                 </span>
                             </div>
                         </div>
 
                         <Button
+                            type="button"
                             variant="outline"
                             size="icon"
                             className="rounded-full h-9 w-9 shadow-sm"
@@ -74,6 +102,7 @@ export function AttendanceHeader({ attendanceRate = 0.6 }) {
                         </Button>
 
                         <Button
+                            type="button"
                             className="h-9 rounded-full px-5 bg-blue-600 hover:bg-blue-700 text-white shadow-md"
                             onClick={handleToday}
                         >
@@ -81,11 +110,10 @@ export function AttendanceHeader({ attendanceRate = 0.6 }) {
                         </Button>
                     </div>
 
-                    {/* Right section */}
                     <div className="text-right">
                         <p className="text-xs font-medium text-slate-500">Attendance Rate</p>
                         <p className="text-2xl font-semibold text-emerald-500">
-                            {(attendanceRate * 100).toFixed(1)}%
+                            {(safeAttendanceRate * 100).toFixed(1)}%
                         </p>
                     </div>
                 </CardContent>
