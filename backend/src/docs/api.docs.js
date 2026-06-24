@@ -1,5 +1,5 @@
 // Static OpenAPI route documentation for Zensoft POS Backend API.
-// This file exports docs directly so Railway production does not depend on swagger-jsdoc file scanning.
+// This file exports docs directly so production does not depend on swagger-jsdoc file scanning.
 
 module.exports = {
   "tags": [
@@ -78,6 +78,18 @@ module.exports = {
     {
       "name": "Reports",
       "description": "Reporting APIs"
+    },
+    {
+      "name": "Dashboard",
+      "description": "Dashboard analytics APIs"
+    },
+    {
+      "name": "Promo",
+      "description": "Coupon, gift card and discount APIs"
+    },
+    {
+      "name": "Finance & Accounts",
+      "description": "Finance and accounts APIs"
     }
   ],
   "components": {
@@ -871,6 +883,299 @@ module.exports = {
             "example": "COMPLETED"
           }
         }
+      },
+      "FinanceExpensePayload": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "example": "expense-category-id"
+          },
+          "categoryName": {
+            "type": "string",
+            "example": "Office Supplies"
+          },
+          "description": {
+            "type": "string",
+            "example": "Printer paper purchase"
+          },
+          "vendor": {
+            "type": "string",
+            "example": "Stationery World"
+          },
+          "amount": {
+            "type": "number",
+            "example": 2500
+          },
+          "expenseDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-23"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "example": "CASH"
+          },
+          "status": {
+            "type": "string",
+            "example": "PAID"
+          },
+          "note": {
+            "type": "string",
+            "example": "Monthly office expense"
+          }
+        }
+      },
+      "FinanceIncomePayload": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "example": "income-category-id"
+          },
+          "categoryName": {
+            "type": "string",
+            "example": "Product Sales"
+          },
+          "description": {
+            "type": "string",
+            "example": "Cash sale income"
+          },
+          "source": {
+            "type": "string",
+            "example": "POS Counter"
+          },
+          "amount": {
+            "type": "number",
+            "example": 5000
+          },
+          "incomeDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-23"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "example": "CASH"
+          },
+          "status": {
+            "type": "string",
+            "example": "RECEIVED"
+          },
+          "note": {
+            "type": "string",
+            "example": "Daily collection"
+          }
+        }
+      },
+      "BankAccountPayload": {
+        "type": "object",
+        "required": [
+          "accountName",
+          "bankName",
+          "accountNo"
+        ],
+        "properties": {
+          "accountName": {
+            "type": "string",
+            "example": "Main Business Account"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Dutch-Bangla Bank"
+          },
+          "accountNo": {
+            "type": "string",
+            "example": "1234567890"
+          },
+          "branch": {
+            "type": "string",
+            "example": "Uttara"
+          },
+          "accountType": {
+            "type": "string",
+            "example": "CURRENT"
+          },
+          "openingBalance": {
+            "type": "number",
+            "example": 100000
+          },
+          "currentBalance": {
+            "type": "number",
+            "example": 125000
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "MoneyTransferPayload": {
+        "type": "object",
+        "properties": {
+          "transferNo": {
+            "type": "string",
+            "example": "MT-2026-001"
+          },
+          "fromAccountId": {
+            "type": "string",
+            "example": "from-bank-account-id"
+          },
+          "toAccountId": {
+            "type": "string",
+            "example": "to-bank-account-id"
+          },
+          "fromAccount": {
+            "type": "string",
+            "example": "Cash Counter"
+          },
+          "toAccount": {
+            "type": "string",
+            "example": "Main Bank Account"
+          },
+          "amount": {
+            "type": "number",
+            "example": 10000
+          },
+          "transferDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-23"
+          },
+          "status": {
+            "type": "string",
+            "example": "COMPLETED"
+          },
+          "note": {
+            "type": "string",
+            "example": "Daily cash deposit"
+          }
+        }
+      },
+      "CouponPayload": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "EID30"
+          },
+          "couponName": {
+            "type": "string",
+            "example": "Eid Festival Discount"
+          },
+          "discountType": {
+            "type": "string",
+            "example": "PERCENTAGE"
+          },
+          "discountValue": {
+            "type": "number",
+            "example": 30
+          },
+          "minimumPurchase": {
+            "type": "number",
+            "example": 5000
+          },
+          "maximumDiscount": {
+            "type": "number",
+            "example": 1500
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-01"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-08-01"
+          },
+          "usageLimit": {
+            "type": "number",
+            "example": 200
+          },
+          "usedCount": {
+            "type": "number",
+            "example": 92
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "GiftCardPayload": {
+        "type": "object",
+        "properties": {
+          "cardNo": {
+            "type": "string",
+            "example": "GC-2026-1001"
+          },
+          "holderName": {
+            "type": "string",
+            "example": "Carl Evans"
+          },
+          "initialBalance": {
+            "type": "number",
+            "example": 5000
+          },
+          "currentBalance": {
+            "type": "number",
+            "example": 4200
+          },
+          "issueDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-01"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "DiscountPayload": {
+        "type": "object",
+        "properties": {
+          "discountName": {
+            "type": "string",
+            "example": "Electronics 15% Discount"
+          },
+          "code": {
+            "type": "string",
+            "example": "DISC-ELECTRO15"
+          },
+          "discountType": {
+            "type": "string",
+            "example": "PERCENTAGE"
+          },
+          "discountValue": {
+            "type": "number",
+            "example": 15
+          },
+          "appliesTo": {
+            "type": "string",
+            "example": "CATEGORY"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-01"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
       }
     }
   },
@@ -1088,12 +1393,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -1103,6 +1402,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -1134,6 +1439,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -1143,12 +1454,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -1179,8 +1484,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -1195,8 +1500,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -1244,6 +1549,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -1253,15 +1567,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -1350,12 +1655,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -1365,6 +1664,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -1396,6 +1701,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -1405,12 +1716,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -1441,8 +1746,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -1457,8 +1762,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -1506,6 +1811,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -1515,15 +1829,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -1612,12 +1917,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -1627,6 +1926,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -1658,6 +1963,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -1667,12 +1978,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -1703,8 +2008,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -1719,8 +2024,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -1768,6 +2073,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -1777,15 +2091,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -1881,12 +2186,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -1896,6 +2195,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -1927,6 +2232,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -1936,12 +2247,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -1972,8 +2277,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -1988,8 +2293,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -2037,6 +2342,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -2046,15 +2360,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -2143,12 +2448,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -2158,6 +2457,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -2189,6 +2494,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -2198,12 +2509,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -2234,8 +2539,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -2250,8 +2555,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -2299,6 +2604,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -2308,15 +2622,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -2405,12 +2710,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -2420,6 +2719,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -2451,6 +2756,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -2460,12 +2771,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -2496,8 +2801,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -2512,8 +2817,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -2561,6 +2866,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -2570,15 +2884,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -2667,12 +2972,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -2682,6 +2981,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -2713,6 +3018,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -2722,12 +3033,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -2758,8 +3063,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -2774,8 +3079,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -2823,6 +3128,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -2832,15 +3146,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -2964,12 +3269,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -2979,6 +3278,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -3292,12 +3597,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -3307,6 +3606,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -3338,6 +3643,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -3347,12 +3658,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -3383,8 +3688,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -3399,8 +3704,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -3448,6 +3753,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -3457,15 +3771,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -4308,6 +4613,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -4317,12 +4628,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -4355,8 +4660,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4371,8 +4676,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -4562,12 +4867,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -4577,6 +4876,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -4608,8 +4913,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4624,8 +4929,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -4673,6 +4978,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -4682,15 +4996,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -4837,12 +5142,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -4852,6 +5151,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -4883,8 +5188,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4899,8 +5204,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -4948,6 +5253,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -4957,15 +5271,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -5112,12 +5417,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -5127,6 +5426,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -5158,8 +5463,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5174,8 +5479,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -5223,6 +5528,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -5232,15 +5546,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -5363,12 +5668,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -5378,6 +5677,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -5523,12 +5828,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -5538,6 +5837,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -5569,8 +5874,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5585,8 +5890,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -5634,6 +5939,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -5643,15 +5957,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -5733,12 +6038,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -5748,6 +6047,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -5779,8 +6084,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5795,8 +6100,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -5844,6 +6149,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -5853,15 +6167,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -6010,8 +6315,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -6026,8 +6331,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -7059,12 +7364,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -7074,6 +7373,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -7105,6 +7410,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -7114,12 +7425,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -7150,8 +7455,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -7166,8 +7471,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -7215,6 +7520,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -7224,15 +7538,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -7321,12 +7626,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -7336,6 +7635,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -7367,6 +7672,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -7376,12 +7687,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -7412,8 +7717,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -7428,8 +7733,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -7477,6 +7782,15 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -7486,15 +7800,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
           }
         },
         "parameters": [
@@ -7583,12 +7888,6 @@ module.exports = {
               }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
           "400": {
             "description": "Bad request",
             "content": {
@@ -7598,6 +7897,12 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "requestBody": {
@@ -7629,6 +7934,12 @@ module.exports = {
               }
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
             "content": {
@@ -7638,12 +7949,6 @@ module.exports = {
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         },
         "parameters": [
@@ -7674,8 +7979,8 @@ module.exports = {
               }
             }
           },
-          "404": {
-            "description": "Record not found",
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -7690,8 +7995,8 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
-          "400": {
-            "description": "Bad request",
+          "404": {
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -7739,8 +8044,172 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
           "404": {
             "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/dashboard/admin": {
+      "get": {
+        "summary": "Get admin dashboard analytics",
+        "tags": [
+          "Dashboard"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "type": "string",
+              "example": "1Y"
+            },
+            "description": "Dashboard chart range"
+          },
+          {
+            "in": "query",
+            "name": "customerRange",
+            "schema": {
+              "type": "string",
+              "example": "today"
+            },
+            "description": "Customer overview filter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Admin dashboard fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/dashboard/admin2": {
+      "get": {
+        "summary": "Get admin dashboard 2 analytics",
+        "tags": [
+          "Dashboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "Admin dashboard 2 fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/dashboard/admin2/{companyId}/reminder": {
+      "post": {
+        "summary": "Send dashboard plan reminder",
+        "tags": [
+          "Dashboard"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Company ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reminder sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
             "content": {
               "application/json": {
                 "schema": {
@@ -7755,10 +8224,151 @@ module.exports = {
           "403": {
             "description": "Forbidden"
           },
+          "404": {
+            "description": "Company not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/promo/coupons": {
+      "get": {
+        "summary": "Get coupons",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "coupons fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
           "400": {
-            "description": "Delete blocked because related data exists"
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create coupon",
+        "tags": [
+          "Promo"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CouponPayload"
+              }
+            }
           }
         },
+        "responses": {
+          "201": {
+            "description": "coupon created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/promo/coupons/{id}": {
+      "put": {
+        "summary": "Update coupon",
+        "tags": [
+          "Promo"
+        ],
         "parameters": [
           {
             "in": "path",
@@ -7769,7 +8379,1954 @@ module.exports = {
             },
             "description": "Record ID"
           }
-        ]
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CouponPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "coupon updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete coupon",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "coupon deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/promo/gift-cards": {
+      "get": {
+        "summary": "Get gift cards",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "gift cards fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create gift card",
+        "tags": [
+          "Promo"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftCardPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "gift card created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/promo/gift-cards/{id}": {
+      "put": {
+        "summary": "Update gift card",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftCardPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gift card updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete gift card",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "gift card deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/promo/discounts": {
+      "get": {
+        "summary": "Get discounts",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "discounts fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create discount",
+        "tags": [
+          "Promo"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "discount created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/promo/discounts/{id}": {
+      "put": {
+        "summary": "Update discount",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "discount updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete discount",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "discount deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance/options": {
+      "get": {
+        "summary": "Get finance form options",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Finance options fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/expenses": {
+      "get": {
+        "summary": "Get expenses",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Expense category ID"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Expense status"
+          },
+          {
+            "in": "query",
+            "name": "paymentMethod",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payment method"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "expenses fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create expense",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceExpensePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "expense created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/expenses/{id}": {
+      "put": {
+        "summary": "Update expense",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceExpensePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "expense updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete expense",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "expense deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance/income": {
+      "get": {
+        "summary": "Get income records",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Income category ID"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Income status"
+          },
+          {
+            "in": "query",
+            "name": "paymentMethod",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Payment method"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "income records fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create income",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceIncomePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "income created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/income/{id}": {
+      "put": {
+        "summary": "Update income",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinanceIncomePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "income updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete income",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "income deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance/bank-accounts": {
+      "get": {
+        "summary": "Get bank accounts",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Account status"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "bank accounts fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create bank account",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "bank account created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/bank-accounts/{id}": {
+      "put": {
+        "summary": "Update bank account",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "bank account updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete bank account",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "bank account deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance/money-transfer": {
+      "get": {
+        "summary": "Get money transfers",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Transfer status"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "money transfers fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create money transfer",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyTransferPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "money transfer created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/money-transfer/{id}": {
+      "put": {
+        "summary": "Update money transfer",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyTransferPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "money transfer updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete money transfer",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "money transfer deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance/balance-sheet": {
+      "get": {
+        "summary": "Get Balance Sheet",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bank account ID where applicable"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Balance Sheet fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/trial-balance": {
+      "get": {
+        "summary": "Get Trial Balance",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bank account ID where applicable"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trial Balance fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/cash-flow": {
+      "get": {
+        "summary": "Get Cash Flow",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bank account ID where applicable"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cash Flow fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/account-statement": {
+      "get": {
+        "summary": "Get Account Statement",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bank account ID where applicable"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account Statement fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
       }
     }
   }
