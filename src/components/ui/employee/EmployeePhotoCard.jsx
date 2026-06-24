@@ -15,32 +15,94 @@ import { Separator } from "@/components/ui/separator";
 import { User2, ChevronUpCircle, Info } from "lucide-react";
 import { Req } from "./Req";
 
+const MAX_UPLOAD_SIZE = 2 * 1024 * 1024;
+const MAX_OUTPUT_WIDTH = 600;
+const MAX_OUTPUT_HEIGHT = 600;
+const OUTPUT_QUALITY = 0.72;
+
+const compressImageFile = (file) => {
+  return new Promise((resolve, reject) => {
+    if (!file.type?.startsWith("image/")) {
+      reject(new Error("Please upload a valid image file."));
+      return;
+    }
+
+    if (file.size > MAX_UPLOAD_SIZE) {
+      reject(new Error("Photo size must be less than 2MB."));
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const image = new Image();
+
+      image.onload = () => {
+        const scale = Math.min(
+          MAX_OUTPUT_WIDTH / image.width,
+          MAX_OUTPUT_HEIGHT / image.height,
+          1
+        );
+
+        const width = Math.max(1, Math.round(image.width * scale));
+        const height = Math.max(1, Math.round(image.height * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0, width, height);
+
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", OUTPUT_QUALITY);
+        resolve(compressedDataUrl);
+      };
+
+      image.onerror = () => reject(new Error("Failed to process image."));
+      image.src = String(reader.result || "");
+    };
+
+    reader.onerror = () => reject(new Error("Failed to read image file."));
+    reader.readAsDataURL(file);
+  });
+};
+
 export default function EmployeePhotoCard({ form = {}, update = () => {} }) {
   const [collapsed, setCollapsed] = React.useState(false);
   const [preview, setPreview] = React.useState(form.photo || "");
+  const [photoError, setPhotoError] = React.useState("");
   const fileInputRef = React.useRef(null);
 
   React.useEffect(() => {
     setPreview(form.photo || "");
   }, [form.photo]);
 
-  const toggle = () => setCollapsed((v) => !v);
+  const toggle = () => setCollapsed((value) => !value);
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+  const handleFileChange = async (event) => {
+    const file = event.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = String(reader.result || "");
-      setPreview(result);
-      update("photo", result);
-    };
-    reader.readAsDataURL(file);
+    try {
+      setPhotoError("");
+      const compressedPhoto = await compressImageFile(file);
+      setPreview(compressedPhoto);
+      update("photo", compressedPhoto);
+    } catch (error) {
+      setPhotoError(error.message || "Photo upload failed.");
+      event.target.value = "";
+    }
+  };
+
+  const handlePhotoUrlChange = (event) => {
+    const value = event.target.value;
+    setPhotoError("");
+    setPreview(value);
+    update("photo", value);
   };
 
   const photoValue = form.photo || "";
@@ -103,14 +165,20 @@ export default function EmployeePhotoCard({ form = {}, update = () => {} }) {
 
             <Input
               value={photoValue}
-              onChange={(e) => update("photo", e.target.value)}
+              onChange={handlePhotoUrlChange}
               placeholder="Or paste photo URL"
               className="mt-3 bg-white"
             />
 
-            <p className="mt-2 text-[11px] text-slate-500 text-center">
-              Recommended size: 400 x 400 px. Max 2MB.
-            </p>
+            {photoError ? (
+              <p className="mt-2 text-[11px] text-center text-red-500">
+                {photoError}
+              </p>
+            ) : (
+              <p className="mt-2 text-[11px] text-slate-500 text-center">
+                Recommended size: 400 x 400 px. Max 2MB. Image will be compressed automatically.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
