@@ -1,67 +1,177 @@
-// src/app/employees/AddEmployeeForm.jsx
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Save, X } from "lucide-react";
+
 import EmployeePhotoCard from "@/components/ui/employee/EmployeePhotoCard";
 import EmployeeBasicInfoCard from "@/components/ui/employee/EmployeeBasicInfoCard";
 import EmployeeJobInfoCard from "@/components/ui/employee/EmployeeJobInfoCard";
 import EmployeeAddressInfoCard from "@/components/ui/employee/EmployeeAddressInfoCard";
 import EmployeeEmergencyContactCard from "@/components/ui/employee/EmployeeEmergencyContactCard";
 import EmployeeAdditionalInfoCard from "@/components/ui/employee/EmployeeAdditionalInfoCard";
+
 import ButtonComponent from "../ui/ChangeButton";
-import { Save, X } from "lucide-react";
 import Footer from "../ui/Footer";
+import { Button } from "@/components/ui/button";
+import { createEmployee, getHrmOptions } from "@/services/hrmService";
+import { appToast } from "@/components/ui/AppToast";
+
+const defaultForm = {
+  photo: "",
+  status: "ACTIVE",
+  fullName: "",
+  employeeNo: "",
+  email: "",
+  phone: "",
+  startDate: "",
+  otherId: "",
+  departmentId: "none",
+  positionId: "none",
+  monthlySalary: "",
+  employmentType: "FULL_TIME",
+  streetAddress: "",
+  city: "",
+  state: "",
+  zipCode: "",
+  country: "Bangladesh",
+  emergencyContactName: "",
+  emergencyRelationship: "",
+  emergencyPhone: "",
+  notes: "",
+};
 
 export default function AddEmployeeForm() {
+  const navigate = useNavigate();
+  const [isInventoryReportVisible] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [departments, setDepartments] = useState([]);
+  const [positions, setPositions] = useState([]);
+  const [form, setForm] = useState(defaultForm);
 
-    const [isInventoryReportVisible, setInventoryReportVisible] = useState(true);
-    return (
-        <div className="space-y-6">
-            <div className="flex">
-                <div className="flex-1">
-                    <h1 className="text-xl font-semibold text-blue-800">Add New Employee</h1>
-                    <span className="text-slate-500">Create a new employee profile with all required information</span>
-                </div>
-                <div>
-                    <ButtonComponent
-                        title="Cancel"
-                        isVisible={isInventoryReportVisible}
-                        className="bg-white border gap-2 hover:bg-orange-600"
-                        icon={<X size={20} />}
-                    ></ButtonComponent>
-                </div>
-            </div>
+  const update = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="md:col-span-1">
-                    <EmployeePhotoCard />
-                </div>
+  const handleCancel = () => navigate("/hrm/employees");
 
-                <div className="space-y-4 md:col-span-2">
-                    <EmployeeBasicInfoCard />
-                    <EmployeeJobInfoCard />
-                    <EmployeeAddressInfoCard />
-                    <EmployeeEmergencyContactCard />
-                    <EmployeeAdditionalInfoCard />
-                </div>
-            </div>
+  const loadOptions = async () => {
+    try {
+      const data = await getHrmOptions();
+      setDepartments(data.departments || []);
+      setPositions(data.positions || []);
+    } catch (error) {
+      console.error("Failed to load HRM options", error);
+    }
+  };
 
-            <div className="w-full flex justify-end items-center gap-4 mt-4">
-                <ButtonComponent
-                    title="Cancel"
-                    isVisible={isInventoryReportVisible}
-                    className="bg-white border gap-2 hover:bg-orange-600"
-                    icon=""
-                />
+  useEffect(() => {
+    loadOptions();
+  }, []);
 
-                <ButtonComponent
-                    title="Save Employee"
-                    isVisible={isInventoryReportVisible}
-                    className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
-                    icon={<Save size={20} />}
-                />
-            </div>
+  const handleSubmit = async (event) => {
+    event?.preventDefault?.();
 
-            <Footer />
+    if (!form.fullName.trim()) {
+      appToast?.error?.("Full name is required");
+      return;
+    }
 
+    if (!form.startDate) {
+      appToast?.error?.("Start date is required");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const payload = {
+        photo: form.photo || null,
+        status: form.status || "ACTIVE",
+        fullName: form.fullName.trim(),
+        employeeNo: form.employeeNo || undefined,
+        email: form.email || null,
+        phone: form.phone || null,
+        startDate: form.startDate,
+        departmentId: form.departmentId === "none" ? null : form.departmentId,
+        positionId: form.positionId === "none" ? null : form.positionId,
+        monthlySalary: form.monthlySalary ? Number(form.monthlySalary) : null,
+        employmentType: form.employmentType || "FULL_TIME",
+        streetAddress: form.streetAddress || null,
+        city: form.city || null,
+        state: form.state || null,
+        zipCode: form.zipCode || null,
+        country: form.country || null,
+        emergencyContactName: form.emergencyContactName || null,
+        emergencyRelationship: form.emergencyRelationship || null,
+        emergencyPhone: form.emergencyPhone || null,
+        notes: form.notes || null,
+      };
+
+      await createEmployee(payload);
+      appToast?.success?.("Employee created successfully");
+      navigate("/hrm/employees");
+    } catch (error) {
+      console.error("Failed to create employee", error);
+      appToast?.error?.(error?.response?.data?.message || "Failed to create employee");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form className="space-y-6" onSubmit={handleSubmit}>
+      <div className="flex">
+        <div className="flex-1">
+          <h1 className="text-xl font-semibold text-blue-800">Add New Employee</h1>
+          <span className="text-slate-500">Create a new employee profile with all required information</span>
         </div>
-    );
+        <div>
+          <ButtonComponent
+            title="Cancel"
+            isVisible={isInventoryReportVisible}
+            onClick={handleCancel}
+            type="button"
+            className="bg-white border gap-2 hover:bg-orange-600"
+            icon={<X size={20} />}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="md:col-span-1">
+          <EmployeePhotoCard form={form} update={update} />
+        </div>
+
+        <div className="space-y-4 md:col-span-2">
+          <EmployeeBasicInfoCard form={form} update={update} />
+          <EmployeeJobInfoCard
+            form={form}
+            update={update}
+            departments={departments}
+            positions={positions}
+          />
+          <EmployeeAddressInfoCard form={form} update={update} />
+          <EmployeeEmergencyContactCard form={form} update={update} />
+          <EmployeeAdditionalInfoCard form={form} update={update} />
+        </div>
+      </div>
+
+      <div className="w-full flex justify-end items-center gap-4 mt-4">
+        <ButtonComponent
+          title="Cancel"
+          type="button"
+          isVisible={isInventoryReportVisible}
+          onClick={handleCancel}
+          className="bg-white border gap-2 hover:bg-orange-600"
+          icon=""
+        />
+
+        <Button type="submit" disabled={saving} className="bg-blue-600 text-white gap-2 hover:bg-orange-600">
+          <Save size={20} />
+          {saving ? "Saving..." : "Save Employee"}
+        </Button>
+      </div>
+
+      <Footer />
+    </form>
+  );
 }

@@ -286,14 +286,14 @@ function App() {
             <Route path="/finance/account-statement" element={<AccountStatement />} />
 
             <Route path="/hrm/employees" element={<Employee />} />
+            <Route path="/hrm/attendance" element={<Attendance />} />
+            <Route path="/hrm/employees/add" element={<AddEmployee />} />
             <Route path="/hrm/departments" element={<Departments />} />
             <Route path="/hrm/designation" element={<Designation />} />
             <Route path="/hrm/shifts" element={<Shifts />} />
-            <Route path="/hrm/attendance" element={<Attendance />} />
             <Route path="/hrm/leaves" element={<Leaves />} />
             <Route path="/hrm/holidays" element={<Holidays />} />
             <Route path="/hrm/payroll" element={<Payroll />} />
-            <Route path="/hrm/employees/add" element={<AddEmployee />} />
 
             <Route path="/user/users" element={<Users />} />
 
