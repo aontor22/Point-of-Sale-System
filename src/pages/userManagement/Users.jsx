@@ -1,481 +1,577 @@
-import UserView from '@/components/view/UserView'
-import React, { useState } from 'react'
-
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import React, { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableFooter,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-
-import {
-    Loader2,
-    ArrowUpDown,
-    Search,
-    Dot,
-    PlusCircle,
-    Download,
-    Plus,
-    Mail,
-    PhoneCall,
-    Trash2,
-    Edit,
-    Eye,
-    MoreHorizontal,
+  Edit,
+  Eye,
+  Loader2,
+  Mail,
+  MoreHorizontal,
+  PhoneCall,
+  Plus,
+  Search,
+  Shield,
+  Trash2,
+  UserCheck,
+  UserX,
+  Users as UsersIcon,
 } from "lucide-react";
 
-import users from "@/data/UserData";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
-import ButtonComponent from '@/components/ui/ChangeButton'
-import { useNavigate } from 'react-router-dom';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { getRoles } from "@/services/roleService";
+import { createUser, deleteUser, getUsers, updateUser } from "@/services/userService";
+import { can } from "@/utils/permissions";
 
-export default function SaleReports() {
-    const [search, setSearch] = React.useState("");
-    const [category, setCategory] = React.useState("all");
-    const [status, setStatus] = React.useState("all");
-    const [loading] = React.useState(false);
+const ROLE_TYPES = ["SUPER_ADMIN", "ADMIN", "MANAGER", "CASHIER", "STAFF", "SUPERVISOR"];
+const STATUS_OPTIONS = ["ACTIVE", "INACTIVE", "SUSPENDED"];
 
-    const filtered = users.filter((r) => {
-        const s = search.toLowerCase();
-        const matchSearch =
-            r.userName.toLowerCase().includes(s);
-        const matchCat = category === "all" || r.userDepartment === category;
-        const matchBrand = status === "all" || r.userStatus === status;
-        return matchSearch && matchCat && matchBrand;
-    });
+const emptyForm = {
+  fullName: "",
+  email: "",
+  phone: "",
+  password: "",
+  roleId: "",
+  roleType: "STAFF",
+  status: "ACTIVE",
+};
 
-    const [isInventoryReportVisible, setInventoryReportVisible] = useState(true);
-    const [isStockHistoryVisible, setStockHistoryVisible] = useState(true);
-    const [isSoldStockVisible, setSoldStockVisible] = useState(true);
+const formatDate = (value) => {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
 
-    const navigate = useNavigate();
+const statusBadgeClass = (status) => {
+  if (status === "ACTIVE") return "bg-emerald-100 text-emerald-700 hover:bg-emerald-100";
+  if (status === "SUSPENDED") return "bg-red-100 text-red-700 hover:bg-red-100";
+  return "bg-slate-100 text-slate-700 hover:bg-slate-100";
+};
 
-    const handleAddEmployeeClick = () => {
-        navigate("/user/users/add");
+const roleBadgeClass = (roleName = "") => {
+  const value = String(roleName).toLowerCase();
+  if (value.includes("super")) return "bg-black text-white hover:bg-black";
+  if (value.includes("admin")) return "bg-purple-100 text-purple-700 hover:bg-purple-100";
+  if (value.includes("cashier")) return "bg-orange-100 text-orange-700 hover:bg-orange-100";
+  if (value.includes("account")) return "bg-emerald-100 text-emerald-700 hover:bg-emerald-100";
+  if (value.includes("hr")) return "bg-pink-100 text-pink-700 hover:bg-pink-100";
+  return "bg-blue-100 text-blue-700 hover:bg-blue-100";
+};
+
+function StatCard({ title, value, sub, icon, tone = "blue" }) {
+  const toneMap = {
+    blue: "bg-blue-50 text-blue-600 border-blue-100",
+    green: "bg-emerald-50 text-emerald-600 border-emerald-100",
+    amber: "bg-amber-50 text-amber-600 border-amber-100",
+    red: "bg-red-50 text-red-600 border-red-100",
+  };
+
+  return (
+    <div className={`rounded-xl border bg-white p-5 shadow-sm ${toneMap[tone] || toneMap.blue}`}>
+      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-sm">
+        {icon}
+      </div>
+      <p className="text-sm text-slate-500">{title}</p>
+      <h3 className="mt-1 text-2xl font-bold text-slate-900">{value}</h3>
+      <p className="mt-1 text-xs text-slate-500">{sub}</p>
+    </div>
+  );
+}
+
+function UserFormDialog({ open, onOpenChange, editingUser, roles, onSubmit, saving }) {
+  const [form, setForm] = useState(emptyForm);
+
+  useEffect(() => {
+    if (editingUser) {
+      setForm({
+        fullName: editingUser.fullName || "",
+        email: editingUser.email || "",
+        phone: editingUser.phone || "",
+        password: "",
+        roleId: editingUser.roleId || "",
+        roleType: editingUser.roleType || "STAFF",
+        status: editingUser.status || "ACTIVE",
+      });
+    } else {
+      setForm(emptyForm);
+    }
+  }, [editingUser, open]);
+
+  const updateField = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const payload = {
+      ...form,
+      roleId: form.roleId || null,
+      phone: form.phone || null,
     };
 
-    const categoryColors = {
-        "Office Supplies": "bg-purple-100 text-purple-600",
-        Utilities: "bg-sky-100 text-sky-600",
-        Marketing: "bg-pink-100 text-pink-600",
-        Transportation: "bg-orange-100 text-orange-600",
-        "Equipment Maintenance": "bg-red-100 text-red-600",
-        Rent: "bg-indigo-100 text-indigo-600",
-        "Professional Services": "bg-cyan-100 text-cyan-700",
-        "Software Subscription": "bg-teal-100 text-teal-700",
-        "Employee Benefits": "bg-emerald-100 text-emerald-700",
-        Travel: "bg-amber-100 text-amber-700",
+    if (editingUser && !payload.password) {
+      delete payload.password;
+    }
 
-        "Sales Revenue": "bg-sky-100 text-sky-600",
-        "Service Revenue": "bg-purple-100 text-purple-600",
-        "Recurring Revenue": "bg-emerald-100 text-emerald-700",
-        "Investment Income": "bg-indigo-100 text-indigo-600",
-        "Rental Income": "bg-orange-100 text-orange-600",
-        Commission: "bg-pink-100 text-pink-600",
-        "Licensing Revenue": "bg-teal-100 text-teal-700",
+    onSubmit(payload);
+  };
 
-        "Manager": "bg-blue-100 text-blue-600",
-        "Admin": "bg-purple-100 text-purple-600",
-        "Staff": "bg-emerald-100 text-emerald-700",
-        "Supervisor": "bg-sky-100 text-sky-600",
-        "Cashier": "bg-orange-100 text-orange-600",
-        Finance: "bg-green-100 text-green-600",
-    };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{editingUser ? "Edit User" : "Add User"}</DialogTitle>
+          <DialogDescription>
+            {editingUser ? "Update user profile and access role." : "Create a new login user and assign a role."}
+          </DialogDescription>
+        </DialogHeader>
 
-    // pagination logic remains correct
-
-    const [rowsPerPage, setRowsPerPage] = useState(10);
-    const [page, setPage] = useState(1);
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-    const currentPage = Math.min(page, totalPages);
-
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-
-    // This is the array that holds only the items for the current page
-    const paginatedRows = filtered.slice(startIndex, endIndex);
-
-    const makePageList = () => {
-        const pages = [];
-
-        if (totalPages <= 7) {
-            for (let i = 1; i <= totalPages; i += 1) pages.push(i);
-        } else {
-            pages.push(1);
-            let start = Math.max(2, currentPage - 1);
-            let end = Math.min(totalPages - 1, currentPage + 1);
-
-            if (start > 2) pages.push("ellipsis-start");
-            for (let i = start; i <= end; i += 1) pages.push(i);
-            if (end < totalPages - 1) pages.push("ellipsis-end");
-
-            pages.push(totalPages);
-        }
-
-        return pages;
-    };
-
-    const pageItems = makePageList();
-
-    const [selectedIds, setSelectedIds] = useState([]);
-    const currentPageIds = paginatedRows.map((r) => r.userID);
-    const allSelectedOnPage =
-        currentPageIds.length > 0 &&
-        currentPageIds.every((id) => selectedIds.includes(id));
-
-    const someSelectedOnPage =
-        currentPageIds.some((id) => selectedIds.includes(id)) &&
-        !allSelectedOnPage;
-
-    // Toggle all rows on current page
-    const handleToggleAllOnPage = (checked) => {
-        if (checked) {
-            setSelectedIds((prev) =>
-                Array.from(new Set([...prev, ...currentPageIds]))
-            );
-        } else {
-            const pageSet = new Set(currentPageIds);
-            setSelectedIds((prev) => prev.filter((id) => !pageSet.has(id)));
-        }
-    };
-
-    // Toggle single row
-    const handleToggleRow = (id, checked) => {
-        setSelectedIds((prev) => {
-            if (checked) {
-                if (prev.includes(id)) return prev;
-                return [...prev, id];
-            }
-            return prev.filter((item) => item !== id);
-        });
-    };
-
-    return (
-        <div className="space-y-4">
-            <ProductsDate />
-            <div className="flex-1">
-                <h1 className="text-xl font-semibold text-blue-800">User Management</h1>
-                <span className="text-slate-500">Manage system users and their access permissions</span>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Full Name *</label>
+              <Input value={form.fullName} onChange={(e) => updateField("fullName", e.target.value)} required />
             </div>
-            <UserView />
-
-            <div className="flex-1 flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-900">
-                <div className="flex w-full items-center p-3 gap-2">
-                    <div className="relative w-full max-w-sm">
-                        <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            placeholder="Search product, SKU, brand"
-                            className="pl-8"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
-                    </div>
-
-                    <div className="ml-auto gap-3 flex">
-                        <Select value={category} onValueChange={setCategory}>
-                            <SelectTrigger className="w-42.5">
-                                <SelectValue placeholder="Brand" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Department</SelectItem>
-                                <SelectItem value="Store Operations">Store Operations</SelectItem>
-                                <SelectItem value="POS Operations">POS Operations</SelectItem>
-                                <SelectItem value="Inventory">Inventory</SelectItem>
-                                <SelectItem value="Sales">Sales</SelectItem>
-                                <SelectItem value="Customer Service">Customer Service</SelectItem>
-                                <SelectItem value="Finance">Finance</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <Select value={status} onValueChange={setStatus}>
-                            <SelectTrigger className="w-42.5">
-                                <SelectValue placeholder="Status" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Status</SelectItem>
-                                <SelectItem value="Electro Mart">Active</SelectItem>
-                                <SelectItem value="Quantum Gadgets">Inactive</SelectItem>
-                                <SelectItem value="Prime Bazaar">On Leave</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <ProductsDate />
-                    <ButtonComponent
-                        title="Export"
-                        isVisible={isInventoryReportVisible}
-                        // onClick={handleInventoryReportClick}
-                        className="bg-green-600 text-white gap-2 hover:bg-orange-600"
-                        icon={<Download size={16} />}
-                    ><PlusCircle size={20} /></ButtonComponent>
-
-                    <ButtonComponent
-                        title="Add User"
-                        isVisible={isInventoryReportVisible}
-                        onClick={handleAddEmployeeClick}
-                        className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
-                        icon={<Plus size={16} />}
-                    ><PlusCircle size={20} /></ButtonComponent>
-                </div>
-
-                <div className="overflow-hidden">
-                    <Table>
-                        <TableHeader>
-                            <TableRow className="bg-slate-200 dark:bg-slate-800">
-                                <TableHead className="w-10">
-                                    <Checkbox
-                                        aria-label="Select all"
-                                        checked={
-                                            allSelectedOnPage
-                                                ? true
-                                                : someSelectedOnPage
-                                                    ? "indeterminate"
-                                                    : false
-                                        }
-                                        onCheckedChange={handleToggleAllOnPage}
-                                    />
-                                </TableHead>
-
-                                <TableHead>User</TableHead>
-                                <TableHead>User ID</TableHead>
-                                <TableHead>Contact</TableHead>
-                                <TableHead>Role</TableHead>
-                                <TableHead>Department</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Joined Date</TableHead>
-                                <TableHead>Last Login</TableHead>
-                                <TableHead>Action</TableHead>
-                            </TableRow>
-                        </TableHeader>
-
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={10} className="h-24 text-center">
-                                        <div className="inline-flex items-center gap-2 text-muted-foreground">
-                                            <Loader2 className="h-4 w-4 animate-spin" />
-                                            Loading products…
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ) : filtered.length === 0 ? (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={10}
-                                        className="h-24 text-center text-muted-foreground"
-                                    >
-                                        No products found
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                paginatedRows.map((r) => (
-                                    <TableRow key={r.userCode}>
-                                        <TableCell>
-                                            <Checkbox
-                                                aria-label={`Select ${r.userName || r.userID}`}
-                                                checked={selectedIds.includes(r.userID)}
-                                                onCheckedChange={(checked) => handleToggleRow(r.userID, checked)}
-                                            />
-                                        </TableCell>
-
-
-                                        <TableCell className="align-top">
-                                            <div className="flex items-center gap-3">
-                                                <div className="h-9 w-9 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center shrink-0">
-                                                    <img
-                                                        src={r.userImage}
-                                                        alt={r.userName}
-                                                        className="h-full w-full object-cover"
-                                                        loading="lazy"
-                                                    />
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="font-medium whitespace-normal wrap-break-words">
-                                                        {r.userName}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </TableCell>
-
-                                        <TableCell className="whitespace-nowrap">
-                                            {r.userCode}
-                                        </TableCell>
-
-                                        <TableCell className="whitespace-normal wrap-break-words">
-                                            <div className="flex flex-col text-slate-600">
-                                                <span className="flex items-center font-medium text-muted-foreground gap-1">
-                                                    <Mail size={14} />
-                                                    <span className="whitespace-normal wrap-break-words">
-                                                        {r.userEmail}
-                                                    </span>
-                                                </span>
-                                                <span className="flex items-center text-xs text-muted-foreground gap-1">
-                                                    <PhoneCall size={12} />
-                                                    <span className="whitespace-normal wrap-break-words">
-                                                        {r.userPhone}
-                                                    </span>
-                                                </span>
-                                            </div>
-                                        </TableCell>
-
-                                        <TableCell>
-                                            <div
-                                                className={`
-                                                    inline-flex items-center justify-center
-                                                    px-3 py-1 min-w-20 h-7
-                                                    rounded-full text-xs font-medium
-                                                    ${categoryColors[r.userRole] || "bg-slate-100 text-slate-700"}
-                                                    `}
-                                            >
-                                                {r.userRole}
-                                            </div>
-                                        </TableCell>
-
-                                        <TableCell className="whitespace-normal wrap-break-words">
-                                            {r.userDepartment}
-                                        </TableCell>
-
-                                        <TableCell>
-                                            <div
-                                                className={`
-                                                    inline-flex items-center justify-center
-                                                    px-3 py-1 min-w-20 h-7
-                                                    rounded-full text-xs font-medium
-                                                    ${r.userStatus === "Active"
-                                                        ? "bg-emerald-300 text-green-600"
-                                                        : r.userStatus === "Inactive"
-                                                            ? "bg-gray-300 text-gray-600"
-                                                            : r.userStatus === "Suspended"
-                                                                ? "bg-red-300 text-red-600"
-                                                                : "bg-slate-200 text-slate-600"
-                                                    }
-            `}
-                                            >
-                                                {r.userStatus}
-                                            </div>
-                                        </TableCell>
-
-                                        <TableCell className="whitespace-normal wrap-break-words">
-                                            {r.userJoinedDate}
-                                        </TableCell>
-
-                                        <TableCell className="whitespace-nowrap">
-                                            {r.userLastLogin}
-                                        </TableCell>
-
-                                        <TableCell>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem className="gap-2">
-                                                        <Eye className="h-4 w-4" /> View
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem className="gap-2">
-                                                        <Edit className="h-4 w-4" /> Edit
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem className="gap-2 text-destructive">
-                                                        <Trash2 className="h-4 w-4" /> Delete
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-
-                {/* Pagination */}
-                <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center text-sm text-muted-foreground">
-                        <span className="p-4">Row per page:</span>
-                        <Select
-                            value={String(rowsPerPage)}
-                            onValueChange={(value) => {
-                                const num = Number(value);
-                                setRowsPerPage(num);
-                                setPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="10">10</SelectItem>
-                                <SelectItem value="25">25</SelectItem>
-                                <SelectItem value="50">50</SelectItem>
-                                <SelectItem value="100">100</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={currentPage === 1}
-                            onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        >
-                            Prev
-                        </Button>
-
-                        {pageItems.map((item, idx) =>
-                            typeof item === "number" ? (
-                                <Button
-                                    key={idx}
-                                    className={
-                                        item === currentPage
-                                            ? "bg-blue-600 text-white hover:bg-blue-700"
-                                            : "bg-white dark:bg-slate-700 dark:text-white hover:bg-gray-200 dark:hover:bg-slate-600 text-slate-800"
-                                    }
-                                    size="sm"
-                                    onClick={() => setPage(item)}
-                                >
-                                    {item}
-                                </Button>
-                            ) : (
-                                <Button key={idx} variant="ghost" size="sm" disabled>
-                                    …
-                                </Button>
-                            )
-                        )}
-
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={currentPage === totalPages}
-                            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        >
-                            Next
-                        </Button>
-                    </div>
-                </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Email *</label>
+              <Input type="email" value={form.email} onChange={(e) => updateField("email", e.target.value)} required />
             </div>
-            <Footer />
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Phone</label>
+              <Input value={form.phone} onChange={(e) => updateField("phone", e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Password {editingUser ? "" : "*"}</label>
+              <Input
+                type="password"
+                value={form.password}
+                placeholder={editingUser ? "Leave blank to keep old password" : "Enter password"}
+                onChange={(e) => updateField("password", e.target.value)}
+                required={!editingUser}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Role</label>
+              <Select value={form.roleId || "none"} onValueChange={(value) => updateField("roleId", value === "none" ? "" : value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No role</SelectItem>
+                  {roles.map((role) => (
+                    <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Role Type</label>
+              <Select value={form.roleType} onValueChange={(value) => updateField("roleType", value)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROLE_TYPES.map((type) => (
+                    <SelectItem key={type} value={type}>{type.replace("_", " ")}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Status</label>
+              <Select value={form.status} onValueChange={(value) => updateField("status", value)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_OPTIONS.map((status) => (
+                    <SelectItem key={status} value={status}>{status}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={saving} className="bg-blue-600 text-white hover:bg-blue-700">
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {editingUser ? "Save Changes" : "Create User"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function UserDetailsDialog({ user, open, onOpenChange }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-xl">
+        <DialogHeader>
+          <DialogTitle>User Details</DialogTitle>
+          <DialogDescription>Profile, role and access information.</DialogDescription>
+        </DialogHeader>
+        {user && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 rounded-lg border bg-slate-50 p-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-700">
+                {user.fullName?.slice(0, 2)?.toUpperCase() || "US"}
+              </div>
+              <div>
+                <h3 className="font-semibold text-slate-900">{user.fullName}</h3>
+                <p className="text-sm text-slate-500">{user.email}</p>
+              </div>
+            </div>
+            <div className="grid gap-3 text-sm md:grid-cols-2">
+              <div><span className="text-slate-500">User No:</span> <b>{user.userNo || "-"}</b></div>
+              <div><span className="text-slate-500">Phone:</span> <b>{user.phone || "-"}</b></div>
+              <div><span className="text-slate-500">Role:</span> <b>{user.role?.name || "-"}</b></div>
+              <div><span className="text-slate-500">Role Type:</span> <b>{user.roleType || "-"}</b></div>
+              <div><span className="text-slate-500">Status:</span> <b>{user.status || "-"}</b></div>
+              <div><span className="text-slate-500">Joined:</span> <b>{formatDate(user.joinedAt)}</b></div>
+              <div><span className="text-slate-500">Last Login:</span> <b>{formatDate(user.lastLoginAt)}</b></div>
+              <div><span className="text-slate-500">Permissions:</span> <b>{user.permissions?.length || 0}</b></div>
+            </div>
+            <div className="max-h-40 overflow-y-auto rounded-md border p-3">
+              <div className="flex flex-wrap gap-2">
+                {(user.permissions || []).map((permission) => (
+                  <Badge key={permission} variant="secondary">{permission}</Badge>
+                ))}
+                {!user.permissions?.length && <span className="text-sm text-slate-500">No permission assigned.</span>}
+              </div>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function Users() {
+  const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 10, totalPages: 1 });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [roleId, setRoleId] = useState("all");
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [page, setPage] = useState(1);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [viewingUser, setViewingUser] = useState(null);
+
+  const canCreate = can("users.create");
+  const canUpdate = can("users.update");
+  const canDelete = can("users.delete");
+
+  const loadRoles = async () => {
+    try {
+      const data = await getRoles({ limit: 100 });
+      setRoles(data.roles || []);
+    } catch (error) {
+      console.error("Failed to load roles", error);
+      toast.error(error?.response?.data?.message || "Failed to load roles");
+    }
+  };
+
+  const loadUsers = async () => {
+    setLoading(true);
+    try {
+      const data = await getUsers({
+        search: search || undefined,
+        status: status === "all" ? undefined : status,
+        roleId: roleId === "all" ? undefined : roleId,
+        page,
+        limit: rowsPerPage,
+      });
+      setUsers(data.users || []);
+      setPagination(data.pagination || { total: 0, page, limit: rowsPerPage, totalPages: 1 });
+    } catch (error) {
+      console.error("Failed to load users", error);
+      toast.error(error?.response?.data?.message || "Failed to load users");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadRoles();
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadUsers();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, status, roleId, page, rowsPerPage]);
+
+  const stats = useMemo(() => {
+    const total = pagination.total || users.length;
+    const active = users.filter((user) => user.status === "ACTIVE").length;
+    const inactive = users.filter((user) => user.status === "INACTIVE").length;
+    const suspended = users.filter((user) => user.status === "SUSPENDED").length;
+    return { total, active, inactive, suspended };
+  }, [users, pagination.total]);
+
+  const openCreate = () => {
+    setEditingUser(null);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (user) => {
+    setEditingUser(user);
+    setDialogOpen(true);
+  };
+
+  const handleSubmit = async (payload) => {
+    setSaving(true);
+    try {
+      if (editingUser) {
+        await updateUser(editingUser.id, payload);
+        toast.success("User updated successfully");
+      } else {
+        await createUser(payload);
+        toast.success("User created successfully");
+      }
+      setDialogOpen(false);
+      await loadUsers();
+    } catch (error) {
+      console.error("Failed to save user", error);
+      toast.error(error?.response?.data?.message || "Failed to save user");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (user) => {
+    if (!window.confirm(`Deactivate ${user.fullName}?`)) return;
+    try {
+      await deleteUser(user.id);
+      toast.success("User deactivated successfully");
+      await loadUsers();
+    } catch (error) {
+      console.error("Failed to deactivate user", error);
+      toast.error(error?.response?.data?.message || "Failed to deactivate user");
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <ProductsDate />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-blue-800">User Management</h1>
+          <p className="text-sm text-slate-500">Manage login users, status and assigned roles.</p>
         </div>
-    )
+        {canCreate && (
+          <Button onClick={openCreate} className="bg-blue-600 text-white hover:bg-blue-700">
+            <Plus className="mr-2 h-4 w-4" /> Add User
+          </Button>
+        )}
+      </div>
+
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
+        <StatCard title="Total Users" value={stats.total} sub="All login users" icon={<UsersIcon className="h-5 w-5" />} tone="blue" />
+        <StatCard title="Active Users" value={stats.active} sub="Can login now" icon={<UserCheck className="h-5 w-5" />} tone="green" />
+        <StatCard title="Inactive Users" value={stats.inactive} sub="Access disabled" icon={<UserX className="h-5 w-5" />} tone="amber" />
+        <StatCard title="Suspended" value={stats.suspended} sub="Blocked users" icon={<Shield className="h-5 w-5" />} tone="red" />
+      </div>
+
+      <div className="rounded-md border bg-white dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-3 p-3">
+          <div className="relative w-full max-w-sm">
+            <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              placeholder="Search name, email, phone"
+              className="pl-8"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <Select value={roleId} onValueChange={(value) => { setRoleId(value); setPage(1); }}>
+            <SelectTrigger className="w-[190px]">
+              <SelectValue placeholder="All Roles" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Roles</SelectItem>
+              {roles.map((role) => (
+                <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}>
+            <SelectTrigger className="w-[170px]">
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              {STATUS_OPTIONS.map((item) => (
+                <SelectItem key={item} value={item}>{item}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-slate-100 dark:bg-slate-800">
+                <TableHead>User</TableHead>
+                <TableHead>Contact</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Role Type</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Joined</TableHead>
+                <TableHead>Last Login</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="h-32 text-center">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-blue-600" />
+                  </TableCell>
+                </TableRow>
+              ) : users.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="h-32 text-center text-slate-500">No users found.</TableCell>
+                </TableRow>
+              ) : (
+                users.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
+                          {user.fullName?.slice(0, 2)?.toUpperCase() || "US"}
+                        </div>
+                        <div>
+                          <p className="font-medium text-slate-900">{user.fullName}</p>
+                          <p className="text-xs text-slate-500">{user.userNo || "-"}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1 text-sm text-slate-600">
+                        <p className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" /> {user.email}</p>
+                        <p className="flex items-center gap-1"><PhoneCall className="h-3.5 w-3.5" /> {user.phone || "-"}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={roleBadgeClass(user.role?.name)}>{user.role?.name || "No Role"}</Badge>
+                    </TableCell>
+                    <TableCell>{user.roleType?.replace("_", " ") || "-"}</TableCell>
+                    <TableCell>
+                      <Badge className={statusBadgeClass(user.status)}>{user.status}</Badge>
+                    </TableCell>
+                    <TableCell>{formatDate(user.joinedAt)}</TableCell>
+                    <TableCell>{formatDate(user.lastLoginAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem className="gap-2" onClick={() => setViewingUser(user)}>
+                            <Eye className="h-4 w-4" /> View
+                          </DropdownMenuItem>
+                          {canUpdate && (
+                            <DropdownMenuItem className="gap-2" onClick={() => openEdit(user)}>
+                              <Edit className="h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                          )}
+                          {canDelete && (
+                            <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(user)}>
+                              <Trash2 className="h-4 w-4" /> Deactivate
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t p-3 text-sm text-slate-500">
+          <div className="flex items-center gap-2">
+            <span>Rows per page:</span>
+            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
+              <SelectTrigger className="h-9 w-[80px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[10, 20, 50].map((item) => (
+                  <SelectItem key={item} value={String(item)}>{item}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((prev) => Math.max(prev - 1, 1))}>Prev</Button>
+            <span>Page {pagination.page || page} of {pagination.totalPages || 1}</span>
+            <Button variant="outline" size="sm" disabled={page >= (pagination.totalPages || 1)} onClick={() => setPage((prev) => prev + 1)}>Next</Button>
+          </div>
+        </div>
+      </div>
+
+      <UserFormDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        editingUser={editingUser}
+        roles={roles}
+        onSubmit={handleSubmit}
+        saving={saving}
+      />
+      <UserDetailsDialog user={viewingUser} open={Boolean(viewingUser)} onOpenChange={(open) => !open && setViewingUser(null)} />
+      <Footer />
+    </div>
+  );
 }

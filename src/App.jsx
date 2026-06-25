@@ -82,6 +82,7 @@ import Holidays from "./pages/hrm/Holidays";
 import Payroll from "./pages/hrm/Payroll";
 
 import Users from "./pages/userManagement/Users";
+import RolesPermission from "./pages/userManagement/RolesPermission";
 
 import Purchase from "./pages/purchase/Purchases";
 import PurchaseReturn from "./pages/purchase/PurchasesReturn";
@@ -301,6 +302,7 @@ function App() {
             <Route path="/hrm/payroll" element={withPermission("hrm.payroll.view", <Payroll />)} />
 
             <Route path="/user/users" element={withPermission("users.view", <Users />)} />
+            <Route path="/user/roles-permission" element={withPermission("roles.view", <RolesPermission />)} />
 
             <Route path="/purchases/purchases" element={withPermission("purchases.view", <Purchase />)} />
             <Route
