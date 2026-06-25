@@ -2,7 +2,7 @@
 
 # Live Preview ( pos_backend ) - (https://point-of-sale-system-edrw.onrender.com/api/docs)
 
-# Admin mail: admin@zensoftlab.com
+# Super Admin mail: admin@zensoftlab.com
 
 # Admin Password: Admin@12345
 
