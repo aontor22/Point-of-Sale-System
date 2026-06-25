@@ -16,6 +16,7 @@ import { getBrands } from "@/services/brandService";
 import { getUnits } from "@/services/unitService";
 
 import { appToast } from "@/components/ui/AppToast";
+import { hasPermission } from "@/utils/permissions";
 
 export const PRODUCT_VIEW_FIELDS = [
     { key: "sku", label: "SKU" },
@@ -384,6 +385,11 @@ export function useProductsPage() {
     };
 
     const handleEditSave = async (updated) => {
+        if (!hasPermission("products.update")) {
+            appToast.error("You do not have permission to update products.");
+            return;
+        }
+
         try {
             const id = getId(updated);
             const payload = makeProductPayload(updated);
@@ -406,6 +412,11 @@ export function useProductsPage() {
     };
 
     const handleAddSave = async (data) => {
+        if (!hasPermission("products.create")) {
+            appToast.error("You do not have permission to create products.");
+            return;
+        }
+
         try {
             const payload = makeProductPayload(data);
 
@@ -423,6 +434,11 @@ export function useProductsPage() {
     };
 
     const handleDelete = async (rowId, labelForConfirm = "") => {
+        if (!hasPermission("products.delete")) {
+            appToast.error("You do not have permission to delete products.");
+            return;
+        }
+
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
@@ -536,10 +552,21 @@ export function useProductsPage() {
     const pageItems = makePageList();
 
     const handleImportButtonClick = () => {
+        if (!hasPermission("products.create")) {
+            appToast.error("You do not have permission to import products.");
+            return;
+        }
+
         fileInputRef.current?.click();
     };
 
     const handleFileChange = async (e) => {
+        if (!hasPermission("products.create")) {
+            appToast.error("You do not have permission to import products.");
+            e.target.value = "";
+            return;
+        }
+
         const files = Array.from(e.target.files || []);
 
         if (!files.length) return;

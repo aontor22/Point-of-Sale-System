@@ -36,6 +36,7 @@ import {
     Eye,
     Trash2,
     Upload,
+    RefreshCw,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
@@ -43,6 +44,7 @@ import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 import AddImport from "@/components/ui/AddImport";
+import { hasPermission } from "@/utils/permissions";
 
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
@@ -124,6 +126,13 @@ export default function ProductsPage() {
         setDateRange,
     } = useProductsPage();
 
+    const canCreateProduct = hasPermission("products.create");
+    const canUpdateProduct = hasPermission("products.update");
+    const canDeleteProduct = hasPermission("products.delete");
+    const canExportReports = hasPermission("reports.export");
+    const canSelectRows = canUpdateProduct || canDeleteProduct;
+    const tableColumnCount = canSelectRows ? 10 : 9;
+
     return (
         <div className="space-y-4">
             <ProductsDate
@@ -142,19 +151,33 @@ export default function ProductsPage() {
                 />
 
                 <div className="flex gap-2">
-                    <ExportsButtons
-                        onExportPdf={handleExportPdf}
-                        onExportXls={handleExportXls}
-                        onRefresh={handleRefresh}
-                    />
+                    {canExportReports ? (
+                        <ExportsButtons
+                            onExportPdf={handleExportPdf}
+                            onExportXls={handleExportXls}
+                            onRefresh={handleRefresh}
+                        />
+                    ) : (
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-10 w-10 rounded-md border-slate-200 bg-white shadow-sm hover:bg-slate-50 dark:bg-slate-800"
+                            onClick={handleRefresh}
+                            title="Refresh"
+                        >
+                            <RefreshCw className="h-5 w-5 text-slate-700 dark:text-slate-300" />
+                        </Button>
+                    )}
 
-                    <AddImport
-                        onAddClick={() => {
-                            setSelectedProduct(null);
-                            setAddOpen(true);
-                        }}
-                        onImportClick={handleImportButtonClick}
-                    />
+                    {canCreateProduct && (
+                        <AddImport
+                            onAddClick={() => {
+                                setSelectedProduct(null);
+                                setAddOpen(true);
+                            }}
+                            onImportClick={handleImportButtonClick}
+                        />
+                    )}
                 </div>
             </div>
 
@@ -229,30 +252,32 @@ export default function ProductsPage() {
                         Filters
                     </Button>
 
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-2 dark:bg-slate-900"
-                            >
-                                <Upload className="h-4 w-4" />
-                                Export
-                            </Button>
-                        </DropdownMenuTrigger>
+                    {canExportReports && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="gap-2 dark:bg-slate-900"
+                                >
+                                    <Upload className="h-4 w-4" />
+                                    Export
+                                </Button>
+                            </DropdownMenuTrigger>
 
-                        <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onClick={handleExportCurrentCsv}>
-                                CSV this page
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={handleExportCurrentXls}>
-                                Excel this page
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={handleExportCurrentPdf}>
-                                PDF this page
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                            <DropdownMenuContent align="end" className="w-40">
+                                <DropdownMenuItem onClick={handleExportCurrentCsv}>
+                                    CSV this page
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleExportCurrentXls}>
+                                    Excel this page
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleExportCurrentPdf}>
+                                    PDF this page
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
                 </div>
             </div>
 
@@ -260,18 +285,20 @@ export default function ProductsPage() {
                 <Table>
                     <TableHeader>
                         <TableRow className="bg-slate-200 dark:bg-slate-800">
-                            <TableHead className="w-10">
-                                <Checkbox
-                                    checked={
-                                        allSelectedOnPage
-                                            ? true
-                                            : someSelectedOnPage
-                                                ? "indeterminate"
-                                                : false
-                                    }
-                                    onCheckedChange={handleToggleAllOnPage}
-                                />
-                            </TableHead>
+                            {canSelectRows && (
+                                <TableHead className="w-10">
+                                    <Checkbox
+                                        checked={
+                                            allSelectedOnPage
+                                                ? true
+                                                : someSelectedOnPage
+                                                    ? "indeterminate"
+                                                    : false
+                                        }
+                                        onCheckedChange={handleToggleAllOnPage}
+                                    />
+                                </TableHead>
+                            )}
 
                             <TableHead>SKU</TableHead>
                             <TableHead>Product Name</TableHead>
@@ -288,7 +315,7 @@ export default function ProductsPage() {
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={10} className="h-24 text-center">
+                                <TableCell colSpan={tableColumnCount} className="h-24 text-center">
                                     <div className="inline-flex items-center gap-2 text-muted-foreground">
                                         <Loader2 className="h-4 w-4 animate-spin" />
                                         Loading products...
@@ -298,7 +325,7 @@ export default function ProductsPage() {
                         ) : paginatedRows.length === 0 ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={10}
+                                    colSpan={tableColumnCount}
                                     className="h-24 text-center text-muted-foreground"
                                 >
                                     No products found
@@ -310,14 +337,16 @@ export default function ProductsPage() {
 
                                 return (
                                     <TableRow key={rowId}>
-                                        <TableCell>
-                                            <Checkbox
-                                                checked={selectedSkus.includes(r.sku)}
-                                                onCheckedChange={(checked) =>
-                                                    handleToggleRow(r.sku, checked)
-                                                }
-                                            />
-                                        </TableCell>
+                                        {canSelectRows && (
+                                            <TableCell>
+                                                <Checkbox
+                                                    checked={selectedSkus.includes(r.sku)}
+                                                    onCheckedChange={(checked) =>
+                                                        handleToggleRow(r.sku, checked)
+                                                    }
+                                                />
+                                            </TableCell>
+                                        )}
 
                                         <TableCell className="font-medium">
                                             {r.sku}
@@ -411,28 +440,32 @@ export default function ProductsPage() {
                                                         <Eye className="h-4 w-4" /> View
                                                     </DropdownMenuItem>
 
-                                                    <DropdownMenuItem
-                                                        className="gap-2"
-                                                        onClick={() => {
-                                                            setSelectedProduct(r);
-                                                            setEditOpen(true);
-                                                        }}
-                                                    >
-                                                        <Edit className="h-4 w-4" /> Edit
-                                                    </DropdownMenuItem>
+                                                    {canUpdateProduct && (
+                                                        <DropdownMenuItem
+                                                            className="gap-2"
+                                                            onClick={() => {
+                                                                setSelectedProduct(r);
+                                                                setEditOpen(true);
+                                                            }}
+                                                        >
+                                                            <Edit className="h-4 w-4" /> Edit
+                                                        </DropdownMenuItem>
+                                                    )}
 
-                                                    <DropdownMenuItem
-                                                        className="gap-2 text-destructive"
-                                                        onClick={() =>
-                                                            handleDelete(rowId, r.name)
-                                                        }
-                                                        disabled={deletingId === rowId}
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                        {deletingId === rowId
-                                                            ? "Deleting..."
-                                                            : "Delete"}
-                                                    </DropdownMenuItem>
+                                                    {canDeleteProduct && (
+                                                        <DropdownMenuItem
+                                                            className="gap-2 text-destructive"
+                                                            onClick={() =>
+                                                                handleDelete(rowId, r.name)
+                                                            }
+                                                            disabled={deletingId === rowId}
+                                                        >
+                                                            <Trash2 className="h-4 w-4" />
+                                                            {deletingId === rowId
+                                                                ? "Deleting..."
+                                                                : "Delete"}
+                                                        </DropdownMenuItem>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -521,25 +554,29 @@ export default function ProductsPage() {
                 imageAlt={selectedProduct?.name}
             />
 
-            <DynamicFormModal
-                open={editOpen}
-                onOpenChange={setEditOpen}
-                title="Edit product"
-                description="Update the product information."
-                initialData={selectedProduct || {}}
-                fields={formFields}
-                onSubmit={handleEditSave}
-            />
+            {canUpdateProduct && (
+                <DynamicFormModal
+                    open={editOpen}
+                    onOpenChange={setEditOpen}
+                    title="Edit product"
+                    description="Update the product information."
+                    initialData={selectedProduct || {}}
+                    fields={formFields}
+                    onSubmit={handleEditSave}
+                />
+            )}
 
-            <DynamicFormModal
-                open={addOpen}
-                onOpenChange={setAddOpen}
-                title="Add product"
-                description="Create a new product entry."
-                initialData={{}}
-                fields={formFields}
-                onSubmit={handleAddSave}
-            />
+            {canCreateProduct && (
+                <DynamicFormModal
+                    open={addOpen}
+                    onOpenChange={setAddOpen}
+                    title="Add product"
+                    description="Create a new product entry."
+                    initialData={{}}
+                    fields={formFields}
+                    onSubmit={handleAddSave}
+                />
+            )}
 
             <Footer />
         </div>
