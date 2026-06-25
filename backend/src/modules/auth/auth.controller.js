@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const prisma = require("../../config/prisma");
+const { getUserPermissionKeys } = require("../../middleware/permission.middleware");
 
 const createToken = (user) => {
   return jwt.sign(
@@ -18,6 +19,8 @@ const createToken = (user) => {
 };
 
 const formatUserResponse = (user) => {
+  const permissions = getUserPermissionKeys(user);
+
   return {
     id: user.id,
     companyId: user.companyId,
@@ -27,10 +30,12 @@ const formatUserResponse = (user) => {
     email: user.email,
     phone: user.phone,
     avatar: user.avatar,
+    roleId: user.roleId,
     roleType: user.roleType,
     status: user.status,
     lastLoginAt: user.lastLoginAt,
     joinedAt: user.joinedAt,
+    permissions,
     company: user.company
       ? {
           id: user.company.id,
@@ -45,7 +50,7 @@ const formatUserResponse = (user) => {
           id: user.role.id,
           name: user.role.name,
           slug: user.role.slug,
-          permissions: user.role.permissions?.map((item) => item.permission.key) || [],
+          permissions,
         }
       : null,
     department: user.department
@@ -57,10 +62,23 @@ const formatUserResponse = (user) => {
   };
 };
 
+const getUserInclude = {
+  company: true,
+  department: true,
+  role: {
+    include: {
+      permissions: {
+        include: {
+          permission: true,
+        },
+      },
+    },
+  },
+};
+
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    console.log("LOGIN BODY:", req.body);
 
     if (!email || !password) {
       return res.status(400).json({
@@ -70,34 +88,9 @@ const login = async (req, res, next) => {
     }
 
     const user = await prisma.user.findUnique({
-      where: { email },
-      include: {
-        company: true,
-        department: true,
-        role: {
-          include: {
-            permissions: {
-              include: {
-                permission: true,
-              },
-            },
-          },
-        },
-      },
+      where: { email: String(email).trim().toLowerCase() },
+      include: getUserInclude,
     });
-
-    console.log("LOGIN EMAIL:", email);
-
-    const allUsers = await prisma.user.findMany({
-      select: {
-        email: true,
-        status: true,
-        password: true,
-      },
-    });
-
-    console.log("ALL USERS:", allUsers);
-    console.log("FOUND USER:", user ? user.email : null);
 
     if (!user) {
       return res.status(401).json({
@@ -113,8 +106,14 @@ const login = async (req, res, next) => {
       });
     }
 
+    if (user.company && user.company.status === false) {
+      return res.status(403).json({
+        success: false,
+        message: "Your company account is inactive",
+      });
+    }
+
     const isPasswordMatched = await bcrypt.compare(password, user.password);
-    console.log("PASSWORD MATCH:", isPasswordMatched);
 
     if (!isPasswordMatched) {
       return res.status(401).json({
@@ -126,19 +125,7 @@ const login = async (req, res, next) => {
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
-      include: {
-        company: true,
-        department: true,
-        role: {
-          include: {
-            permissions: {
-              include: {
-                permission: true,
-              },
-            },
-          },
-        },
-      },
+      include: getUserInclude,
     });
 
     const token = createToken(updatedUser);
@@ -158,11 +145,16 @@ const login = async (req, res, next) => {
 
 const getMe = async (req, res, next) => {
   try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      include: getUserInclude,
+    });
+
     return res.status(200).json({
       success: true,
       message: "Current user fetched successfully",
       data: {
-        user: formatUserResponse(req.user),
+        user: formatUserResponse(user || req.user),
       },
     });
   } catch (error) {

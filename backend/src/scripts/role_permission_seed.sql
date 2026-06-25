@@ -1,0 +1,250 @@
+-- Zensoft POS role and permission seed
+-- Run this once from Supabase SQL Editor after uploading Step 1 backend files.
+
+BEGIN;
+
+INSERT INTO "Permission" ("module", "action", "key", "description")
+VALUES
+  ('dashboard', 'view', 'dashboard.view', 'View dashboards'),
+  ('superadmin', 'view', 'superadmin.view', 'View super admin area'),
+  ('superadmin', 'manage', 'superadmin.manage', 'Manage super admin area'),
+
+  ('users', 'view', 'users.view', 'View users'),
+  ('users', 'create', 'users.create', 'Create users'),
+  ('users', 'update', 'users.update', 'Update users'),
+  ('users', 'delete', 'users.delete', 'Deactivate users'),
+
+  ('roles', 'view', 'roles.view', 'View roles and permissions'),
+  ('roles', 'manage', 'roles.manage', 'Manage roles and permissions'),
+
+  ('products', 'view', 'products.view', 'View products'),
+  ('products', 'create', 'products.create', 'Create products'),
+  ('products', 'update', 'products.update', 'Update products'),
+  ('products', 'delete', 'products.delete', 'Delete products'),
+
+  ('categories', 'view', 'categories.view', 'View categories'),
+  ('categories', 'create', 'categories.create', 'Create categories'),
+  ('categories', 'update', 'categories.update', 'Update categories'),
+  ('categories', 'delete', 'categories.delete', 'Delete categories'),
+
+  ('subCategories', 'view', 'subCategories.view', 'View sub categories'),
+  ('subCategories', 'create', 'subCategories.create', 'Create sub categories'),
+  ('subCategories', 'update', 'subCategories.update', 'Update sub categories'),
+  ('subCategories', 'delete', 'subCategories.delete', 'Delete sub categories'),
+
+  ('brands', 'view', 'brands.view', 'View brands'),
+  ('brands', 'create', 'brands.create', 'Create brands'),
+  ('brands', 'update', 'brands.update', 'Update brands'),
+  ('brands', 'delete', 'brands.delete', 'Delete brands'),
+
+  ('units', 'view', 'units.view', 'View units'),
+  ('units', 'create', 'units.create', 'Create units'),
+  ('units', 'update', 'units.update', 'Update units'),
+  ('units', 'delete', 'units.delete', 'Delete units'),
+
+  ('warranties', 'view', 'warranties.view', 'View warranties'),
+  ('warranties', 'create', 'warranties.create', 'Create warranties'),
+  ('warranties', 'update', 'warranties.update', 'Update warranties'),
+  ('warranties', 'delete', 'warranties.delete', 'Delete warranties'),
+
+  ('stores', 'view', 'stores.view', 'View stores'),
+  ('stores', 'create', 'stores.create', 'Create stores'),
+  ('stores', 'update', 'stores.update', 'Update stores'),
+  ('stores', 'delete', 'stores.delete', 'Delete stores'),
+
+  ('warehouses', 'view', 'warehouses.view', 'View warehouses'),
+  ('warehouses', 'create', 'warehouses.create', 'Create warehouses'),
+  ('warehouses', 'update', 'warehouses.update', 'Update warehouses'),
+  ('warehouses', 'delete', 'warehouses.delete', 'Delete warehouses'),
+
+  ('customers', 'view', 'customers.view', 'View customers'),
+  ('customers', 'create', 'customers.create', 'Create customers'),
+  ('customers', 'update', 'customers.update', 'Update customers'),
+  ('customers', 'delete', 'customers.delete', 'Delete customers'),
+
+  ('billers', 'view', 'billers.view', 'View billers'),
+  ('billers', 'create', 'billers.create', 'Create billers'),
+  ('billers', 'update', 'billers.update', 'Update billers'),
+  ('billers', 'delete', 'billers.delete', 'Delete billers'),
+
+  ('suppliers', 'view', 'suppliers.view', 'View suppliers'),
+  ('suppliers', 'create', 'suppliers.create', 'Create suppliers'),
+  ('suppliers', 'update', 'suppliers.update', 'Update suppliers'),
+  ('suppliers', 'delete', 'suppliers.delete', 'Delete suppliers'),
+
+  ('sales', 'view', 'sales.view', 'View sales'),
+  ('sales', 'create', 'sales.create', 'Create sales'),
+  ('sales', 'update', 'sales.update', 'Update sales'),
+  ('sales', 'delete', 'sales.delete', 'Delete sales'),
+
+  ('pos', 'view', 'pos.view', 'View POS'),
+  ('pos', 'create', 'pos.create', 'Create POS orders'),
+
+  ('purchases', 'view', 'purchases.view', 'View purchases'),
+  ('purchases', 'create', 'purchases.create', 'Create purchases'),
+  ('purchases', 'update', 'purchases.update', 'Update purchases'),
+  ('purchases', 'delete', 'purchases.delete', 'Delete purchases'),
+
+  ('stock', 'view', 'stock.view', 'View stock'),
+  ('stock', 'update', 'stock.update', 'Update stock'),
+  ('stock', 'adjust', 'stock.adjust', 'Adjust stock'),
+  ('stock', 'transfer', 'stock.transfer', 'Transfer stock'),
+  ('stock', 'delete', 'stock.delete', 'Delete stock records'),
+
+  ('reports', 'view', 'reports.view', 'View reports'),
+  ('reports', 'export', 'reports.export', 'Export reports'),
+
+  ('promo', 'view', 'promo.view', 'View promo module'),
+  ('promo', 'create', 'promo.create', 'Create promo records'),
+  ('promo', 'update', 'promo.update', 'Update promo records'),
+  ('promo', 'delete', 'promo.delete', 'Delete promo records'),
+
+  ('finance', 'view', 'finance.view', 'View finance module'),
+  ('finance', 'create', 'finance.create', 'Create finance records'),
+  ('finance', 'update', 'finance.update', 'Update finance records'),
+  ('finance', 'delete', 'finance.delete', 'Delete finance records'),
+  ('finance', 'bank.manage', 'finance.bank.manage', 'Manage bank accounts'),
+  ('finance', 'transfer.manage', 'finance.transfer.manage', 'Manage money transfers'),
+
+  ('hrm', 'view', 'hrm.view', 'View HRM module'),
+  ('hrm', 'create', 'hrm.create', 'Create HRM records'),
+  ('hrm', 'update', 'hrm.update', 'Update HRM records'),
+  ('hrm', 'delete', 'hrm.delete', 'Delete HRM records'),
+  ('hrm', 'attendance.manage', 'hrm.attendance.manage', 'Manage attendance'),
+  ('hrm', 'payroll.view', 'hrm.payroll.view', 'View payroll'),
+  ('hrm', 'payroll.manage', 'hrm.payroll.manage', 'Manage payroll'),
+
+  ('settings', 'view', 'settings.view', 'View settings'),
+  ('settings', 'update', 'settings.update', 'Update settings')
+ON CONFLICT ("key") DO UPDATE SET
+  "module" = EXCLUDED."module",
+  "action" = EXCLUDED."action",
+  "description" = EXCLUDED."description";
+
+DO $$
+DECLARE
+  c RECORD;
+  rp RECORD;
+  v_role_id TEXT;
+BEGIN
+  FOR c IN SELECT "id" FROM "Company" LOOP
+    INSERT INTO "Role" ("companyId", "name", "slug", "description", "isSystem", "status")
+    VALUES
+      (c."id", 'Admin', 'admin', 'Company admin with full company access', true, true),
+      (c."id", 'Manager', 'manager', 'Manager access without role/user administration', true, true),
+      (c."id", 'Cashier', 'cashier', 'POS operator access', true, true),
+      (c."id", 'Inventory Manager', 'inventory-manager', 'Inventory and stock access', true, true),
+      (c."id", 'Purchase Manager', 'purchase-manager', 'Purchase and supplier access', true, true),
+      (c."id", 'Accountant', 'accountant', 'Finance and accounting access', true, true),
+      (c."id", 'HR Manager', 'hr-manager', 'HRM access', true, true),
+      (c."id", 'Report Viewer', 'report-viewer', 'Read-only report access', true, true),
+      (c."id", 'Tester Read Only', 'tester-read-only', 'Safe read-only testing access', true, true)
+    ON CONFLICT ("companyId", "slug") DO UPDATE SET
+      "name" = EXCLUDED."name",
+      "description" = EXCLUDED."description",
+      "isSystem" = true,
+      "status" = true,
+      "updatedAt" = NOW();
+
+    FOR rp IN
+      SELECT * FROM (VALUES
+        ('admin', ARRAY[
+          'dashboard.view','users.view','users.create','users.update','users.delete','roles.view','roles.manage',
+          'products.view','products.create','products.update','products.delete',
+          'categories.view','categories.create','categories.update','categories.delete',
+          'subCategories.view','subCategories.create','subCategories.update','subCategories.delete',
+          'brands.view','brands.create','brands.update','brands.delete',
+          'units.view','units.create','units.update','units.delete',
+          'warranties.view','warranties.create','warranties.update','warranties.delete',
+          'stores.view','stores.create','stores.update','stores.delete',
+          'warehouses.view','warehouses.create','warehouses.update','warehouses.delete',
+          'customers.view','customers.create','customers.update','customers.delete',
+          'billers.view','billers.create','billers.update','billers.delete',
+          'suppliers.view','suppliers.create','suppliers.update','suppliers.delete',
+          'sales.view','sales.create','sales.update','sales.delete','pos.view','pos.create',
+          'purchases.view','purchases.create','purchases.update','purchases.delete',
+          'stock.view','stock.update','stock.adjust','stock.transfer','stock.delete',
+          'reports.view','reports.export',
+          'promo.view','promo.create','promo.update','promo.delete',
+          'finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage',
+          'hrm.view','hrm.create','hrm.update','hrm.delete','hrm.attendance.manage','hrm.payroll.view','hrm.payroll.manage',
+          'settings.view','settings.update'
+        ]::TEXT[]),
+        ('manager', ARRAY[
+          'dashboard.view','products.view','products.create','products.update',
+          'categories.view','brands.view','units.view','warranties.view','stores.view','warehouses.view',
+          'customers.view','customers.create','customers.update','billers.view','suppliers.view','suppliers.create','suppliers.update',
+          'sales.view','sales.create','sales.update','pos.view','pos.create',
+          'purchases.view','purchases.create','purchases.update','stock.view','stock.update','stock.adjust','stock.transfer',
+          'reports.view','reports.export','promo.view','promo.update'
+        ]::TEXT[]),
+        ('cashier', ARRAY[
+          'dashboard.view','pos.view','pos.create','sales.view','sales.create','customers.view','customers.create'
+        ]::TEXT[]),
+        ('inventory-manager', ARRAY[
+          'dashboard.view','products.view','products.create','products.update','categories.view','brands.view','units.view','warranties.view',
+          'stores.view','warehouses.view','suppliers.view','stock.view','stock.update','stock.adjust','stock.transfer','reports.view','reports.export'
+        ]::TEXT[]),
+        ('purchase-manager', ARRAY[
+          'dashboard.view','purchases.view','purchases.create','purchases.update','purchases.delete','suppliers.view','suppliers.create','suppliers.update','suppliers.delete','products.view','warehouses.view','reports.view','reports.export'
+        ]::TEXT[]),
+        ('accountant', ARRAY[
+          'dashboard.view','finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage','sales.view','purchases.view','customers.view','suppliers.view','reports.view','reports.export'
+        ]::TEXT[]),
+        ('hr-manager', ARRAY[
+          'dashboard.view','hrm.view','hrm.create','hrm.update','hrm.delete','hrm.attendance.manage','hrm.payroll.view','hrm.payroll.manage','users.view','reports.view'
+        ]::TEXT[]),
+        ('report-viewer', ARRAY[
+          'dashboard.view','reports.view','reports.export','products.view','sales.view','purchases.view','customers.view','suppliers.view','finance.view','hrm.view'
+        ]::TEXT[]),
+        ('tester-read-only', ARRAY[
+          'dashboard.view','products.view','sales.view','purchases.view','customers.view','suppliers.view','reports.view'
+        ]::TEXT[])
+      ) AS role_permissions(slug, keys)
+    LOOP
+      SELECT "id" INTO v_role_id
+      FROM "Role"
+      WHERE "companyId" = c."id" AND "slug" = rp.slug
+      LIMIT 1;
+
+      IF v_role_id IS NOT NULL THEN
+        DELETE FROM "RolePermission" WHERE "roleId" = v_role_id;
+
+        INSERT INTO "RolePermission" ("roleId", "permissionId")
+        SELECT v_role_id, p."id"
+        FROM "Permission" p
+        WHERE p."key" = ANY(rp.keys)
+        ON CONFLICT ("roleId", "permissionId") DO NOTHING;
+      END IF;
+    END LOOP;
+
+    UPDATE "User" u
+    SET "roleId" = r."id", "roleType" = 'ADMIN'
+    FROM "Role" r
+    WHERE u."companyId" = c."id"
+      AND r."companyId" = c."id"
+      AND r."slug" = 'admin'
+      AND (u."roleId" IS NULL OR u."roleType" IN ('SUPER_ADMIN','ADMIN'))
+      AND (u."roleType" IN ('SUPER_ADMIN','ADMIN') OR u."email" ILIKE 'admin@%');
+
+    UPDATE "User" u
+    SET "roleId" = r."id"
+    FROM "Role" r
+    WHERE u."companyId" = c."id"
+      AND r."companyId" = c."id"
+      AND r."slug" = 'manager'
+      AND u."roleId" IS NULL
+      AND u."roleType" IN ('MANAGER','SUPERVISOR');
+
+    UPDATE "User" u
+    SET "roleId" = r."id"
+    FROM "Role" r
+    WHERE u."companyId" = c."id"
+      AND r."companyId" = c."id"
+      AND r."slug" = 'cashier'
+      AND u."roleId" IS NULL
+      AND u."roleType" IN ('CASHIER','STAFF');
+  END LOOP;
+END $$;
+
+COMMIT;
