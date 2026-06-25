@@ -11,6 +11,36 @@ const setApiAuthHeader = (token) => {
   }
 };
 
+const normalizeUser = (user = null) => {
+  if (!user) return null;
+
+  const permissions = Array.isArray(user.permissions)
+    ? user.permissions
+    : Array.isArray(user.role?.permissions)
+      ? user.role.permissions
+      : [];
+
+  return {
+    ...user,
+    permissions,
+  };
+};
+
+export const saveAuth = ({ token, user }) => {
+  if (!token) {
+    throw new Error("Token not found in login response");
+  }
+
+  const normalizedUser = normalizeUser(user);
+
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(normalizedUser));
+
+  setApiAuthHeader(token);
+
+  return normalizedUser;
+};
+
 export const loginUser = async (email, password) => {
   const response = await api.post("/auth/login", {
     email,
@@ -25,16 +55,7 @@ export const loginUser = async (email, password) => {
 
   const user = response.data?.data?.user || response.data?.user || null;
 
-  if (!token) {
-    throw new Error("Token not found in login response");
-  }
-
-  localStorage.setItem(TOKEN_KEY, token);
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
-
-  setApiAuthHeader(token);
-
-  return user;
+  return saveAuth({ token, user });
 };
 
 export const getAuthToken = () => {
@@ -53,7 +74,7 @@ export const getCurrentUser = () => {
   }
 };
 
-export const getCurrentPermissions = () => {
+export const getCurrentUserPermissions = () => {
   const user = getCurrentUser();
 
   if (!user) return [];
@@ -62,18 +83,6 @@ export const getCurrentPermissions = () => {
   if (Array.isArray(user.role?.permissions)) return user.role.permissions;
 
   return [];
-};
-
-export const isSuperAdmin = () => {
-  const user = getCurrentUser();
-  return user?.roleType === "SUPER_ADMIN";
-};
-
-export const hasPermission = (permission) => {
-  if (!permission) return true;
-  if (isSuperAdmin()) return true;
-
-  return getCurrentPermissions().includes(permission);
 };
 
 export const clearAuth = () => {
@@ -98,19 +107,17 @@ export const validateSession = async () => {
 
   try {
     const response = await api.get("/auth/me");
-    const user = response.data?.data?.user;
+    const user = response.data?.data?.user || response.data?.user || null;
 
     if (user) {
-      localStorage.setItem(USER_KEY, JSON.stringify(user));
+      localStorage.setItem(USER_KEY, JSON.stringify(normalizeUser(user)));
     }
 
     return true;
   } catch (error) {
-    console.error("Session validation failed:", error);
-
     const status = error.response?.status;
 
-    if (status === 401 || status === 403) {
+    if (status === 401) {
       clearAuth();
       return false;
     }

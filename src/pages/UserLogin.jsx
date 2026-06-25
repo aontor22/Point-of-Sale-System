@@ -7,7 +7,7 @@ import {
   AvatarImage,
   AvatarFallback,
 } from "@/components/ui/avatar";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Mail } from "lucide-react";
 import logo from "@/assets/image1.png";
 import user from "@/assets/user.svg";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -83,13 +83,13 @@ export default function UserLogin() {
               <Avatar className="h-24 w-24 ring-2 ring-sky-100">
                 <AvatarImage
                   src={user}
-                  alt="Udoy Chowdhury"
+                  alt="User"
                 />
-                <AvatarFallback>UC</AvatarFallback>
+                <AvatarFallback>AC</AvatarFallback>
               </Avatar>
 
               <p className="text-lg font-bold text-slate-900 dark:text-slate-300">
-                Login to Zensoft POS
+                Sign in to your account
               </p>
             </div>
 
@@ -97,16 +97,21 @@ export default function UserLogin() {
               className="flex w-full flex-col gap-4"
               onSubmit={handleLogin}
             >
-              <div className="space-y-3">
-                <Input
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={loading}
-                  className="h-10 rounded-md border border-neutral-300 text-sm"
-                />
+              <div>
+                <div className="relative">
+                  <Input
+                    type="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={loading}
+                    className="h-10 rounded-md border border-neutral-300 pl-10 text-sm"
+                  />
+                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                </div>
+              </div>
 
+              <div>
                 <div className="relative">
                   <Input
                     type={showPassword ? "text" : "password"}
@@ -131,7 +136,7 @@ export default function UserLogin() {
                 </div>
 
                 {error && (
-                  <p className="text-sm text-red-500">
+                  <p className="mt-2 text-sm text-red-500">
                     {error}
                   </p>
                 )}

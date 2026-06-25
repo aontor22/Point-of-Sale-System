@@ -1,15 +1,22 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Sidebar, { SidebarItem, SidebarSectionTitle } from "../ui/sidebar";
 import { sidebarData } from "../../data/SidebarData";
+import { filterSidebarSections, getStoredUser } from "@/utils/permissions";
 
 const SidebarView = () => {
   const [openMap, setOpenMap] = useState({});
   const toggle = (key) => setOpenMap((m) => ({ ...m, [key]: !m[key] }));
 
+  const currentUser = getStoredUser();
+  const visibleSidebarData = useMemo(
+    () => filterSidebarSections(sidebarData, currentUser),
+    [currentUser?.id, currentUser?.roleId, currentUser?.roleType]
+  );
+
   return (
     <main className="App">
       <Sidebar>
-        {sidebarData.map((section) => (
+        {visibleSidebarData.map((section) => (
           <React.Fragment key={section.title}>
             <SidebarSectionTitle>{section.title}</SidebarSectionTitle>
 

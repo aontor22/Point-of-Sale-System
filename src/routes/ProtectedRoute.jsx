@@ -40,9 +40,7 @@ export default function ProtectedRoute() {
   if (checking) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FBFBFB] dark:bg-slate-900">
-        <div className="text-sm text-slate-500">
-          return <AuthLoader />;
-        </div>
+        <AuthLoader />
       </div>
     );
   }

@@ -20,6 +20,7 @@ import Subscriptions from "./pages/superadmin/Subscriptions";
 
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
+import PermissionRoute from "@/routes/PermissionRoute";
 
 import LandingPage from "./pages/LandingPage";
 
@@ -168,6 +169,10 @@ function AppLayout() {
   );
 }
 
+const withPermission = (permission, element) => (
+  <PermissionRoute permission={permission}>{element}</PermissionRoute>
+);
+
 function App() {
   return (
     <CartProvider>
@@ -194,134 +199,134 @@ function App() {
         {/* Protected dashboard/app pages */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
-            <Route path="/dashboard/admin" element={<Dashboard />} />
-            <Route path="/dashboard/admin2" element={<Dashboard2 />} />
-            <Route path="/dashboard/sales" element={<SaleDashboard />} />
+            <Route path="/dashboard/admin" element={withPermission("dashboard.view", <Dashboard />)} />
+            <Route path="/dashboard/admin2" element={withPermission("dashboard.view", <Dashboard2 />)} />
+            <Route path="/dashboard/sales" element={withPermission("dashboard.view", <SaleDashboard />)} />
 
-            <Route path="/super-admin/dashboard" element={<DashBoard />} />
-            <Route path="/super-admin/companies" element={<Companies />} />
-            <Route path="/super-admin/subscriptions" element={<Subscriptions />} />
+            <Route path="/super-admin/dashboard" element={withPermission("superadmin.view", <DashBoard />)} />
+            <Route path="/super-admin/companies" element={withPermission("superadmin.manage", <Companies />)} />
+            <Route path="/super-admin/subscriptions" element={withPermission("superadmin.manage", <Subscriptions />)} />
 
-            <Route path="/products" element={<Product />} />
-            <Route path="/products/new" element={<CreateProduct />} />
-            <Route path="/products/expired" element={<ExpiredProducts />} />
-            <Route path="/products/low-stock" element={<LowStocks />} />
-            <Route path="/categories" element={<Category />} />
-            <Route path="/sub-categories" element={<SubCategory />} />
-            <Route path="/brands" element={<Brand />} />
-            <Route path="/units" element={<Units />} />
-            <Route path="/warranties" element={<Warranties />} />
-            <Route path="/print/barcode" element={<PrintBarcode />} />
-            <Route path="/print/qr" element={<PrintQR />} />
-            <Route path="/bulk-upload" element={<BulkUpload />} />
+            <Route path="/products" element={withPermission("products.view", <Product />)} />
+            <Route path="/products/new" element={withPermission("products.create", <CreateProduct />)} />
+            <Route path="/products/expired" element={withPermission("products.view", <ExpiredProducts />)} />
+            <Route path="/products/low-stock" element={withPermission("products.view", <LowStocks />)} />
+            <Route path="/categories" element={withPermission("categories.view", <Category />)} />
+            <Route path="/sub-categories" element={withPermission("subCategories.view", <SubCategory />)} />
+            <Route path="/brands" element={withPermission("brands.view", <Brand />)} />
+            <Route path="/units" element={withPermission("units.view", <Units />)} />
+            <Route path="/warranties" element={withPermission("warranties.view", <Warranties />)} />
+            <Route path="/print/barcode" element={withPermission("products.view", <PrintBarcode />)} />
+            <Route path="/print/qr" element={withPermission("products.view", <PrintQR />)} />
+            <Route path="/bulk-upload" element={withPermission("products.create", <BulkUpload />)} />
 
-            <Route path="/stock/manage" element={<ManageStock />} />
-            <Route path="/stock/adjustment" element={<StockAdjustment />} />
-            <Route path="/stock/transfer" element={<StockTransfer />} />
-            <Route path="/stock/alert-settings" element={<StockAlertSetting />} />
+            <Route path="/stock/manage" element={withPermission("stock.view", <ManageStock />)} />
+            <Route path="/stock/adjustment" element={withPermission("stock.adjust", <StockAdjustment />)} />
+            <Route path="/stock/transfer" element={withPermission("stock.transfer", <StockTransfer />)} />
+            <Route path="/stock/alert-settings" element={withPermission("stock.update", <StockAlertSetting />)} />
             <Route
               path="/reports/stock-valuation"
-              element={<StockValuationReport />}
+              element={withPermission("reports.view", <StockValuationReport />)}
             />
 
-            <Route path="/reports/sales-report" element={<SaleReports />} />
+            <Route path="/reports/sales-report" element={withPermission("reports.view", <SaleReports />)} />
             <Route
               path="/reports/purchases-report"
-              element={<PurchaseReports />}
+              element={withPermission("reports.view", <PurchaseReports />)}
             />
             <Route
               path="/reports/inventory-report"
-              element={<InventoryReports />}
+              element={withPermission("reports.view", <InventoryReports />)}
             />
             <Route
               path="/reports/invoice-report"
-              element={<InvoiceReports />}
+              element={withPermission("reports.view", <InvoiceReports />)}
             />
             <Route
               path="/reports/supplier-report"
-              element={<SupplierReports />}
+              element={withPermission("reports.view", <SupplierReports />)}
             />
             <Route
               path="/reports/customer-report"
-              element={<CustomerReports />}
+              element={withPermission("reports.view", <CustomerReports />)}
             />
             <Route
               path="/reports/product-report"
-              element={<ProductReports />}
+              element={withPermission("reports.view", <ProductReports />)}
             />
             <Route
               path="/reports/expense-report"
-              element={<ExpenseReports />}
+              element={withPermission("reports.view", <ExpenseReports />)}
             />
             <Route
               path="/reports/income-report"
-              element={<IncomeReports />}
+              element={withPermission("reports.view", <IncomeReports />)}
             />
             <Route
               path="/reports/tax-report"
-              element={<TaxReports />}
+              element={withPermission("reports.view", <TaxReports />)}
             />
             <Route
               path="/reports/profit-&-loss"
-              element={<ProfitLossReports />}
+              element={withPermission("reports.view", <ProfitLossReports />)}
             />
             <Route
               path="/reports/annual-report"
-              element={<AnnualReports />}
+              element={withPermission("reports.view", <AnnualReports />)}
             />
 
-            <Route path="/peoples/customers" element={<Customer />} />
-            <Route path="/peoples/billers" element={<Billers />} />
-            <Route path="/peoples/suppliers" element={<Suppliers />} />
-            <Route path="/peoples/stores" element={<Stores />} />
-            <Route path="/peoples/warehouses" element={<WareHouses />} />
+            <Route path="/peoples/customers" element={withPermission("customers.view", <Customer />)} />
+            <Route path="/peoples/billers" element={withPermission("billers.view", <Billers />)} />
+            <Route path="/peoples/suppliers" element={withPermission("suppliers.view", <Suppliers />)} />
+            <Route path="/peoples/stores" element={withPermission("stores.view", <Stores />)} />
+            <Route path="/peoples/warehouses" element={withPermission("warehouses.view", <WareHouses />)} />
 
-            <Route path="/finance/expenses" element={<Expense />} />
-            <Route path="/finance/income" element={<Income />} />
-            <Route path="/finance/bank-accounts" element={<BankAccounts />} />
-            <Route path="/finance/money-transfer" element={<MoneyTransfer />} />
-            <Route path="/finance/balance-sheet" element={<BalanceSheet />} />
-            <Route path="/finance/trial-balance" element={<TrialBalance />} />
-            <Route path="/finance/cash-flow" element={<CashFlow />} />
-            <Route path="/finance/account-statement" element={<AccountStatement />} />
+            <Route path="/finance/expenses" element={withPermission("finance.view", <Expense />)} />
+            <Route path="/finance/income" element={withPermission("finance.view", <Income />)} />
+            <Route path="/finance/bank-accounts" element={withPermission("finance.bank.manage", <BankAccounts />)} />
+            <Route path="/finance/money-transfer" element={withPermission("finance.transfer.manage", <MoneyTransfer />)} />
+            <Route path="/finance/balance-sheet" element={withPermission("finance.view", <BalanceSheet />)} />
+            <Route path="/finance/trial-balance" element={withPermission("finance.view", <TrialBalance />)} />
+            <Route path="/finance/cash-flow" element={withPermission("finance.view", <CashFlow />)} />
+            <Route path="/finance/account-statement" element={withPermission("finance.view", <AccountStatement />)} />
 
-            <Route path="/hrm/employees" element={<Employee />} />
-            <Route path="/hrm/attendance" element={<Attendance />} />
-            <Route path="/hrm/employees/add" element={<AddEmployee />} />
-            <Route path="/hrm/departments" element={<Departments />} />
-            <Route path="/hrm/designation" element={<Designation />} />
-            <Route path="/hrm/shifts" element={<Shifts />} />
-            <Route path="/hrm/leaves" element={<Leaves />} />
-            <Route path="/hrm/holidays" element={<Holidays />} />
-            <Route path="/hrm/payroll" element={<Payroll />} />
+            <Route path="/hrm/employees" element={withPermission("hrm.view", <Employee />)} />
+            <Route path="/hrm/attendance" element={withPermission("hrm.attendance.manage", <Attendance />)} />
+            <Route path="/hrm/employees/add" element={withPermission("hrm.create", <AddEmployee />)} />
+            <Route path="/hrm/departments" element={withPermission("hrm.view", <Departments />)} />
+            <Route path="/hrm/designation" element={withPermission("hrm.view", <Designation />)} />
+            <Route path="/hrm/shifts" element={withPermission("hrm.view", <Shifts />)} />
+            <Route path="/hrm/leaves" element={withPermission("hrm.view", <Leaves />)} />
+            <Route path="/hrm/holidays" element={withPermission("hrm.view", <Holidays />)} />
+            <Route path="/hrm/payroll" element={withPermission("hrm.payroll.view", <Payroll />)} />
 
-            <Route path="/user/users" element={<Users />} />
+            <Route path="/user/users" element={withPermission("users.view", <Users />)} />
 
-            <Route path="/purchases/purchases" element={<Purchase />} />
+            <Route path="/purchases/purchases" element={withPermission("purchases.view", <Purchase />)} />
             <Route
               path="/purchases/purchases-return"
-              element={<PurchaseReturn />}
+              element={withPermission("purchases.view", <PurchaseReturn />)}
             />
             <Route
               path="/purchases/purchases-order"
-              element={<PurchaseOrder />}
+              element={withPermission("purchases.view", <PurchaseOrder />)}
             />
 
-            <Route path="/promo/coupons" element={<Coupons />} />
-            <Route path="/promo/gift-card" element={<GiftCard />} />
-            <Route path="/promo/discount" element={<Discount />} />
+            <Route path="/promo/coupons" element={withPermission("promo.view", <Coupons />)} />
+            <Route path="/promo/gift-card" element={withPermission("promo.view", <GiftCard />)} />
+            <Route path="/promo/discount" element={withPermission("promo.view", <Discount />)} />
 
-            <Route path="/sales/sales/online-orders" element={<OnlineOrders />} />
-            <Route path="/sales/sales/pos-orders" element={<POSOrders />} />
-            <Route path="/sales/invoice" element={<Invoice />} />
-            <Route path="/sales/sales-return" element={<SalesReturn />} />
-            <Route path="/sales/quotation" element={<Quotation />} />
-            <Route path="/sales/pos/split-hold-bill" element={<SplitHoldBill />} />
-            <Route path="/sales/pos/return-exchange" element={<ReturnExchange />} />
-            <Route path="/sales/pos/multi-payment-support" element={<MultiPaymentSupport />} />
-            <Route path="/sales/pos/pos-1" element={<POS1 />} />
-            <Route path="/sales/pos/pos-2" element={<POS2 />} />
-            <Route path="/sales/pos/pos-3" element={<POS3 />} />
+            <Route path="/sales/sales/online-orders" element={withPermission("sales.view", <OnlineOrders />)} />
+            <Route path="/sales/sales/pos-orders" element={withPermission("sales.view", <POSOrders />)} />
+            <Route path="/sales/invoice" element={withPermission("sales.view", <Invoice />)} />
+            <Route path="/sales/sales-return" element={withPermission("sales.view", <SalesReturn />)} />
+            <Route path="/sales/quotation" element={withPermission("sales.view", <Quotation />)} />
+            <Route path="/sales/pos/split-hold-bill" element={withPermission("pos.view", <SplitHoldBill />)} />
+            <Route path="/sales/pos/return-exchange" element={withPermission("pos.view", <ReturnExchange />)} />
+            <Route path="/sales/pos/multi-payment-support" element={withPermission("pos.view", <MultiPaymentSupport />)} />
+            <Route path="/sales/pos/pos-1" element={withPermission("pos.view", <POS1 />)} />
+            <Route path="/sales/pos/pos-2" element={withPermission("pos.view", <POS2 />)} />
+            <Route path="/sales/pos/pos-3" element={withPermission("pos.view", <POS3 />)} />
 
             <Route
               path="*"
