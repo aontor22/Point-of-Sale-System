@@ -1,7 +1,5 @@
 import api from "../lib/api";
 
-const ADMIN_EMAIL = "admin@zensoftlab.com";
-
 export const TOKEN_KEY = "zensoft_pos_token";
 export const USER_KEY = "zensoft_pos_user";
 
@@ -13,13 +11,11 @@ const setApiAuthHeader = (token) => {
   }
 };
 
-export const loginUser = async (password) => {
+export const loginUser = async (email, password) => {
   const response = await api.post("/auth/login", {
-    email: ADMIN_EMAIL,
+    email,
     password,
   });
-
-  console.log("LOGIN RESPONSE:", response.data);
 
   const token =
     response.data?.data?.token ||
@@ -27,10 +23,7 @@ export const loginUser = async (password) => {
     response.data?.accessToken ||
     response.data?.access_token;
 
-  const user =
-    response.data?.data?.user ||
-    response.data?.user ||
-    null;
+  const user = response.data?.data?.user || response.data?.user || null;
 
   if (!token) {
     throw new Error("Token not found in login response");
@@ -40,8 +33,6 @@ export const loginUser = async (password) => {
   localStorage.setItem(USER_KEY, JSON.stringify(user));
 
   setApiAuthHeader(token);
-
-  console.log("SAVED TOKEN:", localStorage.getItem(TOKEN_KEY));
 
   return user;
 };
@@ -60,6 +51,29 @@ export const getCurrentUser = () => {
   } catch {
     return null;
   }
+};
+
+export const getCurrentPermissions = () => {
+  const user = getCurrentUser();
+
+  if (!user) return [];
+
+  if (Array.isArray(user.permissions)) return user.permissions;
+  if (Array.isArray(user.role?.permissions)) return user.role.permissions;
+
+  return [];
+};
+
+export const isSuperAdmin = () => {
+  const user = getCurrentUser();
+  return user?.roleType === "SUPER_ADMIN";
+};
+
+export const hasPermission = (permission) => {
+  if (!permission) return true;
+  if (isSuperAdmin()) return true;
+
+  return getCurrentPermissions().includes(permission);
 };
 
 export const clearAuth = () => {
@@ -83,7 +97,13 @@ export const validateSession = async () => {
   setApiAuthHeader(token);
 
   try {
-    await api.get("/protected-test");
+    const response = await api.get("/auth/me");
+    const user = response.data?.data?.user;
+
+    if (user) {
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    }
+
     return true;
   } catch (error) {
     console.error("Session validation failed:", error);

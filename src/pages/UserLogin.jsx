@@ -17,6 +17,7 @@ export default function UserLogin() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -27,6 +28,11 @@ export default function UserLogin() {
   const handleLogin = async (e) => {
     e.preventDefault();
 
+    if (!email.trim()) {
+      setError("Email is required");
+      return;
+    }
+
     if (!password.trim()) {
       setError("Password is required");
       return;
@@ -36,7 +42,7 @@ export default function UserLogin() {
       setLoading(true);
       setError("");
 
-      await loginUser(password);
+      await loginUser(email.trim(), password);
 
       navigate(redirectTo, { replace: true });
     } catch (err) {
@@ -83,7 +89,7 @@ export default function UserLogin() {
               </Avatar>
 
               <p className="text-lg font-bold text-slate-900 dark:text-slate-300">
-                Udoy Chowdhury
+                Login to Zensoft POS
               </p>
             </div>
 
@@ -91,7 +97,16 @@ export default function UserLogin() {
               className="flex w-full flex-col gap-4"
               onSubmit={handleLogin}
             >
-              <div>
+              <div className="space-y-3">
+                <Input
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={loading}
+                  className="h-10 rounded-md border border-neutral-300 text-sm"
+                />
+
                 <div className="relative">
                   <Input
                     type={showPassword ? "text" : "password"}
@@ -116,7 +131,7 @@ export default function UserLogin() {
                 </div>
 
                 {error && (
-                  <p className="mt-2 text-sm text-red-500">
+                  <p className="text-sm text-red-500">
                     {error}
                   </p>
                 )}
