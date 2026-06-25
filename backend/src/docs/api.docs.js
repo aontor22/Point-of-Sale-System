@@ -94,6 +94,14 @@ module.exports = {
     {
       "name": "HRM",
       "description": "Human resource management APIs"
+    },
+    {
+      "name": "Users",
+      "description": "User management and role assignment APIs"
+    },
+    {
+      "name": "Roles & Permissions",
+      "description": "Role and permission management APIs"
     }
   ],
   "components": {
@@ -1436,6 +1444,251 @@ module.exports = {
             "example": "PAID"
           }
         }
+      },
+      "PermissionItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "perm-products-view"
+          },
+          "module": {
+            "type": "string",
+            "example": "products"
+          },
+          "action": {
+            "type": "string",
+            "example": "view"
+          },
+          "key": {
+            "type": "string",
+            "example": "products.view"
+          },
+          "description": {
+            "type": "string",
+            "example": "View products"
+          }
+        }
+      },
+      "RoleItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "role-admin"
+          },
+          "name": {
+            "type": "string",
+            "example": "Admin"
+          },
+          "description": {
+            "type": "string",
+            "example": "Company admin role"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionItem"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RolePayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Store Manager"
+          },
+          "description": {
+            "type": "string",
+            "example": "Can manage store operations"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "permissionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "perm-dashboard-view",
+              "perm-products-view"
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "dashboard.view",
+              "products.view",
+              "sales.view"
+            ]
+          }
+        }
+      },
+      "UserItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "user-001"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Udoy Chowdhury"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@zensoftlab.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801700000000"
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          },
+          "roleId": {
+            "type": "string",
+            "nullable": true,
+            "example": "role-admin"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleItem"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "dashboard.view",
+              "products.view"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateUserPayload": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Role Test User"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "role-test@zensoftlab.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Test@123456"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801700000000"
+          },
+          "roleId": {
+            "type": "string",
+            "example": "role-tester"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "UpdateUserPayload": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Updated User"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "updated@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "NewPass@123456"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801700000000"
+          },
+          "roleId": {
+            "type": "string",
+            "example": "role-manager"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "AuthUserWithPermissions": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserItem"
+          },
+          "token": {
+            "type": "string",
+            "example": "jwt-token"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "dashboard.view",
+              "products.view",
+              "users.view"
+            ]
+          }
+        }
       }
     }
   },
@@ -1515,17 +1768,17 @@ module.exports = {
     },
     "/auth/login": {
       "post": {
-        "summary": "Login user",
+        "summary": "Login and return token, user role and permissions",
         "tags": [
           "Auth"
         ],
         "responses": {
           "200": {
-            "description": "Login user successful",
+            "description": "Login successful",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                  "$ref": "#/components/schemas/AuthUserWithPermissions"
                 }
               }
             }
@@ -1556,17 +1809,17 @@ module.exports = {
     },
     "/auth/me": {
       "get": {
-        "summary": "Get logged-in user profile",
+        "summary": "Get current authenticated user with role and permissions",
         "tags": [
           "Auth"
         ],
         "responses": {
           "200": {
-            "description": "Get logged-in user profile successful",
+            "description": "Current user with permissions",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                  "$ref": "#/components/schemas/AuthUserWithPermissions"
                 }
               }
             }
@@ -12853,6 +13106,480 @@ module.exports = {
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "summary": "List users",
+        "description": "Requires users.view permission.",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search by name, email or phone"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by status"
+          },
+          {
+            "in": "query",
+            "name": "roleId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by role ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Users fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "users": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/UserItem"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires users.view"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create user",
+        "description": "Requires users.create permission.",
+        "tags": [
+          "Users"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires users.create"
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "summary": "Get user by ID",
+        "description": "Requires users.view permission.",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update user and assign role/status",
+        "description": "Requires users.update permission.",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete or deactivate user",
+        "description": "Requires users.delete permission.",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          }
+        }
+      }
+    },
+    "/roles": {
+      "get": {
+        "summary": "List roles with permissions",
+        "description": "Requires roles.view permission.",
+        "tags": [
+          "Roles & Permissions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Roles fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/RoleItem"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires roles.view"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create role and assign permissions",
+        "description": "Requires roles.manage permission.",
+        "tags": [
+          "Roles & Permissions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Role created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires roles.manage"
+          }
+        }
+      }
+    },
+    "/roles/permissions": {
+      "get": {
+        "summary": "List all available permissions grouped by module",
+        "description": "Requires roles.view permission. Used by Roles & Permissions UI checkbox matrix.",
+        "tags": [
+          "Roles & Permissions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Permissions fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "permissions": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PermissionItem"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires roles.view"
+          }
+        }
+      }
+    },
+    "/roles/{id}": {
+      "get": {
+        "summary": "Get role by ID",
+        "description": "Requires roles.view permission.",
+        "tags": [
+          "Roles & Permissions"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Role ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Role fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update role and role permissions",
+        "description": "Requires roles.manage permission.",
+        "tags": [
+          "Roles & Permissions"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Role ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RolePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Role updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete role",
+        "description": "Requires roles.manage permission. Roles assigned to active users should not be deleted.",
+        "tags": [
+          "Roles & Permissions"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Role ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Role deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
           }
         }
       }
