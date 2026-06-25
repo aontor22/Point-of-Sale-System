@@ -1,16 +1,33 @@
 import React, { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Sidebar, { SidebarItem, SidebarSectionTitle } from "../ui/sidebar";
 import { sidebarData } from "../../data/SidebarData";
 import { filterSidebarSections, getStoredUser } from "@/utils/permissions";
 
+const isCurrentPathInsideItem = (item, pathname) => {
+  if (!item || !pathname) return false;
+
+  if (item.path && (pathname === item.path || pathname.startsWith(`${item.path}/`))) {
+    return true;
+  }
+
+  if (!Array.isArray(item.subItems)) return false;
+
+  return item.subItems.some((sub) => {
+    const subPath = typeof sub === "object" ? sub.path : undefined;
+    return subPath && (pathname === subPath || pathname.startsWith(`${subPath}/`));
+  });
+};
+
 const SidebarView = () => {
+  const location = useLocation();
   const [openMap, setOpenMap] = useState({});
   const toggle = (key) => setOpenMap((m) => ({ ...m, [key]: !m[key] }));
 
   const currentUser = getStoredUser();
   const visibleSidebarData = useMemo(
     () => filterSidebarSections(sidebarData, currentUser),
-    [currentUser?.id, currentUser?.roleId, currentUser?.roleType]
+    [currentUser?.id, currentUser?.roleId, currentUser?.roleType, location.pathname]
   );
 
   return (
@@ -25,7 +42,8 @@ const SidebarView = () => {
               const hasChildren =
                 Array.isArray(item.subItems) && item.subItems.length > 0;
               const key = `${section.title}:${item.name}`;
-              const isOpen = !!openMap[key];
+              const autoOpen = isCurrentPathInsideItem(item, location.pathname);
+              const isOpen = openMap[key] ?? autoOpen;
 
               if (!hasChildren) {
                 return (
