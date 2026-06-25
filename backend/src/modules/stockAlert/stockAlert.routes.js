@@ -10,13 +10,8 @@ const { permission } = require("../../middleware/permission.middleware");
 
 const router = express.Router();
 
-router.get("/", auth, permission("products.view"), getStockAlertSettings);
+router.get("/", auth, permission("stock.view"), getStockAlertSettings);
 
-router.put(
-  "/:id",
-  auth,
-  permission("products.update"),
-  updateStockAlertSetting
-);
+router.put("/:id", auth, permission("stock.update"), updateStockAlertSetting);
 
 module.exports = router;

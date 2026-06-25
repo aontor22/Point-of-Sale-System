@@ -49,6 +49,6 @@ router.get(
 );
 
 router.get("/:id", auth, permission("sales.view"), getSaleById);
-router.patch("/:id/status", auth, permission("sales.create"), updateSaleStatus);
+router.patch("/:id/status", auth, permission("sales.update"), updateSaleStatus);
 
 module.exports = router;
