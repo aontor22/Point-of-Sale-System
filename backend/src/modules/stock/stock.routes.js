@@ -18,18 +18,18 @@ const { permission } = require("../../middleware/permission.middleware");
 
 const router = express.Router();
 
-router.get("/manage", auth, permission("products.view"), getManageStock);
+router.get("/manage", auth, permission("stock.view"), getManageStock);
 
-router.get("/adjustments", auth, permission("products.view"), getStockAdjustments);
-router.post("/adjustments", auth, permission("products.update"), createStockAdjustment);
-router.put("/adjustments/:id", auth, permission("products.update"), updateStockAdjustment);
-router.delete("/adjustments/:id", auth, permission("products.delete"), deleteStockAdjustment);
+router.get("/adjustments", auth, permission("stock.view"), getStockAdjustments);
+router.post("/adjustments", auth, permission("stock.adjust"), createStockAdjustment);
+router.put("/adjustments/:id", auth, permission("stock.adjust"), updateStockAdjustment);
+router.delete("/adjustments/:id", auth, permission("stock.delete"), deleteStockAdjustment);
 
-router.get("/transfers", auth, permission("products.view"), getStockTransfers);
-router.post("/transfers", auth, permission("products.update"), createStockTransfer);
-router.put("/transfers/:id", auth, permission("products.update"), updateStockTransfer);
-router.delete("/transfers/:id", auth, permission("products.delete"), deleteStockTransfer);
+router.get("/transfers", auth, permission("stock.view"), getStockTransfers);
+router.post("/transfers", auth, permission("stock.transfer"), createStockTransfer);
+router.put("/transfers/:id", auth, permission("stock.transfer"), updateStockTransfer);
+router.delete("/transfers/:id", auth, permission("stock.delete"), deleteStockTransfer);
 
-router.get("/valuation", auth, permission("products.view"), getStockValuation);
+router.get("/valuation", auth, permission("stock.view"), getStockValuation);
 
 module.exports = router;

@@ -11,8 +11,8 @@ const { permission } = require("../../middleware/permission.middleware");
 
 const router = express.Router();
 
-router.get("/options", auth, permission("sales.view"), getPosOptions);
-router.get("/products", auth, permission("sales.view"), getPosProducts);
-router.post("/orders", auth, permission("sales.create"), createPosOrder);
+router.get("/options", auth, permission("pos.view"), getPosOptions);
+router.get("/products", auth, permission("pos.view"), getPosProducts);
+router.post("/orders", auth, permission("pos.create"), createPosOrder);
 
 module.exports = router;
