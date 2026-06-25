@@ -1,7 +1,11 @@
 import React from "react";
+import { can, canUiAction } from "@/utils/permissions";
 
-const ButtonComponent = ({ title, icon, isVisible = true, onClick, className = "" }) => {
+const ButtonComponent = ({ title, icon, isVisible = true, onClick, className = "", permission, ...props }) => {
     if (!isVisible) return null;
+
+    const allowed = permission ? can(permission) : canUiAction(title);
+    if (!allowed) return null;
 
     return (
         <button
@@ -12,6 +16,7 @@ const ButtonComponent = ({ title, icon, isVisible = true, onClick, className = "
         text-sm font-medium
         whitespace-nowrap
         ${className}`}
+            {...props}
         >
             {icon}
             {title}

@@ -1,9 +1,11 @@
-import React from 'react'
-import { Button } from './button'
-import { PlusCircle } from 'lucide-react'
+import React from "react";
+import { Button } from "./button";
+import { PlusCircle } from "lucide-react";
+import { canUiAction } from "@/utils/permissions";
 
-const AddImport = (onAdd,
-) => {
+const AddBrand = ({ onAdd }) => {
+    if (!canUiAction("add")) return null;
+
     return (
         <div className="flex items-center gap-2">
             <Button
@@ -15,7 +17,7 @@ const AddImport = (onAdd,
                 Add Brand
             </Button>
         </div>
-    )
-}
+    );
+};
 
-export default AddImport
+export default AddBrand;

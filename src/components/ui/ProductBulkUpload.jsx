@@ -2,9 +2,11 @@ import React, { useRef, useState } from "react";
 import { ProductBulkUploadView } from "@/components/view/BulkView";
 import { importProducts } from "@/services/productService";
 import { appToast } from "@/components/ui/AppToast";
+import { can } from "@/utils/permissions";
 
 export function ProductBulkUpload({ className, onFilesSelected }) {
   const inputRef = useRef(null);
+  const canImportProducts = can("products.create");
 
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -12,6 +14,11 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
   const [result, setResult] = useState(null);
 
   const handleFiles = (files) => {
+    if (!canImportProducts) {
+      appToast.error("Forbidden. You do not have permission to import products");
+      return;
+    }
+
     if (!files) return;
 
     const validFiles = Array.from(files).filter((file) =>
@@ -32,6 +39,11 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
   };
 
   const handleUpload = async () => {
+    if (!canImportProducts) {
+      appToast.error("Forbidden. You do not have permission to import products");
+      return;
+    }
+
     if (!selectedFiles.length) {
       appToast.warning("Please select a file first");
       return;
@@ -110,12 +122,18 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
-        onInputChange={handleInputChange}
+        onInputChange={canImportProducts ? handleInputChange : undefined}
         onUpload={handleUpload}
         onReset={handleReset}
       />
 
-      {selectedFiles.length > 0 && (
+      {!canImportProducts && (
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          You do not have permission to import products.
+        </div>
+      )}
+
+      {canImportProducts && selectedFiles.length > 0 && (
         <div className="flex items-center justify-between rounded-md border bg-white p-4 dark:bg-slate-800">
           <div className="text-sm">
             Selected file:{" "}

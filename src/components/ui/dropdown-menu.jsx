@@ -5,6 +5,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { canUiAction, getNodeText } from "@/utils/permissions"
 
 function DropdownMenu({
   ...props
@@ -53,8 +54,14 @@ function DropdownMenuItem({
   className,
   inset,
   variant = "default",
+  permission,
+  forceVisible = false,
   ...props
 }) {
+  const label = getNodeText(props.children);
+  const allowed = forceVisible || (permission ? canUiAction(permission) : canUiAction(label));
+  if (!allowed) return null;
+
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"

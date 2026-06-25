@@ -1,294 +1,212 @@
-export const ROUTE_PERMISSION_BY_PATH = {
-  "/dashboard": "dashboard.view",
-  "/dashboard/admin": "dashboard.view",
-  "/dashboard/admin2": "dashboard.view",
-  "/dashboard/sales": "dashboard.view",
+const STORAGE_KEYS = [
+  "zensoft_pos_user",
+  "zensoft_pos_permissions",
+  "user",
+  "auth_user",
+];
 
-  "/super-admin": "superadmin.view",
-  "/super-admin/dashboard": "superadmin.view",
-  "/super-admin/companies": "superadmin.manage",
-  "/super-admin/subscriptions": "superadmin.manage",
-  "/super-admin/packages": "superadmin.manage",
-  "/super-admin/domain": "superadmin.manage",
-  "/super-admin/transactions": "superadmin.manage",
-  "/super-admin/overview": "superadmin.view",
-  "/super-admin/activity-log": "superadmin.view",
-
-  "/products": "products.view",
-  "/products/new": "products.create",
-  "/products/expired": "products.view",
-  "/products/low-stock": "products.view",
-  "/categories": "categories.view",
-  "/sub-categories": "subCategories.view",
-  "/brands": "brands.view",
-  "/units": "units.view",
-  "/warranties": "warranties.view",
-  "/print/barcode": "products.view",
-  "/print/qr": "products.view",
-  "/bulk-upload": "products.create",
-
-  "/stock": "stock.view",
-  "/stock/manage": "stock.view",
-  "/stock/adjustment": "stock.adjust",
-  "/stock/transfer": "stock.transfer",
-  "/stock/alert-settings": "stock.update",
-  "/reports/stock-valuation": "reports.view",
-
-  "/reports": "reports.view",
-  "/reports/sales-report": "reports.view",
-  "/reports/purchases-report": "reports.view",
-  "/reports/inventory-report": "reports.view",
-  "/reports/invoice-report": "reports.view",
-  "/reports/supplier-report": "reports.view",
-  "/reports/customer-report": "reports.view",
-  "/reports/product-report": "reports.view",
-  "/reports/expense-report": "reports.view",
-  "/reports/income-report": "reports.view",
-  "/reports/tax-report": "reports.view",
-  "/reports/profit-&-loss": "reports.view",
-  "/reports/annual-report": "reports.view",
-
-  "/peoples": "customers.view",
-  "/peoples/customers": "customers.view",
-  "/peoples/billers": "billers.view",
-  "/peoples/suppliers": "suppliers.view",
-  "/peoples/stores": "stores.view",
-  "/peoples/warehouses": "warehouses.view",
-
-  "/finance": "finance.view",
-  "/finance/expenses": "finance.view",
-  "/finance/income": "finance.view",
-  "/finance/bank-accounts": "finance.bank.manage",
-  "/finance/money-transfer": "finance.transfer.manage",
-  "/finance/balance-sheet": "finance.view",
-  "/finance/trial-balance": "finance.view",
-  "/finance/cash-flow": "finance.view",
-  "/finance/account-statement": "finance.view",
-
-  "/hrm": "hrm.view",
-  "/hrm/employees": "hrm.view",
-  "/hrm/employees/add": "hrm.create",
-  "/hrm/attendance": "hrm.attendance.manage",
-  "/hrm/departments": "hrm.view",
-  "/hrm/designation": "hrm.view",
-  "/hrm/shifts": "hrm.view",
-  "/hrm/leaves": "hrm.view",
-  "/hrm/holidays": "hrm.view",
-  "/hrm/payroll": "hrm.payroll.view",
-
-  "/user": "users.view",
-  "/user/users": "users.view",
-  "/user/roles-permission": "roles.view",
-
-  "/purchases": "purchases.view",
-  "/purchases/purchases": "purchases.view",
-  "/purchases/purchases-return": "purchases.view",
-  "/purchases/purchases-order": "purchases.view",
-
-  "/promo": "promo.view",
-  "/promo/coupons": "promo.view",
-  "/promo/gift-card": "promo.view",
-  "/promo/discount": "promo.view",
-
-  "/sales": "sales.view",
-  "/sales/sales": "sales.view",
-  "/sales/sales/online-orders": "sales.view",
-  "/sales/sales/pos-orders": "sales.view",
-  "/sales/invoice": "sales.view",
-  "/sales/sales-return": "sales.view",
-  "/sales/quotation": "sales.view",
-  "/sales/pos": "pos.view",
-  "/sales/pos/split-hold-bill": "pos.view",
-  "/sales/pos/return-exchange": "pos.view",
-  "/sales/pos/multi-payment-support": "pos.view",
-  "/sales/pos/pos-1": "pos.view",
-  "/sales/pos/pos-2": "pos.view",
-  "/sales/pos/pos-3": "pos.view",
-
-  "/settings": "settings.view",
-  "/settings/general": "settings.view",
-};
-
-const normalizePath = (path = "") => {
-  if (!path) return "";
-  const value = String(path).trim();
-  if (!value) return "";
-  return value.startsWith("/") ? value : `/${value}`;
-};
-
-const extractPermissionKey = (permission) => {
-  if (!permission) return "";
-
-  if (typeof permission === "string") {
-    return permission.trim();
+const safeJsonParse = (value, fallback = null) => {
+  try {
+    return value ? JSON.parse(value) : fallback;
+  } catch (_error) {
+    return fallback;
   }
-
-  if (typeof permission === "object") {
-    return String(
-      permission.key ||
-        permission.permissionKey ||
-        permission.name ||
-        permission.permission?.key ||
-        ""
-    ).trim();
-  }
-
-  return String(permission || "").trim();
 };
 
 export const getStoredUser = () => {
-  const raw = localStorage.getItem("zensoft_pos_user");
-  if (!raw || raw === "undefined") return null;
+  if (typeof window === "undefined") return null;
 
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
+  const directUser = safeJsonParse(localStorage.getItem("zensoft_pos_user"));
+  if (directUser) return directUser;
+
+  for (const key of STORAGE_KEYS) {
+    const parsed = safeJsonParse(localStorage.getItem(key));
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed.user || parsed;
+    }
   }
+
+  return null;
 };
 
-export const normalizePermissions = (user = getStoredUser()) => {
-  if (!user) return [];
-
-  const permissions = new Set();
-
-  const addPermissions = (items) => {
-    if (!Array.isArray(items)) return;
-
-    items.forEach((permission) => {
-      const key = extractPermissionKey(permission);
-      if (key) permissions.add(key);
-    });
-  };
-
-  addPermissions(user.permissions);
-  addPermissions(user.role?.permissions);
-
-  return Array.from(permissions).filter(Boolean);
+const normalizePermissionItem = (permission) => {
+  if (!permission) return null;
+  if (typeof permission === "string") return permission;
+  if (permission.key) return permission.key;
+  if (permission.name) return permission.name;
+  if (permission.module && permission.action) return `${permission.module}.${permission.action}`;
+  return null;
 };
 
-export const isSuperAdmin = (user = getStoredUser()) => {
-  if (!user) return false;
+export const getUserPermissions = () => {
+  if (typeof window === "undefined") return [];
 
-  const roleType = String(user?.roleType || "").toUpperCase();
-  const roleName = String(user?.role?.name || "").toLowerCase();
-  const roleSlug = String(user?.role?.slug || "").toLowerCase();
-  const permissions = normalizePermissions(user);
+  const permissionsFromKey = safeJsonParse(localStorage.getItem("zensoft_pos_permissions"), []);
+  const user = getStoredUser();
 
-  return (
-    roleType === "SUPER_ADMIN" ||
-    roleType === "SUPERADMIN" ||
-    roleName === "super admin" ||
-    roleSlug === "super-admin" ||
-    roleSlug === "super_admin" ||
-    permissions.includes("superadmin.manage")
+  const rawPermissions = [
+    ...(Array.isArray(permissionsFromKey) ? permissionsFromKey : []),
+    ...(Array.isArray(user?.permissions) ? user.permissions : []),
+    ...(Array.isArray(user?.role?.permissions) ? user.role.permissions : []),
+    ...(Array.isArray(user?.role?.rolePermissions)
+      ? user.role.rolePermissions.map((item) => item.permission || item)
+      : []),
+  ];
+
+  return Array.from(
+    new Set(
+      rawPermissions
+        .map(normalizePermissionItem)
+        .filter(Boolean)
+    )
   );
 };
 
-export const hasPermission = (requiredPermission, user = getStoredUser()) => {
-  const permissionKey = extractPermissionKey(requiredPermission);
+export const isSuperAdmin = () => {
+  const user = getStoredUser();
+  const permissions = getUserPermissions();
+  const roleName = String(user?.role?.name || user?.roleName || user?.roleType || "").toLowerCase();
 
-  if (!permissionKey) return true;
-  if (!user) return false;
-  if (isSuperAdmin(user)) return true;
-
-  const permissions = normalizePermissions(user);
-  return permissions.includes(permissionKey);
+  return (
+    roleName.includes("super") ||
+    permissions.includes("*") ||
+    permissions.includes("all") ||
+    permissions.includes("superadmin.manage") ||
+    permissions.includes("superadmin.view")
+  );
 };
 
-export const hasAnyPermission = (requiredPermissions = [], user = getStoredUser()) => {
-  if (!Array.isArray(requiredPermissions) || requiredPermissions.length === 0) {
-    return true;
-  }
+export const can = (permission) => {
+  if (!permission) return true;
+  if (isSuperAdmin()) return true;
 
-  if (!user) return false;
-  if (isSuperAdmin(user)) return true;
-
-  return requiredPermissions.some((permission) => hasPermission(permission, user));
+  const permissions = getUserPermissions();
+  return permissions.includes(permission);
 };
 
-export const getPermissionForPath = (path = "") => {
-  const currentPath = normalizePath(path);
-  if (!currentPath) return null;
-
-  if (ROUTE_PERMISSION_BY_PATH[currentPath]) {
-    return ROUTE_PERMISSION_BY_PATH[currentPath];
-  }
-
-  const matchedPath = Object.keys(ROUTE_PERMISSION_BY_PATH)
-    .filter((routePath) => currentPath === routePath || currentPath.startsWith(`${routePath}/`))
-    .sort((a, b) => b.length - a.length)[0];
-
-  return matchedPath ? ROUTE_PERMISSION_BY_PATH[matchedPath] : null;
+export const canAny = (permissions = []) => {
+  if (!Array.isArray(permissions) || permissions.length === 0) return true;
+  if (isSuperAdmin()) return true;
+  return permissions.some((permission) => can(permission));
 };
 
-export const canAccessPath = (path, user = getStoredUser()) => {
-  const currentPath = normalizePath(path);
-
-  if (!currentPath) return true;
-  if (currentPath === "/logout") return true;
-
-  const requiredPermission = getPermissionForPath(currentPath);
-
-  if (!requiredPermission) return false;
-
-  return hasPermission(requiredPermission, user);
+export const canAll = (permissions = []) => {
+  if (!Array.isArray(permissions) || permissions.length === 0) return true;
+  if (isSuperAdmin()) return true;
+  return permissions.every((permission) => can(permission));
 };
 
-export const canAccessSidebarItem = (item, user = getStoredUser()) => {
-  if (!item) return false;
-
-  if (item.isLogout) return true;
-
-  if (item.permission) {
-    return hasPermission(item.permission, user);
-  }
-
-  if (item.path && canAccessPath(item.path, user)) {
-    return true;
-  }
-
-  if (Array.isArray(item.subItems)) {
-    return item.subItems.some((subItem) => canAccessSidebarItem(subItem, user));
-  }
-
-  return !item.path && !item.permission;
+const currentPath = () => {
+  if (typeof window === "undefined") return "";
+  return window.location.pathname.toLowerCase();
 };
 
-export const filterSidebarSections = (sections = [], user = getStoredUser()) => {
-  return sections
-    .map((section) => {
-      const items = (section.items || [])
-        .map((item) => {
-          if (!Array.isArray(item.subItems)) {
-            return canAccessSidebarItem(item, user) ? item : null;
-          }
+export const getPermissionModuleFromPath = (path = currentPath()) => {
+  const value = String(path || "").toLowerCase();
 
-          const subItems = item.subItems.filter((subItem) =>
-            canAccessSidebarItem(subItem, user)
-          );
+  if (value.startsWith("/dashboard")) return "dashboard";
+  if (value.startsWith("/super-admin")) return "superadmin";
 
-          const parentAllowed = item.permission
-            ? hasPermission(item.permission, user)
-            : item.path
-              ? canAccessPath(item.path, user)
-              : false;
+  if (value === "/products" || value.startsWith("/products/") || value.startsWith("/print/") || value.startsWith("/bulk-upload")) return "products";
+  if (value.startsWith("/categories")) return "categories";
+  if (value.startsWith("/sub-categories")) return "subCategories";
+  if (value.startsWith("/brands")) return "brands";
+  if (value.startsWith("/units")) return "units";
+  if (value.startsWith("/warranties")) return "warranties";
 
-          if (!parentAllowed && subItems.length === 0) {
-            return null;
-          }
+  if (value.startsWith("/stock/adjustment")) return "stock.adjust";
+  if (value.startsWith("/stock/transfer")) return "stock.transfer";
+  if (value.startsWith("/stock")) return "stock";
+  if (value.startsWith("/reports/stock-valuation")) return "reports";
 
-          return {
-            ...item,
-            subItems,
-          };
-        })
-        .filter(Boolean);
+  if (value.startsWith("/peoples/customers")) return "customers";
+  if (value.startsWith("/peoples/billers")) return "billers";
+  if (value.startsWith("/peoples/suppliers")) return "suppliers";
+  if (value.startsWith("/peoples/stores")) return "stores";
+  if (value.startsWith("/peoples/warehouses")) return "warehouses";
 
-      return {
-        ...section,
-        items,
-      };
-    })
-    .filter((section) => section.items.length > 0);
+  if (value.startsWith("/purchases")) return "purchases";
+  if (value.startsWith("/sales/pos/pos")) return "pos";
+  if (value.startsWith("/sales")) return "sales";
+
+  if (value.startsWith("/finance/bank-accounts")) return "finance.bank";
+  if (value.startsWith("/finance/money-transfer")) return "finance.transfer";
+  if (value.startsWith("/finance")) return "finance";
+
+  if (value.startsWith("/hrm/attendance")) return "hrm.attendance";
+  if (value.startsWith("/hrm/payroll")) return "hrm.payroll";
+  if (value.startsWith("/hrm")) return "hrm";
+
+  if (value.startsWith("/promo")) return "promo";
+  if (value.startsWith("/reports")) return "reports";
+  if (value.startsWith("/user/users")) return "users";
+  if (value.startsWith("/user/roles")) return "roles";
+
+  return null;
+};
+
+const textFromNode = (node) => {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textFromNode).join(" ");
+  if (node?.props?.children) return textFromNode(node.props.children);
+  return "";
+};
+
+export const getNodeText = textFromNode;
+
+const getActionFromLabel = (label = "") => {
+  const value = String(label || "").toLowerCase();
+
+  if (!value.trim()) return null;
+  if (/(pdf|excel|xlsx|xls|csv|export|download)/.test(value)) return "export";
+  if (/(delete|remove|trash)/.test(value)) return "delete";
+  if (/(edit|update|change status|update status|edit alert)/.test(value)) return "update";
+  if (/(add|new|create|save|submit|upload|import|mark attendance|add stock|add transfer|add adjustment)/.test(value)) return "create";
+  if (/(view|details|preview|show)/.test(value)) return "view";
+
+  return null;
+};
+
+export const getPermissionForUiAction = (labelOrAction, path = currentPath()) => {
+  const action = ["view", "create", "update", "delete", "export"].includes(labelOrAction)
+    ? labelOrAction
+    : getActionFromLabel(labelOrAction);
+  const moduleName = getPermissionModuleFromPath(path);
+
+  if (!action || !moduleName) return null;
+
+  if (action === "export") return "reports.export";
+
+  if (moduleName === "dashboard") return "dashboard.view";
+  if (moduleName === "superadmin") return action === "view" ? "superadmin.view" : "superadmin.manage";
+  if (moduleName === "reports") return action === "view" ? "reports.view" : "reports.export";
+  if (moduleName === "roles") return action === "view" ? "roles.view" : "roles.manage";
+
+  if (moduleName === "finance.bank") return action === "view" ? "finance.view" : "finance.bank.manage";
+  if (moduleName === "finance.transfer") return action === "view" ? "finance.view" : "finance.transfer.manage";
+
+  if (moduleName === "hrm.attendance") return action === "view" ? "hrm.view" : "hrm.attendance.manage";
+  if (moduleName === "hrm.payroll") return action === "view" ? "hrm.payroll.view" : "hrm.payroll.manage";
+
+  if (moduleName === "stock.adjust") return action === "view" ? "stock.view" : "stock.adjust";
+  if (moduleName === "stock.transfer") return action === "view" ? "stock.view" : "stock.transfer";
+
+  if (moduleName === "pos") return action === "view" ? "pos.view" : "pos.create";
+
+  return `${moduleName}.${action}`;
+};
+
+export const canUiAction = (labelOrAction, path = currentPath()) => {
+  const permission = getPermissionForUiAction(labelOrAction, path);
+  if (!permission) return true;
+  return can(permission);
+};
+
+export const showDeniedToast = (message = "Forbidden. You do not have permission to perform this action") => {
+  try {
+    window.dispatchEvent(new CustomEvent("zensoft:permission-denied", { detail: { message } }));
+  } catch (_error) {
+    // no-op
+  }
 };
