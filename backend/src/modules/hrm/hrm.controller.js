@@ -498,23 +498,66 @@ const getAttendance = async (req, res, next) => {
     const { search = "", employeeId, status, startDate, endDate, page = 1, limit = 10 } = req.query;
     const safePage = Math.max(Number(page), 1);
     const safeLimit = Math.max(Number(limit), 1);
-    const where = {
-      companyId: req.user.companyId,
+
+    const companyId = req.user.companyId;
+    const dateWhere = getDateWhere(startDate, endDate, "date");
+
+    const baseWhere = {
+      companyId,
       ...(employeeId && employeeId !== "all" && { employeeId }),
-      ...(status && status !== "all" && { status: normalizeEnum(status, ATTENDANCE_STATUSES, "PRESENT") }),
-      ...getDateWhere(startDate, endDate, "date"),
+      ...dateWhere,
       ...(search && { employee: { is: { fullName: { contains: search, mode: "insensitive" } } } }),
     };
-    const [attendance, total, present, absent, late, leave] = await Promise.all([
-      prisma.attendance.findMany({ where, skip: (safePage - 1) * safeLimit, take: safeLimit, orderBy: { date: "desc" }, include: { employee: { include: { department: true, position: true } } } }),
+
+    const where = {
+      ...baseWhere,
+      ...(status && status !== "all" && { status: normalizeEnum(status, ATTENDANCE_STATUSES, "PRESENT") }),
+    };
+
+    const [attendance, total, totalEmployees, present, absent, late, leave] = await Promise.all([
+      prisma.attendance.findMany({
+        where,
+        skip: (safePage - 1) * safeLimit,
+        take: safeLimit,
+        orderBy: { date: "desc" },
+        include: { employee: { include: { department: true, position: true } } },
+      }),
       prisma.attendance.count({ where }),
-      prisma.attendance.count({ where: { companyId: req.user.companyId, status: "PRESENT" } }),
-      prisma.attendance.count({ where: { companyId: req.user.companyId, status: "ABSENT" } }),
-      prisma.attendance.count({ where: { companyId: req.user.companyId, status: "LATE" } }),
-      prisma.attendance.count({ where: { companyId: req.user.companyId, status: "ON_LEAVE" } }),
+      prisma.employee.count({
+        where: {
+          companyId,
+          ...(employeeId && employeeId !== "all" && { id: employeeId }),
+          ...(search && { fullName: { contains: search, mode: "insensitive" } }),
+        },
+      }),
+      prisma.attendance.count({ where: { ...baseWhere, status: "PRESENT" } }),
+      prisma.attendance.count({ where: { ...baseWhere, status: "ABSENT" } }),
+      prisma.attendance.count({ where: { ...baseWhere, status: "LATE" } }),
+      prisma.attendance.count({ where: { ...baseWhere, status: "ON_LEAVE" } }),
     ]);
-    const attendanceRate = total ? present / total : 0;
-    return res.status(200).json({ success: true, message: "Attendance fetched successfully", data: { attendance: attendance.map(normalizeDecimalRow), items: attendance.map(normalizeDecimalRow), summary: { totalAttendance: total, present, absent, late, onLeave: leave, attendanceRate }, pagination: getPagination(safePage, safeLimit, total) } });
+
+    const attendanceRate = totalEmployees ? present / totalEmployees : 0;
+    const mappedAttendance = attendance.map(normalizeDecimalRow);
+
+    return res.status(200).json({
+      success: true,
+      message: "Attendance fetched successfully",
+      data: {
+        attendance: mappedAttendance,
+        items: mappedAttendance,
+        summary: {
+          totalEmployees,
+          totalAttendance: total,
+          present,
+          absent,
+          late,
+          onLeave: leave,
+          attendanceRate,
+          selectedDate: startDate || null,
+        },
+        pagination: getPagination(safePage, safeLimit, total),
+      },
+    });
   } catch (error) {
     next(error);
   }
