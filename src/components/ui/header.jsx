@@ -127,8 +127,14 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
 
     useEffect(() => {
         loadTopbarData();
-        const interval = window.setInterval(loadTopbarData, 45000);
-        return () => window.clearInterval(interval);
+        const interval = window.setInterval(loadTopbarData, 30000);
+
+        window.addEventListener("zensoft:topbar-refresh", loadTopbarData);
+
+        return () => {
+            window.clearInterval(interval);
+            window.removeEventListener("zensoft:topbar-refresh", loadTopbarData);
+        };
     }, [loadTopbarData]);
 
     const toggleFullscreen = () => {
