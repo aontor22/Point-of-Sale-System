@@ -83,6 +83,7 @@ import Payroll from "./pages/hrm/Payroll";
 
 import Users from "./pages/userManagement/Users";
 import RolesPermission from "./pages/userManagement/RolesPermission";
+import DeleteAccountRequest from "./pages/userManagement/DeleteAccountRequest";
 
 import Purchase from "./pages/purchase/Purchases";
 import PurchaseReturn from "./pages/purchase/PurchasesReturn";
@@ -303,6 +304,7 @@ function App() {
 
             <Route path="/user/users" element={withPermission("users.view", <Users />)} />
             <Route path="/user/roles-permission" element={withPermission("roles.view", <RolesPermission />)} />
+            <Route path="/user/delete-account-request" element={withPermission("users.view", <DeleteAccountRequest />)} />
 
             <Route path="/purchases/purchases" element={withPermission("purchases.view", <Purchase />)} />
             <Route
