@@ -219,60 +219,56 @@ export const sidebarData = [
         items: [
             {
                 name: "General Settings", icon: Settings, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
-                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
-                    { name: "POS 4", path: "sales/pos/pos-4" },
-                    { name: "POS 5", path: "sales/pos/pos-5" },
-
+                    { name: "Company Profile", path: "/settings/general/company-profile" },
+                    { name: "Localization", path: "/settings/general/localization" },
+                    { name: "Business Hours", path: "/settings/general/business-hours" },
+                    { name: "Invoice & Receipt", path: "/settings/general/invoice-receipt" },
+                    { name: "Notifications", path: "/settings/general/notifications" },
                 ]
             },
             {
-                name: "Website Settings", icon: Globe, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
-                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
-                    { name: "POS 1", path: "/sales/pos/pos-1" },
-                    { name: "POS 2", path: "/sales/pos/pos-2" },
-                    { name: "POS 3", path: "/sales/pos/pos-3" },
-
-
+                name: "Website Settings", icon: Globe, path: "/settings/website", subItems: [
+                    { name: "SEO Settings", path: "/settings/website/seo" },
+                    { name: "Website Theme", path: "/settings/website/theme" },
+                    { name: "Homepage Content", path: "/settings/website/homepage" },
+                    { name: "Social Links", path: "/settings/website/social-links" },
+                    { name: "Footer Settings", path: "/settings/website/footer" },
                 ]
-            }, {
-                name: "App Settings", icon: Smartphone, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
-                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
-                    { name: "POS 4", path: "sales/pos/pos-4" },
-                    { name: "POS 5", path: "sales/pos/pos-5" },
-
+            },
+            {
+                name: "App Settings", icon: Smartphone, path: "/settings/app", subItems: [
+                    { name: "App Basic", path: "/settings/app/basic" },
+                    { name: "App Appearance", path: "/settings/app/appearance" },
+                    { name: "Push Notifications", path: "/settings/app/push-notifications" },
+                    { name: "POS Settings", path: "/settings/app/pos-settings" },
+                    { name: "Mobile App", path: "/settings/app/mobile" },
                 ]
-            }, {
-                name: "System Settings", icon: Monitor, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
-                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
-                    { name: "POS 4", path: "sales/pos/pos-4" },
-                    { name: "POS 5", path: "sales/pos/pos-5" },
-
+            },
+            {
+                name: "System Settings", icon: Monitor, path: "/settings/system", subItems: [
+                    { name: "Security Settings", path: "/settings/system/security" },
+                    { name: "Backup Settings", path: "/settings/system/backup" },
+                    { name: "Maintenance Mode", path: "/settings/system/maintenance" },
+                    { name: "Email Settings", path: "/settings/system/email" },
+                    { name: "Audit Log", path: "/settings/system/audit-log" },
                 ]
-            }, {
-                name: "Financial Settings", icon: TbSettingsDollar, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
-                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
-                    { name: "POS 4", path: "sales/pos/pos-4" },
-                    { name: "POS 5", path: "sales/pos/pos-5" },
-
+            },
+            {
+                name: "Financial Settings", icon: TbSettingsDollar, path: "/settings/financial", subItems: [
+                    { name: "Tax Settings", path: "/settings/financial/tax" },
+                    { name: "Currency Settings", path: "/settings/financial/currency" },
+                    { name: "Payment Methods", path: "/settings/financial/payment-methods" },
+                    { name: "Expense Settings", path: "/settings/financial/expense" },
+                    { name: "Invoice Payment", path: "/settings/financial/invoice-payment" },
                 ]
-            }, {
-                name: "Other Settings", icon: Bolt, path: "/settings/general", subItems: [
-                    { name: "Split/Hold Bill", path: "/sales/pos/split-hold-bill" },
-                    { name: "Return/Exchange", path: "/sales/pos/return-exchange" },
-                    { name: "Multi payment Support", path: "/sales/pos/multi-payment-support" },
-                    { name: "POS 4", path: "sales/pos/pos-4" },
-                    { name: "POS 5", path: "sales/pos/pos-5" },
-
+            },
+            {
+                name: "Other Settings", icon: Bolt, path: "/settings/other", subItems: [
+                    { name: "Printer Settings", path: "/settings/other/printer" },
+                    { name: "Barcode Settings", path: "/settings/other/barcode" },
+                    { name: "Terms & Conditions", path: "/settings/other/terms" },
+                    { name: "Custom Fields", path: "/settings/other/custom-fields" },
+                    { name: "Integrations", path: "/settings/other/integrations" },
                 ]
             },
             { name: "Logout", icon: UserLock, path: "/logout", isLogout: true }
