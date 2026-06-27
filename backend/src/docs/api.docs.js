@@ -1,6 +1,3 @@
-// Static OpenAPI route documentation for Zensoft POS Backend API.
-// This file exports docs directly so production does not depend on swagger-jsdoc file scanning.
-
 module.exports = {
   "tags": [
     {
@@ -102,6 +99,26 @@ module.exports = {
     {
       "name": "Roles & Permissions",
       "description": "Role and permission management APIs"
+    },
+    {
+      "name": "Delete Account Requests",
+      "description": "Delete account request workflow APIs"
+    },
+    {
+      "name": "Topbar Notifications",
+      "description": "Header notification APIs"
+    },
+    {
+      "name": "Topbar Messages",
+      "description": "Header message APIs"
+    },
+    {
+      "name": "Profile",
+      "description": "Logged-in user profile APIs"
+    },
+    {
+      "name": "Settings",
+      "description": "Application settings APIs"
     }
   ],
   "components": {
@@ -1687,6 +1704,179 @@ module.exports = {
               "products.view",
               "users.view"
             ]
+          }
+        }
+      },
+      "DeleteAccountRequestPayload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "example": "user_123"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Duplicate account created by mistake"
+          },
+          "notes": {
+            "type": "string",
+            "example": "Please verify before completing the request"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "example": "PENDING"
+          }
+        }
+      },
+      "DeleteAccountRequestStatusPayload": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "example": "APPROVED"
+          },
+          "adminNote": {
+            "type": "string",
+            "example": "Approved after review"
+          }
+        }
+      },
+      "NotificationPayload": {
+        "type": "object",
+        "required": [
+          "title",
+          "message"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Low Stock Alert"
+          },
+          "message": {
+            "type": "string",
+            "example": "Product stock is below alert quantity."
+          },
+          "type": {
+            "type": "string",
+            "example": "stock"
+          },
+          "link": {
+            "type": "string",
+            "example": "/stock/manage"
+          },
+          "targetUserId": {
+            "type": "string",
+            "example": "user_123"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "MessagePayload": {
+        "type": "object",
+        "required": [
+          "subject",
+          "message"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "example": "New support message"
+          },
+          "message": {
+            "type": "string",
+            "example": "A new message has been received."
+          },
+          "senderName": {
+            "type": "string",
+            "example": "Admin"
+          },
+          "senderEmail": {
+            "type": "string",
+            "example": "admin@zensoftlab.com"
+          },
+          "targetUserId": {
+            "type": "string",
+            "example": "user_123"
+          },
+          "link": {
+            "type": "string",
+            "example": "/messages"
+          }
+        }
+      },
+      "ProfilePayload": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Udoy Chowdhury"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@zensoftlab.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801700000000"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "Image URL or compressed base64 data URL"
+          }
+        }
+      },
+      "ProfilePasswordPayload": {
+        "type": "object",
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "example": "Admin@12345"
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "example": "NewAdmin@12345"
+          }
+        }
+      },
+      "SettingsPagePayload": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Settings key/value object for the selected settings page.",
+            "additionalProperties": true,
+            "example": {
+              "companyName": "Zensoft POS",
+              "timezone": "Asia/Dhaka",
+              "currency": "BDT"
+            }
           }
         }
       }
@@ -13580,6 +13770,802 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden - missing required permission"
+          }
+        }
+      }
+    },
+    "/delete-account-requests": {
+      "get": {
+        "summary": "List delete account requests",
+        "description": "Requires users.view permission. Supports search/status/date filters from the UI.",
+        "tags": [
+          "Delete Account Requests"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search by user name/email/reason"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ALL",
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "CANCELLED",
+                "COMPLETED"
+              ]
+            },
+            "description": "Filter by request status"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete account requests fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires users.view permission"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create delete account request",
+        "description": "Requires users.delete permission. Used by User Management > Delete Account Request page.",
+        "tags": [
+          "Delete Account Requests"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequestPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Delete account request created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires users.delete permission"
+          }
+        }
+      }
+    },
+    "/delete-account-requests/{id}": {
+      "get": {
+        "summary": "Get delete account request by ID",
+        "description": "Requires users.view permission.",
+        "tags": [
+          "Delete Account Requests"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Delete account request ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete account request fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires users.view permission"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete account request",
+        "description": "Requires users.delete permission.",
+        "tags": [
+          "Delete Account Requests"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Delete account request ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete account request deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires users.delete permission"
+          }
+        }
+      }
+    },
+    "/delete-account-requests/{id}/status": {
+      "put": {
+        "summary": "Update delete account request status",
+        "description": "Requires users.delete permission. Supports approve, reject, cancel and complete workflow.",
+        "tags": [
+          "Delete Account Requests"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Delete account request ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequestStatusPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Delete account request status updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires users.delete permission"
+          }
+        }
+      }
+    },
+    "/topbar/notifications": {
+      "get": {
+        "summary": "List topbar notifications",
+        "description": "Returns notifications and unread count for the logged-in user.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Maximum items to return"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create topbar notification",
+        "description": "Creates a notification. Auto triggers also create notifications internally when important module actions happen.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Notification created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/notifications/read-all": {
+      "put": {
+        "summary": "Mark all notifications as read",
+        "description": "Marks all notifications for the logged-in user as read.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "responses": {
+          "200": {
+            "description": "All notifications marked as read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/notifications/{id}/read": {
+      "put": {
+        "summary": "Mark notification as read",
+        "description": "Marks a single notification as read.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Notification ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification marked as read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/notifications/{id}": {
+      "delete": {
+        "summary": "Delete notification",
+        "description": "Deletes a notification for the logged-in user.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Notification ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/messages": {
+      "get": {
+        "summary": "List topbar messages",
+        "description": "Returns messages and unread count for the logged-in user.",
+        "tags": [
+          "Topbar Messages"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Maximum items to return"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create topbar message",
+        "description": "Creates a message for the logged-in user or a target user.",
+        "tags": [
+          "Topbar Messages"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessagePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Message created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/messages/{id}/read": {
+      "put": {
+        "summary": "Mark message as read",
+        "description": "Marks a single message as read.",
+        "tags": [
+          "Topbar Messages"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Message ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Message marked as read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/messages/{id}": {
+      "delete": {
+        "summary": "Delete message",
+        "description": "Deletes a message for the logged-in user.",
+        "tags": [
+          "Topbar Messages"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Message ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Message deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/profile": {
+      "get": {
+        "summary": "Get logged-in profile",
+        "description": "Returns the logged-in user profile with role and permission details.",
+        "tags": [
+          "Profile"
+        ],
+        "responses": {
+          "200": {
+            "description": "Profile fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update logged-in profile",
+        "description": "Updates profile name, phone and optional avatar image.",
+        "tags": [
+          "Profile"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/profile/password": {
+      "put": {
+        "summary": "Change profile password",
+        "description": "Changes password for the logged-in user.",
+        "tags": [
+          "Profile"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePasswordPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/settings": {
+      "get": {
+        "summary": "Get all settings",
+        "description": "Requires settings.view permission. Returns all stored settings grouped by section and page.",
+        "tags": [
+          "Settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "Settings fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.view permission"
+          }
+        }
+      }
+    },
+    "/settings/{section}/{page}": {
+      "get": {
+        "summary": "Get settings page",
+        "description": "Requires settings.view permission.",
+        "tags": [
+          "Settings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "general"
+            },
+            "description": "Settings section"
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "company-profile"
+            },
+            "description": "Settings page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Settings page fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.view permission"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update settings page",
+        "description": "Requires settings.update permission.",
+        "tags": [
+          "Settings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "general"
+            },
+            "description": "Settings section"
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "company-profile"
+            },
+            "description": "Settings page"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsPagePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Settings page updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.update permission"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Reset settings page",
+        "description": "Requires settings.update permission. Resets selected settings page to default/empty data.",
+        "tags": [
+          "Settings"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "general"
+            },
+            "description": "Settings section"
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "company-profile"
+            },
+            "description": "Settings page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Settings page reset successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.update permission"
           }
         }
       }
