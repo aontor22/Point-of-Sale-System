@@ -28,46 +28,10 @@ const inputClass =
 
 const labelClass = "mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200";
 
-const normalizeBoolean = (value) => {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return value === 1;
-  if (typeof value === "string") {
-    const normalized = value.trim().toLowerCase();
-    if (["true", "1", "yes", "on"].includes(normalized)) return true;
-    if (["false", "0", "no", "off", ""].includes(normalized)) return false;
-  }
-  return Boolean(value);
-};
-
 const normalizeValue = (field, value) => {
-  if (field.type === "switch") return normalizeBoolean(value);
+  if (field.type === "switch") return Boolean(value);
   if (field.type === "number") return value === "" || value === null || value === undefined ? "" : Number(value);
   return value ?? "";
-};
-
-const normalizeSettingKey = (value = "") =>
-  String(value || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
-
-const normalizeIncomingSettings = (settings = {}, fields = []) => {
-  const normalized = {};
-  const source = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
-
-  fields.forEach((field) => {
-    const directValue = Object.prototype.hasOwnProperty.call(source, field.key) ? source[field.key] : undefined;
-    const matchedKey = Object.keys(source).find(
-      (key) => normalizeSettingKey(key) === normalizeSettingKey(field.key)
-    );
-    const rawValue = directValue !== undefined ? directValue : matchedKey ? source[matchedKey] : undefined;
-
-    if (rawValue !== undefined) {
-      normalized[field.key] = normalizeValue(field, rawValue);
-    }
-  });
-
-  return normalized;
 };
 
 function SettingField({ field, value, onChange, disabled }) {
@@ -124,14 +88,14 @@ function SettingField({ field, value, onChange, disabled }) {
         <button
           type="button"
           disabled={disabled}
-          onClick={() => update(!normalizeBoolean(value))}
+          onClick={() => update(!value)}
           className={`relative h-6 w-11 rounded-full transition ${
-            normalizeBoolean(value) ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-700"
+            value ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-700"
           } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
         >
           <span
             className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition ${
-              normalizeBoolean(value) ? "left-6" : "left-1"
+              value ? "left-6" : "left-1"
             }`}
           />
         </button>
@@ -203,7 +167,7 @@ export default function SettingsPage() {
       setLoading(true);
       const defaults = getDefaultValues(page);
       const response = await getSettingsPage(section.key, page.key);
-      setValues({ ...defaults, ...normalizeIncomingSettings(response?.settings, fields) });
+      setValues({ ...defaults, ...(response?.settings || {}) });
     } catch (error) {
       console.error("Failed to load settings", error);
       setValues(getDefaultValues(page));
@@ -234,11 +198,10 @@ export default function SettingsPage() {
         settings: values,
         fields,
       });
-      setValues({
-        ...getDefaultValues(page),
-        ...values,
-        ...normalizeIncomingSettings(response?.settings || values, fields),
-      });
+      setValues({ ...getDefaultValues(page), ...(response?.settings || values) });
+      window.dispatchEvent(new CustomEvent("zensoft:settings-refresh", {
+        detail: { section: section.key, page: page.key },
+      }));
       appToast.success("Settings saved successfully");
     } catch (error) {
       console.error("Failed to save settings", error);
@@ -260,6 +223,9 @@ export default function SettingsPage() {
       setSaving(true);
       await resetSettingsPage(section.key, page.key);
       setValues(getDefaultValues(page));
+      window.dispatchEvent(new CustomEvent("zensoft:settings-refresh", {
+        detail: { section: section.key, page: page.key },
+      }));
       appToast.success("Settings reset successfully");
     } catch (error) {
       console.error("Failed to reset settings", error);
