@@ -1,28 +1,72 @@
 import {
     Bell,
     CirclePlus,
+    LogOut,
     Mail,
     Maximize,
     Minimize,
     Monitor,
+    Moon,
     Search,
     Settings,
     Sun,
-    Moon,
+    UserRound,
 } from "lucide-react";
-import React, { useEffect, useState } from "react";
-import user from "../../assets/image.png";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import fallbackUser from "../../assets/image.png";
 import { useNavigate } from "react-router-dom";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { getCurrentUser, logoutUser } from "@/services/authService";
+import {
+    getMessages,
+    getNotifications,
+    markMessageRead,
+    markNotificationRead,
+} from "@/services/topbarService";
+import { appToast } from "@/components/ui/AppToast";
+
+const getInitials = (name = "") => {
+    const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
+    return parts.slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "US";
+};
+
+const getRoleLabel = (user) => {
+    return user?.role?.name || String(user?.roleType || "User").replaceAll("_", " ");
+};
+
+const formatTime = (value) => {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+    });
+};
 
 const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [theme, setTheme] = useState("light");
+    const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+    const [notifications, setNotifications] = useState([]);
+    const [notificationUnread, setNotificationUnread] = useState(0);
+    const [messages, setMessages] = useState([]);
+    const [messageUnread, setMessageUnread] = useState(0);
+
+    const navigate = useNavigate();
+
+    const avatar = currentUser?.avatar || fallbackUser;
+    const userName = currentUser?.fullName || "User";
+    const roleLabel = useMemo(() => getRoleLabel(currentUser), [currentUser]);
 
     useEffect(() => {
         const stored = localStorage.getItem("theme");
@@ -48,9 +92,44 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
         };
 
         document.addEventListener("fullscreenchange", handleFullscreenChange);
-        return () =>
-            document.removeEventListener("fullscreenchange", handleFullscreenChange);
+        return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
     }, []);
+
+    useEffect(() => {
+        const syncUser = (event) => {
+            setCurrentUser(event?.detail?.user || getCurrentUser());
+        };
+
+        window.addEventListener("zensoft:profile-updated", syncUser);
+        window.addEventListener("storage", syncUser);
+
+        return () => {
+            window.removeEventListener("zensoft:profile-updated", syncUser);
+            window.removeEventListener("storage", syncUser);
+        };
+    }, []);
+
+    const loadTopbarData = useCallback(async () => {
+        try {
+            const [notificationData, messageData] = await Promise.all([
+                getNotifications({ limit: 5 }),
+                getMessages({ limit: 5 }),
+            ]);
+
+            setNotifications(notificationData?.notifications || []);
+            setNotificationUnread(Number(notificationData?.unreadCount || 0));
+            setMessages(messageData?.messages || []);
+            setMessageUnread(Number(messageData?.unreadCount || 0));
+        } catch (_error) {
+            // Keep header silent if the topbar data is temporarily unavailable.
+        }
+    }, []);
+
+    useEffect(() => {
+        loadTopbarData();
+        const interval = window.setInterval(loadTopbarData, 45000);
+        return () => window.clearInterval(interval);
+    }, [loadTopbarData]);
 
     const toggleFullscreen = () => {
         if (!document.fullscreenElement) {
@@ -64,26 +143,50 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
         setTheme((prev) => (prev === "dark" ? "light" : "dark"));
     };
 
-    const navigate = useNavigate();
-
-    const handleComingSoon = (e) => {
-        e.preventDefault();
-        navigate("/coming-soon");
+    const handleLogout = () => {
+        logoutUser();
+        navigate("/login", { replace: true });
     };
 
-    const handleMaintenance = (e) => {
-        e.preventDefault();
-        navigate("/maintenance");
+    const handleOpenNotification = async (item) => {
+        try {
+            if (!item.isRead) await markNotificationRead(item.id);
+            await loadTopbarData();
+            navigate(item.link || "/notifications");
+        } catch (error) {
+            appToast.error(error?.response?.data?.message || "Failed to open notification");
+        }
     };
 
-    const handleDashboard = (e) => {
-        e.preventDefault();
-        navigate("/");
+    const handleOpenMessage = async (item) => {
+        try {
+            if (!item.isRead && item.toUserId === currentUser?.id) await markMessageRead(item.id);
+            await loadTopbarData();
+            navigate("/messages");
+        } catch (error) {
+            appToast.error(error?.response?.data?.message || "Failed to open message");
+        }
     };
 
-    const handleSettings = (e) => {
-        e.preventDefault();
-        navigate("/");
+    const renderAvatar = (sizeClass = "w-8 h-8") => {
+        if (avatar) {
+            return (
+                <img
+                    src={avatar}
+                    alt={userName}
+                    className={`${sizeClass} rounded-full object-cover ring-2 ring-blue-500`}
+                    onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                    }}
+                />
+            );
+        }
+
+        return (
+            <span className={`${sizeClass} rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center ring-2 ring-blue-500`}>
+                {getInitials(userName)}
+            </span>
+        );
     };
 
     return (
@@ -102,7 +205,11 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
 
                 <div className="flex items-center space-x-3">
                     <div className="border-r border-slate-200 dark:border-slate-300 px-4">
-                        <button className="hidden lg:flex items-center space-x-2 py-2 px-4 bg-blue-300 text-blue-950 rounded hover:shadow-lg transition-all">
+                        <button
+                            type="button"
+                            onClick={() => navigate("/products/new")}
+                            className="hidden lg:flex items-center space-x-2 py-2 px-4 bg-blue-300 text-blue-950 rounded hover:shadow-lg transition-all"
+                        >
                             <CirclePlus className="w-4 h-4" />
                             <span className="text-sm font-medium">Add New</span>
                         </button>
@@ -111,15 +218,9 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                     <button
                         onClick={toggleTheme}
                         className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                        title={
-                            theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-                        }
+                        title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
                     >
-                        {theme === "dark" ? (
-                            <Sun className="w-5 h-5" />
-                        ) : (
-                            <Moon className="w-5 h-5" />
-                        )}
+                        {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                     </button>
 
                     <button
@@ -127,23 +228,102 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                         className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                         title={isFullscreen ? "Exit full screen" : "Enter full screen"}
                     >
-                        {isFullscreen ? (
-                            <Minimize className="w-5 h-5" />
-                        ) : (
-                            <Maximize className="w-5 h-5" />
-                        )}
+                        {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
                     </button>
 
-                    <button onClick={handleMaintenance} title="Mail" className="relative p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        <Mail className="w-5 h-5" />
-                        <span className="absolute -top-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                            1
-                        </span>
-                    </button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button title="Messages" className="relative p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                <Mail className="w-5 h-5" />
+                                {messageUnread > 0 && (
+                                    <span className="absolute -top-1 -right-1 min-w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center px-1">
+                                        {messageUnread > 99 ? "99+" : messageUnread}
+                                    </span>
+                                )}
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-80 bg-white">
+                            <DropdownMenuLabel className="flex items-center justify-between">
+                                <span>Messages</span>
+                                <span className="text-xs text-slate-500">{messageUnread} unread</span>
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <div className="max-h-72 overflow-y-auto">
+                                {messages.length === 0 ? (
+                                    <div className="px-3 py-6 text-center text-sm text-slate-500">No messages found</div>
+                                ) : (
+                                    messages.map((item) => (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => handleOpenMessage(item)}
+                                            className="w-full text-left px-3 py-3 hover:bg-slate-50 rounded-md border-b last:border-b-0"
+                                        >
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-semibold text-slate-800 truncate">{item.subject}</p>
+                                                    <p className="text-xs text-slate-500 truncate">{item.message || "No message body"}</p>
+                                                    <p className="text-[11px] text-slate-400 mt-1">{item.fromName || "System"} · {formatTime(item.sentAt)}</p>
+                                                </div>
+                                                {!item.isRead && item.toUserId === currentUser?.id && <span className="w-2 h-2 mt-1 rounded-full bg-blue-600" />}
+                                            </div>
+                                        </button>
+                                    ))
+                                )}
+                            </div>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/messages")} className="justify-center text-blue-600 font-medium">
+                                View all messages
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
 
-                    <button onClick={handleComingSoon} title="Notification" className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                        <Bell className="w-5 h-5" />
-                    </button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button title="Notifications" className="relative p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                <Bell className="w-5 h-5" />
+                                {notificationUnread > 0 && (
+                                    <span className="absolute -top-1 -right-1 min-w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center px-1">
+                                        {notificationUnread > 99 ? "99+" : notificationUnread}
+                                    </span>
+                                )}
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-80 bg-white">
+                            <DropdownMenuLabel className="flex items-center justify-between">
+                                <span>Notifications</span>
+                                <span className="text-xs text-slate-500">{notificationUnread} unread</span>
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <div className="max-h-72 overflow-y-auto">
+                                {notifications.length === 0 ? (
+                                    <div className="px-3 py-6 text-center text-sm text-slate-500">No notifications found</div>
+                                ) : (
+                                    notifications.map((item) => (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => handleOpenNotification(item)}
+                                            className="w-full text-left px-3 py-3 hover:bg-slate-50 rounded-md border-b last:border-b-0"
+                                        >
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-semibold text-slate-800 truncate">{item.title}</p>
+                                                    <p className="text-xs text-slate-500 truncate">{item.message || "No details"}</p>
+                                                    <p className="text-[11px] text-slate-400 mt-1">{formatTime(item.createdAt)}</p>
+                                                </div>
+                                                {!item.isRead && <span className="w-2 h-2 mt-1 rounded-full bg-red-500" />}
+                                            </div>
+                                        </button>
+                                    ))
+                                )}
+                            </div>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/notifications")} className="justify-center text-blue-600 font-medium">
+                                View all notifications
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -152,23 +332,10 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                 <span>POS</span>
                             </button>
                         </DropdownMenuTrigger>
-
-                        <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem
-                                onClick={() => navigate("/sales/pos/pos-1")}
-                            >
-                                POS 1
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => navigate("/sales/pos/pos-2")}
-                            >
-                                POS 2
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => navigate("/sales/pos/pos-3")}
-                            >
-                                POS 3
-                            </DropdownMenuItem>
+                        <DropdownMenuContent align="end" className="w-40 bg-white">
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/sales/pos/pos-1")}>POS 1</DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/sales/pos/pos-2")}>POS 2</DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/sales/pos/pos-3")}>POS 3</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
 
@@ -178,36 +345,47 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                 <Settings className="w-5 h-5" />
                             </button>
                         </DropdownMenuTrigger>
-
-                        <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem
-                                onClick={() => navigate("/settings/general")}
-                            >
-                                General Setting
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                onClick={() => navigate("/settings/")}
-                            >
-                                Website Settings
-                            </DropdownMenuItem>
+                        <DropdownMenuContent align="end" className="w-44 bg-white">
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/general")}>General Setting</DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/website")}>Website Settings</DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/app")}>App Settings</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
 
-                    <div onClick={handleDashboard} className="flex items-center cursor-pointer space-x-3 pl-3 border-l border-slate-200 dark:border-slate-700">
-                        <img
-                            src={user}
-                            alt="user"
-                            className="w-8 h-8 rounded-full ring-2 ring-blue-500"
-                        />
-                        <div className="hidden md:block">
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                                Udoy Chowdhury
-                            </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                                Administrator
-                            </p>
-                        </div>
-                    </div>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button className="flex items-center cursor-pointer space-x-3 pl-3 border-l border-slate-200 dark:border-slate-700">
+                                {renderAvatar("w-8 h-8")}
+                                <div className="hidden md:block text-left">
+                                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400 max-w-36 truncate">{userName}</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-36 truncate">{roleLabel}</p>
+                                </div>
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56 bg-white">
+                            <div className="px-3 py-3 flex items-center gap-3">
+                                {renderAvatar("w-10 h-10")}
+                                <div className="min-w-0">
+                                    <p className="text-sm font-semibold text-slate-800 truncate">{userName}</p>
+                                    <p className="text-xs text-slate-500 truncate">{currentUser?.email}</p>
+                                </div>
+                            </div>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/profile")}>
+                                <UserRound className="w-4 h-4" /> Profile
+                            </DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/messages")}>
+                                <Mail className="w-4 h-4" /> Messages
+                            </DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/notifications")}>
+                                <Bell className="w-4 h-4" /> Notifications
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem forceVisible onClick={handleLogout} className="text-red-600">
+                                <LogOut className="w-4 h-4" /> Logout
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
         </div>
