@@ -52,6 +52,11 @@ export default function Notifications() {
 
   useEffect(() => {
     loadNotifications(1);
+
+    const handleTopbarRefresh = () => loadNotifications(1);
+    window.addEventListener("zensoft:topbar-refresh", handleTopbarRefresh);
+
+    return () => window.removeEventListener("zensoft:topbar-refresh", handleTopbarRefresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
