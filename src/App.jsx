@@ -84,7 +84,6 @@ import Payroll from "./pages/hrm/Payroll";
 import Users from "./pages/userManagement/Users";
 import RolesPermission from "./pages/userManagement/RolesPermission";
 import DeleteAccountRequest from "./pages/userManagement/DeleteAccountRequest";
-import SettingsPage from "./pages/settings/SettingsPage";
 
 import Purchase from "./pages/purchase/Purchases";
 import PurchaseReturn from "./pages/purchase/PurchasesReturn";
@@ -110,6 +109,10 @@ import { CartProvider } from "@/context/CartContext1";
 import UserLogin from "./pages/UserLogin";
 import ComingSoon from "./pages/ComingSoon";
 import MaintenancePage from "./pages/Maintenance";
+
+import Messages from "./pages/topbar/Messages";
+import Notifications from "./pages/topbar/Notifications";
+import Profile from "./pages/profile/Profile";
 
 import { logoutUser } from "@/services/authService";
 
@@ -205,6 +208,10 @@ function App() {
             <Route path="/dashboard/admin" element={withPermission("dashboard.view", <Dashboard />)} />
             <Route path="/dashboard/admin2" element={withPermission("dashboard.view", <Dashboard2 />)} />
             <Route path="/dashboard/sales" element={withPermission("dashboard.view", <SaleDashboard />)} />
+
+            <Route path="/messages" element={<Messages />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/profile" element={<Profile />} />
 
             <Route path="/super-admin/dashboard" element={withPermission("superadmin.view", <DashBoard />)} />
             <Route path="/super-admin/companies" element={withPermission("superadmin.manage", <Companies />)} />
@@ -332,9 +339,6 @@ function App() {
             <Route path="/sales/pos/pos-1" element={withPermission("pos.view", <POS1 />)} />
             <Route path="/sales/pos/pos-2" element={withPermission("pos.view", <POS2 />)} />
             <Route path="/sales/pos/pos-3" element={withPermission("pos.view", <POS3 />)} />
-
-            <Route path="/settings/:section" element={withPermission("settings.view", <SettingsPage />)} />
-            <Route path="/settings/:section/:page" element={withPermission("settings.view", <SettingsPage />)} />
 
             <Route
               path="*"
