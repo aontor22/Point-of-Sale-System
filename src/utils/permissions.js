@@ -79,6 +79,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/user": "users.view",
   "/user/users": "users.view",
   "/user/roles-permission": "roles.view",
+  "/user/delete-account-request": "users.view",
 
   "/purchases": "purchases.view",
   "/purchases/purchases": "purchases.view",
@@ -391,6 +392,7 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/promo")) return "promo";
   if (value.startsWith("/reports")) return "reports";
   if (value.startsWith("/user/users")) return "users";
+  if (value.startsWith("/user/delete-account-request")) return "users";
   if (value.startsWith("/user/roles")) return "roles";
 
   return null;
