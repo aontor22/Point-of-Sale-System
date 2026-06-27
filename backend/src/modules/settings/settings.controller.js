@@ -1,5 +1,6 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const { notifySafely } = require("../../utils/notification.util");
 
 let tableReady = false;
 
@@ -237,6 +238,17 @@ const updateSettingsPage = async (req, res, next) => {
 
     rows.forEach((row) => savedRows.push(normalizeRow(row)));
 
+    await notifySafely({
+      companyId,
+      title: "Settings Updated",
+      message: `${section} / ${page} settings were updated.`,
+      type: "SETTINGS",
+      link: `/settings/${section}/${page}`,
+      createdById: req.user?.id || null,
+      permissionKeys: ["settings.view", "settings.update"],
+      roleTypes: ["SUPER_ADMIN", "ADMIN"],
+    });
+
     res.status(200).json({
       success: true,
       message: "Settings saved successfully",
@@ -273,6 +285,17 @@ const resetSettingsPage = async (req, res, next) => {
       section,
       page
     );
+
+    await notifySafely({
+      companyId,
+      title: "Settings Reset",
+      message: `${section} / ${page} settings were reset.`,
+      type: "SETTINGS",
+      link: `/settings/${section}/${page}`,
+      createdById: req.user?.id || null,
+      permissionKeys: ["settings.view", "settings.update"],
+      roleTypes: ["SUPER_ADMIN", "ADMIN"],
+    });
 
     res.status(200).json({
       success: true,
