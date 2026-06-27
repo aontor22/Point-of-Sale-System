@@ -54,6 +54,11 @@ export default function Messages() {
 
   useEffect(() => {
     loadMessages(1);
+
+    const handleTopbarRefresh = () => loadMessages(1);
+    window.addEventListener("zensoft:topbar-refresh", handleTopbarRefresh);
+
+    return () => window.removeEventListener("zensoft:topbar-refresh", handleTopbarRefresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
