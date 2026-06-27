@@ -64,5 +64,6 @@ router.use("/finance", require("../modules/finance/finance.routes"));
 router.use("/hrm", require("../modules/hrm/hrm.routes"));
 router.use("/users", require("../modules/user/user.routes"));
 router.use("/roles", require("../modules/role/role.routes"));
+router.use("/delete-account-requests", require("../modules/deleteAccountRequest/deleteAccountRequest.routes"));
 
 module.exports = router;
