@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import {
   CheckCircle2,
   Edit,
@@ -53,6 +52,7 @@ import {
 } from "@/components/ui/dialog";
 import { createRole, deleteRole, getPermissions, getRoles, updateRole } from "@/services/roleService";
 import { can } from "@/utils/permissions";
+import { appToast } from "@/components/ui/AppToast";
 
 const emptyForm = {
   name: "",
@@ -340,7 +340,7 @@ export default function RolesPermission() {
       setGroupedPermissions(permissionData.grouped || {});
     } catch (error) {
       console.error("Failed to load roles", error);
-      toast.error(error?.response?.data?.message || "Failed to load roles and permissions");
+      appToast.error(error?.response?.data?.message || "Failed to load roles and permissions");
     } finally {
       setLoading(false);
     }
@@ -373,16 +373,16 @@ export default function RolesPermission() {
     try {
       if (editingRole) {
         await updateRole(editingRole.id, payload);
-        toast.success("Role updated successfully");
+        appToast.success("Role updated successfully");
       } else {
         await createRole(payload);
-        toast.success("Role created successfully");
+        appToast.success("Role created successfully");
       }
       setDialogOpen(false);
       await loadData();
     } catch (error) {
       console.error("Failed to save role", error);
-      toast.error(error?.response?.data?.message || "Failed to save role");
+      appToast.error(error?.response?.data?.message || "Failed to save role");
     } finally {
       setSaving(false);
     }
@@ -392,11 +392,11 @@ export default function RolesPermission() {
     if (!window.confirm(`Delete role ${role.name}?`)) return;
     try {
       await deleteRole(role.id);
-      toast.success("Role deleted successfully");
+      appToast.success("Role deleted successfully");
       await loadData();
     } catch (error) {
       console.error("Failed to delete role", error);
-      toast.error(error?.response?.data?.message || "Failed to delete role");
+      appToast.error(error?.response?.data?.message || "Failed to delete role");
     }
   };
 

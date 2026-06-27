@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -59,6 +58,7 @@ import {
 } from "@/services/deleteAccountRequestService";
 import { getUsers } from "@/services/userService";
 import { can } from "@/utils/permissions";
+import { appToast } from "@/components/ui/AppToast";
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All Status" },
@@ -324,7 +324,7 @@ export default function DeleteAccountRequest() {
       setStats(data.stats || {});
       setPagination(data.pagination || { page, limit: pagination.limit, total: 0, totalPages: 1 });
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to load delete account requests");
+      appToast.error(error?.response?.data?.message || "Failed to load delete account requests");
     } finally {
       setLoading(false);
     }
@@ -359,11 +359,11 @@ export default function DeleteAccountRequest() {
     try {
       setSaving(true);
       await createDeleteAccountRequest(payload);
-      toast.success("Delete account request created successfully");
+      appToast.success("Delete account request created successfully");
       setCreateOpen(false);
       await loadRequests(1);
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to create request");
+      appToast.error(error?.response?.data?.message || "Failed to create request");
     } finally {
       setSaving(false);
     }
@@ -374,11 +374,11 @@ export default function DeleteAccountRequest() {
     try {
       setSaving(true);
       await updateDeleteAccountRequestStatus(reviewState.request.id, payload);
-      toast.success("Request status updated successfully");
+      appToast.success("Request status updated successfully");
       setReviewState({ open: false, request: null, status: "PENDING" });
       await loadRequests();
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to update request");
+      appToast.error(error?.response?.data?.message || "Failed to update request");
     } finally {
       setSaving(false);
     }
@@ -390,10 +390,10 @@ export default function DeleteAccountRequest() {
 
     try {
       await deleteDeleteAccountRequest(request.id);
-      toast.success("Request removed successfully");
+      appToast.success("Request removed successfully");
       await loadRequests();
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to remove request");
+      appToast.error(error?.response?.data?.message || "Failed to remove request");
     }
   };
 

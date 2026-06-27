@@ -1,16 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import {
   Edit,
   Eye,
   Loader2,
   Mail,
+  ImagePlus,
   MoreHorizontal,
   PhoneCall,
   Plus,
   Search,
   Shield,
   Trash2,
+  X,
   UserCheck,
   UserX,
   Users as UsersIcon,
@@ -53,6 +54,7 @@ import {
 import { getRoles } from "@/services/roleService";
 import { createUser, deleteUser, getUsers, updateUser } from "@/services/userService";
 import { can } from "@/utils/permissions";
+import { appToast } from "@/components/ui/AppToast";
 
 const ROLE_TYPES = ["SUPER_ADMIN", "ADMIN", "MANAGER", "CASHIER", "STAFF", "SUPERVISOR"];
 const STATUS_OPTIONS = ["ACTIVE", "INACTIVE", "SUSPENDED"];
@@ -65,6 +67,7 @@ const emptyForm = {
   roleId: "",
   roleType: "STAFF",
   status: "ACTIVE",
+  avatar: "",
 };
 
 const formatDate = (value) => {
@@ -77,6 +80,77 @@ const formatDate = (value) => {
     year: "numeric",
   });
 };
+
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+
+const getInitials = (name = "") => {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (!parts.length) return "US";
+  return parts
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
+};
+
+const compressAvatarFile = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const image = new Image();
+
+      image.onload = () => {
+        const maxSize = 360;
+        const ratio = Math.min(maxSize / image.width, maxSize / image.height, 1);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(Math.round(image.width * ratio), 1);
+        canvas.height = Math.max(Math.round(image.height * ratio), 1);
+
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+        const compressed = canvas.toDataURL("image/jpeg", 0.78);
+        if (compressed.length > MAX_AVATAR_SIZE) {
+          reject(new Error("Image is too large. Please use an image below 2MB."));
+          return;
+        }
+
+        resolve(compressed);
+      };
+
+      image.onerror = () => reject(new Error("Invalid image file."));
+      image.src = reader.result;
+    };
+
+    reader.onerror = () => reject(new Error("Failed to read image file."));
+    reader.readAsDataURL(file);
+  });
+
+function UserAvatar({ user, size = "md" }) {
+  const sizeClass = size === "lg" ? "h-12 w-12" : "h-9 w-9";
+  const textClass = size === "lg" ? "text-sm" : "text-xs";
+
+  if (user?.avatar) {
+    return (
+      <img
+        src={user.avatar}
+        alt={user.fullName || "User"}
+        className={`${sizeClass} rounded-full object-cover ring-1 ring-blue-100`}
+      />
+    );
+  }
+
+  return (
+    <div className={`flex ${sizeClass} items-center justify-center rounded-full bg-blue-100 ${textClass} font-semibold text-blue-700`}>
+      {getInitials(user?.fullName)}
+    </div>
+  );
+}
 
 const statusBadgeClass = (status) => {
   if (status === "ACTIVE") return "bg-emerald-100 text-emerald-700 hover:bg-emerald-100";
@@ -127,6 +201,7 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, onSubmit, savi
         roleId: editingUser.roleId || "",
         roleType: editingUser.roleType || "STAFF",
         status: editingUser.status || "ACTIVE",
+        avatar: editingUser.avatar || "",
       });
     } else {
       setForm(emptyForm);
@@ -135,6 +210,26 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, onSubmit, savi
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) return;
+
+    if (!file.type?.startsWith("image/")) {
+      appToast.error("Please upload a valid image file");
+      return;
+    }
+
+    try {
+      const avatar = await compressAvatarFile(file);
+      updateField("avatar", avatar);
+      appToast.success("User image selected successfully");
+    } catch (error) {
+      appToast.error(error?.message || "Failed to process image");
+    }
   };
 
   const handleSubmit = (event) => {
@@ -163,6 +258,36 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, onSubmit, savi
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="flex items-center gap-4 rounded-xl border bg-slate-50 p-4">
+            {form.avatar ? (
+              <img
+                src={form.avatar}
+                alt="User preview"
+                className="h-16 w-16 rounded-full object-cover ring-2 ring-blue-100"
+              />
+            ) : (
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-lg font-semibold text-blue-700 ring-2 ring-blue-50">
+                {getInitials(form.fullName)}
+              </div>
+            )}
+            <div className="flex-1">
+              <p className="text-sm font-medium text-slate-900">User Image</p>
+              <p className="text-xs text-slate-500">Optional. Leave empty to use the default initials avatar.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+                  <ImagePlus className="h-4 w-4" />
+                  Choose Image
+                  <input type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+                </label>
+                {form.avatar && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => updateField("avatar", "")}>
+                    <X className="mr-2 h-4 w-4" /> Remove
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <label className="text-sm font-medium">Full Name *</label>
@@ -252,9 +377,7 @@ function UserDetailsDialog({ user, open, onOpenChange }) {
         {user && (
           <div className="space-y-4">
             <div className="flex items-center gap-3 rounded-lg border bg-slate-50 p-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-700">
-                {user.fullName?.slice(0, 2)?.toUpperCase() || "US"}
-              </div>
+              <UserAvatar user={user} size="lg" />
               <div>
                 <h3 className="font-semibold text-slate-900">{user.fullName}</h3>
                 <p className="text-sm text-slate-500">{user.email}</p>
@@ -310,7 +433,7 @@ export default function Users() {
       setRoles(data.roles || []);
     } catch (error) {
       console.error("Failed to load roles", error);
-      toast.error(error?.response?.data?.message || "Failed to load roles");
+      appToast.error(error?.response?.data?.message || "Failed to load roles");
     }
   };
 
@@ -328,7 +451,7 @@ export default function Users() {
       setPagination(data.pagination || { total: 0, page, limit: rowsPerPage, totalPages: 1 });
     } catch (error) {
       console.error("Failed to load users", error);
-      toast.error(error?.response?.data?.message || "Failed to load users");
+      appToast.error(error?.response?.data?.message || "Failed to load users");
     } finally {
       setLoading(false);
     }
@@ -368,16 +491,16 @@ export default function Users() {
     try {
       if (editingUser) {
         await updateUser(editingUser.id, payload);
-        toast.success("User updated successfully");
+        appToast.success("User updated successfully");
       } else {
         await createUser(payload);
-        toast.success("User created successfully");
+        appToast.success("User created successfully");
       }
       setDialogOpen(false);
       await loadUsers();
     } catch (error) {
       console.error("Failed to save user", error);
-      toast.error(error?.response?.data?.message || "Failed to save user");
+      appToast.error(error?.response?.data?.message || "Failed to save user");
     } finally {
       setSaving(false);
     }
@@ -387,11 +510,11 @@ export default function Users() {
     if (!window.confirm(`Deactivate ${user.fullName}?`)) return;
     try {
       await deleteUser(user.id);
-      toast.success("User deactivated successfully");
+      appToast.success("User deactivated successfully");
       await loadUsers();
     } catch (error) {
       console.error("Failed to deactivate user", error);
-      toast.error(error?.response?.data?.message || "Failed to deactivate user");
+      appToast.error(error?.response?.data?.message || "Failed to deactivate user");
     }
   };
 
@@ -485,9 +608,7 @@ export default function Users() {
                   <TableRow key={user.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
-                          {user.fullName?.slice(0, 2)?.toUpperCase() || "US"}
-                        </div>
+                        <UserAvatar user={user} />
                         <div>
                           <p className="font-medium text-slate-900">{user.fullName}</p>
                           <p className="text-xs text-slate-500">{user.userNo || "-"}</p>
