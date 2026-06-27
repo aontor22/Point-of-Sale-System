@@ -19,3 +19,4 @@ export const resetSettingsPage = async (section, page) => {
   const response = await api.delete(`/settings/${section}/${page}`);
   return response.data.data;
 };
+
