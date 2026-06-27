@@ -8,6 +8,7 @@ const morgan = require("morgan");
 const path = require("path");
 
 const routes = require("./routes");
+const { autoNotificationMiddleware } = require("./middleware/autoNotification.middleware");
 const { errorMiddleware } = require("./middleware/error.middleware");
 
 const app = express();
@@ -24,6 +25,7 @@ app.use(
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(morgan("dev"));
+app.use(autoNotificationMiddleware);
 
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
