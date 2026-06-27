@@ -108,6 +108,11 @@ export const ROUTE_PERMISSION_BY_PATH = {
 
   "/settings": "settings.view",
   "/settings/general": "settings.view",
+  "/settings/website": "settings.view",
+  "/settings/app": "settings.view",
+  "/settings/system": "settings.view",
+  "/settings/financial": "settings.view",
+  "/settings/other": "settings.view",
 };
 
 const STORAGE_KEYS = [
@@ -394,6 +399,7 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/user/users")) return "users";
   if (value.startsWith("/user/delete-account-request")) return "users";
   if (value.startsWith("/user/roles")) return "roles";
+  if (value.startsWith("/settings")) return "settings";
 
   return null;
 };
@@ -434,6 +440,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "dashboard") return "dashboard.view";
   if (moduleName === "superadmin") return action === "view" ? "superadmin.view" : "superadmin.manage";
   if (moduleName === "reports") return action === "view" ? "reports.view" : "reports.export";
+  if (moduleName === "settings") return action === "view" ? "settings.view" : "settings.update";
   if (moduleName === "roles") return action === "view" ? "roles.view" : "roles.manage";
 
   if (moduleName === "finance.bank") return action === "view" ? "finance.view" : "finance.bank.manage";
