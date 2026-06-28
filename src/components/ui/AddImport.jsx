@@ -3,7 +3,7 @@ import { Button } from "./button";
 import { Download, PlusCircle } from "lucide-react";
 import { canUiAction } from "@/utils/permissions";
 
-const AddImport = ({ onAddClick, onImportClick }) => {
+const AddImport = ({ onAddClick, onImportClick, addLabel = "Add Stock", importLabel = "Import Product" }) => {
     const canAdd = canUiAction("add");
     const canImport = canUiAction("import");
 
@@ -18,7 +18,7 @@ const AddImport = ({ onAddClick, onImportClick }) => {
                     onClick={onAddClick}
                 >
                     <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Stock
+                    {addLabel}
                 </Button>
             )}
 
@@ -29,7 +29,7 @@ const AddImport = ({ onAddClick, onImportClick }) => {
                     onClick={onImportClick}
                 >
                     <Download className="mr-2 h-4 w-4" />
-                    Import Product
+                    {importLabel}
                 </Button>
             )}
         </div>
