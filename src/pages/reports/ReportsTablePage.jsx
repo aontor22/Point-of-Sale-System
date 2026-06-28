@@ -526,14 +526,16 @@ export default function ReportsTablePage({ config }) {
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
           <div className="flex items-center text-sm text-muted-foreground">
-            <span className="pr-2">Row Per Page</span>
+            <span>Row per page:</span>
+
             <Select
               value={String(pagination.limit)}
               onValueChange={handleRowsPerPageChange}
             >
-              <SelectTrigger className="inline-flex h-8 w-[72px]">
+              <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
                 <SelectValue />
               </SelectTrigger>
+
               <SelectContent>
                 <SelectItem value="10">10</SelectItem>
                 <SelectItem value="25">25</SelectItem>
@@ -541,17 +543,16 @@ export default function ReportsTablePage({ config }) {
                 <SelectItem value="100">100</SelectItem>
               </SelectContent>
             </Select>
-            <span className="pl-2">Entries</span>
           </div>
 
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="sm"
-              disabled={pagination.page === 1}
+              disabled={pagination.page <= 1}
               onClick={() => handlePageChange(Math.max(1, pagination.page - 1))}
             >
-              ‹
+              Prev
             </Button>
 
             {pageItems.map((item, idx) =>
@@ -560,7 +561,7 @@ export default function ReportsTablePage({ config }) {
                   key={idx}
                   className={
                     item === pagination.page
-                      ? "bg-orange-500 text-white hover:bg-orange-600"
+                      ? "bg-blue-600 text-white hover:bg-blue-700"
                       : "bg-white text-slate-800 hover:bg-gray-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
                   }
                   size="sm"
@@ -570,7 +571,7 @@ export default function ReportsTablePage({ config }) {
                 </Button>
               ) : (
                 <Button key={idx} variant="ghost" size="sm" disabled>
-                  …
+                  ...
                 </Button>
               )
             )}
@@ -578,12 +579,12 @@ export default function ReportsTablePage({ config }) {
             <Button
               variant="ghost"
               size="sm"
-              disabled={pagination.page === pagination.totalPages}
+              disabled={pagination.page >= pagination.totalPages}
               onClick={() =>
                 handlePageChange(Math.min(pagination.totalPages, pagination.page + 1))
               }
             >
-              ›
+              Next
             </Button>
           </div>
         </div>
