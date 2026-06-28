@@ -16,7 +16,7 @@ https://point-of-sale-system-edrw.onrender.com/api/docs
 
 | Field | Value |
 |---|---|
-| Email | `admin@zensoftlab.com` |
+| Email | `superadmin@zensoftlab.com` |
 | Password | `Admin@12345` |
 | Role | Super Admin |
 
