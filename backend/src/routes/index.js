@@ -65,9 +65,9 @@ router.use("/hrm", require("../modules/hrm/hrm.routes"));
 router.use("/users", require("../modules/user/user.routes"));
 router.use("/roles", require("../modules/role/role.routes"));
 router.use("/delete-account-requests", require("../modules/deleteAccountRequest/deleteAccountRequest.routes"));
+router.use("/settings", require("../modules/settings/settings.routes"));
 router.use("/topbar", require("../modules/topbar/topbar.routes"));
 router.use("/profile", require("../modules/profile/profile.routes"));
-router.use("/settings", require("../modules/settings/settings.routes"));
 
 
 module.exports = router;

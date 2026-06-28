@@ -5,7 +5,20 @@ const getProductInclude = {
   store: true,
   category: true,
   createdBy: {
-    select: { id: true, fullName: true, email: true, avatar: true },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      avatar: true,
+      roleType: true,
+      role: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+    },
   },
 };
 
@@ -85,7 +98,10 @@ const createStockAdjustment = async (req, res, next) => {
 
     const updated = await prisma.product.update({
       where: { id: productId },
-      data: { quantity: Math.max(newQuantity, 0) },
+      data: {
+        quantity: Math.max(newQuantity, 0),
+        createdById: req.user.id,
+      },
       include: getProductInclude,
     });
 
@@ -118,6 +134,7 @@ const updateStockAdjustment = async (req, res, next) => {
         ...(quantity !== undefined && { quantity: Number(quantity || 0) }),
         ...(warehouseId !== undefined && { warehouseId: warehouseId || null }),
         ...(storeId !== undefined && { storeId: storeId || null }),
+        createdById: req.user.id,
       },
       include: getProductInclude,
     });
@@ -220,6 +237,7 @@ const createStockTransfer = async (req, res, next) => {
       data: {
         warehouseId: toWarehouseId,
         quantity: Number(quantity || product.quantity),
+        createdById: req.user.id,
       },
       include: getProductInclude,
     });
