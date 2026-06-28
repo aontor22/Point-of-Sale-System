@@ -29,7 +29,7 @@ export const PRODUCT_VIEW_FIELDS = [
     {
         key: "user",
         label: "Created By",
-        render: (val) => (val?.name ? val.name : "-"),
+        render: (val) => (val?.name ? `${val.name}${val.role ? ` (${val.role})` : ""}` : "-"),
     },
 ];
 
@@ -118,8 +118,23 @@ export function useProductsPage() {
         return value;
     };
 
+    const getRoleLabel = (user = {}) => {
+        const roleName =
+            user.roleName ||
+            user.role_name ||
+            user.role?.name ||
+            user.roleType ||
+            user.role_type ||
+            "";
+
+        return roleName ? String(roleName).replaceAll("_", " ") : "";
+    };
+
     const normalizeUser = (item) => {
         const user =
+            item.updatedBy ||
+            item.updated_by ||
+            item.lastUpdatedBy ||
             item.user ||
             item.createdBy ||
             item.created_by ||
@@ -136,23 +151,28 @@ export function useProductsPage() {
                     user.username ||
                     user.email ||
                     "Unknown",
-                avatar: user.avatar || user.image || "",
+                role: getRoleLabel(user),
+                avatar: user.avatar || user.image || user.photo || "",
             };
         }
 
         if (typeof user === "string" && user.trim()) {
             return {
                 name: user,
+                role: "",
                 avatar: "",
             };
         }
 
         return {
             name:
+                item.updatedByName ||
+                item.updated_by_name ||
                 item.createdByName ||
                 item.created_by_name ||
                 item.created_by_username ||
                 "Unknown",
+            role: item.updatedByRole || item.createdByRole || "",
             avatar: "",
         };
     };
