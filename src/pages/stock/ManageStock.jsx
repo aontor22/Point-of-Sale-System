@@ -354,7 +354,14 @@ export default function ManageStock() {
                             : "UN"}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="text-sm">{r.person}</span>
+                      <div className="flex flex-col leading-tight">
+                        <span className="text-sm">{r.person}</span>
+                        {r.personRole ? (
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            {r.personRole}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   </TableCell>
 
