@@ -70,6 +70,15 @@ const getProducts = async (req, res, next) => {
               id: true,
               fullName: true,
               email: true,
+              avatar: true,
+              roleType: true,
+              role: {
+                select: {
+                  id: true,
+                  name: true,
+                  slug: true,
+                },
+              },
             },
           },
         },
@@ -117,6 +126,15 @@ const getProductById = async (req, res, next) => {
             id: true,
             fullName: true,
             email: true,
+            avatar: true,
+            roleType: true,
+            role: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+              },
+            },
           },
         },
       },
@@ -386,6 +404,15 @@ const createProduct = async (req, res, next) => {
             id: true,
             fullName: true,
             email: true,
+            avatar: true,
+            roleType: true,
+            role: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+              },
+            },
           },
         },
       },
@@ -544,6 +571,7 @@ const updateProduct = async (req, res, next) => {
           expiryDate: expiryDate ? new Date(expiryDate) : null,
         }),
         ...(status !== undefined && { status: Boolean(status) }),
+        createdById: req.user.id,
       },
       include: {
         store: true,
@@ -558,6 +586,15 @@ const updateProduct = async (req, res, next) => {
             id: true,
             fullName: true,
             email: true,
+            avatar: true,
+            roleType: true,
+            role: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+              },
+            },
           },
         },
       },
