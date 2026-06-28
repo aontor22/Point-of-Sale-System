@@ -43,22 +43,49 @@ const formatDate = (value) => {
   });
 };
 
-const mapAdjustmentRow = (item) => ({
-  id: item.id,
-  sku: item.sku || item.id,
-  productId: item.id,
-  warehouseId: item.warehouseId || "",
-  storeId: item.storeId || "",
-  warehouse: item.warehouse?.name || "-",
-  store: item.store?.name || "-",
-  name: item.name || "-",
-  image: item.image || "",
-  manufacturedDate: formatDate(item.updatedAt || item.createdAt),
-  person: item.createdBy?.fullName || "Unknown",
-  personImg: item.createdBy?.avatar || "",
-  qty: item.quantity ?? 0,
-  raw: item,
-});
+const getRoleLabel = (user = {}) => {
+  const roleName =
+    user.roleName ||
+    user.role_name ||
+    user.role?.name ||
+    user.roleType ||
+    user.role_type ||
+    "";
+
+  return roleName ? String(roleName).replaceAll("_", " ") : "";
+};
+
+const getPersonInfo = (item = {}) => {
+  const user = item.updatedBy || item.updated_by || item.lastUpdatedBy || item.createdBy || {};
+
+  return {
+    name: user.fullName || user.name || user.username || user.email || "Unknown",
+    role: getRoleLabel(user),
+    avatar: user.avatar || user.image || user.photo || "",
+  };
+};
+
+const mapAdjustmentRow = (item) => {
+  const person = getPersonInfo(item);
+
+  return {
+    id: item.id,
+    sku: item.sku || item.id,
+    productId: item.id,
+    warehouseId: item.warehouseId || "",
+    storeId: item.storeId || "",
+    warehouse: item.warehouse?.name || "-",
+    store: item.store?.name || "-",
+    name: item.name || "-",
+    image: item.image || "",
+    manufacturedDate: formatDate(item.updatedAt || item.createdAt),
+    person: person.name,
+    personRole: person.role,
+    personImg: person.avatar,
+    qty: item.quantity ?? 0,
+    raw: item,
+  };
+};
 
 export function useStockAdjustment() {
   const [search, setSearch] = useState("");
