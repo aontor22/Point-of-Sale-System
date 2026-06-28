@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +69,8 @@ const getInitials = (name = "") => {
 };
 
 export default function ProductsPage() {
+    const navigate = useNavigate();
+
     const {
         search,
         setSearch,
@@ -100,8 +103,6 @@ export default function ProductsPage() {
         setViewOpen,
         editOpen,
         setEditOpen,
-        addOpen,
-        setAddOpen,
 
         deletingId,
         handleDelete,
@@ -109,7 +110,6 @@ export default function ProductsPage() {
         viewFields,
         formFields,
         handleEditSave,
-        handleAddSave,
 
         fileInputRef,
         handleImportButtonClick,
@@ -171,10 +171,8 @@ export default function ProductsPage() {
 
                     {canCreateProduct && (
                         <AddImport
-                            onAddClick={() => {
-                                setSelectedProduct(null);
-                                setAddOpen(true);
-                            }}
+                            addLabel="Add Product"
+                            onAddClick={() => navigate("/products/new")}
                             onImportClick={handleImportButtonClick}
                         />
                     )}
@@ -573,17 +571,6 @@ export default function ProductsPage() {
                 />
             )}
 
-            {canCreateProduct && (
-                <DynamicFormModal
-                    open={addOpen}
-                    onOpenChange={setAddOpen}
-                    title="Add product"
-                    description="Create a new product entry."
-                    initialData={{}}
-                    fields={formFields}
-                    onSubmit={handleAddSave}
-                />
-            )}
 
             <Footer />
         </div>
