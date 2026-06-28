@@ -411,9 +411,16 @@ export default function ProductsPage() {
                                                         {getInitials(r.user?.name || "Unknown")}
                                                     </AvatarFallback>
                                                 </Avatar>
-                                                <span className="text-sm">
-                                                    {r.user?.name || "Unknown"}
-                                                </span>
+                                                <div className="flex flex-col leading-tight">
+                                                    <span className="text-sm">
+                                                        {r.user?.name || "Unknown"}
+                                                    </span>
+                                                    {r.user?.role ? (
+                                                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                                                            {r.user.role}
+                                                        </span>
+                                                    ) : null}
+                                                </div>
                                             </div>
                                         </TableCell>
 
