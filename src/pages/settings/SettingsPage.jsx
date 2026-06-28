@@ -28,8 +28,59 @@ const inputClass =
 
 const labelClass = "mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200";
 
+const normalizeLookupKey = (value = "") =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+
+const FOOTER_SETTINGS_STORAGE_KEY = "zensoft:settings:website:footer";
+
+const toBooleanValue = (value, fallback = false) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (["true", "1", "yes", "on", "enabled"].includes(normalized)) return true;
+    if (["false", "0", "no", "off", "disabled", ""].includes(normalized)) return false;
+  }
+  return fallback;
+};
+
+const cacheFooterSettings = (settings = {}) => {
+  try {
+    window.localStorage.setItem(FOOTER_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch (_error) {
+    // Local storage is optional; the API remains the source of truth.
+  }
+};
+
+const isFooterSettingsPage = (sectionKey, pageKey) => sectionKey === "website" && pageKey === "footer";
+
+const normalizeSettingsForPage = (fields = [], settings = {}, defaults = {}) => {
+  const normalizedSettings = Object.entries(settings || {}).reduce((acc, [key, value]) => {
+    acc[normalizeLookupKey(key)] = value;
+    return acc;
+  }, {});
+
+  return fields.reduce((acc, field) => {
+    const fieldKey = field.key;
+    const normalizedFieldKey = normalizeLookupKey(fieldKey);
+    let nextValue = acc[fieldKey];
+
+    if (Object.prototype.hasOwnProperty.call(settings || {}, fieldKey)) {
+      nextValue = settings[fieldKey];
+    } else if (Object.prototype.hasOwnProperty.call(normalizedSettings, normalizedFieldKey)) {
+      nextValue = normalizedSettings[normalizedFieldKey];
+    }
+
+    acc[fieldKey] = normalizeValue(field, nextValue);
+    return acc;
+  }, { ...defaults });
+};
+
 const normalizeValue = (field, value) => {
-  if (field.type === "switch") return Boolean(value);
+  if (field.type === "switch") return toBooleanValue(value, Boolean(field.defaultValue));
   if (field.type === "number") return value === "" || value === null || value === undefined ? "" : Number(value);
   return value ?? "";
 };
@@ -77,6 +128,8 @@ function SettingField({ field, value, onChange, disabled }) {
   }
 
   if (field.type === "switch") {
+    const checked = toBooleanValue(value, Boolean(field.defaultValue));
+
     return (
       <div className="flex min-h-[74px] items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/60">
         <div>
@@ -88,14 +141,15 @@ function SettingField({ field, value, onChange, disabled }) {
         <button
           type="button"
           disabled={disabled}
-          onClick={() => update(!value)}
+          aria-pressed={checked}
+          onClick={() => update(!checked)}
           className={`relative h-6 w-11 rounded-full transition ${
-            value ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-700"
+            checked ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-700"
           } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
         >
           <span
             className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition ${
-              value ? "left-6" : "left-1"
+              checked ? "left-6" : "left-1"
             }`}
           />
         </button>
@@ -167,7 +221,12 @@ export default function SettingsPage() {
       setLoading(true);
       const defaults = getDefaultValues(page);
       const response = await getSettingsPage(section.key, page.key);
-      setValues({ ...defaults, ...(response?.settings || {}) });
+      const nextValues = normalizeSettingsForPage(fields, response?.settings || {}, defaults);
+      setValues(nextValues);
+
+      if (isFooterSettingsPage(section.key, page.key)) {
+        cacheFooterSettings(nextValues);
+      }
     } catch (error) {
       console.error("Failed to load settings", error);
       setValues(getDefaultValues(page));
@@ -194,13 +253,20 @@ export default function SettingsPage() {
 
     try {
       setSaving(true);
+      const payloadValues = normalizeSettingsForPage(fields, values, getDefaultValues(page));
       const response = await updateSettingsPage(section.key, page.key, {
-        settings: values,
+        settings: payloadValues,
         fields,
       });
-      setValues({ ...getDefaultValues(page), ...(response?.settings || values) });
+      const nextValues = normalizeSettingsForPage(fields, response?.settings || payloadValues, getDefaultValues(page));
+      setValues(nextValues);
+
+      if (isFooterSettingsPage(section.key, page.key)) {
+        cacheFooterSettings(nextValues);
+      }
+
       window.dispatchEvent(new CustomEvent("zensoft:settings-refresh", {
-        detail: { section: section.key, page: page.key },
+        detail: { section: section.key, page: page.key, settings: nextValues },
       }));
       appToast.success("Settings saved successfully");
     } catch (error) {
@@ -222,9 +288,15 @@ export default function SettingsPage() {
     try {
       setSaving(true);
       await resetSettingsPage(section.key, page.key);
-      setValues(getDefaultValues(page));
+      const defaultValues = getDefaultValues(page);
+      setValues(defaultValues);
+
+      if (isFooterSettingsPage(section.key, page.key)) {
+        cacheFooterSettings(defaultValues);
+      }
+
       window.dispatchEvent(new CustomEvent("zensoft:settings-refresh", {
-        detail: { section: section.key, page: page.key },
+        detail: { section: section.key, page: page.key, settings: defaultValues },
       }));
       appToast.success("Settings reset successfully");
     } catch (error) {
