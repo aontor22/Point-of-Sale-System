@@ -1,7 +1,13 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const makeFallbackImage = (name = "Product") => {
+  const label = encodeURIComponent(String(name || "PR").slice(0, 2).toUpperCase());
+
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180'%3E%3Crect width='240' height='180' rx='16' fill='%23eef2ff'/%3E%3Ccircle cx='120' cy='80' r='44' fill='%23dbeafe'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='38' font-family='Arial' font-weight='700' fill='%232563eb'%3E${label}%3C/text%3E%3C/svg%3E`;
+};
 
 const ProductCard = ({
   name,
@@ -12,8 +18,12 @@ const ProductCard = ({
   onAdd,
   ...props
 }) => {
-  const [failed, setFailed] = React.useState(false);
-  const initials = String(name || "PR").slice(0, 2).toUpperCase();
+  const fallbackImage = useMemo(() => makeFallbackImage(name), [name]);
+  const [displayImage, setDisplayImage] = useState(imageSrc || fallbackImage);
+
+  useEffect(() => {
+    setDisplayImage(imageSrc || fallbackImage);
+  }, [imageSrc, fallbackImage]);
 
   const handleAdd = (e) => {
     e.stopPropagation();
@@ -23,26 +33,20 @@ const ProductCard = ({
   return (
     <Card
       className={cn(
-        "relative w-40.5 h-47.5 rounded-xl p-0 cursor-pointer",
+        "relative w-full max-w-[170px] min-h-[210px] gap-0 rounded-xl p-0 cursor-pointer",
         "bg-white dark:bg-slate-800 shadow-[0_12px_40px_rgba(0,0,0,0.10)] dark:shadow-none overflow-hidden",
         "border border-transparent hover:border-[#F5A623]",
         className
       )}
       {...props}
     >
-      <div className="relative h-40 w-full bg-slate-200">
-        {imageSrc && !failed ? (
-          <img
-            src={imageSrc}
-            alt={name}
-            className="h-full w-full object-cover"
-            onError={() => setFailed(true)}
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-slate-500">
-            {initials}
-          </div>
-        )}
+      <div className="relative flex h-[132px] w-full items-center justify-center bg-slate-50 p-3 dark:bg-slate-700">
+        <img
+          src={displayImage}
+          alt={name}
+          className="max-h-full max-w-full object-contain"
+          onError={() => setDisplayImage(fallbackImage)}
+        />
 
         <button
           type="button"
@@ -53,16 +57,16 @@ const ProductCard = ({
         </button>
       </div>
 
-      <CardContent className="px-4 pb-4 -mt-2.5">
-        <p className="text-sm font-semibold pb-1 text-slate-800 dark:text-slate-300 leading-snug">
+      <CardContent className="flex flex-1 flex-col justify-between gap-2 px-3 py-3">
+        <p className="line-clamp-2 min-h-[34px] text-sm font-semibold text-slate-800 dark:text-slate-300 leading-snug">
           {name}
         </p>
 
-        <div className="flex items-center justify-between text-xs font-semibold">
-          <span className="text-emerald-500">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+          <span className="truncate text-emerald-500">
             {Number(price || 0).toLocaleString()} BDT
           </span>
-          <span className="text-pink-500">{quantity} Pcs</span>
+          <span className="shrink-0 text-pink-500">{quantity} Pcs</span>
         </div>
       </CardContent>
     </Card>
