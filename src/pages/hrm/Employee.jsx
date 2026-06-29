@@ -35,6 +35,7 @@ import Footer from "@/components/ui/Footer";
 import ButtonComponent from '@/components/ui/ChangeButton'
 import { useNavigate } from 'react-router-dom';
 import { getEmployees, getHrmOptions } from '@/services/hrmService';
+import { resolveAssetUrl } from "@/lib/api";
 
 const formatDate = (value) => {
     if (!value) return "-";
@@ -60,7 +61,7 @@ const fallbackImage = (name = "Employee") => {
 const mapEmployee = (item) => ({
     id: item.id,
     empID: item.id,
-    empImage: item.photo || fallbackImage(item.fullName),
+    empImage: resolveAssetUrl(item.photo || item.avatar || item.image || "", fallbackImage(item.fullName), "employees"),
     empName: item.fullName || "-",
     empEmail: item.email || "-",
     empPhone: item.phone || "-",
