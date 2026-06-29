@@ -1,4 +1,5 @@
 import React from "react";
+import { resolveAssetUrl } from "@/lib/api";
 import { Receipt, ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
@@ -79,8 +80,8 @@ export default function RecentSales({ items = [], period = "today", onChangePeri
             return (
               <div key={s.id || i} className="flex min-h-[51px] items-center justify-between gap-3 px-4 py-2.5">
                 <div className="flex min-w-0 items-center gap-3">
-                  {s.thumb ? (
-                    <img src={s.thumb} alt={s.name} className="h-9 w-9 rounded-md object-cover ring-1 ring-slate-200" />
+                  {resolveAssetUrl(s.thumb, "", "products") ? (
+                    <img src={resolveAssetUrl(s.thumb, "", "products")} alt={s.name} className="h-9 w-9 rounded-md object-cover ring-1 ring-slate-200" onError={(event) => { event.currentTarget.style.display = "none"; }} />
                   ) : (
                     <FallbackThumb name={s.name} />
                   )}
