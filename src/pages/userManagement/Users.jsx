@@ -55,6 +55,7 @@ import { getRoles } from "@/services/roleService";
 import { createUser, deleteUser, getUsers, updateUser } from "@/services/userService";
 import { can } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
+import { resolveAssetUrl } from "@/lib/api";
 
 const ROLE_TYPES = ["SUPER_ADMIN", "ADMIN", "MANAGER", "CASHIER", "STAFF", "SUPERVISOR"];
 const STATUS_OPTIONS = ["ACTIVE", "INACTIVE", "SUSPENDED"];
@@ -134,13 +135,16 @@ const compressAvatarFile = (file) =>
 function UserAvatar({ user, size = "md" }) {
   const sizeClass = size === "lg" ? "h-12 w-12" : "h-9 w-9";
   const textClass = size === "lg" ? "text-sm" : "text-xs";
+  const [failed, setFailed] = useState(false);
+  const avatarUrl = resolveAssetUrl(user?.avatar || user?.image || user?.photo || "", "", "users");
 
-  if (user?.avatar) {
+  if (avatarUrl && !failed) {
     return (
       <img
-        src={user.avatar}
+        src={avatarUrl}
         alt={user.fullName || "User"}
         className={`${sizeClass} rounded-full object-cover ring-1 ring-blue-100`}
+        onError={() => setFailed(true)}
       />
     );
   }
@@ -201,7 +205,7 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, onSubmit, savi
         roleId: editingUser.roleId || "",
         roleType: editingUser.roleType || "STAFF",
         status: editingUser.status || "ACTIVE",
-        avatar: editingUser.avatar || "",
+        avatar: resolveAssetUrl(editingUser.avatar || editingUser.image || editingUser.photo || "", "", "users"),
       });
     } else {
       setForm(emptyForm);
@@ -261,7 +265,7 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, onSubmit, savi
           <div className="flex items-center gap-4 rounded-xl border bg-slate-50 p-4">
             {form.avatar ? (
               <img
-                src={form.avatar}
+                src={resolveAssetUrl(form.avatar, "", "users")}
                 alt="User preview"
                 className="h-16 w-16 rounded-full object-cover ring-2 ring-blue-100"
               />
