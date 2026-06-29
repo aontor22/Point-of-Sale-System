@@ -191,7 +191,7 @@ const ensureSuperAdminTables = async () => {
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "SuperAdminPurchaseTransaction_status_idx" ON "SuperAdminPurchaseTransaction" ("status");`);
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "SuperAdminActivityLog_createdAt_idx" ON "SuperAdminActivityLog" ("createdAt");`);
 
-  await seedSuperAdminTables();
+  // Do not seed demo rows automatically. Pages should reflect real database records only.
   tablesReady = true;
 };
 
@@ -382,8 +382,8 @@ const getSummary = async (resource, config) => {
       SELECT
         COUNT(*)::int AS total,
         SUM(CASE WHEN LOWER("status") = 'active' THEN 1 ELSE 0 END)::int AS active,
-        COALESCE(SUM("price"), 0)::float AS totalValue,
-        COALESCE(AVG("price"), 0)::float AS averagePrice
+        COALESCE(SUM("price"), 0)::float AS "totalValue",
+        COALESCE(AVG("price"), 0)::float AS "averagePrice"
       FROM "${table}"
     `);
     return rows[0] || {};
@@ -394,8 +394,8 @@ const getSummary = async (resource, config) => {
       SELECT
         COUNT(*)::int AS total,
         SUM(CASE WHEN LOWER("status") = 'connected' THEN 1 ELSE 0 END)::int AS connected,
-        SUM(CASE WHEN LOWER("sslStatus") = 'active' THEN 1 ELSE 0 END)::int AS activeSsl,
-        SUM(CASE WHEN "renewalDate" IS NOT NULL AND "renewalDate" <= NOW() + INTERVAL '30 days' THEN 1 ELSE 0 END)::int AS renewalSoon
+        SUM(CASE WHEN LOWER("sslStatus") = 'active' THEN 1 ELSE 0 END)::int AS "activeSsl",
+        SUM(CASE WHEN "renewalDate" IS NOT NULL AND "renewalDate" <= NOW() + INTERVAL '30 days' THEN 1 ELSE 0 END)::int AS "renewalSoon"
       FROM "${table}"
     `);
     return rows[0] || {};
@@ -405,7 +405,7 @@ const getSummary = async (resource, config) => {
     const rows = await prisma.$queryRawUnsafe(`
       SELECT
         COUNT(*)::int AS total,
-        COALESCE(SUM("amount"), 0)::float AS totalAmount,
+        COALESCE(SUM("amount"), 0)::float AS "totalAmount",
         SUM(CASE WHEN LOWER("status") = 'paid' THEN 1 ELSE 0 END)::int AS paid,
         SUM(CASE WHEN LOWER("status") = 'pending' THEN 1 ELSE 0 END)::int AS pending
       FROM "${table}"
@@ -673,19 +673,240 @@ const getLatestTransactionMap = async () => {
   }, new Map());
 };
 
+
+const monthLabels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const makeMonthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
+const getLastMonths = (count = 12) => {
+  const now = new Date();
+  const months = [];
+  for (let index = count - 1; index >= 0; index -= 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
+    months.push({ key: makeMonthKey(date), month: monthLabels[date.getMonth()] });
+  }
+  return months;
+};
+
+const getCurrentMonthRange = () => {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return { start, end };
+};
+
+const getLastDays = (count = 7) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = [];
+  for (let index = count - 1; index >= 0; index -= 1) {
+    const date = new Date(today);
+    date.setDate(today.getDate() - index);
+    days.push({
+      key: date.toISOString().slice(0, 10),
+      day: date.toLocaleDateString("en-US", { weekday: "short" }),
+    });
+  }
+  return days;
+};
+
+const getDateDaysFromNow = (days = 0) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date;
+};
+
+const getMonthlyTransactionMetrics = async (months = getLastMonths(12)) => {
+  const startDate = new Date(`${months[0].key}-01T00:00:00.000Z`);
+  const endMonth = months[months.length - 1];
+  const [year, month] = endMonth.key.split("-").map(Number);
+  const endDate = new Date(Date.UTC(year, month, 1));
+
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT
+      TO_CHAR(DATE_TRUNC('month', "purchaseDate"), 'YYYY-MM') AS "monthKey",
+      COALESCE(SUM("amount"), 0)::float AS "revenue",
+      COUNT(*)::int AS "transactions"
+    FROM "SuperAdminPurchaseTransaction"
+    WHERE "purchaseDate" >= $1 AND "purchaseDate" < $2
+    GROUP BY DATE_TRUNC('month', "purchaseDate")
+    ORDER BY DATE_TRUNC('month', "purchaseDate") ASC`,
+    startDate,
+    endDate
+  );
+
+  const rowMap = new Map(rows.map((row) => [row.monthKey, row]));
+  return months.map((item) => ({
+    ...item,
+    revenue: Number(rowMap.get(item.key)?.revenue || 0),
+    transactions: Number(rowMap.get(item.key)?.transactions || 0),
+  }));
+};
+
+const getMonthlyCompanyMetrics = async (months = getLastMonths(12)) => {
+  const startDate = new Date(`${months[0].key}-01T00:00:00.000Z`);
+  const endMonth = months[months.length - 1];
+  const [year, month] = endMonth.key.split("-").map(Number);
+  const endDate = new Date(Date.UTC(year, month, 1));
+
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT
+      TO_CHAR(DATE_TRUNC('month', "createdAt"), 'YYYY-MM') AS "monthKey",
+      COUNT(*)::int AS "companies"
+    FROM "Company"
+    WHERE "createdAt" >= $1 AND "createdAt" < $2
+    GROUP BY DATE_TRUNC('month', "createdAt")
+    ORDER BY DATE_TRUNC('month', "createdAt") ASC`,
+    startDate,
+    endDate
+  );
+
+  const rowMap = new Map(rows.map((row) => [row.monthKey, row]));
+  return months.map((item) => ({
+    ...item,
+    companies: Number(rowMap.get(item.key)?.companies || 0),
+  }));
+};
+
+const getSubscriptionPlanDistribution = async () => {
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT
+      "packageName" AS "name",
+      COUNT(*)::int AS "value",
+      COALESCE(SUM("amount"), 0)::float AS "revenue"
+    FROM "SuperAdminPurchaseTransaction"
+    GROUP BY "packageName"
+    ORDER BY COUNT(*) DESC, "packageName" ASC`
+  );
+
+  return rows.map((row) => ({
+    name: row.name || "Unknown",
+    value: Number(row.value || 0),
+    revenue: Number(row.revenue || 0),
+  }));
+};
+
+const getWeeklyTransactionMetrics = async () => {
+  const days = getLastDays(7);
+  const startDate = new Date(`${days[0].key}T00:00:00.000Z`);
+  const endDate = new Date(`${days[days.length - 1].key}T00:00:00.000Z`);
+  endDate.setDate(endDate.getDate() + 1);
+
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT
+      TO_CHAR("purchaseDate", 'YYYY-MM-DD') AS "dayKey",
+      COUNT(*)::int AS "value",
+      COALESCE(SUM("amount"), 0)::float AS "amount"
+    FROM "SuperAdminPurchaseTransaction"
+    WHERE "purchaseDate" >= $1 AND "purchaseDate" < $2
+    GROUP BY TO_CHAR("purchaseDate", 'YYYY-MM-DD')
+    ORDER BY TO_CHAR("purchaseDate", 'YYYY-MM-DD') ASC`,
+    startDate,
+    endDate
+  );
+
+  const rowMap = new Map(rows.map((row) => [row.dayKey, row]));
+  return days.map((item) => ({
+    day: item.day,
+    value: Number(rowMap.get(item.key)?.value || 0),
+    amount: Number(rowMap.get(item.key)?.amount || 0),
+  }));
+};
+
+const getRecentActivityRows = async (limit = 5) => {
+  await ensureSuperAdminTables();
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT * FROM "SuperAdminActivityLog" ORDER BY "createdAt" DESC LIMIT $1`,
+    limit
+  );
+  return rows.map(formatRow);
+};
+
+const getDashboardSystemStatus = ({ companyCount, transactionCount, failedLogs = 0 }) => [
+  { name: "API Server", status: "Operational", uptime: "Live", tone: "ok" },
+  { name: "Database", status: "Operational", uptime: "Connected", tone: "ok" },
+  {
+    name: "Companies",
+    status: companyCount > 0 ? "Operational" : "No Data",
+    uptime: `${companyCount} records`,
+    tone: companyCount > 0 ? "ok" : "warn",
+  },
+  {
+    name: "Transactions",
+    status: transactionCount > 0 ? "Operational" : "No Data",
+    uptime: `${transactionCount} records`,
+    tone: transactionCount > 0 ? "ok" : "warn",
+  },
+  {
+    name: "Activity Logs",
+    status: failedLogs > 0 ? "Warning" : "Operational",
+    uptime: `${failedLogs} failed`,
+    tone: failedLogs > 0 ? "warn" : "ok",
+  },
+];
+
 const getSuperAdminDashboard = async (req, res, next) => {
   try {
+    await ensureSuperAdminTables();
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
+    const currentMonth = getCurrentMonthRange();
+    const months12 = getLastMonths(12);
+    const months7 = getLastMonths(7);
 
-    const [companyCount, activeCompanyCount, salesToday, subscriptions] = await Promise.all([
+    const [
+      companyCount,
+      activeCompanyCount,
+      userCount,
+      saleTodayCount,
+      packageCount,
+      domainCount,
+      transactionSummary,
+      failedLogRows,
+      revenueOverview,
+      companyMonthly,
+      transactionMonthly,
+      subscriptionPlans,
+      transactionTrends,
+      recentActivity,
+    ] = await Promise.all([
       prisma.company.count(),
       prisma.company.count({ where: { status: true } }),
+      prisma.user.count(),
       prisma.sale.count({ where: { createdAt: { gte: today, lt: tomorrow } } }),
-      prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS total, COALESCE(SUM("amount"), 0)::float AS revenue FROM "SuperAdminPurchaseTransaction"`),
+      rawCount("SuperAdminPackage"),
+      rawCount("SuperAdminDomain"),
+      prisma.$queryRawUnsafe(
+        `SELECT
+          COUNT(*)::int AS "total",
+          COALESCE(SUM("amount"), 0)::float AS "revenue",
+          COALESCE(SUM(CASE WHEN "purchaseDate" >= $1 AND "purchaseDate" < $2 THEN "amount" ELSE 0 END), 0)::float AS "monthlyRevenue"
+        FROM "SuperAdminPurchaseTransaction"`,
+        currentMonth.start,
+        currentMonth.end
+      ),
+      prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "failed" FROM "SuperAdminActivityLog" WHERE LOWER("status") = 'failed'`),
+      getMonthlyTransactionMetrics(months12),
+      getMonthlyCompanyMetrics(months7),
+      getMonthlyTransactionMetrics(months7),
+      getSubscriptionPlanDistribution(),
+      getWeeklyTransactionMetrics(),
+      getRecentActivityRows(5),
     ]);
+
+    const transactionCount = Number(transactionSummary?.[0]?.total || 0);
+    const subscriptionRevenue = Number(transactionSummary?.[0]?.revenue || 0);
+    const monthlyRevenue = Number(transactionSummary?.[0]?.monthlyRevenue || 0);
+    const failedLogs = Number(failedLogRows?.[0]?.failed || 0);
+
+    const growthMetrics = months7.map((item, index) => ({
+      month: item.month,
+      companies: Number(companyMonthly[index]?.companies || 0),
+      subscriptions: Number(transactionMonthly[index]?.transactions || 0),
+    }));
 
     res.status(200).json({
       success: true,
@@ -694,10 +915,22 @@ const getSuperAdminDashboard = async (req, res, next) => {
         summary: {
           companies: companyCount,
           activeCompanies: activeCompanyCount,
-          subscriptions: Number(subscriptions?.[0]?.total || 0),
-          subscriptionRevenue: Number(subscriptions?.[0]?.revenue || 0),
-          salesToday,
+          subscriptions: transactionCount,
+          subscriptionRevenue,
+          monthlyRevenue,
+          salesToday: saleTodayCount,
+          packages: packageCount,
+          domains: domainCount,
+          activeUsers: userCount,
+          systemUptime: failedLogs > 0 ? "Warning" : "Operational",
+          supportTickets: failedLogs,
         },
+        revenueOverview,
+        subscriptionPlans,
+        transactionTrends,
+        growthMetrics,
+        recentActivity,
+        systemStatus: getDashboardSystemStatus({ companyCount, transactionCount, failedLogs }),
       },
     });
   } catch (error) {
@@ -709,6 +942,8 @@ const getCompanies = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
     const latestTransactions = await getLatestTransactionMap();
+    const currentMonth = getCurrentMonthRange();
+
     const companies = await prisma.company.findMany({
       orderBy: { createdAt: "desc" },
       include: {
@@ -735,7 +970,7 @@ const getCompanies = async (req, res, next) => {
         email: company.email || company.users?.[0]?.email || "-",
         owner: company.users?.[0]?.fullName || "Admin User",
         domain: company.domain || "-",
-        subscription: latest?.packageName || "Standard",
+        subscription: latest?.packageName || "-",
         status: company.status ? "Active" : "Suspended",
         users: company._count?.users || 0,
         revenue: Number(saleAgg?._sum?.grandTotal || 0),
@@ -743,6 +978,10 @@ const getCompanies = async (req, res, next) => {
         expiry: shortDate(latest?.expiryDate),
       });
     }
+
+    const active = rows.filter((item) => item.status === "Active").length;
+    const suspended = rows.filter((item) => item.status === "Suspended").length;
+    const newThisMonth = companies.filter((company) => company.createdAt >= currentMonth.start && company.createdAt < currentMonth.end).length;
 
     res.status(200).json({
       success: true,
@@ -752,8 +991,11 @@ const getCompanies = async (req, res, next) => {
         items: rows,
         summary: {
           total: rows.length,
-          active: rows.filter((item) => item.status === "Active").length,
-          suspended: rows.filter((item) => item.status === "Suspended").length,
+          active,
+          pending: 0,
+          suspended,
+          newThisMonth,
+          activeRate: rows.length ? Math.round((active / rows.length) * 1000) / 10 : 0,
           totalRevenue: rows.reduce((sum, item) => sum + Number(item.revenue || 0), 0),
         },
       },
@@ -766,6 +1008,11 @@ const getCompanies = async (req, res, next) => {
 const getSubscriptions = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
+    const currentMonth = getCurrentMonthRange();
+    const now = new Date();
+    const renewalWindow = getDateDaysFromNow(30);
+    const months6 = getLastMonths(6);
+
     const rows = await prisma.$queryRawUnsafe(`
       SELECT * FROM "SuperAdminPurchaseTransaction"
       ORDER BY "purchaseDate" DESC, "createdAt" DESC
@@ -784,6 +1031,44 @@ const getSubscriptions = async (req, res, next) => {
       autoRenew: row.status === "Paid" ? "Yes" : "No",
     }));
 
+    const active = subscriptions.filter((item) => ["Paid", "Active"].includes(item.status)).length;
+    const expiringSoon = rows.filter((row) => row.expiryDate && row.expiryDate >= now && row.expiryDate <= renewalWindow).length;
+    const monthlyRevenue = rows
+      .filter((row) => row.purchaseDate >= currentMonth.start && row.purchaseDate < currentMonth.end)
+      .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+
+    const byPlan = await getSubscriptionPlanDistribution();
+    const totalPlanCount = byPlan.reduce((sum, item) => sum + Number(item.value || 0), 0);
+    const tiers = byPlan.map((item) => ({
+      name: item.name,
+      subscriptions: item.value,
+      price: item.revenue,
+      share: totalPlanCount ? Math.round((item.value / totalPlanCount) * 1000) / 10 : 0,
+    }));
+
+    const monthlyRevenueRows = await getMonthlyTransactionMetrics(months6);
+    const trendRows = await prisma.$queryRawUnsafe(
+      `SELECT
+        TO_CHAR(DATE_TRUNC('month', "purchaseDate"), 'YYYY-MM') AS "monthKey",
+        "packageName" AS "packageName",
+        COUNT(*)::int AS "count"
+      FROM "SuperAdminPurchaseTransaction"
+      WHERE "purchaseDate" >= $1
+      GROUP BY DATE_TRUNC('month', "purchaseDate"), "packageName"
+      ORDER BY DATE_TRUNC('month', "purchaseDate") ASC`,
+      new Date(`${months6[0].key}-01T00:00:00.000Z`)
+    );
+
+    const planNames = Array.from(new Set(byPlan.map((item) => item.name))).filter(Boolean);
+    const subscriptionsByPlan = months6.map((month) => {
+      const item = { month: month.month };
+      planNames.forEach((plan) => {
+        const match = trendRows.find((row) => row.monthKey === month.key && row.packageName === plan);
+        item[plan] = Number(match?.count || 0);
+      });
+      return item;
+    });
+
     res.status(200).json({
       success: true,
       message: "Subscriptions fetched successfully",
@@ -792,9 +1077,19 @@ const getSubscriptions = async (req, res, next) => {
         items: subscriptions,
         summary: {
           total: subscriptions.length,
-          active: subscriptions.filter((item) => item.status === "Paid").length,
+          active,
+          expiringSoon,
           revenue: subscriptions.reduce((sum, item) => sum + Number(item.price || 0), 0),
+          monthlyRevenue,
+          activeRate: subscriptions.length ? Math.round((active / subscriptions.length) * 1000) / 10 : 0,
         },
+        byPlan,
+        tiers,
+        subscriptionTrends: {
+          data: subscriptionsByPlan,
+          plans: planNames,
+        },
+        revenueGrowth: monthlyRevenueRows.map((row) => ({ month: row.month, value: row.revenue })),
       },
     });
   } catch (error) {
@@ -816,9 +1111,12 @@ const getSystemOverview = async (req, res, next) => {
       saleAgg,
       purchaseAgg,
       packageCount,
+      activePackageRows,
       domainCount,
+      connectedDomainRows,
       transactionAgg,
       activityCount,
+      failedActivityRows,
     ] = await Promise.all([
       prisma.company.count(),
       prisma.company.count({ where: { status: true } }),
@@ -829,30 +1127,44 @@ const getSystemOverview = async (req, res, next) => {
       prisma.sale.aggregate({ _sum: { grandTotal: true, dueAmount: true } }),
       prisma.purchase.aggregate({ _sum: { totalAmount: true, dueAmount: true } }),
       rawCount("SuperAdminPackage"),
+      prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "count" FROM "SuperAdminPackage" WHERE LOWER("status") = 'active'`),
       rawCount("SuperAdminDomain"),
-      prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS total, COALESCE(SUM("amount"), 0)::float AS amount FROM "SuperAdminPurchaseTransaction"`),
+      prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "count" FROM "SuperAdminDomain" WHERE LOWER("status") = 'connected'`),
+      prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "total", COALESCE(SUM("amount"), 0)::float AS "amount" FROM "SuperAdminPurchaseTransaction"`),
       rawCount("SuperAdminActivityLog"),
+      prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "count" FROM "SuperAdminActivityLog" WHERE LOWER("status") = 'failed'`),
     ]);
 
     const totalSales = toNumber(saleAgg?._sum?.grandTotal);
     const totalPurchase = toNumber(purchaseAgg?._sum?.totalAmount);
     const subscriptionRevenue = Number(transactionAgg?.[0]?.amount || 0);
+    const transactionCount = Number(transactionAgg?.[0]?.total || 0);
+    const activePackages = Number(activePackageRows?.[0]?.count || 0);
+    const connectedDomains = Number(connectedDomainRows?.[0]?.count || 0);
+    const failedActivity = Number(failedActivityRows?.[0]?.count || 0);
 
     const cards = [
       { title: "Companies", value: companyCount, subtitle: `${activeCompanyCount} active`, tone: "green" },
       { title: "Users", value: userCount, subtitle: "System users", tone: "blue" },
       { title: "Products", value: productCount, subtitle: "All companies", tone: "purple" },
-      { title: "SaaS Revenue", value: subscriptionRevenue, type: "currency", subtitle: `${transactionAgg?.[0]?.total || 0} transactions`, tone: "orange" },
+      { title: "SaaS Revenue", value: subscriptionRevenue, type: "currency", subtitle: `${transactionCount} transactions`, tone: "orange" },
     ];
 
+    const moduleStatus = (total, active, warn = false) => {
+      if (warn) return "Warning";
+      if (total === 0) return "No Data";
+      if (active === 0) return "Inactive";
+      return "Healthy";
+    };
+
     const modules = [
-      { id: "companies", module: "Companies", total: companyCount, active: activeCompanyCount, status: "Healthy", lastChecked: new Date() },
-      { id: "packages", module: "Packages", total: packageCount, active: packageCount, status: "Healthy", lastChecked: new Date() },
-      { id: "domains", module: "Domain", total: domainCount, active: domainCount, status: "Healthy", lastChecked: new Date() },
-      { id: "transactions", module: "Purchase Transactions", total: Number(transactionAgg?.[0]?.total || 0), active: Number(transactionAgg?.[0]?.total || 0), status: "Healthy", lastChecked: new Date() },
-      { id: "sales", module: "Sales", total: saleCount, active: saleCount, amount: totalSales, status: "Healthy", lastChecked: new Date() },
-      { id: "purchases", module: "Purchases", total: purchaseCount, active: purchaseCount, amount: totalPurchase, status: "Healthy", lastChecked: new Date() },
-      { id: "activity", module: "Activity Log", total: activityCount, active: activityCount, status: "Healthy", lastChecked: new Date() },
+      { id: "companies", module: "Companies", total: companyCount, active: activeCompanyCount, status: moduleStatus(companyCount, activeCompanyCount), lastChecked: new Date() },
+      { id: "packages", module: "Packages", total: packageCount, active: activePackages, status: moduleStatus(packageCount, activePackages), lastChecked: new Date() },
+      { id: "domains", module: "Domain", total: domainCount, active: connectedDomains, status: moduleStatus(domainCount, connectedDomains), lastChecked: new Date() },
+      { id: "transactions", module: "Purchase Transactions", total: transactionCount, active: transactionCount, amount: subscriptionRevenue, status: moduleStatus(transactionCount, transactionCount), lastChecked: new Date() },
+      { id: "sales", module: "Sales", total: saleCount, active: saleCount, amount: totalSales, status: moduleStatus(saleCount, saleCount), lastChecked: new Date() },
+      { id: "purchases", module: "Purchases", total: purchaseCount, active: purchaseCount, amount: totalPurchase, status: moduleStatus(purchaseCount, purchaseCount), lastChecked: new Date() },
+      { id: "activity", module: "Activity Log", total: activityCount, active: activityCount - failedActivity, status: moduleStatus(activityCount, activityCount - failedActivity, failedActivity > 0), lastChecked: new Date() },
     ];
 
     res.status(200).json({
@@ -869,8 +1181,10 @@ const getSystemOverview = async (req, res, next) => {
           totalSales,
           totalPurchase,
           subscriptionRevenue,
+          transactionCount,
           saleDue: toNumber(saleAgg?._sum?.dueAmount),
           purchaseDue: toNumber(purchaseAgg?._sum?.dueAmount),
+          failedActivity,
         },
       },
     });
@@ -930,9 +1244,9 @@ const getActivityLog = async (req, res, next) => {
     const summaryRows = await prisma.$queryRawUnsafe(`
       SELECT
         COUNT(*)::int AS total,
-        SUM(CASE WHEN LOWER("status") = 'success' THEN 1 ELSE 0 END)::int AS success,
-        SUM(CASE WHEN LOWER("status") = 'failed' THEN 1 ELSE 0 END)::int AS failed,
-        SUM(CASE WHEN LOWER("status") = 'warning' THEN 1 ELSE 0 END)::int AS warning
+        SUM(CASE WHEN LOWER("status") = 'success' THEN 1 ELSE 0 END)::int AS "success",
+        SUM(CASE WHEN LOWER("status") = 'failed' THEN 1 ELSE 0 END)::int AS "failed",
+        SUM(CASE WHEN LOWER("status") = 'warning' THEN 1 ELSE 0 END)::int AS "warning"
       FROM "SuperAdminActivityLog"
     `);
 
