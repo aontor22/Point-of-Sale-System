@@ -47,13 +47,16 @@ import ExportsButtons from "@/components/ui/ExportsButtons";
 import { useExpiredProducts } from "./logic/useExpiredProducts";
 
 const ProductImage = ({ src, name }) => {
-  if (src) {
+  const [failed, setFailed] = React.useState(false);
+
+  if (src && !failed) {
     return (
       <img
         src={src}
         alt={name}
         className="h-6 w-6 object-contain"
         loading="lazy"
+        onError={() => setFailed(true)}
       />
     );
   }
