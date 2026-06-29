@@ -9,6 +9,7 @@ import tc4 from "../../assets/products/tc4.svg";
 import tc5 from "../../assets/products/tc5.svg";
 
 import { ChevronRight, Loader2 } from "lucide-react";
+import { resolveAssetUrl } from "@/lib/api";
 
 const FALLBACK_IMAGES = [tc1, tc2, tc3, tc4, tc5];
 
@@ -25,7 +26,7 @@ export default function BestSellerCard({
     name: item.name || "Unknown Product",
     price: formatPrice(item.price),
     sales: Number(item.sales || 0),
-    img: item.image || FALLBACK_IMAGES[index % FALLBACK_IMAGES.length],
+    img: resolveAssetUrl(item.image || item.imageUrl || "", FALLBACK_IMAGES[index % FALLBACK_IMAGES.length], "products"),
   }));
 
   return (
