@@ -119,6 +119,10 @@ module.exports = {
     {
       "name": "Settings",
       "description": "Application settings APIs"
+    },
+    {
+      "name": "Super Admin",
+      "description": "Super admin SaaS, company, package, domain, transaction, system overview and activity log APIs"
     }
   ],
   "components": {
@@ -1876,6 +1880,355 @@ module.exports = {
               "companyName": "Zensoft POS",
               "timezone": "Asia/Dhaka",
               "currency": "BDT"
+            }
+          }
+        }
+      },
+      "ProductMultipartPayload": {
+        "type": "object",
+        "required": [
+          "name",
+          "sku",
+          "categoryId",
+          "price"
+        ],
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "example": "store-id"
+          },
+          "warehouseId": {
+            "type": "string",
+            "example": "warehouse-id"
+          },
+          "name": {
+            "type": "string",
+            "example": "Dell PC"
+          },
+          "productName": {
+            "type": "string",
+            "example": "Dell PC"
+          },
+          "slug": {
+            "type": "string",
+            "example": "dell-pc"
+          },
+          "sku": {
+            "type": "string",
+            "example": "PT0011"
+          },
+          "sellingType": {
+            "type": "string",
+            "example": "Variant"
+          },
+          "categoryId": {
+            "type": "string",
+            "example": "category-id"
+          },
+          "subCategoryId": {
+            "type": "string",
+            "example": "subcategory-id"
+          },
+          "brandId": {
+            "type": "string",
+            "example": "brand-id"
+          },
+          "unitId": {
+            "type": "string",
+            "example": "unit-id"
+          },
+          "itemCode": {
+            "type": "string",
+            "example": "ITM-3689421-995"
+          },
+          "barcodeSymbology": {
+            "type": "string",
+            "example": "EAN-13"
+          },
+          "description": {
+            "type": "string",
+            "example": "Product description"
+          },
+          "productType": {
+            "type": "string",
+            "enum": [
+              "SIMPLE",
+              "VARIABLE"
+            ],
+            "example": "SIMPLE"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 50
+          },
+          "quantityAlert": {
+            "type": "number",
+            "example": 10
+          },
+          "costPrice": {
+            "type": "number",
+            "example": 700
+          },
+          "price": {
+            "type": "number",
+            "example": 1259
+          },
+          "taxType": {
+            "type": "string",
+            "example": "Exclusive"
+          },
+          "discountType": {
+            "type": "string",
+            "example": "Fixed"
+          },
+          "discountValue": {
+            "type": "number",
+            "example": 0
+          },
+          "image": {
+            "type": "string",
+            "format": "binary",
+            "description": "Product image file. Max 5MB. Only image/* MIME types are allowed."
+          },
+          "warrantyId": {
+            "type": "string",
+            "example": "warranty-id"
+          },
+          "manufacturer": {
+            "type": "string",
+            "example": "Dell"
+          },
+          "manufacturedDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-01"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "SuperAdminCompanyPayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Zensoft Lab"
+          },
+          "company": {
+            "type": "string",
+            "example": "Zensoft Lab"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@zensoftlab.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801000000000"
+          },
+          "domain": {
+            "type": "string",
+            "example": "zensoftlab.com"
+          },
+          "address": {
+            "type": "string",
+            "example": "Dhaka, Bangladesh"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "example": "Active"
+          }
+        }
+      },
+      "SuperAdminPackagePayload": {
+        "type": "object",
+        "required": [
+          "packageName"
+        ],
+        "properties": {
+          "packageName": {
+            "type": "string",
+            "example": "Business"
+          },
+          "packageCode": {
+            "type": "string",
+            "example": "BUSINESS"
+          },
+          "price": {
+            "type": "number",
+            "example": 79
+          },
+          "billingCycle": {
+            "type": "string",
+            "example": "Monthly"
+          },
+          "maxUsers": {
+            "type": "integer",
+            "example": 25
+          },
+          "maxStores": {
+            "type": "integer",
+            "example": 5
+          },
+          "features": {
+            "type": "string",
+            "example": "POS, Inventory, Reports, HRM"
+          },
+          "description": {
+            "type": "string",
+            "example": "Growing business package"
+          },
+          "status": {
+            "type": "string",
+            "example": "Active"
+          }
+        }
+      },
+      "SuperAdminDomainPayload": {
+        "type": "object",
+        "required": [
+          "companyName",
+          "domain"
+        ],
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "example": "Zensoft Lab"
+          },
+          "domain": {
+            "type": "string",
+            "example": "zensoftlab.com"
+          },
+          "provider": {
+            "type": "string",
+            "example": "Cloudflare"
+          },
+          "plan": {
+            "type": "string",
+            "example": "Business"
+          },
+          "sslStatus": {
+            "type": "string",
+            "example": "Active"
+          },
+          "renewalDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-05-23"
+          },
+          "status": {
+            "type": "string",
+            "example": "Connected"
+          },
+          "note": {
+            "type": "string",
+            "example": "Primary client domain"
+          }
+        }
+      },
+      "SuperAdminTransactionPayload": {
+        "type": "object",
+        "required": [
+          "companyName",
+          "packageName",
+          "amount"
+        ],
+        "properties": {
+          "transactionNo": {
+            "type": "string",
+            "example": "TXN-12345678"
+          },
+          "companyName": {
+            "type": "string",
+            "example": "Zensoft Lab"
+          },
+          "packageName": {
+            "type": "string",
+            "example": "Business"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "example": "Card"
+          },
+          "amount": {
+            "type": "number",
+            "example": 79
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "status": {
+            "type": "string",
+            "example": "Paid"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-29"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-06-29"
+          },
+          "note": {
+            "type": "string",
+            "example": "Subscription payment"
+          }
+        }
+      },
+      "SuperAdminResourceListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "example": 25
+              },
+              "page": {
+                "type": "integer",
+                "example": 1
+              },
+              "limit": {
+                "type": "integer",
+                "example": 10
+              },
+              "totalPages": {
+                "type": "integer",
+                "example": 3
+              }
             }
           }
         }
@@ -3996,9 +4349,15 @@ module.exports = {
               "schema": {
                 "$ref": "#/components/schemas/ProductPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires products.create permission. Supports JSON payload or multipart/form-data with image file field named image."
       }
     },
     "/products/generate/sku": {
@@ -4326,7 +4685,8 @@ module.exports = {
               }
             }
           }
-        }
+        },
+        "description": "Requires products.create permission. Upload a single Excel/CSV file using form field file."
       }
     },
     "/products/{id}": {
@@ -4436,9 +4796,15 @@ module.exports = {
               "schema": {
                 "$ref": "#/components/schemas/ProductPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires products.update permission. Supports JSON payload or multipart/form-data with image file field named image."
       },
       "delete": {
         "summary": "Delete product",
@@ -11181,51 +11547,6 @@ module.exports = {
       }
     },
     "/hrm/employees/{id}": {
-      "get": {
-        "summary": "Get employee by ID",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get employee by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "summary": "Update employee",
         "tags": [
@@ -11479,51 +11800,6 @@ module.exports = {
       }
     },
     "/hrm/attendance/{id}": {
-      "get": {
-        "summary": "Get attendance record by ID",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get attendance record by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "summary": "Update attendance record",
         "tags": [
@@ -11742,51 +12018,6 @@ module.exports = {
       }
     },
     "/hrm/departments/{id}": {
-      "get": {
-        "summary": "Get department by ID",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get department by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "summary": "Update department",
         "tags": [
@@ -12013,51 +12244,6 @@ module.exports = {
       }
     },
     "/hrm/designations/{id}": {
-      "get": {
-        "summary": "Get designation by ID",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get designation by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "summary": "Update designation",
         "tags": [
@@ -12276,51 +12462,6 @@ module.exports = {
       }
     },
     "/hrm/shifts/{id}": {
-      "get": {
-        "summary": "Get shift by ID",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get shift by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "summary": "Update shift",
         "tags": [
@@ -12574,51 +12715,6 @@ module.exports = {
       }
     },
     "/hrm/leaves/{id}": {
-      "get": {
-        "summary": "Get leave by ID",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get leave by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "summary": "Update leave",
         "tags": [
@@ -12864,51 +12960,6 @@ module.exports = {
       }
     },
     "/hrm/holidays/{id}": {
-      "get": {
-        "summary": "Get holiday by ID",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get holiday by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "summary": "Update holiday",
         "tags": [
@@ -13144,51 +13195,6 @@ module.exports = {
       }
     },
     "/hrm/payroll/{id}": {
-      "get": {
-        "summary": "Get payroll record by ID",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get payroll record by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "summary": "Update payroll record",
         "tags": [
@@ -14566,6 +14572,1536 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden - requires settings.update permission"
+          }
+        }
+      }
+    },
+    "/super-admin/dashboard": {
+      "get": {
+        "summary": "Get super admin dashboard",
+        "description": "Requires superadmin.view permission. Returns live SaaS summary cards, revenue overview, subscription plan distribution, transaction trends, growth metrics, recent activity and system status.",
+        "tags": [
+          "Super Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Super admin dashboard fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/companies": {
+      "get": {
+        "summary": "Get company list for super admin",
+        "description": "Requires superadmin.manage permission. Returns registered companies plus summary card data.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search company, domain or owner"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "Active"
+            },
+            "description": "Filter by status"
+          },
+          {
+            "in": "query",
+            "name": "plan",
+            "schema": {
+              "type": "string",
+              "example": "Enterprise"
+            },
+            "description": "Filter by subscription plan on UI side"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Companies fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create company",
+        "description": "Requires superadmin.manage permission. Creates a company record and writes super admin activity log.",
+        "tags": [
+          "Super Admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminCompanyPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Company created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/companies/{id}": {
+      "get": {
+        "summary": "Get company by ID",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Company fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update company",
+        "description": "Requires superadmin.manage permission. Updates company information and writes activity log.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminCompanyPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Company updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete company",
+        "description": "Requires superadmin.manage permission. Soft-hides the company for super admin list and marks it inactive.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Company deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/super-admin/subscriptions": {
+      "get": {
+        "summary": "Get subscriptions dashboard data",
+        "description": "Requires superadmin.manage permission. Returns subscription rows, summary cards, plan distribution, subscription trends and revenue growth chart data.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search company or subscription on UI side"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "Paid"
+            },
+            "description": "Filter by status on UI side"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subscriptions fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/overview": {
+      "get": {
+        "summary": "Get super admin system overview",
+        "description": "Requires superadmin.view permission. Returns system cards, module status list and platform summary including payment gateway and email service status labels.",
+        "tags": [
+          "Super Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "System overview fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/activity-log": {
+      "get": {
+        "summary": "Get super admin activity log",
+        "description": "Requires superadmin.view permission. Supports search, module, status and date filters.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            },
+            "description": "Rows per page"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "Active"
+            },
+            "description": "Filter by status. Use all to disable status filter."
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter from date"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter to date"
+          },
+          {
+            "in": "query",
+            "name": "module",
+            "schema": {
+              "type": "string",
+              "example": "Super Admin Package"
+            },
+            "description": "Filter by module name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Activity log fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/activity-log/{id}": {
+      "delete": {
+        "summary": "Delete super admin activity log entry",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Activity log deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/super-admin/packages": {
+      "get": {
+        "summary": "Get package list",
+        "description": "Requires superadmin.manage permission. Supports search, status and date filters.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            },
+            "description": "Rows per page"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "Active"
+            },
+            "description": "Filter by status. Use all to disable status filter."
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter from date"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter to date"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "package list fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create package",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminPackagePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "package created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/packages/{id}": {
+      "get": {
+        "summary": "Get package by ID",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "package fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update package",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminPackagePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "package updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete package",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "package deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/super-admin/domains": {
+      "get": {
+        "summary": "Get domain list",
+        "description": "Requires superadmin.manage permission. Supports search, status and date filters.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            },
+            "description": "Rows per page"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "Active"
+            },
+            "description": "Filter by status. Use all to disable status filter."
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter from date"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter to date"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "domain list fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create domain",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminDomainPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "domain created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/domains/{id}": {
+      "get": {
+        "summary": "Get domain by ID",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "domain fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update domain",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminDomainPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "domain updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete domain",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "domain deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/super-admin/transactions": {
+      "get": {
+        "summary": "Get purchase transaction list",
+        "description": "Requires superadmin.manage permission. Supports search, status and date filters.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            },
+            "description": "Rows per page"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "Active"
+            },
+            "description": "Filter by status. Use all to disable status filter."
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter from date"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter to date"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "purchase transaction list fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create purchase transaction",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminTransactionPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "purchase transaction created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/transactions/{id}": {
+      "get": {
+        "summary": "Get purchase transaction by ID",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "purchase transaction fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update purchase transaction",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminTransactionPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "purchase transaction updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete purchase transaction",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "purchase transaction deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
