@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
 
+import DynamicFormModal from "@/components/common/DynamicFormModal";
+import DynamicViewModal from "@/components/common/DynamicViewModal";
 import Footer from "@/components/ui/Footer";
 import ProductsDate from "@/components/ui/ProductsDate";
 import StatView from "@/components/view/subscriptionStatView";
@@ -9,7 +10,12 @@ import { SubscriptionTrendsCard } from "@/components/ui/superAdmin/Subscription/
 import { RevenueGrowthCard } from "@/components/ui/superAdmin/Subscription/RevenueGrowthCard";
 
 import { appToast } from "@/components/ui/AppToast";
-import { getSuperAdminSubscriptions } from "@/services/superAdminService";
+import {
+    createSuperAdminTransaction,
+    deleteSuperAdminTransaction,
+    getSuperAdminSubscriptions,
+    updateSuperAdminTransaction,
+} from "@/services/superAdminService";
 
 import {
     MoreHorizontal,
@@ -50,6 +56,89 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import ButtonComponent from "@/components/ui/ChangeButton";
 
+const dateInputValue = (value) => {
+    if (!value || value === "-") return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+    return date.toISOString().slice(0, 10);
+};
+
+const subscriptionFields = [
+    { name: "companyName", label: "Company Name", required: true },
+    { name: "packageName", label: "Package Name", required: true },
+    {
+        name: "paymentMethod",
+        label: "Payment Method",
+        type: "select",
+        options: ["Card", "Bank", "Cash", "Bkash", "Nagad", "Stripe", "Paypal"].map((item) => ({ label: item, value: item })),
+    },
+    { name: "amount", label: "Amount", type: "number", required: true },
+    {
+        name: "currency",
+        label: "Currency",
+        type: "select",
+        options: ["USD", "BDT"].map((item) => ({ label: item, value: item })),
+    },
+    {
+        name: "status",
+        label: "Status",
+        type: "select",
+        options: ["Paid", "Pending", "Failed", "Refunded"].map((item) => ({ label: item, value: item })),
+    },
+    { name: "purchaseDate", label: "Start Date", type: "date" },
+    { name: "expiryDate", label: "Renewal Date", type: "date" },
+    { name: "note", label: "Note" },
+];
+
+const subscriptionViewFields = [
+    { key: "company", label: "Company" },
+    { key: "subscription", label: "Plan" },
+    { key: "price", label: "Price", render: (value) => `$${Number(value || 0).toLocaleString()}` },
+    { key: "billing", label: "Billing" },
+    { key: "status", label: "Status" },
+    { key: "paymentMethod", label: "Payment Method" },
+    { key: "startDate", label: "Start Date" },
+    { key: "renewalDate", label: "Renewal Date" },
+    { key: "autoRenew", label: "Auto Renew" },
+];
+
+const emptySubscription = {
+    companyName: "",
+    packageName: "",
+    paymentMethod: "Card",
+    amount: 0,
+    currency: "USD",
+    status: "Paid",
+    purchaseDate: new Date().toISOString().slice(0, 10),
+    expiryDate: "",
+    note: "",
+};
+
+const mapSubscriptionInitialData = (row) => ({
+    transactionNo: row?.transactionNo || "",
+    companyName: row?.company || row?.companyName || "",
+    packageName: row?.subscription || row?.packageName || "",
+    paymentMethod: row?.paymentMethod || "Card",
+    amount: row?.price || row?.amount || 0,
+    currency: row?.currency || "USD",
+    status: row?.status || "Paid",
+    purchaseDate: dateInputValue(row?.startDate || row?.purchaseDate),
+    expiryDate: dateInputValue(row?.renewalDate || row?.expiryDate),
+    note: row?.note || "",
+});
+
+const csvEscape = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+const downloadFile = (content, filename, type) => {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+};
+
 const DashBoard = () => {
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("all");
@@ -63,36 +152,41 @@ const DashBoard = () => {
     const [subscriptionTrends, setSubscriptionTrends] = useState({ data: [], plans: [] });
     const [revenueGrowth, setRevenueGrowth] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [selectedItem, setSelectedItem] = useState(null);
+    const [viewOpen, setViewOpen] = useState(false);
+    const [addOpen, setAddOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [deletingId, setDeletingId] = useState(null);
+    const [showMoreFilters, setShowMoreFilters] = useState(false);
 
-    const navigate = useNavigate();
+    const loadSubscriptions = async () => {
+        try {
+            setLoading(true);
+            const data = await getSuperAdminSubscriptions();
+            setRows(data?.subscriptions || []);
+            setSummary(data?.summary || {});
+            setTiers(data?.tiers || []);
+            setSubscriptionTrends(data?.subscriptionTrends || { data: [], plans: [] });
+            setRevenueGrowth(data?.revenueGrowth || []);
+        } catch (error) {
+            console.error("Failed to load super admin subscriptions", error);
+            appToast.error(error?.response?.data?.message || "Failed to load subscriptions");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
         let isMounted = true;
-
-        const loadSubscriptions = async () => {
-            try {
-                setLoading(true);
-                const data = await getSuperAdminSubscriptions();
-                if (isMounted) {
-                    setRows(data?.subscriptions || []);
-                    setSummary(data?.summary || {});
-                    setTiers(data?.tiers || []);
-                    setSubscriptionTrends(data?.subscriptionTrends || { data: [], plans: [] });
-                    setRevenueGrowth(data?.revenueGrowth || []);
-                }
-            } catch (error) {
-                console.error("Failed to load super admin subscriptions", error);
-                appToast.error(error?.response?.data?.message || "Failed to load subscriptions");
-            } finally {
-                if (isMounted) setLoading(false);
-            }
+        const load = async () => {
+            if (!isMounted) return;
+            await loadSubscriptions();
         };
-
-        loadSubscriptions();
-
+        load();
         return () => {
             isMounted = false;
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const filtered = rows.filter((r) => {
@@ -113,25 +207,115 @@ const DashBoard = () => {
     const startIndex = (currentPage - 1) * rowsPerPage;
     const paginatedRows = filtered.slice(startIndex, startIndex + rowsPerPage);
 
-    const makePageList = () => {
+    const pageItems = useMemo(() => {
         const pages = [];
         if (totalPages <= 7) {
-            for (let i = 1; i <= totalPages; i++) pages.push(i);
+            for (let i = 1; i <= totalPages; i += 1) pages.push(i);
         } else {
             pages.push(1);
-            let start = Math.max(2, currentPage - 1);
-            let end = Math.min(totalPages - 1, currentPage + 1);
-
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
             if (start > 2) pages.push("ellipsis-start");
-            for (let i = start; i <= end; i++) pages.push(i);
+            for (let i = start; i <= end; i += 1) pages.push(i);
             if (end < totalPages - 1) pages.push("ellipsis-end");
-
             pages.push(totalPages);
         }
         return pages;
+    }, [currentPage, totalPages]);
+
+    const handleSaveSubscription = async (payload, mode) => {
+        const requestPayload = {
+            transactionNo: payload?.transactionNo || "",
+            companyName: String(payload?.companyName || "").trim(),
+            packageName: String(payload?.packageName || "").trim(),
+            paymentMethod: payload?.paymentMethod || "Card",
+            amount: Number(payload?.amount || 0),
+            currency: payload?.currency || "USD",
+            status: payload?.status || "Paid",
+            purchaseDate: payload?.purchaseDate || null,
+            expiryDate: payload?.expiryDate || null,
+            note: payload?.note || "",
+        };
+
+        if (!requestPayload.companyName || !requestPayload.packageName) {
+            appToast.error("Company name and package name are required");
+            return;
+        }
+
+        try {
+            if (mode === "add") {
+                await createSuperAdminTransaction(requestPayload);
+                setAddOpen(false);
+                appToast.success("Subscription created successfully");
+            } else {
+                await updateSuperAdminTransaction(selectedItem.id, requestPayload);
+                setEditOpen(false);
+                appToast.success("Subscription updated successfully");
+            }
+            await loadSubscriptions();
+        } catch (error) {
+            console.error("Subscription save failed", error);
+            appToast.error(error?.response?.data?.message || "Failed to save subscription");
+        }
     };
 
-    const pageItems = makePageList();
+    const handleDeleteSubscription = async (row) => {
+        if (!window.confirm("Delete this subscription?")) return;
+        try {
+            setDeletingId(row.id);
+            await deleteSuperAdminTransaction(row.id);
+            appToast.success("Subscription deleted successfully");
+            await loadSubscriptions();
+        } catch (error) {
+            console.error("Subscription delete failed", error);
+            appToast.error(error?.response?.data?.message || "Failed to delete subscription");
+        } finally {
+            setDeletingId(null);
+        }
+    };
+
+    const handleExport = (type = "csv") => {
+        if (!filtered.length) {
+            appToast.warning("No subscriptions available for export");
+            return;
+        }
+
+        const headers = ["Company", "Plan", "Price", "Billing", "Status", "Payment Method", "Start Date", "Renewal Date", "Auto Renew"];
+        const values = filtered.map((item) => [
+            item.company,
+            item.subscription,
+            item.price,
+            item.billing,
+            item.status,
+            item.paymentMethod,
+            item.startDate,
+            item.renewalDate,
+            item.autoRenew,
+        ]);
+
+        if (type === "excel") {
+            const htmlRows = [headers, ...values]
+                .map((row) => `<tr>${row.map((cell) => `<td>${String(cell ?? "")}</td>`).join("")}</tr>`)
+                .join("");
+            downloadFile(`<table>${htmlRows}</table>`, `subscriptions-${new Date().toISOString().slice(0, 10)}.xls`, "application/vnd.ms-excel");
+            return;
+        }
+
+        if (type === "pdf") {
+            window.print();
+            return;
+        }
+
+        const csv = [headers.map(csvEscape).join(","), ...values.map((row) => row.map(csvEscape).join(","))].join("\n");
+        downloadFile(csv, `subscriptions-${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8");
+    };
+
+    const resetFilters = () => {
+        setSearch("");
+        setCategory("all");
+        setBrand("all");
+        setPage(1);
+    };
 
     return (
         <div>
@@ -163,87 +347,99 @@ const DashBoard = () => {
                 </div>
 
                 {/* Filters */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-800 p-3">
-                    <div className="flex min-w-[260px] flex-1 items-center gap-2">
-                        <div className="relative w-full max-w-sm">
-                            <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                placeholder="Search companies, owned"
-                                className="pl-8 dark:bg-slate-900"
-                                value={search}
-                                onChange={(e) => {
-                                    setSearch(e.target.value);
+                <div className="rounded-md border bg-white dark:bg-slate-800 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex min-w-[260px] flex-1 items-center gap-2">
+                            <div className="relative w-full max-w-sm">
+                                <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    placeholder="Search companies, subscription"
+                                    className="pl-8 dark:bg-slate-900"
+                                    value={search}
+                                    onChange={(e) => {
+                                        setSearch(e.target.value);
+                                        setPage(1);
+                                    }}
+                                />
+                            </div>
+
+                            <Select
+                                value={category}
+                                onValueChange={(val) => {
+                                    setCategory(val);
                                     setPage(1);
                                 }}
-                            />
+                            >
+                                <SelectTrigger className="w-38 dark:bg-slate-900">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Status</SelectItem>
+                                    <SelectItem value="Paid">Paid</SelectItem>
+                                    <SelectItem value="Pending">Pending</SelectItem>
+                                    <SelectItem value="Failed">Failed</SelectItem>
+                                    <SelectItem value="Refunded">Refunded</SelectItem>
+                                </SelectContent>
+                            </Select>
+
+                            <Select
+                                value={brand}
+                                onValueChange={(val) => {
+                                    setBrand(val);
+                                    setPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="w-38 dark:bg-slate-900">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Plans</SelectItem>
+                                    {Array.from(new Set(rows.map((item) => item.subscription).filter(Boolean))).map((plan) => (
+                                        <SelectItem key={plan} value={plan}>{plan}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
 
-                        <Select
-                            value={category}
-                            onValueChange={(val) => {
-                                setCategory(val);
-                                setPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="w-38 dark:bg-slate-900">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Status</SelectItem>
-                                <SelectItem value="Active">Active</SelectItem>
-                                <SelectItem value="Pending">Pending</SelectItem>
-                                <SelectItem value="Suspended">Suspended</SelectItem>
-                                <SelectItem value="Expiring">Expiring</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <div className="flex items-center gap-2">
+                            <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" onClick={() => setShowMoreFilters((prev) => !prev)}>
+                                <Filter className="h-4 w-4" />
+                                Filters
+                            </Button>
 
-                        <Select
-                            value={brand}
-                            onValueChange={(val) => {
-                                setBrand(val);
-                                setPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="w-38 dark:bg-slate-900">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Plans</SelectItem>
-                                {Array.from(new Set(rows.map((item) => item.subscription).filter(Boolean))).map((plan) => (
-                                    <SelectItem key={plan} value={plan}>{plan}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900">
+                                        <Download className="h-4 w-4" />
+                                        Export
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-40">
+                                    <DropdownMenuItem onClick={() => handleExport("csv")}>CSV</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleExport("excel")}>Excel</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleExport("pdf")}>PDF</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+
+                            <ButtonComponent
+                                title="Add Subscription"
+                                isVisible={true}
+                                onClick={() => {
+                                    setSelectedItem(null);
+                                    setAddOpen(true);
+                                }}
+                                className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
+                                icon={<Plus size={16} />}
+                            />
+                        </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900">
-                            <Filter className="h-4 w-4" />
-                            Filters
-                        </Button>
-
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900">
-                                    <Download className="h-4 w-4" />
-                                    Export
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-40">
-                                <DropdownMenuItem>CSV</DropdownMenuItem>
-                                <DropdownMenuItem>Excel</DropdownMenuItem>
-                                <DropdownMenuItem>PDF</DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-
-                        <ButtonComponent
-                            title="Add Company"
-                            isVisible={true}
-                            onClick={() => navigate("/user/users/add")}
-                            className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
-                            icon={<Plus size={16} />}
-                        />
-                    </div>
+                    {showMoreFilters && (
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+                            <span>Advanced filters are active. Use search, status and plan filters above.</span>
+                            <Button size="sm" variant="outline" onClick={resetFilters}>Clear Filters</Button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Table */}
@@ -330,14 +526,30 @@ const DashBoard = () => {
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem className="gap-2">
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedItem(r);
+                                                            setViewOpen(true);
+                                                        }}
+                                                    >
                                                         <Eye className="h-4 w-4" /> View
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem className="gap-2">
+                                                    <DropdownMenuItem
+                                                        className="gap-2"
+                                                        onClick={() => {
+                                                            setSelectedItem(r);
+                                                            setEditOpen(true);
+                                                        }}
+                                                    >
                                                         <Edit className="h-4 w-4" /> Edit
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem className="gap-2 text-destructive">
-                                                        <Trash2 className="h-4 w-4" /> Delete
+                                                    <DropdownMenuItem
+                                                        className="gap-2 text-destructive"
+                                                        onClick={() => handleDeleteSubscription(r)}
+                                                        disabled={deletingId === r.id}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" /> {deletingId === r.id ? "Deleting..." : "Delete"}
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
@@ -399,7 +611,7 @@ const DashBoard = () => {
                                 </Button>
                             ) : (
                                 <Button key={idx} variant="ghost" size="sm" disabled>
-                                    …
+                                    ...
                                 </Button>
                             )
                         )}
@@ -416,6 +628,35 @@ const DashBoard = () => {
                 </div>
 
                 <Footer />
+
+                <DynamicViewModal
+                    open={viewOpen}
+                    onOpenChange={setViewOpen}
+                    title="Subscription details"
+                    description="Quick view of selected subscription."
+                    data={selectedItem}
+                    fields={subscriptionViewFields}
+                />
+
+                <DynamicFormModal
+                    open={addOpen}
+                    onOpenChange={setAddOpen}
+                    title="Add Subscription"
+                    description="Create a new subscription purchase record."
+                    initialData={emptySubscription}
+                    fields={subscriptionFields}
+                    onSubmit={(payload) => handleSaveSubscription(payload, "add")}
+                />
+
+                <DynamicFormModal
+                    open={editOpen}
+                    onOpenChange={setEditOpen}
+                    title="Edit Subscription"
+                    description="Update selected subscription information."
+                    initialData={mapSubscriptionInitialData(selectedItem)}
+                    fields={subscriptionFields}
+                    onSubmit={(payload) => handleSaveSubscription(payload, "edit")}
+                />
             </div>
         </div>
     );
