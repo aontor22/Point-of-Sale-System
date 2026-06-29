@@ -186,6 +186,14 @@ const ensureSuperAdminTables = async () => {
     );
   `);
 
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "SuperAdminDeletedCompany" (
+      "companyId" TEXT PRIMARY KEY,
+      "deletedById" TEXT,
+      "deletedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "SuperAdminPackage_status_idx" ON "SuperAdminPackage" ("status");`);
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "SuperAdminDomain_status_idx" ON "SuperAdminDomain" ("status");`);
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "SuperAdminPurchaseTransaction_status_idx" ON "SuperAdminPurchaseTransaction" ("status");`);
@@ -938,6 +946,56 @@ const getSuperAdminDashboard = async (req, res, next) => {
   }
 };
 
+
+const normalizeCompanyStatus = (value) => {
+  if (typeof value === "boolean") return value;
+  const normalized = String(value || "").trim().toLowerCase();
+  if (["active", "true", "1", "enabled"].includes(normalized)) return true;
+  if (["suspended", "inactive", "false", "0", "disabled"].includes(normalized)) return false;
+  return true;
+};
+
+const formatCompanyForSuperAdmin = async (company, latestTransactions = new Map()) => {
+  const users = company.users || [];
+  const latest = latestTransactions.get(String(company.name || "").toLowerCase());
+  let revenue = 0;
+
+  try {
+    const saleAgg = await prisma.sale.aggregate({
+      where: { companyId: company.id },
+      _sum: { grandTotal: true },
+    });
+    revenue = Number(saleAgg?._sum?.grandTotal || 0);
+  } catch (error) {
+    revenue = 0;
+  }
+
+  return {
+    id: company.id,
+    company: company.name,
+    name: company.name,
+    email: company.email || users?.[0]?.email || "-",
+    phone: company.phone || "",
+    domain: company.domain || "-",
+    address: company.address || "",
+    owner: users?.[0]?.fullName || "Admin User",
+    subscription: latest?.packageName || "-",
+    status: company.status ? "Active" : "Suspended",
+    users: company._count?.users || users.length || 0,
+    revenue,
+    registered: shortDate(company.createdAt),
+    expiry: shortDate(latest?.expiryDate),
+    createdAt: company.createdAt,
+    updatedAt: company.updatedAt,
+  };
+};
+
+const getDeletedCompanyIds = async () => {
+  await ensureSuperAdminTables();
+  const rows = await prisma.$queryRawUnsafe(`SELECT "companyId" FROM "SuperAdminDeletedCompany"`);
+  return new Set(rows.map((row) => row.companyId));
+};
+
 const getCompanies = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
@@ -957,31 +1015,17 @@ const getCompanies = async (req, res, next) => {
       },
     });
 
+    const deletedIds = await getDeletedCompanyIds();
+    const visibleCompanies = companies.filter((company) => !deletedIds.has(company.id));
+
     const rows = [];
-    for (const company of companies) {
-      const saleAgg = await prisma.sale.aggregate({
-        where: { companyId: company.id },
-        _sum: { grandTotal: true },
-      });
-      const latest = latestTransactions.get(String(company.name || "").toLowerCase());
-      rows.push({
-        id: company.id,
-        company: company.name,
-        email: company.email || company.users?.[0]?.email || "-",
-        owner: company.users?.[0]?.fullName || "Admin User",
-        domain: company.domain || "-",
-        subscription: latest?.packageName || "-",
-        status: company.status ? "Active" : "Suspended",
-        users: company._count?.users || 0,
-        revenue: Number(saleAgg?._sum?.grandTotal || 0),
-        registered: shortDate(company.createdAt),
-        expiry: shortDate(latest?.expiryDate),
-      });
+    for (const company of visibleCompanies) {
+      rows.push(await formatCompanyForSuperAdmin(company, latestTransactions));
     }
 
     const active = rows.filter((item) => item.status === "Active").length;
     const suspended = rows.filter((item) => item.status === "Suspended").length;
-    const newThisMonth = companies.filter((company) => company.createdAt >= currentMonth.start && company.createdAt < currentMonth.end).length;
+    const newThisMonth = visibleCompanies.filter((company) => company.createdAt >= currentMonth.start && company.createdAt < currentMonth.end).length;
 
     res.status(200).json({
       success: true,
@@ -1000,6 +1044,142 @@ const getCompanies = async (req, res, next) => {
         },
       },
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getCompanyById = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const latestTransactions = await getLatestTransactionMap();
+    const company = await prisma.company.findUnique({
+      where: { id: req.params.id },
+      include: {
+        users: {
+          orderBy: { createdAt: "asc" },
+          select: { fullName: true, email: true },
+        },
+        _count: { select: { users: true } },
+      },
+    });
+
+    const deletedIds = await getDeletedCompanyIds();
+
+    if (!company || deletedIds.has(company.id)) {
+      return res.status(404).json({ success: false, message: "Company not found" });
+    }
+
+    const item = await formatCompanyForSuperAdmin(company, latestTransactions);
+    res.status(200).json({ success: true, message: "Company fetched successfully", data: { item, company: item } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const createCompany = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const body = req.body || {};
+    const name = String(body.name || body.company || "").trim();
+
+    if (!name) {
+      return res.status(400).json({ success: false, message: "Company name required" });
+    }
+
+    const company = await prisma.company.create({
+      data: {
+        name,
+        email: body.email ? String(body.email).trim() : null,
+        phone: body.phone ? String(body.phone).trim() : null,
+        domain: body.domain ? String(body.domain).trim() : null,
+        address: body.address ? String(body.address).trim() : null,
+        status: normalizeCompanyStatus(body.status),
+      },
+      include: {
+        users: {
+          orderBy: { createdAt: "asc" },
+          select: { fullName: true, email: true },
+        },
+        _count: { select: { users: true } },
+      },
+    });
+
+    const latestTransactions = await getLatestTransactionMap();
+    const item = await formatCompanyForSuperAdmin(company, latestTransactions);
+
+    await createActivityLog(req, "Super Admin Company", "Create", "Company created", `Company ${item.company} created successfully`);
+
+    res.status(201).json({ success: true, message: "Company created successfully", data: { item, company: item } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateCompany = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const body = req.body || {};
+    const existing = await prisma.company.findUnique({ where: { id: req.params.id } });
+
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Company not found" });
+    }
+
+    const data = {};
+    if (body.name !== undefined || body.company !== undefined) data.name = String(body.name ?? body.company).trim();
+    if (body.email !== undefined) data.email = body.email ? String(body.email).trim() : null;
+    if (body.phone !== undefined) data.phone = body.phone ? String(body.phone).trim() : null;
+    if (body.domain !== undefined) data.domain = body.domain ? String(body.domain).trim() : null;
+    if (body.address !== undefined) data.address = body.address ? String(body.address).trim() : null;
+    if (body.status !== undefined) data.status = normalizeCompanyStatus(body.status);
+
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ success: false, message: "No update data provided" });
+    }
+
+    const company = await prisma.company.update({
+      where: { id: req.params.id },
+      data,
+      include: {
+        users: {
+          orderBy: { createdAt: "asc" },
+          select: { fullName: true, email: true },
+        },
+        _count: { select: { users: true } },
+      },
+    });
+
+    const latestTransactions = await getLatestTransactionMap();
+    const item = await formatCompanyForSuperAdmin(company, latestTransactions);
+
+    await createActivityLog(req, "Super Admin Company", "Update", "Company updated", `Company ${item.company} updated successfully`);
+
+    res.status(200).json({ success: true, message: "Company updated successfully", data: { item, company: item } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const deleteCompany = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const existing = await prisma.company.findUnique({ where: { id: req.params.id } });
+
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Company not found" });
+    }
+
+    await prisma.company.update({ where: { id: req.params.id }, data: { status: false } });
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO "SuperAdminDeletedCompany" ("companyId", "deletedById") VALUES ($1, $2)
+       ON CONFLICT ("companyId") DO UPDATE SET "deletedById" = EXCLUDED."deletedById", "deletedAt" = CURRENT_TIMESTAMP`,
+      req.params.id,
+      req.user?.id || null
+    );
+    await createActivityLog(req, "Super Admin Company", "Delete", "Company deleted", `Company ${existing.name} deleted successfully`);
+
+    res.status(200).json({ success: true, message: "Company deleted successfully" });
   } catch (error) {
     next(error);
   }
@@ -1278,6 +1458,10 @@ const deleteActivityLog = async (req, res, next) => {
 module.exports = {
   getSuperAdminDashboard,
   getCompanies,
+  getCompanyById,
+  createCompany,
+  updateCompany,
+  deleteCompany,
   getSubscriptions,
   getPackages: getResourceList("packages"),
   getPackageById: getResourceById("packages"),
