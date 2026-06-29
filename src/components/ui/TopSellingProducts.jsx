@@ -1,4 +1,5 @@
 import React from "react";
+import { resolveAssetUrl } from "@/lib/api";
 import { Trophy, ChevronDown, ArrowUpLeft, ArrowDownRight } from "lucide-react";
 import {
   DropdownMenu,
@@ -72,8 +73,8 @@ export default function TopSellingProducts({ items = [], period = "today", onCha
             return (
               <div key={p.id || i} className="flex min-h-[51px] items-center justify-between gap-3 px-4 py-2.5">
                 <div className="flex min-w-0 items-center gap-3">
-                  {p.thumb ? (
-                    <img src={p.thumb} alt={p.name} className="h-9 w-9 rounded-md object-cover ring-1 ring-slate-200" />
+                  {resolveAssetUrl(p.thumb, "", "products") ? (
+                    <img src={resolveAssetUrl(p.thumb, "", "products")} alt={p.name} className="h-9 w-9 rounded-md object-cover ring-1 ring-slate-200" onError={(event) => { event.currentTarget.style.display = "none"; }} />
                   ) : (
                     <FallbackThumb name={p.name} />
                   )}
