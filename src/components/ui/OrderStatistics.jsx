@@ -16,10 +16,29 @@ export default function OrderStatistics({
   period = "weekly",
   onPeriodChange,
   days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-  hours = ["2 am", "4 am", "6 am", "8 am", "10 am", "12 pm"],
+  hours = [
+    "12 am",
+    "2 am",
+    "4 am",
+    "6 am",
+    "8 am",
+    "10 am",
+    "12 pm",
+    "2 pm",
+    "4 pm",
+    "6 pm",
+    "8 pm",
+    "10 pm",
+  ],
   dataMap = {},
-  tooltip = (v) => `${Math.round(v * 300)} Orders`,
+  maxValue = 0,
+  totalOrders = 0,
+  tooltip,
 }) {
+  const values = Object.values(dataMap || {}).map((value) => Number(value || 0));
+  const maxCount = Math.max(Number(maxValue || 0), ...values, 0);
+  const makeTooltip = tooltip || ((count) => `${count} ${count === 1 ? "Order" : "Orders"}`);
+
   return (
     <div className="h-full rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="flex h-[54px] items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
@@ -27,7 +46,10 @@ export default function OrderStatistics({
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-slate-100">
             <CalendarRange className="h-4 w-4 text-slate-700" />
           </span>
-          <h3 className="text-sm font-medium text-slate-800 dark:text-slate-100">Order Statistics</h3>
+          <div>
+            <h3 className="text-sm font-medium text-slate-800 dark:text-slate-100">Order Statistics</h3>
+            <p className="text-[11px] text-slate-500">{totalOrders || 0} total orders</p>
+          </div>
         </div>
 
         <DropdownMenu>
@@ -57,16 +79,17 @@ export default function OrderStatistics({
 
           {hours.map((h, hi) => (
             <div key={h} className="contents">
-              <div className="py-2 pr-2 text-xs text-slate-500">{h}</div>
+              <div className="py-1.5 pr-2 text-xs text-slate-500">{h}</div>
               {days.map((_, di) => {
                 const k = `${di}-${hi}`;
-                const v = dataMap[k] ?? 0;
-                const bg = v > 0 ? `rgba(37,99,235,${0.15 + v * 0.7})` : "rgba(203,213,225,0.35)";
+                const count = Number(dataMap?.[k] || 0);
+                const intensity = maxCount > 0 ? count / maxCount : 0;
+                const bg = count > 0 ? `rgba(37,99,235,${0.18 + intensity * 0.72})` : "rgba(203,213,225,0.35)";
                 return (
                   <div
                     key={k}
-                    title={v ? tooltip(v) : ""}
-                    className="m-1 h-7 rounded-sm transition-transform hover:scale-[1.03]"
+                    title={count ? makeTooltip(count, { day: days[di], hour: h }) : "0 Orders"}
+                    className="m-1 h-5 rounded-sm transition-transform hover:scale-[1.03]"
                     style={{ backgroundColor: bg }}
                   />
                 );
