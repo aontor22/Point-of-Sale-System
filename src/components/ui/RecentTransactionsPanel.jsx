@@ -1,4 +1,5 @@
 import React from "react";
+import { resolveAssetUrl } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 
 const fallbackColors = [
@@ -57,6 +58,7 @@ export default function RecentTransactionsPanel({
           <div className="space-y-4">
             {list.slice(0, 5).map((item, index) => {
               const name = item.name || item.companyName || item.customer || "Unknown";
+              const imageUrl = resolveAssetUrl(item.avatar || item.image || item.img || "", "", "users");
               const orderNo =
                 item.order ||
                 item.orderNo ||
@@ -79,11 +81,12 @@ export default function RecentTransactionsPanel({
                   className="flex min-h-[34px] items-center justify-between gap-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    {item.avatar || item.image || item.img ? (
+                    {imageUrl ? (
                       <img
-                        src={item.avatar || item.image || item.img}
+                        src={imageUrl}
                         alt={name}
                         className="h-9 w-9 shrink-0 rounded-full object-cover"
+                        onError={(event) => { event.currentTarget.style.display = "none"; }}
                       />
                     ) : (
                       <div
