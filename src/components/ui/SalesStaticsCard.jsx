@@ -123,7 +123,7 @@ export default function SalesStaticsCard({ data = [], revenue, expense, year: ac
             <Tooltip
               cursor={{ fill: "rgba(2, 6, 23, 0.03)" }}
               contentStyle={{ borderRadius: 12, border: "1px solid #E5E7EB" }}
-              formatter={(val, key) => [`${Math.abs(val)}K`, key === "revenue" ? "Revenue" : "Expense"]}
+              formatter={(val, name) => [`${Math.abs(val)}K`, String(name).toLowerCase() === "revenue" ? "Revenue" : "Expense"]}
             />
             <ReferenceLine y={0} stroke="#CBD5E1" />
             <Bar dataKey="revenue" name="Revenue" fill="#00bd7e" barSize={8} />
