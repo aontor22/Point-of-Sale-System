@@ -1,0 +1,57 @@
+const express = require("express");
+
+const {
+  getSuperAdminDashboard,
+  getCompanies,
+  getSubscriptions,
+  getPackages,
+  getPackageById,
+  createPackage,
+  updatePackage,
+  deletePackage,
+  getDomains,
+  getDomainById,
+  createDomain,
+  updateDomain,
+  deleteDomain,
+  getTransactions,
+  getTransactionById,
+  createTransaction,
+  updateTransaction,
+  deleteTransaction,
+  getSystemOverview,
+  getActivityLog,
+  deleteActivityLog,
+} = require("./superAdmin.controller");
+
+const { auth } = require("../../middleware/auth.middleware");
+const { permission } = require("../../middleware/permission.middleware");
+
+const router = express.Router();
+
+router.get("/dashboard", auth, permission("superadmin.view"), getSuperAdminDashboard);
+router.get("/companies", auth, permission("superadmin.manage"), getCompanies);
+router.get("/subscriptions", auth, permission("superadmin.manage"), getSubscriptions);
+router.get("/overview", auth, permission("superadmin.view"), getSystemOverview);
+router.get("/activity-log", auth, permission("superadmin.view"), getActivityLog);
+router.delete("/activity-log/:id", auth, permission("superadmin.manage"), deleteActivityLog);
+
+router.get("/packages", auth, permission("superadmin.manage"), getPackages);
+router.get("/packages/:id", auth, permission("superadmin.manage"), getPackageById);
+router.post("/packages", auth, permission("superadmin.manage"), createPackage);
+router.put("/packages/:id", auth, permission("superadmin.manage"), updatePackage);
+router.delete("/packages/:id", auth, permission("superadmin.manage"), deletePackage);
+
+router.get("/domains", auth, permission("superadmin.manage"), getDomains);
+router.get("/domains/:id", auth, permission("superadmin.manage"), getDomainById);
+router.post("/domains", auth, permission("superadmin.manage"), createDomain);
+router.put("/domains/:id", auth, permission("superadmin.manage"), updateDomain);
+router.delete("/domains/:id", auth, permission("superadmin.manage"), deleteDomain);
+
+router.get("/transactions", auth, permission("superadmin.manage"), getTransactions);
+router.get("/transactions/:id", auth, permission("superadmin.manage"), getTransactionById);
+router.post("/transactions", auth, permission("superadmin.manage"), createTransaction);
+router.put("/transactions/:id", auth, permission("superadmin.manage"), updateTransaction);
+router.delete("/transactions/:id", auth, permission("superadmin.manage"), deleteTransaction);
+
+module.exports = router;
