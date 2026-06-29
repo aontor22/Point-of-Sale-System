@@ -11,6 +11,7 @@ import {
 } from "@/services/stockService";
 
 import { appToast } from "@/components/ui/AppToast";
+import { resolveAssetUrl } from "@/lib/api";
 
 export const MANAGE_STOCK_VIEW_FIELDS = [
   { key: "warehouse", label: "Warehouse" },
@@ -58,7 +59,7 @@ const getPersonInfo = (item = {}) => {
   return {
     name: user.fullName || user.name || user.username || user.email || "Unknown",
     role: getRoleLabel(user),
-    avatar: user.avatar || user.image || user.photo || "",
+    avatar: resolveAssetUrl(user.avatar || user.image || user.photo || "", "", "users"),
   };
 };
 
@@ -73,7 +74,7 @@ const mapStockRow = (item) => {
     warehouse: item.warehouse?.name || "-",
     store: item.store?.name || "-",
     name: item.name || "-",
-    image: item.image || "",
+    image: resolveAssetUrl(item.image || item.imageUrl || "", "", "products"),
     manufacturedDate: formatDate(item.updatedAt || item.createdAt),
     person: person.name,
     personRole: person.role,
