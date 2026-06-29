@@ -1,5 +1,6 @@
 // src/components/common/DynamicViewModal.jsx
 import React from "react";
+import { resolveAssetUrl } from "@/lib/api";
 import {
     Dialog,
     DialogContent,
@@ -18,6 +19,13 @@ export default function DynamicViewModal({
     imageSrc,
     imageAlt,
 }) {
+    const [imageFailed, setImageFailed] = React.useState(false);
+    const resolvedImageSrc = resolveAssetUrl(imageSrc);
+
+    React.useEffect(() => {
+        setImageFailed(false);
+    }, [resolvedImageSrc]);
+
     if (!data) return null;
 
     return (
@@ -30,14 +38,15 @@ export default function DynamicViewModal({
                     )}
                 </DialogHeader>
 
-                {imageSrc && (
+                {resolvedImageSrc && !imageFailed && (
                     <div className="mb-4 flex justify-center">
                         <div className="flex h-40 w-40 items-center justify-center rounded-md bg-slate-100">
                             <img
-                                src={imageSrc}
+                                src={resolvedImageSrc}
                                 alt={imageAlt || title}
                                 className="h-38 w-38 object-contain"
                                 loading="lazy"
+                                onError={() => setImageFailed(true)}
                             />
                         </div>
                     </div>
