@@ -1,4 +1,5 @@
 import { Users2, ChevronRight, MapPin } from "lucide-react";
+import { resolveAssetUrl } from "@/lib/api";
 
 const FallbackAvatar = ({ name }) => (
   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
@@ -6,11 +7,19 @@ const FallbackAvatar = ({ name }) => (
   </div>
 );
 
-const CustomerRow = ({ avatar, name, city, orders, amount }) => (
+const CustomerRow = ({ avatar, name, city, orders, amount }) => {
+  const avatarUrl = resolveAssetUrl(avatar, "", "customers");
+
+  return (
   <div className="flex min-h-[51px] items-center justify-between gap-3 px-4 py-2.5">
     <div className="flex min-w-0 items-center gap-3">
-      {avatar ? (
-        <img src={avatar} alt={name} className="h-9 w-9 rounded object-cover ring-1 ring-slate-200" />
+      {avatarUrl ? (
+        <img
+          src={avatarUrl}
+          alt={name}
+          className="h-9 w-9 rounded object-cover ring-1 ring-slate-200"
+          onError={(event) => { event.currentTarget.style.display = "none"; }}
+        />
       ) : (
         <FallbackAvatar name={name} />
       )}
@@ -25,7 +34,8 @@ const CustomerRow = ({ avatar, name, city, orders, amount }) => (
       {Number(amount || 0).toLocaleString()} BDT
     </div>
   </div>
-);
+  );
+};
 
 export default function TopCustomers({ onViewAll, customers = [] }) {
   return (
