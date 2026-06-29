@@ -20,6 +20,7 @@ import {
 } from "@/services/subCategoryService";
 
 import { appToast } from "@/components/ui/AppToast";
+import { resolveAssetUrl } from "@/lib/api";
 
 export const SUBCATEGORY_VIEW_FIELDS = [
     { key: "subCategory", label: "Sub Category" },
@@ -112,7 +113,7 @@ export function useSubCategory() {
                 "-",
             description: item.description || "-",
             status: item.status ? "Active" : "Inactive",
-            image: item.image || item.imageUrl || fallbackImage,
+            image: resolveAssetUrl(item.image || item.imageUrl || "", fallbackImage, "sub-categories"),
         };
     };
 
