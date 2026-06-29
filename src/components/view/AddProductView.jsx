@@ -11,6 +11,47 @@ import {
   generateProductSku,
   getCreateProductOptions,
 } from "@/services/productService";
+import { appToast } from "@/components/ui/AppToast";
+
+
+const appendFormValue = (formData, key, value) => {
+  if (value === undefined || value === null) return;
+  formData.append(key, value);
+};
+
+const buildProductPayload = (productInfo, pricing, customs, images) => {
+  const payload = {
+    ...productInfo,
+    ...pricing,
+    quantity: Number(pricing.quantity || 0),
+    quantityAlert: Number(pricing.quantityAlert || 0),
+    costPrice: Number(pricing.costPrice || 0),
+    price: Number(pricing.price || 0),
+    discountValue: pricing.discountValue || null,
+    ...customs,
+    warrantyId: customs.warrantyId || null,
+    status: true,
+  };
+
+  const imageFile = images?.[0];
+
+  if (!(imageFile instanceof File)) {
+    return {
+      ...payload,
+      image: null,
+    };
+  }
+
+  const formData = new FormData();
+
+  Object.entries(payload).forEach(([key, value]) => {
+    appendFormValue(formData, key, value);
+  });
+
+  formData.append("image", imageFile);
+
+  return formData;
+};
 
 export default function AddProductView() {
   const navigate = useNavigate();
@@ -93,26 +134,16 @@ export default function AddProductView() {
   const onSubmit = async (e) => {
     e.preventDefault();
 
-    const payload = {
-      ...productInfo,
-      ...pricing,
-      quantity: Number(pricing.quantity || 0),
-      quantityAlert: Number(pricing.quantityAlert || 0),
-      costPrice: Number(pricing.costPrice || 0),
-      price: Number(pricing.price || 0),
-      discountValue: pricing.discountValue || null,
-      image: images?.[0]?.name || null,
-      ...customs,
-      warrantyId: customs.warrantyId || null,
-      status: true,
-    };
+    const payload = buildProductPayload(productInfo, pricing, customs, images);
 
     try {
       setLoading(true);
       await createProduct(payload);
+      appToast.success("Product added successfully");
       navigate("/products");
     } catch (error) {
       console.error("Product create failed", error);
+      appToast.error(error.response?.data?.message || "Failed to add product.");
     } finally {
       setLoading(false);
     }
