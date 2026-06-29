@@ -278,6 +278,9 @@ export default function SubCategory() {
                                                     alt={r.subCategory}
                                                     className="h-6 w-6 object-contain"
                                                     loading="lazy"
+                                                    onError={(event) => {
+                                                        event.currentTarget.style.display = "none";
+                                                    }}
                                                 />
                                             </div>
                                         </div>
