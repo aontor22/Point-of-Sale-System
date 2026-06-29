@@ -4,6 +4,64 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
 });
 
+export const getApiBaseUrl = () => String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+export const getApiOrigin = () => {
+  const apiBaseUrl = getApiBaseUrl();
+
+  if (!apiBaseUrl && typeof window !== "undefined") {
+    return window.location.origin;
+  }
+
+  try {
+    return new URL(apiBaseUrl, typeof window !== "undefined" ? window.location.origin : undefined).origin;
+  } catch (_error) {
+    return "";
+  }
+};
+
+const encodeUploadPath = (value = "") =>
+  String(value)
+    .split("/")
+    .map((part) => encodeURIComponent(part))
+    .join("/");
+
+export const resolveAssetUrl = (value, fallback = "", uploadFolder = "") => {
+  if (!value || typeof value !== "string") return fallback;
+
+  const rawPath = value.trim().replace(/\\/g, "/");
+  if (!rawPath) return fallback;
+
+  if (/^(https?:|data:|blob:)/i.test(rawPath)) return rawPath;
+
+  if (rawPath.startsWith("//")) {
+    const protocol = typeof window !== "undefined" ? window.location.protocol : "https:";
+    return `${protocol}${rawPath}`;
+  }
+
+  const apiOrigin = getApiOrigin();
+
+  const uploadIndex = rawPath.indexOf("/uploads/");
+  if (uploadIndex >= 0) {
+    const uploadPath = rawPath.slice(uploadIndex);
+    return apiOrigin ? `${apiOrigin}${uploadPath}` : uploadPath;
+  }
+
+  if (rawPath.startsWith("uploads/")) {
+    return apiOrigin ? `${apiOrigin}/${rawPath}` : `/${rawPath}`;
+  }
+
+  if (uploadFolder && /^[^/?#]+\.(png|jpe?g|webp|gif|svg|bmp|avif)([?#].*)?$/i.test(rawPath)) {
+    const [filePath, suffix = ""] = rawPath.split(/(?=[?#])/, 2);
+    const safePath = encodeUploadPath(filePath);
+    return apiOrigin
+      ? `${apiOrigin}/uploads/${uploadFolder}/${safePath}${suffix}`
+      : `/uploads/${uploadFolder}/${safePath}${suffix}`;
+  }
+
+  return rawPath;
+};
+
 const MUTATION_METHODS = new Set(["post", "put", "patch", "delete"]);
 const TOPBAR_REFRESH_PATHS = [
   "/topbar",
