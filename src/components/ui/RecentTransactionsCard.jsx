@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { resolveAssetUrl } from "@/lib/api";
 import { Receipt, ChevronRight, Loader2 } from "lucide-react";
 
 import rcs1 from "../../assets/products/rcs1.svg";
@@ -40,15 +41,21 @@ const StatusBadge = ({ text }) => {
   );
 };
 
-const Row = ({ date, name, orderNo, avatar, status, total, index }) => (
+const Row = ({ date, name, orderNo, avatar, status, total, index }) => {
+  const avatarUrl = resolveAssetUrl(avatar, fallbackAvatars[index % fallbackAvatars.length], "users");
+
+  return (
   <div className={`grid ${gridCols} items-center px-4 py-3`}>
     <div className="text-xs text-slate-500">{date}</div>
 
     <div className="flex items-center gap-3 min-w-0">
       <img
-        src={avatar || fallbackAvatars[index % fallbackAvatars.length]}
+        src={avatarUrl}
         alt={name}
         className="h-9 w-9 rounded-full object-cover ring-1 ring-slate-200"
+        onError={(event) => {
+          event.currentTarget.src = fallbackAvatars[index % fallbackAvatars.length];
+        }}
       />
 
       <div className="min-w-0">
@@ -65,7 +72,8 @@ const Row = ({ date, name, orderNo, avatar, status, total, index }) => (
       {Number(total || 0).toLocaleString()} BDT
     </div>
   </div>
-);
+  );
+};
 
 export default function RecentTransactions({
   transactionsByTab = {},
