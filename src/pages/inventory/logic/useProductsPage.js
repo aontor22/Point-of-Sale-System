@@ -118,6 +118,42 @@ export function useProductsPage() {
         return value;
     };
 
+
+    const getApiOrigin = () => {
+        const apiBase = import.meta.env.VITE_API_URL || "";
+
+        try {
+            return new URL(apiBase, window.location.origin).origin;
+        } catch (_error) {
+            return "";
+        }
+    };
+
+    const normalizeImageUrl = (value) => {
+        if (!value || typeof value !== "string") return "";
+
+        const imagePath = value.trim();
+        if (!imagePath) return "";
+
+        if (/^(https?:|data:|blob:)/i.test(imagePath)) return imagePath;
+
+        const apiOrigin = getApiOrigin();
+
+        if (imagePath.startsWith("/uploads/")) {
+            return apiOrigin ? `${apiOrigin}${imagePath}` : imagePath;
+        }
+
+        if (imagePath.startsWith("uploads/")) {
+            return apiOrigin ? `${apiOrigin}/${imagePath}` : `/${imagePath}`;
+        }
+
+        if (imagePath.startsWith("/")) {
+            return apiOrigin ? `${apiOrigin}${imagePath}` : imagePath;
+        }
+
+        return "";
+    };
+
     const getRoleLabel = (user = {}) => {
         const roleName =
             user.roleName ||
@@ -211,7 +247,7 @@ export function useProductsPage() {
 
             qty: item.qty || item.quantity || item.stock || 0,
 
-            image: item.image || item.imageUrl || item.photo || "",
+            image: normalizeImageUrl(item.image || item.imageUrl || item.photo || ""),
             user: normalizeUser(item),
             createdAt: item.createdAt,
         };
