@@ -6,46 +6,53 @@ import {
     CircleCheckBig,
 } from "lucide-react";
 
-const statsData = [
-    {
-        icon: <CreditCard className="h-6 w-6" />,
-        iconBg: "bg-blue-500 text-white",
-        badgeText: "+34",
-        badgeTone: "",
-        title: "Total Subscriptions",
-        value: "892",
-        subtitle: "this month",
-    },
-    {
-        icon: <CircleCheckBig className="h-6 w-6" />,
-        iconBg: "bg-green-500 text-white",
-        badgeText: "84.7%",
-        badgeTone: "",
-        title: "Active Subscriptions",
-        value: "756",
-        subtitle: "of total",
-    },
-    {
-        icon: <TriangleAlert className="h-6 w-6" />,
-        iconBg: "bg-orange-500 text-white",
-        badgeText: "",
-        badgeTone: "",
-        title: "Expiring Soon",
-        value: "67",
-        subtitle: "Within 30 days",
-    },
-    {
-        icon: <DollarSign className="h-6 w-6" />,
-        iconBg: "bg-teal-500 text-white",
-        badgeText: "+23.5%",
-        badgeTone: "",
-        title: "Monthly Revenue",
-        value: "1,089",
-        subtitle: "growth",
-    }
-];
+const formatNumber = (value) => Number(value || 0).toLocaleString();
+const formatCurrency = (value) => `$${Number(value || 0).toLocaleString()}`;
 
-export default function StatsRow() {
+export default function StatsRow({ summary = {} }) {
+    const total = Number(summary.total || 0);
+    const active = Number(summary.active || 0);
+    const activeRate = summary.activeRate ?? (total ? Math.round((active / total) * 1000) / 10 : 0);
+
+    const statsData = [
+        {
+            icon: <CreditCard className="h-6 w-6" />,
+            iconBg: "bg-blue-500 text-white",
+            badgeText: `${formatNumber(total)} total`,
+            badgeTone: "success",
+            title: "Total Subscriptions",
+            value: formatNumber(total),
+            subtitle: "from API",
+        },
+        {
+            icon: <CircleCheckBig className="h-6 w-6" />,
+            iconBg: "bg-green-500 text-white",
+            badgeText: `${activeRate}%`,
+            badgeTone: "success",
+            title: "Active Subscriptions",
+            value: formatNumber(active),
+            subtitle: "of total",
+        },
+        {
+            icon: <TriangleAlert className="h-6 w-6" />,
+            iconBg: "bg-orange-500 text-white",
+            badgeText: "",
+            badgeTone: "",
+            title: "Expiring Soon",
+            value: formatNumber(summary.expiringSoon),
+            subtitle: "within 30 days",
+        },
+        {
+            icon: <DollarSign className="h-6 w-6" />,
+            iconBg: "bg-teal-500 text-white",
+            badgeText: formatCurrency(summary.revenue),
+            badgeTone: "success",
+            title: "Monthly Revenue",
+            value: formatCurrency(summary.monthlyRevenue),
+            subtitle: "this month",
+        }
+    ];
+
     return (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
             {statsData.map((stat, index) => (
