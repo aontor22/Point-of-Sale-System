@@ -4,6 +4,7 @@ import {
   getPosOptions,
   getPosProducts,
 } from "@/services/posService";
+import { resolveAssetUrl } from "@/lib/api";
 
 const makeFallbackImage = (name = "Product") => {
   const label = encodeURIComponent(name.slice(0, 2).toUpperCase());
@@ -23,7 +24,7 @@ const mapProduct = (item) => ({
     item.unit?.shortName || item.unit?.name || "Pcs"
   }`,
   priceText: `৳ ${Number(item.price || 0).toLocaleString()}`,
-  imageSrc: item.image || makeFallbackImage(item.name || "Product"),
+  imageSrc: resolveAssetUrl(item.image || item.imageUrl || "", makeFallbackImage(item.name || "Product"), "products"),
   raw: item,
 });
 
