@@ -8,14 +8,36 @@ import { RecentActivityCard } from '@/components/ui/superAdmin/Dashboard/RecentA
 import { SystemStatusCard } from '@/components/ui/superAdmin/Dashboard/SystemStatusCard'
 import { TransactionTrendsCard } from '@/components/ui/superAdmin/Dashboard/TransactionTrendsCard'
 import StatView from '@/components/view/superStatView'
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { getSuperAdminDashboard } from '@/services/superAdminService'
 
 const DashBoard = () => {
+    const [dashboardSummary, setDashboardSummary] = useState({ salesToday: "200+" })
+
+    useEffect(() => {
+        let isMounted = true
+
+        const loadDashboard = async () => {
+            try {
+                const data = await getSuperAdminDashboard()
+                if (isMounted) setDashboardSummary(data?.summary || {})
+            } catch (error) {
+                console.error("Failed to load super admin dashboard", error)
+            }
+        }
+
+        loadDashboard()
+
+        return () => {
+            isMounted = false
+        }
+    }, [])
+
     return (
         <div className="space-y-6">
             <div className="w-full">
                 <ProductsDate />
-                <AdminHeader name="Super Admin" order="200+" />
+                <AdminHeader name="Super Admin" order={dashboardSummary.salesToday ?? "200+"} />
             </div>
 
             <div className="flex-1">

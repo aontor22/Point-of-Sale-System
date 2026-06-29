@@ -9,6 +9,8 @@ import { SubscriptionTrendsCard } from "@/components/ui/superAdmin/Subscription/
 import { RevenueGrowthCard } from "@/components/ui/superAdmin/Subscription/RevenueGrowthCard";
 
 import PRODUCT_ROWS from "@/data/CompaniesData";
+import { appToast } from "@/components/ui/AppToast";
+import { getSuperAdminSubscriptions } from "@/services/superAdminService";
 
 import {
     MoreHorizontal,
@@ -20,6 +22,7 @@ import {
     Trash2,
     Plus,
     Building2,
+    Loader2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -55,15 +58,50 @@ const DashBoard = () => {
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [rows, setRows] = useState(() =>
+        PRODUCT_ROWS.map((item) => ({
+            ...item,
+            price: item.revenue || 0,
+            billing: "Monthly",
+            paymentMethod: "Card",
+            startDate: item.registered,
+            renewalDate: item.expiry,
+            autoRenew: "Yes",
+        }))
+    );
+    const [loading, setLoading] = useState(false);
 
     const navigate = useNavigate();
 
-    const filtered = PRODUCT_ROWS.filter((r) => {
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadSubscriptions = async () => {
+            try {
+                setLoading(true);
+                const data = await getSuperAdminSubscriptions();
+                if (isMounted) setRows(data?.subscriptions || []);
+            } catch (error) {
+                console.error("Failed to load super admin subscriptions", error);
+                appToast.error(error?.response?.data?.message || "Failed to load subscriptions");
+            } finally {
+                if (isMounted) setLoading(false);
+            }
+        };
+
+        loadSubscriptions();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const filtered = rows.filter((r) => {
         const s = search.toLowerCase();
         const matchSearch =
-            r.company.toLowerCase().includes(s) ||
-            r.owner.toLowerCase().includes(s) ||
-            r.domain.toLowerCase().includes(s);
+            String(r.company || "").toLowerCase().includes(s) ||
+            String(r.subscription || "").toLowerCase().includes(s) ||
+            String(r.paymentMethod || "").toLowerCase().includes(s);
 
         const matchCat = category === "all" || r.status === category;
         const matchBrand = brand === "all" || r.subscription === brand;
@@ -231,7 +269,16 @@ const DashBoard = () => {
                         </TableHeader>
 
                         <TableBody>
-                            {paginatedRows.length === 0 ? (
+                            {loading ? (
+                                <TableRow>
+                                    <TableCell colSpan={11} className="h-24 text-center">
+                                        <div className="inline-flex items-center gap-2 text-muted-foreground">
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                            Loading subscriptions...
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ) : paginatedRows.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={11} className="h-24 text-center text-muted-foreground">
                                         No subscriptions found
@@ -242,6 +289,59 @@ const DashBoard = () => {
                                     <TableRow key={r.id}>
                                         <TableCell>
                                             <Checkbox aria-label={`Select ${r.company}`} />
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex items-center gap-3">
+                                                <div className="size-10 bg-linear-to-br from-blue-500 to-purple-600 rounded-xl shadow inline-flex justify-center items-center">
+                                                    <Building2 className="h-5 w-5 text-white" />
+                                                </div>
+                                                <span className="font-medium">{r.company}</span>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                            <span className="inline-flex min-w-20 justify-center rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-600">
+                                                {r.subscription}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell>${Number(r.price || 0).toLocaleString()}</TableCell>
+                                        <TableCell>{r.billing}</TableCell>
+                                        <TableCell className="text-center">
+                                            <span
+                                                className={
+                                                    "inline-flex min-w-20 justify-center rounded-full px-3 py-1 text-xs font-medium " +
+                                                    (r.status === "Paid" || r.status === "Active"
+                                                        ? "bg-emerald-100 text-emerald-600"
+                                                        : r.status === "Pending"
+                                                            ? "bg-orange-100 text-orange-600"
+                                                            : "bg-red-100 text-red-600")
+                                                }
+                                            >
+                                                {r.status}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-center">{r.paymentMethod}</TableCell>
+                                        <TableCell>{r.startDate}</TableCell>
+                                        <TableCell>{r.renewalDate}</TableCell>
+                                        <TableCell>{r.autoRenew}</TableCell>
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem className="gap-2">
+                                                        <Eye className="h-4 w-4" /> View
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem className="gap-2">
+                                                        <Edit className="h-4 w-4" /> Edit
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem className="gap-2 text-destructive">
+                                                        <Trash2 className="h-4 w-4" /> Delete
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))

@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Footer from "@/components/ui/Footer";
 import ProductsDate from "@/components/ui/ProductsDate";
 import StatView from "@/components/view/companyStatView";
 import PRODUCT_ROWS from "@/data/CompaniesData";
+import { appToast } from "@/components/ui/AppToast";
+import { getSuperAdminCompanies } from "@/services/superAdminService";
 
 import {
     MoreHorizontal,
@@ -55,6 +57,8 @@ const DashBoard = () => {
     const [isInventoryReportVisible] = useState(true);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [rows, setRows] = useState(PRODUCT_ROWS);
+    const [loading, setLoading] = useState(false);
 
     const navigate = useNavigate();
 
@@ -62,12 +66,35 @@ const DashBoard = () => {
         navigate("/user/users/add");
     };
 
-    const filtered = PRODUCT_ROWS.filter((r) => {
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadCompanies = async () => {
+            try {
+                setLoading(true);
+                const data = await getSuperAdminCompanies();
+                if (isMounted) setRows(data?.companies || PRODUCT_ROWS);
+            } catch (error) {
+                console.error("Failed to load super admin companies", error);
+                appToast.error(error?.response?.data?.message || "Failed to load companies");
+            } finally {
+                if (isMounted) setLoading(false);
+            }
+        };
+
+        loadCompanies();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const filtered = rows.filter((r) => {
         const s = search.toLowerCase();
         const matchSearch =
-            r.company.toLowerCase().includes(s) ||
-            r.owner.toLowerCase().includes(s) ||
-            r.domain.toLowerCase().includes(s);
+            String(r.company || "").toLowerCase().includes(s) ||
+            String(r.owner || "").toLowerCase().includes(s) ||
+            String(r.domain || "").toLowerCase().includes(s);
         const matchCat = category === "all" || r.status === category;
         const matchBrand = brand === "all" || r.subscription === brand;
         return matchSearch && matchCat && matchBrand;
@@ -222,10 +249,19 @@ const DashBoard = () => {
                         </TableHeader>
 
                         <TableBody>
-                            {paginatedRows.length === 0 ? (
+                            {loading ? (
+                                <TableRow>
+                                    <TableCell colSpan={11} className="h-24 text-center">
+                                        <div className="inline-flex items-center gap-2 text-muted-foreground">
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                            Loading companies...
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ) : paginatedRows.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={11} className="h-24 text-center text-muted-foreground">
-                                        No products found
+                                        No companies found
                                     </TableCell>
                                 </TableRow>
                             ) : (
