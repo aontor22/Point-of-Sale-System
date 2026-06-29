@@ -11,6 +11,7 @@ import {
 
 import { useEntityModals } from "@/hooks/useEntityModals";
 import { appToast } from "@/components/ui/AppToast";
+import { resolveAssetUrl } from "@/lib/api";
 
 const formatDisplayDate = (value) => {
   if (!value) return "-";
@@ -37,7 +38,7 @@ const mapProductRow = (product) => {
     id: product.id,
     sku: product.sku || "-",
     name: product.name || "-",
-    image: product.image || "",
+    image: resolveAssetUrl(product.image || product.imageUrl || "", "", "products"),
 
     manufacturedDate: formatDateInput(product.manufacturedDate),
     expiredDate: formatDateInput(product.expiryDate),
