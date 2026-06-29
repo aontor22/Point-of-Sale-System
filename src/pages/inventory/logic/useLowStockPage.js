@@ -8,6 +8,7 @@ import {
 
 import { useEntityModals } from "@/hooks/useEntityModals";
 import { appToast } from "@/components/ui/AppToast";
+import { resolveAssetUrl } from "@/lib/api";
 
 const mapProductRow = (product) => {
   return {
@@ -23,7 +24,7 @@ const mapProductRow = (product) => {
     sku: product.sku || "-",
     qty: product.quantity ?? 0,
     qtyAlert: product.quantityAlert ?? 0,
-    image: product.image || "",
+    image: resolveAssetUrl(product.image || product.imageUrl || "", "", "products"),
 
     raw: product,
   };
