@@ -25,7 +25,7 @@ export function SystemStatusCard({ services = [], onViewReport }) {
 
     const handleViewReport = () => {
         if (typeof onViewReport === "function") onViewReport();
-        else navigate("/super-admin/system-overview");
+        else navigate("/super-admin/overview");
     };
 
     return (
