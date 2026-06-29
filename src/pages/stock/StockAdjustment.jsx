@@ -55,13 +55,16 @@ import {
 export { STOCK_ADJUSTMENT_VIEW_FIELDS, STOCK_ADJUSTMENT_FORM_FIELDS };
 
 const ProductImage = ({ src, name }) => {
-  if (src) {
+  const [failed, setFailed] = React.useState(false);
+
+  if (src && !failed) {
     return (
       <img
         src={src}
         alt={name}
         className="h-6 w-6 object-contain"
         loading="lazy"
+        onError={() => setFailed(true)}
       />
     );
   }
@@ -310,6 +313,9 @@ export default function StockAdjustment() {
                           alt={r.person}
                           className="h-8 w-8 rounded-sm bg-slate-200 object-cover"
                           loading="lazy"
+                          onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                          }}
                         />
                       ) : (
                         <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-200 text-xs font-semibold text-slate-600">
