@@ -20,6 +20,7 @@ import {
 } from "@/services/brandService";
 
 import { appToast } from "@/components/ui/AppToast";
+import { resolveAssetUrl } from "@/lib/api";
 
 export const BRAND_VIEW_FIELDS = [
     { key: "name", label: "Brand Name" },
@@ -99,7 +100,7 @@ export function useBrand() {
             ...item,
             sku: item.id,
             name: item.name || "",
-            image: item.image || item.imageUrl || item.logo || fallbackImage,
+            image: resolveAssetUrl(item.image || item.imageUrl || item.logo || "", fallbackImage, "brands"),
             createdDate: item.createdAt
                 ? new Date(item.createdAt).toISOString().slice(0, 10)
                 : "",
