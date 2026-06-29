@@ -1,6 +1,19 @@
 const express = require("express");
 const multer = require("multer");
-const upload = multer({ storage: multer.memoryStorage() });
+const memoryStorage = multer.memoryStorage();
+const upload = multer({ storage: memoryStorage });
+const productImageUpload = multer({
+  storage: memoryStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype || !file.mimetype.startsWith("image/")) {
+      cb(new Error("Only image files are allowed for product image"));
+      return;
+    }
+
+    cb(null, true);
+  },
+});
 const {
   getProducts,
   getProductById,
@@ -70,9 +83,9 @@ router.post(
 
 router.get("/:id", auth, permission("products.view"), getProductById);
 
-router.post("/", auth, permission("products.create"), createProduct);
+router.post("/", auth, permission("products.create"), productImageUpload.single("image"), createProduct);
 
-router.put("/:id", auth, permission("products.update"), updateProduct);
+router.put("/:id", auth, permission("products.update"), productImageUpload.single("image"), updateProduct);
 
 router.delete("/:id", auth, permission("products.delete"), deleteProduct);
 
