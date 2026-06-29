@@ -37,6 +37,7 @@ import RefreshButtons from "@/components/ui/RefreshButton";
 import ButtonComponent from "@/components/ui/ChangeButton";
 
 import { getReportData, getReportOptions } from "@/services/reportService";
+import { resolveAssetUrl } from "@/lib/api";
 
 const defaultSummaryIcons = [ShoppingCart, DollarSign, UsersRound, Package];
 
@@ -275,17 +276,22 @@ function ReportFilters({ config, filters, setFilters, options, onGenerate }) {
 
 function ReportCell({ row, column }) {
   const value = row[column.key];
+  const imageFolder = column.imageKey === "productImage" ? "products" : column.imageKey === "supplierImage" ? "suppliers" : column.imageKey === "customerImage" ? "customers" : "";
+  const resolvedImage = column.imageKey ? resolveAssetUrl(row[column.imageKey], "", imageFolder) : "";
 
   if (column.imageKey) {
     return (
       <div className="flex items-center gap-3">
         <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-sm bg-slate-100 text-xs font-semibold text-slate-600">
-          {row[column.imageKey] ? (
+          {resolvedImage ? (
             <img
-              src={row[column.imageKey]}
+              src={resolvedImage}
               alt={value || column.label}
               className="h-full w-full object-cover"
               loading="lazy"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
             />
           ) : (
             getInitials(value)
