@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Camera, KeyRound, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
 import { getProfile, updateProfile, updateProfilePassword } from "@/services/profileService";
+import { resolveAssetUrl } from "@/lib/api";
 
 const emptyPasswordForm = {
   currentPassword: "",
@@ -65,7 +66,7 @@ export default function Profile() {
         fullName: user?.fullName || "",
         email: user?.email || "",
         phone: user?.phone || "",
-        avatar: user?.avatar || "",
+        avatar: resolveAssetUrl(user?.avatar || user?.image || user?.photo || "", "", "users"),
       });
     } catch (error) {
       appToast.error(error?.response?.data?.message || "Failed to load profile");
