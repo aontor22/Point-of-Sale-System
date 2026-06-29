@@ -10,6 +10,22 @@ export const getSuperAdminCompanies = async (params = {}) => {
   return response.data.data;
 };
 
+
+export const createSuperAdminCompany = async (payload) => {
+  const response = await api.post("/super-admin/companies", payload);
+  return response.data.data.item;
+};
+
+export const updateSuperAdminCompany = async (id, payload) => {
+  const response = await api.put(`/super-admin/companies/${id}`, payload);
+  return response.data.data.item;
+};
+
+export const deleteSuperAdminCompany = async (id) => {
+  const response = await api.delete(`/super-admin/companies/${id}`);
+  return response.data;
+};
+
 export const getSuperAdminSubscriptions = async (params = {}) => {
   const response = await api.get("/super-admin/subscriptions", { params });
   return response.data.data;
