@@ -70,20 +70,24 @@ export default function TopCategoriesCard({
 
       <div className="px-4 py-4">
         <div className="flex items-center gap-8 pl-3">
-          <Donut size={140} thickness={20} />
+          <Donut size={140} thickness={20} segments={safeLegend} />
           <div className="min-w-0 flex-1">
             <div className="mb-3 space-y-3">
-              {safeLegend.map((it) => (
-                <div key={it.label} className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Dot color={it.color} />
-                    <span className="truncate text-sm text-slate-600">{it.label}</span>
+              {safeLegend.length ? (
+                safeLegend.map((it) => (
+                  <div key={it.label} className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Dot color={it.color} />
+                      <span className="truncate text-sm text-slate-600">{it.label}</span>
+                    </div>
+                    <span className="flex gap-2 text-sm font-semibold text-slate-900">
+                      {it.sales} <span className="font-normal text-slate-500">Sales</span>
+                    </span>
                   </div>
-                  <span className="flex gap-2 text-sm font-semibold text-slate-900">
-                    {it.sales} <span className="font-normal text-slate-500">Sales</span>
-                  </span>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="text-sm text-slate-500">No category sales found</p>
+              )}
             </div>
           </div>
         </div>
