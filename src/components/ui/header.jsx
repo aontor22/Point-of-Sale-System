@@ -24,6 +24,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getCurrentUser, logoutUser } from "@/services/authService";
+import { resolveAssetUrl } from "@/lib/api";
 import {
     getMessages,
     getNotifications,
@@ -64,7 +65,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
 
     const navigate = useNavigate();
 
-    const avatar = currentUser?.avatar || fallbackUser;
+    const avatar = resolveAssetUrl(currentUser?.avatar || currentUser?.image || currentUser?.photo || "", fallbackUser, "users");
     const userName = currentUser?.fullName || "User";
     const roleLabel = useMemo(() => getRoleLabel(currentUser), [currentUser]);
 
