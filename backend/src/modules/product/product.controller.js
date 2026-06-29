@@ -1,4 +1,51 @@
+const fs = require("fs");
+const path = require("path");
 const prisma = require("../../config/prisma");
+
+
+const safeFileName = (name = "product-image") => {
+  return String(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9.\-_]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+};
+
+const getImageExtension = (file = {}) => {
+  const originalExt = path.extname(file.originalname || "");
+  if (originalExt) return originalExt.toLowerCase();
+
+  const type = String(file.mimetype || "").split("/")[1];
+  return type ? `.${type.replace("jpeg", "jpg")}` : ".jpg";
+};
+
+const saveProductImage = (file) => {
+  if (!file) return undefined;
+
+  const uploadDir = path.join(process.cwd(), "uploads", "products");
+  fs.mkdirSync(uploadDir, { recursive: true });
+
+  const ext = getImageExtension(file);
+  const baseName = safeFileName(path.basename(file.originalname || "product", ext));
+  const fileName = `${Date.now()}-${Math.round(Math.random() * 1e9)}-${baseName || "product"}${ext}`;
+  const filePath = path.join(uploadDir, fileName);
+
+  fs.writeFileSync(filePath, file.buffer);
+
+  return `/uploads/products/${fileName}`;
+};
+
+const normalizeNullable = (value) => {
+  if (value === undefined) return undefined;
+  if (value === null || value === "" || value === "null" || value === "undefined") return null;
+  return value;
+};
+
+const normalizeBoolean = (value, fallback = true) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+  return ["true", "1", "yes", "active"].includes(String(value).toLowerCase());
+};
 
 const generateSlug = (text) => {
   return text
@@ -283,6 +330,8 @@ const searchBarcodeQrProducts = async (req, res, next) => {
 
 const createProduct = async (req, res, next) => {
   try {
+    const body = req.body || {};
+    const uploadedImage = saveProductImage(req.file);
     const {
       storeId,
       warehouseId,
@@ -312,7 +361,7 @@ const createProduct = async (req, res, next) => {
       manufacturedDate,
       expiryDate,
       status,
-    } = req.body;
+    } = body;
 
     const finalName = name || productName;
 
@@ -357,38 +406,38 @@ const createProduct = async (req, res, next) => {
     const product = await prisma.product.create({
       data: {
         companyId: req.user.companyId,
-        storeId: storeId || null,
-        warehouseId: warehouseId || null,
+        storeId: normalizeNullable(storeId),
+        warehouseId: normalizeNullable(warehouseId),
         name: finalName,
         slug: finalSlug,
         sku,
-        sellingType: sellingType || null,
+        sellingType: normalizeNullable(sellingType),
         categoryId,
-        subCategoryId: subCategoryId || null,
-        brandId: brandId || null,
-        unitId: unitId || null,
-        itemCode: itemCode || null,
-        barcodeSymbology: barcodeSymbology || null,
-        description: description || null,
+        subCategoryId: normalizeNullable(subCategoryId),
+        brandId: normalizeNullable(brandId),
+        unitId: normalizeNullable(unitId),
+        itemCode: normalizeNullable(itemCode),
+        barcodeSymbology: normalizeNullable(barcodeSymbology),
+        description: normalizeNullable(description),
         productType: normalizeProductType(productType),
         quantity: Number(quantity || 0),
         quantityAlert: Number(quantityAlert || 0),
         costPrice: Number(costPrice || 0),
         price: Number(price),
-        taxType: taxType || null,
-        discountType: discountType || null,
+        taxType: normalizeNullable(taxType),
+        discountType: normalizeNullable(discountType),
         discountValue:
           discountValue === undefined ||
           discountValue === null ||
           discountValue === ""
             ? null
             : Number(discountValue),
-        image: image || null,
-        warrantyId: warrantyId || null,
-        manufacturer: manufacturer || null,
+        image: uploadedImage || normalizeNullable(image),
+        warrantyId: normalizeNullable(warrantyId),
+        manufacturer: normalizeNullable(manufacturer),
         manufacturedDate: manufacturedDate ? new Date(manufacturedDate) : null,
         expiryDate: expiryDate ? new Date(expiryDate) : null,
-        status: status === undefined ? true : Boolean(status),
+        status: normalizeBoolean(status, true),
         createdById: req.user.id,
       },
       include: {
@@ -431,6 +480,8 @@ const createProduct = async (req, res, next) => {
 const updateProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const body = req.body || {};
+    const uploadedImage = saveProductImage(req.file);
 
     const existingProduct = await prisma.product.findFirst({
       where: {
@@ -475,7 +526,7 @@ const updateProduct = async (req, res, next) => {
       manufacturedDate,
       expiryDate,
       status,
-    } = req.body;
+    } = body;
 
     if (sku && sku !== existingProduct.sku) {
       const duplicateProduct = await prisma.product.findFirst({
@@ -523,23 +574,23 @@ const updateProduct = async (req, res, next) => {
     const product = await prisma.product.update({
       where: { id },
       data: {
-        ...(storeId !== undefined && { storeId: storeId || null }),
-        ...(warehouseId !== undefined && { warehouseId: warehouseId || null }),
+        ...(storeId !== undefined && { storeId: normalizeNullable(storeId) }),
+        ...(warehouseId !== undefined && { warehouseId: normalizeNullable(warehouseId) }),
         ...(finalName !== undefined && { name: finalName }),
         ...(finalSlug !== undefined && { slug: finalSlug }),
         ...(sku !== undefined && { sku }),
-        ...(sellingType !== undefined && { sellingType }),
+        ...(sellingType !== undefined && { sellingType: normalizeNullable(sellingType) }),
         ...(categoryId !== undefined && { categoryId }),
         ...(subCategoryId !== undefined && {
-          subCategoryId: subCategoryId || null,
+          subCategoryId: normalizeNullable(subCategoryId),
         }),
-        ...(brandId !== undefined && { brandId: brandId || null }),
-        ...(unitId !== undefined && { unitId: unitId || null }),
-        ...(itemCode !== undefined && { itemCode: itemCode || null }),
+        ...(brandId !== undefined && { brandId: normalizeNullable(brandId) }),
+        ...(unitId !== undefined && { unitId: normalizeNullable(unitId) }),
+        ...(itemCode !== undefined && { itemCode: normalizeNullable(itemCode) }),
         ...(barcodeSymbology !== undefined && {
-          barcodeSymbology: barcodeSymbology || null,
+          barcodeSymbology: normalizeNullable(barcodeSymbology),
         }),
-        ...(description !== undefined && { description: description || null }),
+        ...(description !== undefined && { description: normalizeNullable(description) }),
         ...(productType !== undefined && {
           productType: normalizeProductType(productType),
         }),
@@ -549,9 +600,9 @@ const updateProduct = async (req, res, next) => {
         }),
         ...(costPrice !== undefined && { costPrice: Number(costPrice || 0) }),
         ...(price !== undefined && { price: Number(price) }),
-        ...(taxType !== undefined && { taxType: taxType || null }),
+        ...(taxType !== undefined && { taxType: normalizeNullable(taxType) }),
         ...(discountType !== undefined && {
-          discountType: discountType || null,
+          discountType: normalizeNullable(discountType),
         }),
         ...(discountValue !== undefined && {
           discountValue:
@@ -559,10 +610,14 @@ const updateProduct = async (req, res, next) => {
               ? null
               : Number(discountValue),
         }),
-        ...(image !== undefined && { image: image || null }),
-        ...(warrantyId !== undefined && { warrantyId: warrantyId || null }),
+        ...(uploadedImage !== undefined
+          ? { image: uploadedImage }
+          : image !== undefined
+            ? { image: normalizeNullable(image) }
+            : {}),
+        ...(warrantyId !== undefined && { warrantyId: normalizeNullable(warrantyId) }),
         ...(manufacturer !== undefined && {
-          manufacturer: manufacturer || null,
+          manufacturer: normalizeNullable(manufacturer),
         }),
         ...(manufacturedDate !== undefined && {
           manufacturedDate: manufacturedDate ? new Date(manufacturedDate) : null,
@@ -570,7 +625,7 @@ const updateProduct = async (req, res, next) => {
         ...(expiryDate !== undefined && {
           expiryDate: expiryDate ? new Date(expiryDate) : null,
         }),
-        ...(status !== undefined && { status: Boolean(status) }),
+        ...(status !== undefined && { status: normalizeBoolean(status, existingProduct.status) }),
         createdById: req.user.id,
       },
       include: {
