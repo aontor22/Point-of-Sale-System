@@ -55,13 +55,16 @@ import {
 export { MANAGE_STOCK_VIEW_FIELDS, MANAGE_STOCK_FORM_FIELDS };
 
 const ProductImage = ({ src, name }) => {
-  if (src) {
+  const [failed, setFailed] = React.useState(false);
+
+  if (src && !failed) {
     return (
       <img
         src={src}
         alt={name}
         className="h-6 w-6 object-contain"
         loading="lazy"
+        onError={() => setFailed(true)}
       />
     );
   }
@@ -343,7 +346,7 @@ export default function ManageStock() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Avatar className="h-7 w-7">
-                        <AvatarImage src={r.personImg} alt={r.person} />
+                        <AvatarImage src={r.personImg} alt={r.person} onError={(event) => { event.currentTarget.style.display = "none"; }} />
                         <AvatarFallback>
                           {r.person
                             ? r.person
