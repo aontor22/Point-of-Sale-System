@@ -1,0 +1,91 @@
+import api from "@/lib/api";
+
+export const getSuperAdminDashboard = async () => {
+  const response = await api.get("/super-admin/dashboard");
+  return response.data.data;
+};
+
+export const getSuperAdminCompanies = async (params = {}) => {
+  const response = await api.get("/super-admin/companies", { params });
+  return response.data.data;
+};
+
+export const getSuperAdminSubscriptions = async (params = {}) => {
+  const response = await api.get("/super-admin/subscriptions", { params });
+  return response.data.data;
+};
+
+export const getSuperAdminPackages = async (params = {}) => {
+  const response = await api.get("/super-admin/packages", { params });
+  return response.data.data;
+};
+
+export const createSuperAdminPackage = async (payload) => {
+  const response = await api.post("/super-admin/packages", payload);
+  return response.data.data.item;
+};
+
+export const updateSuperAdminPackage = async (id, payload) => {
+  const response = await api.put(`/super-admin/packages/${id}`, payload);
+  return response.data.data.item;
+};
+
+export const deleteSuperAdminPackage = async (id) => {
+  const response = await api.delete(`/super-admin/packages/${id}`);
+  return response.data;
+};
+
+export const getSuperAdminDomains = async (params = {}) => {
+  const response = await api.get("/super-admin/domains", { params });
+  return response.data.data;
+};
+
+export const createSuperAdminDomain = async (payload) => {
+  const response = await api.post("/super-admin/domains", payload);
+  return response.data.data.item;
+};
+
+export const updateSuperAdminDomain = async (id, payload) => {
+  const response = await api.put(`/super-admin/domains/${id}`, payload);
+  return response.data.data.item;
+};
+
+export const deleteSuperAdminDomain = async (id) => {
+  const response = await api.delete(`/super-admin/domains/${id}`);
+  return response.data;
+};
+
+export const getSuperAdminTransactions = async (params = {}) => {
+  const response = await api.get("/super-admin/transactions", { params });
+  return response.data.data;
+};
+
+export const createSuperAdminTransaction = async (payload) => {
+  const response = await api.post("/super-admin/transactions", payload);
+  return response.data.data.item;
+};
+
+export const updateSuperAdminTransaction = async (id, payload) => {
+  const response = await api.put(`/super-admin/transactions/${id}`, payload);
+  return response.data.data.item;
+};
+
+export const deleteSuperAdminTransaction = async (id) => {
+  const response = await api.delete(`/super-admin/transactions/${id}`);
+  return response.data;
+};
+
+export const getSuperAdminOverview = async () => {
+  const response = await api.get("/super-admin/overview");
+  return response.data.data;
+};
+
+export const getSuperAdminActivityLog = async (params = {}) => {
+  const response = await api.get("/super-admin/activity-log", { params });
+  return response.data.data;
+};
+
+export const deleteSuperAdminActivityLog = async (id) => {
+  const response = await api.delete(`/super-admin/activity-log/${id}`);
+  return response.data;
+};
