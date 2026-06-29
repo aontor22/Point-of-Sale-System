@@ -17,6 +17,11 @@ import Dashboard2 from "./pages/Dashboard-2";
 import DashBoard from "./pages/superadmin/DashBoard";
 import Companies from "./pages/superadmin/Companies";
 import Subscriptions from "./pages/superadmin/Subscriptions";
+import Packages from "./pages/superadmin/Packages";
+import Domain from "./pages/superadmin/Domain";
+import PurchaseTransactions from "./pages/superadmin/PurchaseTransactions";
+import SystemOverview from "./pages/superadmin/SystemOverview";
+import ActivityLog from "./pages/superadmin/ActivityLog";
 
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
@@ -217,6 +222,11 @@ function App() {
             <Route path="/super-admin/dashboard" element={withPermission("superadmin.view", <DashBoard />)} />
             <Route path="/super-admin/companies" element={withPermission("superadmin.manage", <Companies />)} />
             <Route path="/super-admin/subscriptions" element={withPermission("superadmin.manage", <Subscriptions />)} />
+            <Route path="/super-admin/packages" element={withPermission("superadmin.manage", <Packages />)} />
+            <Route path="/super-admin/domain" element={withPermission("superadmin.manage", <Domain />)} />
+            <Route path="/super-admin/transactions" element={withPermission("superadmin.manage", <PurchaseTransactions />)} />
+            <Route path="/super-admin/overview" element={withPermission("superadmin.view", <SystemOverview />)} />
+            <Route path="/super-admin/activity-log" element={withPermission("superadmin.view", <ActivityLog />)} />
 
             <Route path="/products" element={withPermission("products.view", <Product />)} />
             <Route path="/products/new" element={withPermission("products.create", <CreateProduct />)} />
