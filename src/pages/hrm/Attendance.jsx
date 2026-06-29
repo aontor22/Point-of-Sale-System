@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 
 import ProductsDate from "@/components/ui/ProductsDate";
+import { resolveAssetUrl } from "@/lib/api";
 import Footer from "@/components/ui/Footer";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import { AttendanceHeader } from "@/components/ui/AttendanceHeader";
@@ -170,7 +171,7 @@ const mapAttendance = (item) => {
     return {
         id: item.id,
         empID: item.id,
-        empImage: employee.photo || fallbackImage(employee.fullName),
+        empImage: resolveAssetUrl(employee.photo || employee.avatar || employee.image || "", fallbackImage(employee.fullName), "employees"),
         empName: employee.fullName || "-",
         empCode: employee.employeeNo || "-",
         empDepartment: employee.department?.name || "-",
