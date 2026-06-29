@@ -11,6 +11,9 @@ function ProductCard({
     className,
     ...props
 }) {
+    const [failed, setFailed] = React.useState(false);
+    const initials = String(name || "PR").slice(0, 2).toUpperCase();
+
     return (
         <Card
             className={cn(
@@ -23,12 +26,15 @@ function ProductCard({
         >
             <CardContent className="py-4 px-0 relative flex flex-col justify-center items-center gap-2.5 w-full">
                 <div className=" w-36 h-28 bg-slate-100 dark:bg-slate-700 rounded-md items-center justify-center flex">
-                    {imageSrc && (
+                    {imageSrc && !failed ? (
                         <img
                             src={imageSrc}
                             alt={name}
                             className="w-14 h-24 absolute top-6 left-1/2 -translate-x-1/2 object-contain"
+                            onError={() => setFailed(true)}
                         />
+                    ) : (
+                        <span className="text-xs font-semibold text-slate-500">{initials}</span>
                     )}
                 </div>
 
