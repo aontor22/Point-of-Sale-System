@@ -25,6 +25,39 @@ const toTitleCase = (value = "") => {
     .join(" ");
 };
 
+const DASHBOARD_TIMEZONE = process.env.DASHBOARD_TIMEZONE || "Asia/Dhaka";
+
+const getDateParts = (value, timeZone = DASHBOARD_TIMEZONE) => {
+  const date = new Date(value);
+
+  if (!value || Number.isNaN(date.getTime())) {
+    return { weekday: 0, hour: 0, month: 0 };
+  }
+
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    month: "numeric",
+    hour: "numeric",
+    hour12: false,
+  });
+
+  const parts = formatter.formatToParts(date).reduce((acc, part) => {
+    acc[part.type] = part.value;
+    return acc;
+  }, {});
+
+  const weekdayMap = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+  return {
+    weekday: weekdayMap[parts.weekday] ?? 0,
+    hour: Number(parts.hour || 0),
+    month: Math.max(0, Number(parts.month || 1) - 1),
+  };
+};
+
+const getDateMonth = (value) => getDateParts(value).month;
+
 const formatDate = (value) => {
   if (!value) return "-";
 
@@ -81,27 +114,35 @@ const makeMonthlyRows = () =>
     expense: 0,
   }));
 
+const HEATMAP_HOURS = [
+  "12 am",
+  "2 am",
+  "4 am",
+  "6 am",
+  "8 am",
+  "10 am",
+  "12 pm",
+  "2 pm",
+  "4 pm",
+  "6 pm",
+  "8 pm",
+  "10 pm",
+];
+
 const makeEmptyHeatmap = () => ({
   period: "Weekly",
   days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-  hours: ["2 am", "4 am", "6 am", "8 am", "10 am", "12 pm"],
+  hours: HEATMAP_HOURS,
   dataMap: {},
+  maxValue: 0,
+  totalOrders: 0,
 });
 
-const getWeekdayIndex = (date) => {
-  const day = new Date(date).getDay();
-  return day === 0 ? 6 : day - 1;
-};
+const getWeekdayIndex = (date) => getDateParts(date).weekday;
 
 const getHourSlotIndex = (date) => {
-  const hour = new Date(date).getHours();
-
-  if (hour < 4) return 0;
-  if (hour < 6) return 1;
-  if (hour < 8) return 2;
-  if (hour < 10) return 3;
-  if (hour < 12) return 4;
-  return 5;
+  const hour = getDateParts(date).hour;
+  return Math.min(HEATMAP_HOURS.length - 1, Math.max(0, Math.floor(hour / 2)));
 };
 
 const getRangeBounds = (range = "1Y", year = new Date().getFullYear()) => {
@@ -397,34 +438,26 @@ const getAdminDashboard = async (req, res, next) => {
     const monthly = makeMonthlyRows();
 
     purchasesForSalesPurchase.forEach((purchase) => {
-      const index = new Date(purchase.createdAt).getMonth();
+      const index = getDateMonth(purchase.createdAt);
       monthly[index].purchase += Math.round(toNumber(purchase.totalAmount) / 1000);
     });
 
     salesForSalesPurchase.forEach((sale) => {
-      const index = new Date(sale.createdAt).getMonth();
+      const index = getDateMonth(sale.createdAt);
       monthly[index].sales += Math.round(toNumber(sale.grandTotal) / 1000);
     });
 
     sales.forEach((sale) => {
-      const index = new Date(sale.createdAt).getMonth();
+      const index = getDateMonth(sale.createdAt);
       monthly[index].revenue += Math.round(toNumber(sale.grandTotal) / 1000);
     });
 
     expenses.forEach((expense) => {
-      const index = new Date(expense.expenseDate).getMonth();
+      const index = getDateMonth(expense.expenseDate);
       monthly[index].expense -= Math.round(toNumber(expense.amount) / 1000);
     });
 
     const categorySalesMap = new Map();
-
-    categories.forEach((category) => {
-      categorySalesMap.set(category.id, {
-        label: category.name,
-        sales: 0,
-        color: "#22c55e",
-      });
-    });
 
     saleItemsForCategories.forEach((item) => {
       const category = item.product?.category;
@@ -442,6 +475,7 @@ const getAdminDashboard = async (req, res, next) => {
 
     const colors = ["#22c55e", "#f59e0b", "#0f4784", "#2563eb", "#ef4444"];
     const topCategories = Array.from(categorySalesMap.values())
+      .filter((item) => Number(item.sales || 0) > 0)
       .sort((a, b) => b.sales - a.sales)
       .slice(0, 3)
       .map((item, index) => ({ ...item, color: colors[index % colors.length] }));
@@ -456,10 +490,12 @@ const getAdminDashboard = async (req, res, next) => {
       heatCounter[key] = (heatCounter[key] || 0) + 1;
     });
 
-    const maxHeat = Math.max(...Object.values(heatCounter), 1);
+    const maxHeat = Math.max(...Object.values(heatCounter), 0);
     Object.entries(heatCounter).forEach(([key, value]) => {
-      heatmap.dataMap[key] = Math.min(value / maxHeat, 1);
+      heatmap.dataMap[key] = value;
     });
+    heatmap.maxValue = maxHeat;
+    heatmap.totalOrders = Object.values(heatCounter).reduce((sum, value) => sum + value, 0);
 
     const topCustomerMap = new Map();
 
