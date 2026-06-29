@@ -1,4 +1,5 @@
 import React from "react";
+import { resolveAssetUrl } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 
 const fallbackColors = [
@@ -59,6 +60,7 @@ export default function RecentPlanExpiredPanel({
           <div className="space-y-4">
             {list.slice(0, 5).map((item, index) => {
               const name = item.name || item.companyName || item.title || "Unknown Company";
+              const imageUrl = resolveAssetUrl(item.logo || item.image || item.img || "", "", "companies");
               const expiredDate =
                 item.expired ||
                 item.expiredDate ||
@@ -73,11 +75,12 @@ export default function RecentPlanExpiredPanel({
                   className="flex min-h-[42px] items-center justify-between gap-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    {item.logo || item.image || item.img ? (
+                    {imageUrl ? (
                       <img
-                        src={item.logo || item.image || item.img}
+                        src={imageUrl}
                         alt={name}
                         className="h-10 w-10 shrink-0 rounded-full object-cover"
+                        onError={(event) => { event.currentTarget.style.display = "none"; }}
                       />
                     ) : (
                       <div
