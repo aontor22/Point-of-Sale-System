@@ -1,4 +1,4 @@
-import api from "../lib/api";
+import api, { resolveAssetUrl } from "../lib/api";
 
 export const TOKEN_KEY = "zensoft_pos_token";
 export const USER_KEY = "zensoft_pos_user";
@@ -22,6 +22,7 @@ const normalizeUser = (user = null) => {
 
   return {
     ...user,
+    avatar: resolveAssetUrl(user.avatar || user.image || user.photo || "", user.avatar || "", "users"),
     permissions,
   };
 };
