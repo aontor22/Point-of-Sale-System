@@ -3,6 +3,10 @@ const express = require("express");
 const {
   getSuperAdminDashboard,
   getCompanies,
+  getCompanyById,
+  createCompany,
+  updateCompany,
+  deleteCompany,
   getSubscriptions,
   getPackages,
   getPackageById,
@@ -31,6 +35,10 @@ const router = express.Router();
 
 router.get("/dashboard", auth, permission("superadmin.view"), getSuperAdminDashboard);
 router.get("/companies", auth, permission("superadmin.manage"), getCompanies);
+router.get("/companies/:id", auth, permission("superadmin.manage"), getCompanyById);
+router.post("/companies", auth, permission("superadmin.manage"), createCompany);
+router.put("/companies/:id", auth, permission("superadmin.manage"), updateCompany);
+router.delete("/companies/:id", auth, permission("superadmin.manage"), deleteCompany);
 router.get("/subscriptions", auth, permission("superadmin.manage"), getSubscriptions);
 router.get("/overview", auth, permission("superadmin.view"), getSystemOverview);
 router.get("/activity-log", auth, permission("superadmin.view"), getActivityLog);
