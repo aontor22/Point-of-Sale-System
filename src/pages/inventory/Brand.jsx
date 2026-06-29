@@ -299,6 +299,9 @@ export default function Brand() {
                                                 alt={r.name}
                                                 className="h-8 w-8 rounded-md bg-slate-200 p-2 object-cover"
                                                 loading="lazy"
+                                                onError={(event) => {
+                                                    event.currentTarget.style.display = "none";
+                                                }}
                                             />
                                         </div>
                                     </TableCell>
