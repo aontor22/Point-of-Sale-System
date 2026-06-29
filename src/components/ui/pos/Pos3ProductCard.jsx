@@ -12,6 +12,9 @@ const ProductCard = ({
   onAdd,
   ...props
 }) => {
+  const [failed, setFailed] = React.useState(false);
+  const initials = String(name || "PR").slice(0, 2).toUpperCase();
+
   const handleAdd = (e) => {
     e.stopPropagation();
     onAdd?.();
@@ -28,7 +31,18 @@ const ProductCard = ({
       {...props}
     >
       <div className="relative h-40 w-full bg-slate-200">
-        <img src={imageSrc} alt={name} className="h-full w-full object-cover" />
+        {imageSrc && !failed ? (
+          <img
+            src={imageSrc}
+            alt={name}
+            className="h-full w-full object-cover"
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-slate-500">
+            {initials}
+          </div>
+        )}
 
         <button
           type="button"
