@@ -46,13 +46,16 @@ import { getCreateProductOptions } from "@/services/productService";
 import { useProductsPage } from "./logic/useLowStockPage";
 
 const ProductImage = ({ src, name }) => {
-  if (src) {
+  const [failed, setFailed] = React.useState(false);
+
+  if (src && !failed) {
     return (
       <img
         src={src}
         alt={name}
         className="h-6 w-6 object-contain"
         loading="lazy"
+        onError={() => setFailed(true)}
       />
     );
   }
