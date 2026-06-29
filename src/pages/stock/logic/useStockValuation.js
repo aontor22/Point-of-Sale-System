@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getStockValuation } from "@/services/stockService";
 import { appToast } from "@/components/ui/AppToast";
+import { resolveAssetUrl } from "@/lib/api";
 
 export const STOCK_VALUATION_VIEW_FIELDS = [
   { key: "name", label: "Product Name" },
@@ -36,7 +37,7 @@ const mapValuationRow = (item) => {
     costPrice,
     totalPrice: qty * costPrice,
     status: item.status ? "Active" : "Inactive",
-    image: item.image || "",
+    image: resolveAssetUrl(item.image || item.imageUrl || "", "", "products"),
     raw: item,
   };
 };
