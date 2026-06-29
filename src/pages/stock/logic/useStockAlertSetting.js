@@ -6,6 +6,7 @@ import {
 } from "@/services/stockAlertService";
 
 import { appToast } from "@/components/ui/AppToast";
+import { resolveAssetUrl } from "@/lib/api";
 
 export const STOCK_ALERT_VIEW_FIELDS = [
   { key: "name", label: "Product Name" },
@@ -38,7 +39,7 @@ const mapRow = (item) => {
     id: item.id,
     name: item.name || "-",
     sku: item.sku || "-",
-    image: item.image || "",
+    image: resolveAssetUrl(item.image || item.imageUrl || "", "", "products"),
     warehouseId: item.warehouseId || "",
     storeId: item.storeId || "",
     warehouse: item.warehouse?.name || "-",
