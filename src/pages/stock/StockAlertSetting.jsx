@@ -306,6 +306,9 @@ export default function StockAlertSetting() {
                             alt={r.name}
                             className="h-7 w-7 object-contain"
                             loading="lazy"
+                            onError={(event) => {
+                              event.currentTarget.style.display = "none";
+                            }}
                           />
                         ) : (
                           <span className="text-xs font-semibold">
