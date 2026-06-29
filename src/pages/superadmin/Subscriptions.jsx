@@ -8,7 +8,6 @@ import PreSubView from "@/components/view/preSubView";
 import { SubscriptionTrendsCard } from "@/components/ui/superAdmin/Subscription/SubscriptionTrendsCard";
 import { RevenueGrowthCard } from "@/components/ui/superAdmin/Subscription/RevenueGrowthCard";
 
-import PRODUCT_ROWS from "@/data/CompaniesData";
 import { appToast } from "@/components/ui/AppToast";
 import { getSuperAdminSubscriptions } from "@/services/superAdminService";
 
@@ -58,17 +57,11 @@ const DashBoard = () => {
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
-    const [rows, setRows] = useState(() =>
-        PRODUCT_ROWS.map((item) => ({
-            ...item,
-            price: item.revenue || 0,
-            billing: "Monthly",
-            paymentMethod: "Card",
-            startDate: item.registered,
-            renewalDate: item.expiry,
-            autoRenew: "Yes",
-        }))
-    );
+    const [rows, setRows] = useState([]);
+    const [summary, setSummary] = useState({});
+    const [tiers, setTiers] = useState([]);
+    const [subscriptionTrends, setSubscriptionTrends] = useState({ data: [], plans: [] });
+    const [revenueGrowth, setRevenueGrowth] = useState([]);
     const [loading, setLoading] = useState(false);
 
     const navigate = useNavigate();
@@ -80,7 +73,13 @@ const DashBoard = () => {
             try {
                 setLoading(true);
                 const data = await getSuperAdminSubscriptions();
-                if (isMounted) setRows(data?.subscriptions || []);
+                if (isMounted) {
+                    setRows(data?.subscriptions || []);
+                    setSummary(data?.summary || {});
+                    setTiers(data?.tiers || []);
+                    setSubscriptionTrends(data?.subscriptionTrends || { data: [], plans: [] });
+                    setRevenueGrowth(data?.revenueGrowth || []);
+                }
             } catch (error) {
                 console.error("Failed to load super admin subscriptions", error);
                 appToast.error(error?.response?.data?.message || "Failed to load subscriptions");
@@ -151,16 +150,16 @@ const DashBoard = () => {
                 </div>
 
                 <div className="space-y-4">
-                    <StatView />
+                    <StatView summary={summary} />
                 </div>
 
                 <div className="space-y-4">
-                    <PreSubView />
+                    <PreSubView tiers={tiers} />
                 </div>
 
                 <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
-                    <SubscriptionTrendsCard />
-                    <RevenueGrowthCard />
+                    <SubscriptionTrendsCard data={subscriptionTrends.data} plans={subscriptionTrends.plans} />
+                    <RevenueGrowthCard data={revenueGrowth} />
                 </div>
 
                 {/* Filters */}
@@ -210,9 +209,9 @@ const DashBoard = () => {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Plans</SelectItem>
-                                <SelectItem value="Standard">Standard</SelectItem>
-                                <SelectItem value="Business">Business</SelectItem>
-                                <SelectItem value="Premium">Premium</SelectItem>
+                                {Array.from(new Set(rows.map((item) => item.subscription).filter(Boolean))).map((plan) => (
+                                    <SelectItem key={plan} value={plan}>{plan}</SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
                     </div>

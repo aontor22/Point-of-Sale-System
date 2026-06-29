@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import Footer from "@/components/ui/Footer";
 import ProductsDate from "@/components/ui/ProductsDate";
 import StatView from "@/components/view/companyStatView";
-import PRODUCT_ROWS from "@/data/CompaniesData";
 import { appToast } from "@/components/ui/AppToast";
 import { getSuperAdminCompanies } from "@/services/superAdminService";
 
@@ -57,7 +56,8 @@ const DashBoard = () => {
     const [isInventoryReportVisible] = useState(true);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
-    const [rows, setRows] = useState(PRODUCT_ROWS);
+    const [rows, setRows] = useState([]);
+    const [summary, setSummary] = useState({});
     const [loading, setLoading] = useState(false);
 
     const navigate = useNavigate();
@@ -73,7 +73,10 @@ const DashBoard = () => {
             try {
                 setLoading(true);
                 const data = await getSuperAdminCompanies();
-                if (isMounted) setRows(data?.companies || PRODUCT_ROWS);
+                if (isMounted) {
+                    setRows(data?.companies || []);
+                    setSummary(data?.summary || {});
+                }
             } catch (error) {
                 console.error("Failed to load super admin companies", error);
                 appToast.error(error?.response?.data?.message || "Failed to load companies");
@@ -140,7 +143,7 @@ const DashBoard = () => {
                 </div>
 
                 <div className="space-y-4">
-                    <StatView />
+                    <StatView summary={summary} />
                 </div>
 
                 {/* Filters */}
@@ -190,9 +193,9 @@ const DashBoard = () => {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Plans</SelectItem>
-                                <SelectItem value="Standard">Standard</SelectItem>
-                                <SelectItem value="Business">Business</SelectItem>
-                                <SelectItem value="Premium">Premium</SelectItem>
+                                {Array.from(new Set(rows.map((item) => item.subscription).filter(Boolean))).map((plan) => (
+                                    <SelectItem key={plan} value={plan}>{plan}</SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
                     </div>

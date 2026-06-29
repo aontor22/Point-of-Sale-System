@@ -244,17 +244,19 @@ export default function SuperAdminTablePage({ config }) {
     <div className="space-y-4">
       <ProductsDate startDate={startDate} endDate={endDate} onChange={setDateRange} />
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <ProductHeader
-          title={config.title}
-          breadcrumbs={[
-            { label: "Dashboard" },
-            { label: "Super Admin" },
-            { label: config.breadcrumb || config.title, active: true },
-          ]}
-        />
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-[240px] flex-1">
+          <ProductHeader
+            title={config.title}
+            breadcrumbs={[
+              { label: "Dashboard" },
+              { label: "Super Admin" },
+              { label: config.breadcrumb || config.title, active: true },
+            ]}
+          />
+        </div>
 
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" onClick={loadData}>
             <RefreshCw className="h-4 w-4" />
             Refresh

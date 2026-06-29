@@ -58,16 +58,18 @@ export default function SystemOverview() {
     <div className="space-y-4">
       <ProductsDate />
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <ProductHeader
-          title="System Overview"
-          breadcrumbs={[
-            { label: "Dashboard" },
-            { label: "Super Admin" },
-            { label: "System Overview", active: true },
-          ]}
-        />
-        <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" onClick={loadOverview} disabled={loading}>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-[240px] flex-1">
+          <ProductHeader
+            title="System Overview"
+            breadcrumbs={[
+              { label: "Dashboard" },
+              { label: "Super Admin" },
+              { label: "System Overview", active: true },
+            ]}
+          />
+        </div>
+        <Button size="sm" variant="outline" className="ml-auto shrink-0 gap-2 dark:bg-slate-900" onClick={loadOverview} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           Refresh
         </Button>

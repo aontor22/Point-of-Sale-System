@@ -10,9 +10,20 @@ import { TransactionTrendsCard } from '@/components/ui/superAdmin/Dashboard/Tran
 import StatView from '@/components/view/superStatView'
 import React, { useEffect, useState } from 'react'
 import { getSuperAdminDashboard } from '@/services/superAdminService'
+import { appToast } from '@/components/ui/AppToast'
+
+const emptyDashboard = {
+    summary: {},
+    revenueOverview: [],
+    subscriptionPlans: [],
+    transactionTrends: [],
+    growthMetrics: [],
+    recentActivity: [],
+    systemStatus: [],
+}
 
 const DashBoard = () => {
-    const [dashboardSummary, setDashboardSummary] = useState({ salesToday: "200+" })
+    const [dashboardData, setDashboardData] = useState(emptyDashboard)
 
     useEffect(() => {
         let isMounted = true
@@ -20,9 +31,10 @@ const DashBoard = () => {
         const loadDashboard = async () => {
             try {
                 const data = await getSuperAdminDashboard()
-                if (isMounted) setDashboardSummary(data?.summary || {})
+                if (isMounted) setDashboardData({ ...emptyDashboard, ...(data || {}) })
             } catch (error) {
                 console.error("Failed to load super admin dashboard", error)
+                appToast.error(error?.response?.data?.message || "Failed to load super admin dashboard")
             }
         }
 
@@ -33,11 +45,13 @@ const DashBoard = () => {
         }
     }, [])
 
+    const summary = dashboardData.summary || {}
+
     return (
         <div className="space-y-6">
             <div className="w-full">
                 <ProductsDate />
-                <AdminHeader name="Super Admin" order={dashboardSummary.salesToday ?? "200+"} />
+                <AdminHeader name="Super Admin" order={summary.salesToday ?? 0} />
             </div>
 
             <div className="flex-1">
@@ -46,22 +60,22 @@ const DashBoard = () => {
             </div>
 
             <div className="space-y-4">
-                <StatView />
+                <StatView summary={summary} />
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                <RevenueOverviewCard />
-                <SubscriptionPlansCard />
+                <RevenueOverviewCard data={dashboardData.revenueOverview} />
+                <SubscriptionPlansCard data={dashboardData.subscriptionPlans} />
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
-                <TransactionTrendsCard />
-                <GrowthMetricsCard />
+                <TransactionTrendsCard data={dashboardData.transactionTrends} />
+                <GrowthMetricsCard data={dashboardData.growthMetrics} />
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                <RecentActivityCard />
-                <SystemStatusCard />
+                <RecentActivityCard activities={dashboardData.recentActivity} />
+                <SystemStatusCard services={dashboardData.systemStatus} />
             </div>
 
             <Footer />
