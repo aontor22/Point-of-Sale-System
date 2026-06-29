@@ -2,7 +2,6 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectTrigger,
@@ -65,6 +64,78 @@ export default function ProductInformationCard({
   onAddCategory,
 }) {
   const [collapsed, setCollapsed] = React.useState(false);
+  const [editorFocused, setEditorFocused] = React.useState(false);
+  const [quickMenuOpen, setQuickMenuOpen] = React.useState(false);
+  const editorRef = React.useRef(null);
+  const attachmentInputRef = React.useRef(null);
+
+  React.useEffect(() => {
+    const editor = editorRef.current;
+    const nextValue = values.description || "";
+
+    if (editor && document.activeElement !== editor && editor.innerHTML !== nextValue) {
+      editor.innerHTML = nextValue;
+    }
+  }, [values.description]);
+
+  const syncDescriptionFromEditor = () => {
+    const html = editorRef.current?.innerHTML || "";
+    set("description", html);
+  };
+
+  const runEditorCommand = (command, value = null) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.focus();
+    document.execCommand(command, false, value);
+    syncDescriptionFromEditor();
+  };
+
+  const insertEditorHtml = (html) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.focus();
+    document.execCommand("insertHTML", false, html);
+    syncDescriptionFromEditor();
+  };
+
+  const handleAddLink = () => {
+    const url = window.prompt("Enter URL");
+    if (!url) return;
+
+    runEditorCommand("createLink", url);
+  };
+
+  const handleAttachmentChange = (event) => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+
+    const attachmentText = files
+      .map((file) => `<span data-attachment="${file.name}">📎 ${file.name}</span>`)
+      .join("&nbsp;");
+
+    insertEditorHtml(`${attachmentText}&nbsp;`);
+    event.target.value = "";
+  };
+
+  const clearDescription = () => {
+    if (editorRef.current) editorRef.current.innerHTML = "";
+    set("description", "");
+  };
+
+  const editorActions = [
+    { label: "Bold", icon: <span className="text-sm font-bold">B</span>, action: () => runEditorCommand("bold") },
+    { label: "Italic", icon: <span className="text-sm italic">I</span>, action: () => runEditorCommand("italic") },
+    { label: "Underline", icon: <span className="text-sm underline">U</span>, action: () => runEditorCommand("underline") },
+    { label: "Strike", icon: <span className="text-sm line-through">S</span>, action: () => runEditorCommand("strikeThrough") },
+    { label: "Link", icon: <Link className="h-4 w-4" />, action: handleAddLink },
+    { label: "Numbered List", icon: <ListOrdered className="h-4 w-4" />, action: () => runEditorCommand("insertOrderedList") },
+    { label: "Bullet List", icon: <List className="h-4 w-4" />, action: () => runEditorCommand("insertUnorderedList") },
+    { label: "Quote", icon: <LiaQuoteLeftSolid size={18} />, action: () => runEditorCommand("formatBlock", "blockquote") },
+    { label: "Code", icon: <CodeXml className="h-4 w-4" />, action: () => runEditorCommand("formatBlock", "pre") },
+  ];
 
   const set = (key, value) => {
     if (key === "name") {
@@ -404,56 +475,135 @@ export default function ProductInformationCard({
             <Label htmlFor="desc">Description</Label>
 
             <div className="flex-1 items-center rounded-md border bg-white dark:bg-slate-900 text-sm text-slate-600">
-              <div className="border-b flex p-4 gap-2">
-                <span className="text-lg px-1.5 py-0.5">B</span>
-                <span className="text-lg px-1.5 py-0.5 italic">I</span>
-                <span className="text-lg px-1.5 py-0.5 underline">U</span>
-                <span className="text-lg px-1.5 py-0.5">S</span>
-                <span className="text-lg px-1.5 py-0.5">
-                  <Link />
-                </span>
-                <span className="text-lg px-1.5 py-0.5">
-                  <ListOrdered />
-                </span>
-                <span className="text-lg px-1.5 py-0.5">
-                  <List />
-                </span>
-                <span className="text-lg px-1.5 py-0.5">
-                  <LiaQuoteLeftSolid size={22} />
-                </span>
-                <span className="text-lg px-1.5 py-0.5">
-                  <CodeXml />
-                </span>
+              <div className="flex flex-wrap gap-1 border-b p-3">
+                {editorActions.map((item) => (
+                  <Button
+                    key={item.label}
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    title={item.label}
+                    aria-label={item.label}
+                    onClick={item.action}
+                    className="h-8 w-8 cursor-pointer rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    {item.icon}
+                  </Button>
+                ))}
               </div>
 
-              <Textarea
-                id="desc"
-                placeholder="Type your message"
-                value={values.description}
-                onChange={(e) => set("description", e.target.value)}
-                className="mt-4 border-none shadow-none min-h-[110px]"
-              />
+              <div className="relative">
+                {!values.description && !editorFocused && (
+                  <span className="pointer-events-none absolute left-3 top-3 text-sm text-slate-400">
+                    Type your message
+                  </span>
+                )}
 
-              <div className="flex p-4 gap-2">
-                <div className="flex gap-2 items-center">
-                  <span className="text-lg px-1.5 py-0.5">
-                    <Paperclip />
-                  </span>
-                  <span className="text-lg px-1.5 py-0.5">
-                    <Smile />
-                  </span>
-                  <span className="text-lg px-1.5 py-0.5">
-                    <Trash2 />
-                  </span>
+                <div
+                  id="desc"
+                  ref={editorRef}
+                  role="textbox"
+                  aria-multiline="true"
+                  contentEditable
+                  suppressContentEditableWarning
+                  onInput={syncDescriptionFromEditor}
+                  onFocus={() => setEditorFocused(true)}
+                  onBlur={() => setEditorFocused(false)}
+                  className="min-h-[110px] w-full p-3 text-sm outline-none [&_a]:text-blue-600 [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3 [&_ol]:ml-5 [&_ol]:list-decimal [&_pre]:rounded-md [&_pre]:bg-slate-100 [&_pre]:p-2 [&_pre]:text-slate-700 [&_ul]:ml-5 [&_ul]:list-disc dark:[&_pre]:bg-slate-800"
+                />
+              </div>
+
+              <div className="flex gap-2 border-t p-3">
+                <div className="flex items-center gap-1">
+                  <input
+                    ref={attachmentInputRef}
+                    type="file"
+                    className="hidden"
+                    multiple
+                    onChange={handleAttachmentChange}
+                  />
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    title="Attach file"
+                    aria-label="Attach file"
+                    onClick={() => attachmentInputRef.current?.click()}
+                    className="h-8 w-8 cursor-pointer rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <Paperclip className="h-4 w-4" />
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    title="Insert emoji"
+                    aria-label="Insert emoji"
+                    onClick={() => insertEditorHtml("😊")}
+                    className="h-8 w-8 cursor-pointer rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <Smile className="h-4 w-4" />
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    title="Clear description"
+                    aria-label="Clear description"
+                    onClick={clearDescription}
+                    className="h-8 w-8 cursor-pointer rounded-md text-slate-600 hover:bg-red-50 hover:text-red-600 dark:text-slate-300 dark:hover:bg-red-950/40"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
 
-                <div className="ml-auto flex gap-2 items-center">
-                  <span className="text-lg px-1.5 py-0.5">
-                    <PiTelegramLogo />
-                  </span>
-                  <span className="text-lg border-l px-3 py-0.5">
+                <div className="relative ml-auto flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    title="Save description text"
+                    aria-label="Save description text"
+                    onClick={syncDescriptionFromEditor}
+                    className="h-8 w-8 cursor-pointer rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <PiTelegramLogo className="h-4 w-4" />
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    title="Quick insert"
+                    aria-label="Quick insert"
+                    onClick={() => setQuickMenuOpen((prev) => !prev)}
+                    className="h-8 w-8 cursor-pointer rounded-md border-l text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
                     <ChevronDown size={18} />
-                  </span>
+                  </Button>
+
+                  {quickMenuOpen && (
+                    <div className="absolute bottom-10 right-0 z-10 flex gap-1 rounded-md border bg-white p-2 shadow-lg dark:bg-slate-900">
+                      {["😊", "✅", "🔥", "⭐", "📦"].map((emoji) => (
+                        <Button
+                          key={emoji}
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            insertEditorHtml(emoji);
+                            setQuickMenuOpen(false);
+                          }}
+                          className="h-8 w-8 cursor-pointer"
+                        >
+                          {emoji}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
