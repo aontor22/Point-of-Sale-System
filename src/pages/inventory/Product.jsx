@@ -68,6 +68,31 @@ const getInitials = (name = "") => {
         .toUpperCase() || "PR";
 };
 
+
+const ProductImageCell = ({ src, name }) => {
+    const [failed, setFailed] = React.useState(false);
+
+    if (!src || failed) {
+        return (
+            <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-blue-100 text-xs font-semibold text-blue-700">
+                {getInitials(name)}
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100">
+            <img
+                src={src}
+                alt={name || "Product"}
+                className="h-6 w-6 object-contain"
+                loading="lazy"
+                onError={() => setFailed(true)}
+            />
+        </div>
+    );
+};
+
 export default function ProductsPage() {
     const navigate = useNavigate();
 
@@ -352,20 +377,7 @@ export default function ProductsPage() {
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                {r.image ? (
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100">
-                                                        <img
-                                                            src={r.image}
-                                                            alt={r.name || "Product"}
-                                                            className="h-6 w-6 object-contain"
-                                                            loading="lazy"
-                                                        />
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-blue-100 text-xs font-semibold text-blue-700">
-                                                        {getInitials(r.name)}
-                                                    </div>
-                                                )}
+                                                <ProductImageCell src={r.image} name={r.name} />
 
                                                 <div className="flex flex-col">
                                                     <span className="font-medium">
