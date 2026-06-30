@@ -297,7 +297,7 @@ export default function Brand() {
                                             <img
                                                 src={r.image}
                                                 alt={r.name}
-                                                className="h-8 w-8 rounded-md bg-slate-200 p-2 object-cover"
+                                                className="h-8 w-8 rounded-md bg-slate-200 p-0.5 object-cover"
                                                 loading="lazy"
                                                 onError={(event) => {
                                                     event.currentTarget.style.display = "none";
