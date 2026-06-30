@@ -50,8 +50,8 @@ export function usePosRegister() {
   });
 
   const [customerId, setCustomerId] = useState("walk-in");
-  const [storeId, setStoreId] = useState("");
-  const [warehouseId, setWarehouseId] = useState("");
+  const [storeId, setStoreId] = useState("all");
+  const [warehouseId, setWarehouseId] = useState("all");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [orderType, setOrderType] = useState("SALE");
 
@@ -88,8 +88,6 @@ export function usePosRegister() {
       setWarehouses(data.warehouses || []);
       setSummary(data.summary || {});
 
-      if (data.stores?.[0]?.id) setStoreId(data.stores[0].id);
-      if (data.warehouses?.[0]?.id) setWarehouseId(data.warehouses[0].id);
     } catch (error) {
       console.error("Failed to load POS options", error);
     }
