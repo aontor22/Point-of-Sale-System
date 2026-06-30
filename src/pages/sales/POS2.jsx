@@ -211,15 +211,15 @@ export default function POS2() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-500">
-                  Warehouse
+                  Store
                 </label>
-                <Select value={warehouseId || "all"} onValueChange={setWarehouseId}>
+                <Select value={storeId || "all"} onValueChange={setStoreId}>
                   <SelectTrigger className="h-10">
-                    <SelectValue placeholder="Select Warehouse" />
+                    <SelectValue placeholder="All Store" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Warehouse</SelectItem>
-                    {warehouses.map((item) => (
+                    <SelectItem value="all">All Store</SelectItem>
+                    {stores.map((item) => (
                       <SelectItem key={item.id} value={item.id}>
                         {item.name}
                       </SelectItem>
@@ -230,15 +230,15 @@ export default function POS2() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-500">
-                  Store
+                  Warehouse
                 </label>
-                <Select value={storeId || "all"} onValueChange={setStoreId}>
+                <Select value={warehouseId || "all"} onValueChange={setWarehouseId}>
                   <SelectTrigger className="h-10">
-                    <SelectValue placeholder="Select Store" />
+                    <SelectValue placeholder="All Warehouse" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Store</SelectItem>
-                    {stores.map((item) => (
+                    <SelectItem value="all">All Warehouse</SelectItem>
+                    {warehouses.map((item) => (
                       <SelectItem key={item.id} value={item.id}>
                         {item.name}
                       </SelectItem>
