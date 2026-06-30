@@ -1,4 +1,18 @@
 const express = require("express");
+const multer = require("multer");
+
+const subCategoryImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype || !file.mimetype.startsWith("image/")) {
+      cb(new Error("Only image files are allowed for sub category image"));
+      return;
+    }
+
+    cb(null, true);
+  },
+});
 const {
   getSubCategories,
   getSubCategoryById,
@@ -14,8 +28,8 @@ const router = express.Router();
 
 router.get("/", auth, permission("subCategories.view"), getSubCategories);
 router.get("/:id", auth, permission("subCategories.view"), getSubCategoryById);
-router.post("/", auth, permission("subCategories.create"), createSubCategory);
-router.put("/:id", auth, permission("subCategories.update"), updateSubCategory);
+router.post("/", auth, permission("subCategories.create"), subCategoryImageUpload.single("image"), createSubCategory);
+router.put("/:id", auth, permission("subCategories.update"), subCategoryImageUpload.single("image"), updateSubCategory);
 router.delete("/:id", auth, permission("subCategories.delete"), deleteSubCategory);
 
 module.exports = router;
