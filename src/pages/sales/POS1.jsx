@@ -158,7 +158,7 @@ export default function POS1() {
                 No products found
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-4 pb-4 md:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] justify-start gap-4 pb-4">
                 {products.map((product) => (
                   <ProductCard
                     key={product.id}
