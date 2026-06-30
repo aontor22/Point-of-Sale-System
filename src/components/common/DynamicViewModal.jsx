@@ -40,11 +40,11 @@ export default function DynamicViewModal({
 
                 {resolvedImageSrc && !imageFailed && (
                     <div className="mb-4 flex justify-center">
-                        <div className="flex h-40 w-40 items-center justify-center rounded-md bg-slate-100">
+                        <div className="group relative z-10 flex h-40 w-40 items-center justify-center overflow-visible rounded-md bg-slate-100 ring-1 ring-slate-200 transition-all duration-300 hover:z-50 hover:bg-white hover:shadow-xl dark:bg-slate-800 dark:ring-slate-700 dark:hover:bg-slate-900">
                             <img
                                 src={resolvedImageSrc}
                                 alt={imageAlt || title}
-                                className="h-38 w-38 object-contain"
+                                className="h-[152px] w-[152px] cursor-zoom-in object-contain transition-transform duration-300 ease-out group-hover:scale-150 group-hover:drop-shadow-2xl"
                                 loading="lazy"
                                 onError={() => setImageFailed(true)}
                             />
