@@ -1,5 +1,26 @@
 const prisma = require("../../config/prisma");
 
+const getUploadedImageAsDataUrl = (file) => {
+  if (!file) return undefined;
+
+  const mimeType = file.mimetype || "image/jpeg";
+  const base64 = file.buffer.toString("base64");
+
+  return `data:${mimeType};base64,${base64}`;
+};
+
+const normalizeNullable = (value) => {
+  if (value === undefined) return undefined;
+  if (value === null || value === "" || value === "null" || value === "undefined") return null;
+  return value;
+};
+
+const normalizeBoolean = (value, fallback = true) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+  return ["true", "1", "yes", "active"].includes(String(value).toLowerCase());
+};
+
 const generateCode = async (companyId) => {
   const count = await prisma.subCategory.count({
     where: { companyId },
@@ -114,7 +135,8 @@ const getSubCategoryById = async (req, res, next) => {
 
 const createSubCategory = async (req, res, next) => {
   try {
-    const { name, categoryId, code, description, image, status } = req.body;
+    const { name, categoryId, code, description, image, status } = req.body || {};
+    const uploadedImage = getUploadedImageAsDataUrl(req.file);
 
     if (!name || !categoryId) {
       return res.status(400).json({
@@ -162,9 +184,9 @@ const createSubCategory = async (req, res, next) => {
         categoryId,
         name,
         code: finalCode,
-        description,
-        image,
-        status: status === undefined ? true : Boolean(status),
+        description: normalizeNullable(description),
+        image: uploadedImage !== undefined ? uploadedImage : normalizeNullable(image),
+        status: normalizeBoolean(status, true),
       },
       include: {
         category: true,
@@ -184,7 +206,8 @@ const createSubCategory = async (req, res, next) => {
 const updateSubCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, categoryId, code, description, image, status } = req.body;
+    const { name, categoryId, code, description, image, status } = req.body || {};
+    const uploadedImage = getUploadedImageAsDataUrl(req.file);
 
     const existingSubCategory = await prisma.subCategory.findFirst({
       where: {
@@ -244,9 +267,13 @@ const updateSubCategory = async (req, res, next) => {
         ...(name !== undefined && { name }),
         ...(categoryId !== undefined && { categoryId }),
         ...(code !== undefined && { code }),
-        ...(description !== undefined && { description }),
-        ...(image !== undefined && { image }),
-        ...(status !== undefined && { status: Boolean(status) }),
+        ...(description !== undefined && { description: normalizeNullable(description) }),
+        ...(uploadedImage !== undefined
+          ? { image: uploadedImage }
+          : image !== undefined
+            ? { image: normalizeNullable(image) }
+            : {}),
+        ...(status !== undefined && { status: normalizeBoolean(status, existingSubCategory.status) }),
       },
       include: {
         category: true,
