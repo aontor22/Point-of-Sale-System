@@ -40,6 +40,7 @@ export const SUBCATEGORY_FORM_FIELDS = [
     { name: "categoryId", label: "Category", type: "text", required: true },
     { name: "categoryCode", label: "Category Code", type: "text" },
     { name: "description", label: "Description", type: "text" },
+    { name: "image", label: "Sub Category Image", type: "file", accept: "image/*" },
     { name: "status", label: "Status", type: "text" },
 ];
 
@@ -118,7 +119,7 @@ export function useSubCategory() {
     };
 
     const normalizeSubCategoryPayload = (data) => {
-        return {
+        const payload = {
             name: data.subCategory?.trim(),
             categoryId: data.categoryId,
             description: data.description?.trim() || "",
@@ -127,6 +128,20 @@ export function useSubCategory() {
                 data.status === "true" ||
                 data.status === "Active",
         };
+
+        if (data.image instanceof File) {
+            const formData = new FormData();
+
+            Object.entries(payload).forEach(([key, value]) => {
+                formData.append(key, value);
+            });
+
+            formData.append("image", data.image);
+
+            return formData;
+        }
+
+        return payload;
     };
 
     const fetchCategoryOptions = async () => {
@@ -295,6 +310,12 @@ export function useSubCategory() {
             name: "description",
             label: "Description",
             type: "text",
+        },
+        {
+            name: "image",
+            label: "Sub Category Image",
+            type: "file",
+            accept: "image/*",
         },
         {
             name: "status",
