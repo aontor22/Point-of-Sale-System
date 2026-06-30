@@ -22,17 +22,32 @@ const getImageExtension = (file = {}) => {
 const saveProductImage = (file) => {
   if (!file) return undefined;
 
-  const uploadDir = path.join(process.cwd(), "uploads", "products");
-  fs.mkdirSync(uploadDir, { recursive: true });
+  const mimeType = file.mimetype || "image/jpeg";
 
-  const ext = getImageExtension(file);
-  const baseName = safeFileName(path.basename(file.originalname || "product", ext));
-  const fileName = `${Date.now()}-${Math.round(Math.random() * 1e9)}-${baseName || "product"}${ext}`;
-  const filePath = path.join(uploadDir, fileName);
+  // Store the uploaded product image directly in the database as a data URL.
+  // Product uploads were previously saved only inside /uploads/products, which is
+  // not persistent on many hosted Node servers after redeploy/restart. Keeping
+  // the actual image data in the Product.image field makes product thumbnails
+  // stable across deploys without changing the existing route/UI structure.
+  const persistedImage = `data:${mimeType};base64,${file.buffer.toString("base64")}`;
 
-  fs.writeFileSync(filePath, file.buffer);
+  // Keep a local copy when the server filesystem allows it. This is only a
+  // cache/debug copy; the database data URL above is the source of truth.
+  try {
+    const uploadDir = path.join(process.cwd(), "uploads", "products");
+    fs.mkdirSync(uploadDir, { recursive: true });
 
-  return `/uploads/products/${fileName}`;
+    const ext = getImageExtension(file);
+    const baseName = safeFileName(path.basename(file.originalname || "product", ext));
+    const fileName = `${Date.now()}-${Math.round(Math.random() * 1e9)}-${baseName || "product"}${ext}`;
+    const filePath = path.join(uploadDir, fileName);
+
+    fs.writeFileSync(filePath, file.buffer);
+  } catch (_error) {
+    // Ignore local filesystem errors because the image is already persisted in DB.
+  }
+
+  return persistedImage;
 };
 
 const normalizeNullable = (value) => {
