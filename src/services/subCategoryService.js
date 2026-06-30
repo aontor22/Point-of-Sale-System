@@ -6,12 +6,24 @@ export const getSubCategories = async (params = {}) => {
 };
 
 export const createSubCategory = async (payload) => {
-    const response = await api.post("/sub-categories", payload);
+    const response = await api.post("/sub-categories", payload, {
+        headers:
+            payload instanceof FormData
+                ? { "Content-Type": "multipart/form-data" }
+                : {},
+    });
+
     return response.data.data.subCategory;
 };
 
 export const updateSubCategory = async (id, payload) => {
-    const response = await api.put(`/sub-categories/${id}`, payload);
+    const response = await api.put(`/sub-categories/${id}`, payload, {
+        headers:
+            payload instanceof FormData
+                ? { "Content-Type": "multipart/form-data" }
+                : {},
+    });
+
     return response.data.data.subCategory;
 };
 
