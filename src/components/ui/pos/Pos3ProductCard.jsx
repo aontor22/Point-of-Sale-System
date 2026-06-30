@@ -33,7 +33,7 @@ const ProductCard = ({
   return (
     <Card
       className={cn(
-        "relative w-full max-w-[170px] min-h-[210px] gap-0 rounded-xl p-0 cursor-pointer",
+        "relative w-full min-h-[210px] gap-0 rounded-xl p-0 cursor-pointer",
         "bg-white dark:bg-slate-800 shadow-[0_12px_40px_rgba(0,0,0,0.10)] dark:shadow-none overflow-hidden",
         "border border-transparent hover:border-[#F5A623]",
         className
