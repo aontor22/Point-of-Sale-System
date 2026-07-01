@@ -471,6 +471,8 @@ export default function Brand() {
                 description="Create a new brand entry."
                 initialData={{
                     name: "",
+                    logoFile: null,
+                    imageUrl: "",
                     image: "",
                     createdDate: new Date().toISOString().slice(0, 10),
                     status: "Active",
