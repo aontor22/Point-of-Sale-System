@@ -1,5 +1,51 @@
 const prisma = require("../../config/prisma");
 
+const getUploadedImageAsDataUrl = (file) => {
+  if (!file) return undefined;
+
+  const mimeType = file.mimetype || "image/png";
+  const base64 = file.buffer.toString("base64");
+
+  return `data:${mimeType};base64,${base64}`;
+};
+
+const normalizeText = (value) => {
+  if (value === undefined || value === null) return undefined;
+
+  const normalized = String(value).trim();
+  return normalized || undefined;
+};
+
+const normalizeBoolean = (value, fallback = true) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+
+  return ["true", "1", "yes", "active"].includes(String(value).toLowerCase());
+};
+
+const getBrandImageFile = (req) => {
+  if (req.file) return req.file;
+
+  const files = req.files || {};
+  return (
+    files.logoFile?.[0] ||
+    files.brandLogo?.[0] ||
+    files.imageUpload?.[0] ||
+    files.imageFile?.[0] ||
+    files.image?.[0] ||
+    null
+  );
+};
+
+const resolveBrandImage = (req) => {
+  const uploadedImage = getUploadedImageAsDataUrl(getBrandImageFile(req));
+
+  if (uploadedImage) return uploadedImage;
+
+  const body = req.body || {};
+  return normalizeText(body.imageUrl) || normalizeText(body.image);
+};
+
 const generateSlug = (text) => {
   return text
     .toString()
@@ -101,16 +147,18 @@ const getBrandById = async (req, res, next) => {
 
 const createBrand = async (req, res, next) => {
   try {
-    const { name, slug, image, status } = req.body;
+    const { name, slug, status } = req.body || {};
+    const brandName = normalizeText(name);
+    const image = resolveBrandImage(req);
 
-    if (!name) {
+    if (!brandName) {
       return res.status(400).json({
         success: false,
         message: "Brand name is required",
       });
     }
 
-    const finalSlug = slug ? generateSlug(slug) : generateSlug(name);
+    const finalSlug = slug ? generateSlug(slug) : generateSlug(brandName);
 
     const existingBrand = await prisma.brand.findFirst({
       where: {
@@ -132,10 +180,10 @@ const createBrand = async (req, res, next) => {
     const brand = await prisma.brand.create({
       data: {
         companyId: req.user.companyId,
-        name,
+        name: brandName,
         slug: finalSlug,
-        image,
-        status: status === undefined ? true : Boolean(status),
+        image: image || null,
+        status: normalizeBoolean(status, true),
       },
     });
 
@@ -152,7 +200,8 @@ const createBrand = async (req, res, next) => {
 const updateBrand = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, slug, image, status } = req.body;
+    const { name, slug, status } = req.body || {};
+    const image = resolveBrandImage(req);
 
     const existingBrand = await prisma.brand.findFirst({
       where: {
@@ -201,10 +250,10 @@ const updateBrand = async (req, res, next) => {
     const brand = await prisma.brand.update({
       where: { id },
       data: {
-        ...(name !== undefined && { name }),
+        ...(name !== undefined && { name: normalizeText(name) }),
         ...(finalSlug !== undefined && { slug: finalSlug }),
         ...(image !== undefined && { image }),
-        ...(status !== undefined && { status: Boolean(status) }),
+        ...(status !== undefined && { status: normalizeBoolean(status, existingBrand.status) }),
       },
     });
 
