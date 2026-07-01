@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Mail, MailOpen, Plus, RefreshCcw, Search, Send, Trash2 } from "lucide-react";
+import { Mail, MailOpen, Plus, RefreshCcw, Search, Send, Trash2, UserRound } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
 import {
   createMessage,
   deleteMessage,
+  getMessageRecipients,
   getMessages,
   markMessageRead,
 } from "@/services/topbarService";
@@ -37,6 +38,9 @@ export default function Messages() {
   const [loading, setLoading] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [recipientSuggestions, setRecipientSuggestions] = useState([]);
+  const [recipientFocused, setRecipientFocused] = useState(false);
+  const [recipientsLoading, setRecipientsLoading] = useState(false);
 
   const loadMessages = async (page = 1) => {
     try {
@@ -52,6 +56,28 @@ export default function Messages() {
     }
   };
 
+  const loadRecipientSuggestions = async () => {
+    try {
+      setRecipientsLoading(true);
+      const data = await getMessageRecipients({ limit: 100 });
+      const recipients = Array.isArray(data?.recipients) ? data.recipients : [];
+      const uniqueRecipients = Array.from(
+        new Map(
+          recipients
+            .filter((item) => item?.email)
+            .map((item) => [String(item.email).toLowerCase(), item])
+        ).values()
+      );
+
+      setRecipientSuggestions(uniqueRecipients);
+    } catch (error) {
+      console.log("Recipient suggestions load error:", error?.response?.data || error);
+      setRecipientSuggestions([]);
+    } finally {
+      setRecipientsLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadMessages(1);
 
@@ -61,6 +87,32 @@ export default function Messages() {
     return () => window.removeEventListener("zensoft:topbar-refresh", handleTopbarRefresh);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!composeOpen) {
+      setRecipientFocused(false);
+      return;
+    }
+
+    loadRecipientSuggestions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [composeOpen]);
+
+  const filteredRecipientSuggestions = recipientSuggestions
+    .filter((item) => {
+      const keyword = form.toEmail.trim().toLowerCase();
+      if (!keyword) return true;
+
+      return `${item.name || ""} ${item.email || ""} ${item.role || ""}`
+        .toLowerCase()
+        .includes(keyword);
+    })
+    .slice(0, 8);
+
+  const selectRecipient = (recipient) => {
+    setForm((prev) => ({ ...prev, toEmail: recipient.email || "" }));
+    setRecipientFocused(false);
+  };
 
   const filteredMessages = messages.filter((item) => {
     const value = `${item.subject || ""} ${item.message || ""} ${item.fromName || ""} ${item.fromEmail || ""} ${item.toName || ""} ${item.toEmail || ""}`.toLowerCase();
@@ -208,15 +260,60 @@ export default function Messages() {
               <p className="text-sm text-slate-500">Leave recipient email empty to send a note to yourself.</p>
             </div>
             <div className="space-y-4">
-              <div>
+              <div className="relative">
                 <label className="mb-1 block text-sm font-medium text-slate-700">Recipient Email</label>
                 <input
                   type="email"
                   value={form.toEmail}
-                  onChange={(event) => setForm((prev) => ({ ...prev, toEmail: event.target.value }))}
+                  onChange={(event) => {
+                    setForm((prev) => ({ ...prev, toEmail: event.target.value }));
+                    setRecipientFocused(true);
+                  }}
+                  onFocus={() => setRecipientFocused(true)}
+                  onBlur={() => window.setTimeout(() => setRecipientFocused(false), 120)}
                   placeholder="user@example.com"
+                  autoComplete="off"
                   className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
+
+                {recipientFocused && (
+                  <div
+                    className="absolute left-0 right-0 top-[72px] z-[10000] max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl"
+                    onMouseDown={(event) => event.preventDefault()}
+                  >
+                    {recipientsLoading ? (
+                      <div className="px-3 py-2 text-sm text-slate-500">Loading users...</div>
+                    ) : filteredRecipientSuggestions.length > 0 ? (
+                      filteredRecipientSuggestions.map((recipient) => (
+                        <button
+                          key={recipient.id || recipient.email}
+                          type="button"
+                          onClick={() => selectRecipient(recipient)}
+                          className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-blue-50"
+                        >
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-50 text-xs font-semibold text-blue-600">
+                            {recipient.avatar ? (
+                              <img src={recipient.avatar} alt={recipient.name || recipient.email} className="h-full w-full object-cover" />
+                            ) : (
+                              <UserRound size={16} />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-medium text-slate-800">{recipient.name || recipient.email}</p>
+                            <p className="truncate text-xs text-slate-500">{recipient.email}</p>
+                          </div>
+                          {recipient.role && (
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                              {recipient.role}
+                            </span>
+                          )}
+                        </button>
+                      ))
+                    ) : (
+                      <div className="px-3 py-2 text-sm text-slate-500">No user emails found</div>
+                    )}
+                  </div>
+                )}
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">Subject *</label>

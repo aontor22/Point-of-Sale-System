@@ -25,6 +25,11 @@ export const deleteNotification = async (id) => {
   return response.data;
 };
 
+export const getMessageRecipients = async (params = {}) => {
+  const response = await api.get("/topbar/message-recipients", { params });
+  return response.data.data;
+};
+
 export const getMessages = async (params = {}) => {
   const response = await api.get("/topbar/messages", { params });
   return response.data.data;
