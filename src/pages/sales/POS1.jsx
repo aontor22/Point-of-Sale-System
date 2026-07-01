@@ -124,6 +124,7 @@ export default function POS1() {
                   key={cat.id}
                   title={cat.title || cat.name}
                   itemsText={cat.itemsText}
+                  iconSrc={cat.iconSrc}
                   active={index === activeCategoryIndex}
                   onClick={() => setActiveCategoryIndex(index)}
                 />
