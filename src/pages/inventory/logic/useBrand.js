@@ -63,7 +63,18 @@ const StatusSelectInput = (value, setValue) => {
 
 export const BRAND_FORM_FIELDS = [
     { name: "name", label: "Brand Name", type: "text", required: true },
-    { name: "image", label: "Image URL", type: "text" },
+    {
+        name: "logoFile",
+        label: "Brand Logo Upload",
+        type: "file",
+        accept: "image/*",
+    },
+    {
+        name: "imageUrl",
+        label: "Image URL (Optional)",
+        type: "text",
+        placeholder: "https://example.com/brand-logo.png",
+    },
     { name: "createdDate", label: "Created Date", type: "date" },
     {
         name: "status",
@@ -96,11 +107,16 @@ export function useBrand() {
     const [deletingId, setDeletingId] = useState(null);
 
     const mapApiBrandToUi = (item) => {
+        const rawImage = item.image || item.imageUrl || item.logo || "";
+        const isExternalUrl = /^https?:\/\//i.test(String(rawImage || ""));
+
         return {
             ...item,
             sku: item.id,
             name: item.name || "",
-            image: resolveAssetUrl(item.image || item.imageUrl || item.logo || "", fallbackImage, "brands"),
+            image: resolveAssetUrl(rawImage, fallbackImage, "brands"),
+            imageUrl: isExternalUrl ? rawImage : "",
+            logoFile: null,
             createdDate: item.createdAt
                 ? new Date(item.createdAt).toISOString().slice(0, 10)
                 : "",
@@ -108,15 +124,39 @@ export function useBrand() {
         };
     };
 
-    const normalizeBrandPayload = (data) => {
-        return {
+    const normalizeBrandPayload = (data, isUpdate = false) => {
+        const hasLogoFile = data.logoFile instanceof File;
+        const imageUrl = data.imageUrl?.trim() || "";
+        const statusValue =
+            data.status === true ||
+            data.status === "true" ||
+            data.status === "Active";
+
+        if (hasLogoFile) {
+            const formData = new FormData();
+
+            formData.append("name", data.name?.trim() || "");
+            formData.append("status", String(statusValue));
+            formData.append("logoFile", data.logoFile);
+
+            if (imageUrl) {
+                formData.append("imageUrl", imageUrl);
+            }
+
+            return formData;
+        }
+
+        const payload = {
             name: data.name?.trim(),
-            image: data.image?.trim() || "",
-            status:
-                data.status === true ||
-                data.status === "true" ||
-                data.status === "Active",
+            status: statusValue,
         };
+
+        if (imageUrl || !isUpdate) {
+            payload.imageUrl = imageUrl;
+            payload.image = imageUrl;
+        }
+
+        return payload;
     };
 
     const normalizeBrandName = (value) => {
@@ -274,7 +314,7 @@ export function useBrand() {
                 return;
             }
 
-            await updateBrand(updated.sku, normalizeBrandPayload(updated));
+            await updateBrand(updated.sku, normalizeBrandPayload(updated, true));
 
             await fetchBrands();
 
