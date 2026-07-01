@@ -188,6 +188,79 @@ const isWithinRange = (date, range, year) => {
   return currentDate >= start && currentDate <= end;
 };
 
+
+const getPercentChange = (current, previous) => {
+  const now = toNumber(current);
+  const before = toNumber(previous);
+
+  if (!before && !now) return 0;
+  if (!before && now) return 100;
+
+  return Number((((now - before) / Math.abs(before)) * 100).toFixed(1));
+};
+
+const makeTrend = (changePercent) => {
+  const value = Number(changePercent || 0);
+  return value < 0 ? "down" : "up";
+};
+
+const makeTrendText = (changePercent, suffix = "vs Last Month") => {
+  const value = Number(changePercent || 0);
+  const sign = value < 0 ? "-" : "+";
+  const absolute = Math.abs(value);
+  const formatted = Number.isInteger(absolute) ? absolute : absolute.toFixed(1);
+  return `${sign}${formatted}% ${suffix}`;
+};
+
+const getPreviousRangeBounds = (range = "today", year = new Date().getFullYear()) => {
+  const current = getRangeBounds(range, year);
+  const value = String(range || "today");
+  const start = new Date(current.start);
+  const end = new Date(current.end);
+
+  if (["1Y", "this_year", "yearly"].includes(value)) {
+    start.setFullYear(start.getFullYear() - 1);
+    end.setFullYear(end.getFullYear() - 1);
+  } else if (["6M", "last_6_months"].includes(value)) {
+    start.setMonth(start.getMonth() - 6);
+    end.setMonth(end.getMonth() - 6);
+  } else if (["3M", "last_3_months"].includes(value)) {
+    start.setMonth(start.getMonth() - 3);
+    end.setMonth(end.getMonth() - 3);
+  } else if (["1M", "this_month", "monthly"].includes(value)) {
+    start.setMonth(start.getMonth() - 1);
+    end.setMonth(end.getMonth() - 1);
+  } else if (["1W", "this_week", "weekly"].includes(value)) {
+    start.setDate(start.getDate() - 7);
+    end.setDate(end.getDate() - 7);
+  } else {
+    start.setDate(start.getDate() - 1);
+    end.setDate(end.getDate() - 1);
+  }
+
+  return { start, end };
+};
+
+const isWithinBounds = (date, bounds) => {
+  if (!date || !bounds) return false;
+  const currentDate = new Date(date);
+  if (Number.isNaN(currentDate.getTime())) return false;
+  return currentDate >= bounds.start && currentDate <= bounds.end;
+};
+
+const getCustomerTypeCounts = (customers = [], sales = []) => {
+  let firstTime = 0;
+  let returning = 0;
+
+  customers.forEach((customer) => {
+    const orderCount = sales.filter((sale) => sale.customerId === customer.id).length;
+    if (orderCount === 1) firstTime += 1;
+    if (orderCount > 1) returning += 1;
+  });
+
+  return { firstTime, returning };
+};
+
 const getStatusTone = (status = "") => {
   const value = String(status).toUpperCase();
 
@@ -386,6 +459,50 @@ const getAdminDashboard = async (req, res, next) => {
       0
     );
 
+    const statMonthly = MONTHS.map(() => ({
+      salesBalance: 0,
+      salesReturn: 0,
+      salesPayment: 0,
+      purchaseReturn: 0,
+    }));
+
+    sales.forEach((sale) => {
+      const index = getDateMonth(sale.createdAt);
+      statMonthly[index].salesBalance += toNumber(sale.grandTotal);
+      if (sale.status === "RETURNED") {
+        statMonthly[index].salesReturn += toNumber(sale.grandTotal);
+      }
+    });
+
+    payments
+      .filter((payment) => payment.saleId)
+      .forEach((payment) => {
+        const index = getDateMonth(payment.paidAt || payment.createdAt);
+        statMonthly[index].salesPayment += toNumber(payment.amount);
+      });
+
+    purchaseReturns.forEach((item) => {
+      const index = getDateMonth(item.createdAt);
+      statMonthly[index].purchaseReturn += toNumber(item.refundAmount);
+    });
+
+    const thisMonthIndex = new Date().getMonth();
+    const previousMonthIndex = thisMonthIndex === 0 ? 11 : thisMonthIndex - 1;
+
+    const makeStatItem = (key, value) => {
+      const current = statMonthly[thisMonthIndex]?.[key] || 0;
+      const previous = statMonthly[previousMonthIndex]?.[key] || 0;
+      const changePercent = getPercentChange(current, previous);
+
+      return {
+        value,
+        changePercent,
+        trend: makeTrend(changePercent),
+        trendText: makeTrendText(changePercent),
+        series: statMonthly.map((row) => Number(row[key] || 0)),
+      };
+    };
+
     const lowStockProducts = products
       .filter((product) => Number(product.quantity || 0) <= Number(product.quantityAlert || 0))
       .sort((a, b) => Number(a.quantity || 0) - Number(b.quantity || 0))
@@ -544,14 +661,23 @@ const getAdminDashboard = async (req, res, next) => {
       Invoices: sales.slice(0, 4).map(mapSaleTransaction),
     };
 
-    const firstTimeCustomers = customers.filter((customer) => {
-      const orderCount = customerSalesForRange.filter((sale) => sale.customerId === customer.id).length;
-      return orderCount === 1;
-    }).length;
-    const returningCustomers = customers.filter((customer) => {
-      const orderCount = customerSalesForRange.filter((sale) => sale.customerId === customer.id).length;
-      return orderCount > 1;
-    }).length;
+    const currentCustomerCounts = getCustomerTypeCounts(customers, customerSalesForRange);
+    const previousCustomerBounds = getPreviousRangeBounds(customerRange, currentYear);
+    const previousCustomerSales = sales.filter((sale) =>
+      isWithinBounds(sale.createdAt, previousCustomerBounds)
+    );
+    const previousCustomerCounts = getCustomerTypeCounts(customers, previousCustomerSales);
+
+    const firstTimeCustomers = currentCustomerCounts.firstTime;
+    const returningCustomers = currentCustomerCounts.returning;
+    const firstTimeChangePercent = getPercentChange(
+      firstTimeCustomers,
+      previousCustomerCounts.firstTime
+    );
+    const returningChangePercent = getPercentChange(
+      returningCustomers,
+      previousCustomerCounts.returning
+    );
 
     const productLowAlert = lowStockProducts[0];
 
@@ -571,10 +697,10 @@ const getAdminDashboard = async (req, res, next) => {
             : null,
         },
         stats: {
-          salesBalance: totalSalesBalance,
-          salesReturn: totalSalesReturn,
-          salesPayment: totalSalesPayment,
-          purchaseReturn: totalPurchaseReturn,
+          salesBalance: makeStatItem("salesBalance", totalSalesBalance),
+          salesReturn: makeStatItem("salesReturn", totalSalesReturn),
+          salesPayment: makeStatItem("salesPayment", totalSalesPayment),
+          purchaseReturn: makeStatItem("purchaseReturn", totalPurchaseReturn),
         },
         overall: {
           suppliers: suppliers.length,
@@ -582,6 +708,10 @@ const getAdminDashboard = async (req, res, next) => {
           orders: totalOrders,
           firstTime: firstTimeCustomers,
           returning: returningCustomers,
+          firstTimeChangePercent,
+          returningChangePercent,
+          firstTimeTrend: makeTrend(firstTimeChangePercent),
+          returningTrend: makeTrend(returningChangePercent),
         },
         salesPurchase: {
           data: monthly.map((item) => ({
