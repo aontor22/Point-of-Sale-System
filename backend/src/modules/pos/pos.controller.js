@@ -26,7 +26,15 @@ const getPosOptions = async (req, res, next) => {
         prisma.category.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
-          include: { _count: { select: { products: true } } },
+          include: {
+            _count: { select: { products: true } },
+            products: {
+              where: { status: true },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: { image: true, name: true },
+            },
+          },
         }),
         prisma.customer.findMany({
           where: { companyId, status: true },
