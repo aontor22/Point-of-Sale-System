@@ -92,10 +92,21 @@ const getUsers = async (req, res, next) => {
       }),
     };
 
-    const summaryWhere = { ...where };
-    delete summaryWhere.status;
+    const summaryWhere = {
+      companyId: req.user.companyId || null,
+      ...(roleId && roleId !== "all" && { roleId }),
+      ...(roleType && roleType !== "all" && { roleType }),
+      ...(search && {
+        OR: [
+          { fullName: { contains: search, mode: "insensitive" } },
+          { email: { contains: search, mode: "insensitive" } },
+          { phone: { contains: search, mode: "insensitive" } },
+          { userNo: { contains: search, mode: "insensitive" } },
+        ],
+      }),
+    };
 
-    const [users, total, summaryTotal, active, inactive, suspended] = await Promise.all([
+    const [users, total, totalUsers, activeUsers, inactiveUsers, suspendedUsers] = await Promise.all([
       prisma.user.findMany({
         where,
         skip,
@@ -116,10 +127,10 @@ const getUsers = async (req, res, next) => {
       data: {
         users: users.map(formatUser),
         summary: {
-          total: summaryTotal,
-          active,
-          inactive,
-          suspended,
+          totalUsers,
+          activeUsers,
+          inactiveUsers,
+          suspendedUsers,
         },
         pagination: {
           total,
