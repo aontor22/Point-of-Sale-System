@@ -30,12 +30,12 @@ export default function OverallInformation({
         onPeriodChange={onCustomerPeriodChange}
         firstTime={{
           value: data.firstTime !== undefined ? String(data.firstTime) : "0",
-          badge: `${Math.abs(Number(data.firstTimeChangePercent || 0))}%`,
+          badge: data.firstTimeBadge ?? "0%",
           up: data.firstTimeTrend !== "down",
         }}
         returning={{
           value: data.returning !== undefined ? String(data.returning) : "0",
-          badge: `${Math.abs(Number(data.returningChangePercent || 0))}%`,
+          badge: data.returningBadge ?? "0%",
           up: data.returningTrend !== "down",
         }}
       />
