@@ -92,7 +92,10 @@ const getUsers = async (req, res, next) => {
       }),
     };
 
-    const [users, total] = await Promise.all([
+    const summaryWhere = { ...where };
+    delete summaryWhere.status;
+
+    const [users, total, summaryTotal, active, inactive, suspended] = await Promise.all([
       prisma.user.findMany({
         where,
         skip,
@@ -101,6 +104,10 @@ const getUsers = async (req, res, next) => {
         include: USER_INCLUDE,
       }),
       prisma.user.count({ where }),
+      prisma.user.count({ where: summaryWhere }),
+      prisma.user.count({ where: { ...summaryWhere, status: "ACTIVE" } }),
+      prisma.user.count({ where: { ...summaryWhere, status: "INACTIVE" } }),
+      prisma.user.count({ where: { ...summaryWhere, status: "SUSPENDED" } }),
     ]);
 
     return res.status(200).json({
@@ -108,6 +115,12 @@ const getUsers = async (req, res, next) => {
       message: "Users fetched successfully",
       data: {
         users: users.map(formatUser),
+        summary: {
+          total: summaryTotal,
+          active,
+          inactive,
+          suspended,
+        },
         pagination: {
           total,
           page: pageNumber,
