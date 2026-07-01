@@ -288,6 +288,58 @@ const deleteNotification = async (req, res, next) => {
   }
 };
 
+const getMessageRecipients = async (req, res, next) => {
+  try {
+    const { search = "", limit = 50 } = req.query;
+    const safeLimit = Math.min(Math.max(Number(limit || 50), 1), 100);
+    const searchValue = String(search || "").trim();
+
+    const users = await prisma.user.findMany({
+      where: {
+        companyId: req.user.companyId || null,
+        ...(searchValue && {
+          OR: [
+            { fullName: { contains: searchValue, mode: "insensitive" } },
+            { email: { contains: searchValue, mode: "insensitive" } },
+            { phone: { contains: searchValue, mode: "insensitive" } },
+            { userNo: { contains: searchValue, mode: "insensitive" } },
+          ],
+        }),
+      },
+      take: safeLimit,
+      orderBy: [{ fullName: "asc" }, { email: "asc" }],
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        avatar: true,
+        status: true,
+        roleType: true,
+        role: { select: { name: true, slug: true } },
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Message recipients fetched successfully",
+      data: {
+        recipients: users
+          .filter((user) => user.email)
+          .map((user) => ({
+            id: user.id,
+            name: user.fullName || user.email,
+            email: user.email,
+            avatar: user.avatar || "",
+            status: user.status,
+            role: user.role?.name || user.roleType || "",
+          })),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getMessages = async (req, res, next) => {
   try {
     await ensureTables();
@@ -474,6 +526,7 @@ module.exports = {
   markAllNotificationsRead,
   deleteNotification,
   getMessages,
+  getMessageRecipients,
   createMessage,
   markMessageRead,
   deleteMessage,
