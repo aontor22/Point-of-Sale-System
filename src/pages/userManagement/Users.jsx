@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   PhoneCall,
   Plus,
+  CalendarDays,
   Search,
   Shield,
   Trash2,
@@ -22,6 +23,7 @@ import Footer from "@/components/ui/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -81,6 +83,39 @@ const formatDate = (value) => {
     year: "numeric",
   });
 };
+
+const formatRelativeTime = (value) => {
+  if (!value) return "-";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  const diffMs = Date.now() - date.getTime();
+  const diffMinutes = Math.max(Math.floor(diffMs / 60000), 0);
+
+  if (diffMinutes < 1) return "Just now";
+  if (diffMinutes < 60) return `${diffMinutes} minute${diffMinutes === 1 ? "" : "s"} ago`;
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
+
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 30) return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
+
+  const diffMonths = Math.floor(diffDays / 30);
+  if (diffMonths < 12) return `${diffMonths} month${diffMonths === 1 ? "" : "s"} ago`;
+
+  const diffYears = Math.floor(diffMonths / 12);
+  return `${diffYears} year${diffYears === 1 ? "" : "s"} ago`;
+};
+
+const getDepartmentName = (user = {}) =>
+  user.department?.name ||
+  user.departmentName ||
+  user.department_name ||
+  user.department ||
+  user.roleType?.replaceAll("_", " ") ||
+  "-";
 
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 
@@ -174,20 +209,45 @@ const roleBadgeClass = (roleName = "") => {
 
 function StatCard({ title, value, sub, icon, tone = "blue" }) {
   const toneMap = {
-    blue: "bg-blue-50 text-blue-600 border-blue-100",
-    green: "bg-emerald-50 text-emerald-600 border-emerald-100",
-    amber: "bg-amber-50 text-amber-600 border-amber-100",
-    red: "bg-red-50 text-red-600 border-red-100",
+    blue: {
+      card: "border-blue-100 bg-white shadow-[0_20px_45px_rgba(37,99,235,0.14)] ring-1 ring-blue-50",
+      icon: "bg-blue-600 text-white shadow-[0_14px_28px_rgba(37,99,235,0.24)]",
+      value: "text-blue-600",
+      glow: "from-blue-50/80",
+    },
+    green: {
+      card: "border-emerald-100 bg-white shadow-[0_20px_45px_rgba(16,185,129,0.16)] ring-1 ring-emerald-50",
+      icon: "bg-emerald-600 text-white shadow-[0_14px_28px_rgba(16,185,129,0.24)]",
+      value: "text-emerald-600",
+      glow: "from-emerald-50/90",
+    },
+    amber: {
+      card: "border-slate-100 bg-white shadow-[0_20px_45px_rgba(100,116,139,0.14)] ring-1 ring-slate-50",
+      icon: "bg-slate-500 text-white shadow-[0_14px_28px_rgba(100,116,139,0.22)]",
+      value: "text-slate-500",
+      glow: "from-slate-50/90",
+    },
+    red: {
+      card: "border-red-100 bg-white shadow-[0_20px_45px_rgba(239,68,68,0.16)] ring-1 ring-red-50",
+      icon: "bg-red-600 text-white shadow-[0_14px_28px_rgba(239,68,68,0.24)]",
+      value: "text-red-600",
+      glow: "from-red-50/90",
+    },
   };
 
+  const styles = toneMap[tone] || toneMap.blue;
+
   return (
-    <div className={`rounded-xl border bg-white p-5 shadow-sm ${toneMap[tone] || toneMap.blue}`}>
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-sm">
-        {icon}
+    <div className={`group relative overflow-hidden rounded-3xl border p-8 transition duration-300 hover:-translate-y-0.5 hover:shadow-2xl ${styles.card}`}>
+      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${styles.glow} via-white to-white opacity-80`} />
+      <div className="relative">
+        <div className={`mb-7 flex h-16 w-16 items-center justify-center rounded-2xl ${styles.icon}`}>
+          {React.cloneElement(icon, { className: "h-8 w-8" })}
+        </div>
+        <p className="text-lg font-medium text-slate-500">{title}</p>
+        <h3 className={`mt-2 text-5xl font-semibold tracking-tight ${styles.value}`}>{value}</h3>
+        <p className="mt-7 text-base text-slate-400">{sub}</p>
       </div>
-      <p className="text-sm text-slate-500">{title}</p>
-      <h3 className="mt-1 text-2xl font-bold text-slate-900">{value}</h3>
-      <p className="mt-1 text-xs text-slate-500">{sub}</p>
     </div>
   );
 }
@@ -415,6 +475,8 @@ function UserDetailsDialog({ user, open, onOpenChange }) {
 export default function Users() {
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
+  const [userSummary, setUserSummary] = useState(null);
+  const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 10, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -452,6 +514,7 @@ export default function Users() {
         limit: rowsPerPage,
       });
       setUsers(data.users || []);
+      setUserSummary(data.summary || null);
       setPagination(data.pagination || { total: 0, page, limit: rowsPerPage, totalPages: 1 });
     } catch (error) {
       console.error("Failed to load users", error);
@@ -472,13 +535,53 @@ export default function Users() {
     return () => clearTimeout(timer);
   }, [search, status, roleId, page, rowsPerPage]);
 
+  useEffect(() => {
+    setSelectedUserIds((prev) => prev.filter((id) => users.some((user) => user.id === id)));
+  }, [users]);
+
   const stats = useMemo(() => {
+    if (userSummary) {
+      return {
+        total: userSummary.total ?? 0,
+        active: userSummary.active ?? 0,
+        inactive: userSummary.inactive ?? 0,
+        suspended: userSummary.suspended ?? 0,
+      };
+    }
+
     const total = pagination.total || users.length;
     const active = users.filter((user) => user.status === "ACTIVE").length;
     const inactive = users.filter((user) => user.status === "INACTIVE").length;
     const suspended = users.filter((user) => user.status === "SUSPENDED").length;
     return { total, active, inactive, suspended };
-  }, [users, pagination.total]);
+  }, [users, pagination.total, userSummary]);
+
+  const allSelectedOnPage =
+    users.length > 0 && users.every((user) => selectedUserIds.includes(user.id));
+
+  const someSelectedOnPage =
+    users.some((user) => selectedUserIds.includes(user.id)) && !allSelectedOnPage;
+
+  const handleToggleAllOnPage = (checked) => {
+    if (checked) {
+      setSelectedUserIds((prev) => Array.from(new Set([...prev, ...users.map((user) => user.id)])));
+      return;
+    }
+
+    const pageIds = new Set(users.map((user) => user.id));
+    setSelectedUserIds((prev) => prev.filter((id) => !pageIds.has(id)));
+  };
+
+  const handleToggleUser = (id, checked) => {
+    setSelectedUserIds((prev) => {
+      if (checked) {
+        if (prev.includes(id)) return prev;
+        return [...prev, id];
+      }
+
+      return prev.filter((item) => item !== id);
+    });
+  };
 
   const openCreate = () => {
     setEditingUser(null);
@@ -538,10 +641,10 @@ export default function Users() {
       </div>
 
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-        <StatCard title="Total Users" value={stats.total} sub="All login users" icon={<UsersIcon className="h-5 w-5" />} tone="blue" />
-        <StatCard title="Active Users" value={stats.active} sub="Can login now" icon={<UserCheck className="h-5 w-5" />} tone="green" />
-        <StatCard title="Inactive Users" value={stats.inactive} sub="Access disabled" icon={<UserX className="h-5 w-5" />} tone="amber" />
-        <StatCard title="Suspended" value={stats.suspended} sub="Blocked users" icon={<Shield className="h-5 w-5" />} tone="red" />
+        <StatCard title="Total Users" value={stats.total} sub="All system users" icon={<UsersIcon className="h-5 w-5" />} tone="blue" />
+        <StatCard title="Active Users" value={stats.active} sub="Currently active" icon={<UserCheck className="h-5 w-5" />} tone="green" />
+        <StatCard title="Inactive Users" value={stats.inactive} sub="Not active" icon={<UserX className="h-5 w-5" />} tone="amber" />
+        <StatCard title="Suspended" value={stats.suspended} sub="Suspended accounts" icon={<Shield className="h-5 w-5" />} tone="red" />
       </div>
 
       <div className="rounded-md border bg-white dark:bg-slate-900">
@@ -586,39 +689,54 @@ export default function Users() {
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-100 dark:bg-slate-800">
+                <TableHead className="w-10">
+                  <Checkbox
+                    aria-label="Select all users on page"
+                    checked={allSelectedOnPage ? true : someSelectedOnPage ? "indeterminate" : false}
+                    onCheckedChange={handleToggleAllOnPage}
+                  />
+                </TableHead>
                 <TableHead>User</TableHead>
+                <TableHead>User ID</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead>Role</TableHead>
-                <TableHead>Role Type</TableHead>
+                <TableHead>Department</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Joined</TableHead>
+                <TableHead>Joined Date</TableHead>
                 <TableHead>Last Login</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="h-32 text-center">
+                  <TableCell colSpan={10} className="h-32 text-center">
                     <Loader2 className="mx-auto h-5 w-5 animate-spin text-blue-600" />
                   </TableCell>
                 </TableRow>
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="h-32 text-center text-slate-500">No users found.</TableCell>
+                  <TableCell colSpan={10} className="h-32 text-center text-slate-500">No users found.</TableCell>
                 </TableRow>
               ) : (
                 users.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell>
+                      <Checkbox
+                        aria-label={`Select ${user.fullName}`}
+                        checked={selectedUserIds.includes(user.id)}
+                        onCheckedChange={(checked) => handleToggleUser(user.id, checked)}
+                      />
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center gap-3">
                         <UserAvatar user={user} />
                         <div>
                           <p className="font-medium text-slate-900">{user.fullName}</p>
-                          <p className="text-xs text-slate-500">{user.userNo || "-"}</p>
                         </div>
                       </div>
                     </TableCell>
+                    <TableCell className="font-medium text-slate-600">{user.userNo || "-"}</TableCell>
                     <TableCell>
                       <div className="space-y-1 text-sm text-slate-600">
                         <p className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" /> {user.email}</p>
@@ -628,35 +746,50 @@ export default function Users() {
                     <TableCell>
                       <Badge className={roleBadgeClass(user.role?.name)}>{user.role?.name || "No Role"}</Badge>
                     </TableCell>
-                    <TableCell>{user.roleType?.replace("_", " ") || "-"}</TableCell>
+                    <TableCell className="font-medium text-slate-600">{getDepartmentName(user)}</TableCell>
                     <TableCell>
                       <Badge className={statusBadgeClass(user.status)}>{user.status}</Badge>
                     </TableCell>
-                    <TableCell>{formatDate(user.joinedAt)}</TableCell>
-                    <TableCell>{formatDate(user.lastLoginAt)}</TableCell>
+                    <TableCell>
+                      <span className="inline-flex items-center gap-1.5 text-slate-600">
+                        <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                        {formatDate(user.joinedAt)}
+                      </span>
+                    </TableCell>
+                    <TableCell className="font-medium text-slate-600">{formatRelativeTime(user.lastLoginAt)}</TableCell>
                     <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
+                      <div className="flex items-center justify-end gap-1">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-blue-600" onClick={() => setViewingUser(user)}>
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        {canUpdate && (
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-blue-600" onClick={() => openEdit(user)}>
+                            <Edit className="h-4 w-4" />
                           </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem className="gap-2" onClick={() => setViewingUser(user)}>
-                            <Eye className="h-4 w-4" /> View
-                          </DropdownMenuItem>
-                          {canUpdate && (
-                            <DropdownMenuItem className="gap-2" onClick={() => openEdit(user)}>
-                              <Edit className="h-4 w-4" /> Edit
+                        )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem className="gap-2" onClick={() => setViewingUser(user)}>
+                              <Eye className="h-4 w-4" /> View
                             </DropdownMenuItem>
-                          )}
-                          {canDelete && (
-                            <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(user)}>
-                              <Trash2 className="h-4 w-4" /> Deactivate
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                            {canUpdate && (
+                              <DropdownMenuItem className="gap-2" onClick={() => openEdit(user)}>
+                                <Edit className="h-4 w-4" /> Edit
+                              </DropdownMenuItem>
+                            )}
+                            {canDelete && (
+                              <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(user)}>
+                                <Trash2 className="h-4 w-4" /> Deactivate
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
