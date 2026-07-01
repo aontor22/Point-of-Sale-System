@@ -1,5 +1,4 @@
 import { ChevronDown } from "lucide-react";
-import donutImg from "../../assets/Customers Overview Chart Container.svg";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -15,6 +14,8 @@ const periodLabels = {
   this_month: "This Month",
   this_year: "This Year",
 };
+
+const toNumber = (value) => Number(String(value ?? 0).replace(/,/g, "")) || 0;
 
 const Kpi = ({ value, label, badge, up = true, noBorder = false }) => (
   <div className={`flex min-w-[92px] flex-col items-start ${noBorder ? "" : "border-r"} px-4 py-2`}>
@@ -35,10 +36,81 @@ const Kpi = ({ value, label, badge, up = true, noBorder = false }) => (
   </div>
 );
 
+const CustomersDonut = ({ firstTime = 0, returning = 0 }) => {
+  const first = toNumber(firstTime);
+  const returned = toNumber(returning);
+  const total = first + returned;
+  const firstPercent = total ? Math.round((first / total) * 100) : 0;
+  const returningPercent = total ? Math.max(0, 100 - firstPercent) : 0;
+  const size = 118;
+  const center = size / 2;
+  const outerRadius = 46;
+  const innerRadius = 31;
+  const outerCircumference = 2 * Math.PI * outerRadius;
+  const innerCircumference = 2 * Math.PI * innerRadius;
+
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} className="h-[118px] w-[118px]" aria-label="Customers overview chart">
+      <circle
+        cx={center}
+        cy={center}
+        r={outerRadius}
+        fill="none"
+        stroke="#E6EAED"
+        strokeWidth="8"
+      />
+      <circle
+        cx={center}
+        cy={center}
+        r={innerRadius}
+        fill="none"
+        stroke="#E6EAED"
+        strokeWidth="8"
+      />
+
+      {total > 0 && (
+        <>
+          <circle
+            cx={center}
+            cy={center}
+            r={outerRadius}
+            fill="none"
+            stroke="#E48F44"
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={`${(firstPercent / 100) * outerCircumference} ${outerCircumference}`}
+            transform={`rotate(-90 ${center} ${center})`}
+          />
+          <circle
+            cx={center}
+            cy={center}
+            r={innerRadius}
+            fill="none"
+            stroke="#22CF48"
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={`${(returningPercent / 100) * innerCircumference} ${innerCircumference}`}
+            transform={`rotate(-90 ${center} ${center})`}
+          />
+        </>
+      )}
+
+      <text
+        x="50%"
+        y="50%"
+        dominantBaseline="middle"
+        textAnchor="middle"
+        className="fill-slate-700 text-xs font-bold"
+      >
+        {total ? `${firstPercent}%` : "0%"}
+      </text>
+    </svg>
+  );
+};
+
 export default function CustomersOverview({
-  firstTime = { value: "0", badge: "2.5%" },
-  returning = { value: "0", badge: "2.1%" },
-  donut = donutImg,
+  firstTime = { value: "0", badge: "0%", up: true },
+  returning = { value: "0", badge: "0%", up: true },
   period = "today",
   onPeriodChange,
 }) {
@@ -68,12 +140,26 @@ export default function CustomersOverview({
       <div className="px-5 pb-5">
         <div className="flex items-center gap-5">
           <div className="shrink-0">
-            <img src={donut} alt="Donut Chart" className="h-[118px] w-[118px]" />
+            <CustomersDonut
+              firstTime={firstTime.value}
+              returning={returning.value}
+            />
           </div>
 
           <div className="flex min-w-0 items-start justify-between gap-2">
-            <Kpi value={firstTime.value} label="First Time" badge={firstTime.badge} up />
-            <Kpi value={returning.value} label="Return" badge={returning.badge} up noBorder />
+            <Kpi
+              value={firstTime.value}
+              label="First Time"
+              badge={firstTime.badge}
+              up={firstTime.up !== false}
+            />
+            <Kpi
+              value={returning.value}
+              label="Return"
+              badge={returning.badge}
+              up={returning.up !== false}
+              noBorder
+            />
           </div>
         </div>
       </div>
