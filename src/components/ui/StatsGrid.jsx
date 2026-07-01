@@ -107,12 +107,48 @@ const makeSeriesFromValue = (value, key) => {
   });
 };
 
+const toSeriesNumbers = (series = []) => {
+  return series.map((value) => Number(value || 0));
+};
+
+const hasUsefulSeriesShape = (values = []) => {
+  if (!values.length) return false;
+
+  const nonZeroValues = values.filter((value) => Math.abs(value) > 0);
+  if (!nonZeroValues.length) return false;
+
+  const uniqueValues = Array.from(
+    new Set(values.map((value) => Number(value || 0).toFixed(2)))
+  );
+
+  const valueChanges = values.reduce((count, value, index) => {
+    if (index === 0) return count;
+    return Number(value || 0) !== Number(values[index - 1] || 0)
+      ? count + 1
+      : count;
+  }, 0);
+
+  const lastNonZero = nonZeroValues[nonZeroValues.length - 1];
+  const repeatedAfterPeak = values.filter((value) => value === lastNonZero).length;
+
+  if (nonZeroValues.length <= 1) return false;
+  if (uniqueValues.length <= 2) return false;
+  if (valueChanges <= 2) return false;
+  if (repeatedAfterPeak >= Math.ceil(values.length / 2)) return false;
+
+  return true;
+};
+
 const normalizeSeries = (series, fallback) => {
-  if (Array.isArray(series) && series.length) {
-    return series.map((value) => Number(value || 0));
+  const fallbackValues = toSeriesNumbers(fallback);
+
+  if (!Array.isArray(series) || !series.length) {
+    return fallbackValues;
   }
 
-  return fallback.map((value) => Number(value || 0));
+  const values = toSeriesNumbers(series);
+
+  return hasUsefulSeriesShape(values) ? values : fallbackValues;
 };
 
 const buildAreaPath = (values, width = 234, height = 48) => {
