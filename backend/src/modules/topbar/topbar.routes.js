@@ -7,6 +7,7 @@ const {
   markAllNotificationsRead,
   deleteNotification,
   getMessages,
+  getMessageRecipients,
   createMessage,
   markMessageRead,
   deleteMessage,
@@ -20,6 +21,7 @@ router.put("/notifications/read-all", auth, markAllNotificationsRead);
 router.put("/notifications/:id/read", auth, markNotificationRead);
 router.delete("/notifications/:id", auth, deleteNotification);
 
+router.get("/message-recipients", auth, getMessageRecipients);
 router.get("/messages", auth, getMessages);
 router.post("/messages", auth, createMessage);
 router.put("/messages/:id/read", auth, markMessageRead);
