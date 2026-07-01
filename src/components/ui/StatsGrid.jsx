@@ -21,8 +21,8 @@ const DEFAULT_STATS = [
     icon: DollarSign,
     title: "Total Sales Balance",
     value: 0,
-    changePercent: 48,
-    trendText: "+48% vs Last Month",
+    changePercent: 0,
+    trendText: "0% vs Last Month",
     trend: "up",
     cardBg: "bg-green-50",
     iconBg: "bg-green-100",
@@ -34,9 +34,9 @@ const DEFAULT_STATS = [
     icon: Receipt,
     title: "Total Sales Return",
     value: 0,
-    changePercent: -18,
-    trendText: "-18% vs Last Month",
-    trend: "down",
+    changePercent: 0,
+    trendText: "0% vs Last Month",
+    trend: "up",
     cardBg: "bg-blue-50",
     iconBg: "bg-blue-100",
     iconColor: "text-blue-600",
@@ -47,8 +47,8 @@ const DEFAULT_STATS = [
     icon: CreditCard,
     title: "Total Sales Payment",
     value: 0,
-    changePercent: 31,
-    trendText: "+31% vs Last Month",
+    changePercent: 0,
+    trendText: "0% vs Last Month",
     trend: "up",
     cardBg: "bg-purple-50",
     iconBg: "bg-purple-100",
@@ -60,8 +60,8 @@ const DEFAULT_STATS = [
     icon: ShoppingCart,
     title: "Total Purchase Return",
     value: 0,
-    changePercent: 26,
-    trendText: "+26% vs Last Month",
+    changePercent: 0,
+    trendText: "0% vs Last Month",
     trend: "up",
     cardBg: "bg-orange-50",
     iconBg: "bg-orange-100",
@@ -108,12 +108,11 @@ const makeSeriesFromValue = (value, key) => {
 };
 
 const normalizeSeries = (series, fallback) => {
-  const source = Array.isArray(series) && series.length ? series : fallback;
-  const values = source.map((value) => Number(value || 0));
+  if (Array.isArray(series) && series.length) {
+    return series.map((value) => Number(value || 0));
+  }
 
-  if (!values.length || values.every((value) => value === 0)) return fallback;
-
-  return values;
+  return fallback.map((value) => Number(value || 0));
 };
 
 const buildAreaPath = (values, width = 234, height = 48) => {
