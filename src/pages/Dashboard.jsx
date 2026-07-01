@@ -11,6 +11,7 @@ import CategoryView from "@/components/view/CategoryView";
 import SalesStaticsCard from "@/components/ui/SalesStaticsCard";
 import RecentTransactionsCard from "@/components/ui/RecentTransactionsCard";
 import { getAdminDashboard } from "@/services/dashboardService";
+import ProductsDate from "@/components/ui/ProductsDate";
 
 const transactionRoutes = {
   Sale: "/sales/sales/online-orders",
@@ -41,6 +42,18 @@ const Dashboard = () => {
   const [alertVisible, setAlertVisible] = useState(true);
   const [loading, setLoading] = useState(false);
   const [dashboardData, setDashboardData] = useState({});
+  const [dateRange, setDateRange] = useState([null, null]);
+  const [startDate, endDate] = dateRange;
+
+  const formatDateParam = (date) => {
+    if (!date) return undefined;
+
+    const yearValue = date.getFullYear();
+    const monthValue = String(date.getMonth() + 1).padStart(2, "0");
+    const dayValue = String(date.getDate()).padStart(2, "0");
+
+    return `${yearValue}-${monthValue}-${dayValue}`;
+  };
 
   const loadDashboard = async () => {
     try {
@@ -54,6 +67,8 @@ const Dashboard = () => {
         topSellingRange,
         categoryRange,
         orderStatsRange,
+        dateFrom: formatDateParam(startDate),
+        dateTo: formatDateParam(endDate),
       });
 
       setDashboardData(data || {});
@@ -75,6 +90,8 @@ const Dashboard = () => {
     topSellingRange,
     categoryRange,
     orderStatsRange,
+    startDate,
+    endDate,
   ]);
 
   const header = dashboardData.header || {};
@@ -95,9 +112,18 @@ const Dashboard = () => {
   return (
     <div className="space-y-5 pb-2">
       <div className="w-full space-y-4">
+        <div className="flex justify-end">
+          <ProductsDate
+            startDate={startDate}
+            endDate={endDate}
+            onChange={(dates) => setDateRange(dates)}
+          />
+        </div>
+
         <AdminHeader
           name={header.name || "Admin"}
-          order={header.totalOrders || header.todayOrders || "200+"}
+          order={header.displayOrders ?? header.todayOrders ?? 0}
+          orderLabel={header.orderLabel || "Today"}
         />
 
         {alertVisible && header.alert && (
