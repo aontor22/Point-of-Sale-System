@@ -54,6 +54,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getRoles } from "@/services/roleService";
+import { getDepartments } from "@/services/hrmService";
 import { createUser, deleteUser, getUsers, updateUser } from "@/services/userService";
 import { can } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
@@ -69,6 +70,7 @@ const emptyForm = {
   password: "",
   roleId: "",
   roleType: "STAFF",
+  departmentId: "",
   status: "ACTIVE",
   avatar: "",
 };
@@ -108,14 +110,6 @@ const formatRelativeTime = (value) => {
   const diffYears = Math.floor(diffMonths / 12);
   return `${diffYears} year${diffYears === 1 ? "" : "s"} ago`;
 };
-
-const getDepartmentName = (user = {}) =>
-  user.department?.name ||
-  user.departmentName ||
-  user.department_name ||
-  user.department ||
-  user.roleType?.replaceAll("_", " ") ||
-  "-";
 
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 
@@ -206,53 +200,68 @@ const roleBadgeClass = (roleName = "") => {
   if (value.includes("hr")) return "bg-pink-100 text-pink-700 hover:bg-pink-100";
   return "bg-blue-100 text-blue-700 hover:bg-blue-100";
 };
+const formatRoleType = (value = "") =>
+  String(value || "")
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase()) || "-";
+
+const getDepartmentName = (user = {}, departments = []) => {
+  const directName =
+    user.department?.name ||
+    user.departmentName ||
+    user.department_name ||
+    user.departmentTitle ||
+    "";
+
+  if (directName) return directName;
+
+  const departmentId = user.departmentId || user.department_id || user.department?.id || "";
+  if (!departmentId) return "-";
+
+  return departments.find((item) => item.id === departmentId || item._id === departmentId)?.name || "-";
+};
+
 
 function StatCard({ title, value, sub, icon, tone = "blue" }) {
   const toneMap = {
     blue: {
-      card: "border-blue-100 bg-white shadow-[0_20px_45px_rgba(37,99,235,0.14)] ring-1 ring-blue-50",
-      icon: "bg-blue-600 text-white shadow-[0_14px_28px_rgba(37,99,235,0.24)]",
+      card: "border-blue-100 shadow-[0_10px_30px_rgba(37,99,235,0.08)]",
+      icon: "bg-blue-600 text-white shadow-[0_10px_22px_rgba(37,99,235,0.25)]",
       value: "text-blue-600",
-      glow: "from-blue-50/80",
     },
     green: {
-      card: "border-emerald-100 bg-white shadow-[0_20px_45px_rgba(16,185,129,0.16)] ring-1 ring-emerald-50",
-      icon: "bg-emerald-600 text-white shadow-[0_14px_28px_rgba(16,185,129,0.24)]",
+      card: "border-emerald-100 shadow-[0_10px_30px_rgba(16,185,129,0.08)]",
+      icon: "bg-emerald-600 text-white shadow-[0_10px_22px_rgba(16,185,129,0.25)]",
       value: "text-emerald-600",
-      glow: "from-emerald-50/90",
     },
     amber: {
-      card: "border-slate-100 bg-white shadow-[0_20px_45px_rgba(100,116,139,0.14)] ring-1 ring-slate-50",
-      icon: "bg-slate-500 text-white shadow-[0_14px_28px_rgba(100,116,139,0.22)]",
+      card: "border-amber-100 shadow-[0_10px_30px_rgba(245,158,11,0.08)]",
+      icon: "bg-slate-500 text-white shadow-[0_10px_22px_rgba(100,116,139,0.22)]",
       value: "text-slate-500",
-      glow: "from-slate-50/90",
     },
     red: {
-      card: "border-red-100 bg-white shadow-[0_20px_45px_rgba(239,68,68,0.16)] ring-1 ring-red-50",
-      icon: "bg-red-600 text-white shadow-[0_14px_28px_rgba(239,68,68,0.24)]",
+      card: "border-red-100 shadow-[0_10px_30px_rgba(239,68,68,0.08)]",
+      icon: "bg-red-600 text-white shadow-[0_10px_22px_rgba(239,68,68,0.25)]",
       value: "text-red-600",
-      glow: "from-red-50/90",
     },
   };
 
   const styles = toneMap[tone] || toneMap.blue;
 
   return (
-    <div className={`group relative overflow-hidden rounded-3xl border p-8 transition duration-300 hover:-translate-y-0.5 hover:shadow-2xl ${styles.card}`}>
-      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${styles.glow} via-white to-white opacity-80`} />
-      <div className="relative">
-        <div className={`mb-7 flex h-16 w-16 items-center justify-center rounded-2xl ${styles.icon}`}>
-          {React.cloneElement(icon, { className: "h-8 w-8" })}
-        </div>
-        <p className="text-lg font-medium text-slate-500">{title}</p>
-        <h3 className={`mt-2 text-5xl font-semibold tracking-tight ${styles.value}`}>{value}</h3>
-        <p className="mt-7 text-base text-slate-400">{sub}</p>
+    <div className={`rounded-xl border bg-white p-5 transition-shadow hover:shadow-lg ${styles.card}`}>
+      <div className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl ${styles.icon}`}>
+        {icon}
       </div>
+      <p className="text-sm text-slate-500">{title}</p>
+      <h3 className={`mt-1 text-2xl font-bold ${styles.value}`}>{value}</h3>
+      <p className="mt-1 text-xs text-slate-500">{sub}</p>
     </div>
   );
 }
 
-function UserFormDialog({ open, onOpenChange, editingUser, roles, onSubmit, saving }) {
+function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, onSubmit, saving }) {
   const [form, setForm] = useState(emptyForm);
 
   useEffect(() => {
@@ -264,6 +273,7 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, onSubmit, savi
         password: "",
         roleId: editingUser.roleId || "",
         roleType: editingUser.roleType || "STAFF",
+        departmentId: editingUser.departmentId || editingUser.department?.id || "",
         status: editingUser.status || "ACTIVE",
         avatar: resolveAssetUrl(editingUser.avatar || editingUser.image || editingUser.photo || "", "", "users"),
       });
@@ -403,6 +413,20 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, onSubmit, savi
               </Select>
             </div>
             <div className="space-y-2">
+              <label className="text-sm font-medium">Department</label>
+              <Select value={form.departmentId || "none"} onValueChange={(value) => updateField("departmentId", value === "none" ? "" : value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select department" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No department</SelectItem>
+                  {(departments || []).map((department) => (
+                    <SelectItem key={department.id} value={department.id}>{department.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
               <label className="text-sm font-medium">Status</label>
               <Select value={form.status} onValueChange={(value) => updateField("status", value)}>
                 <SelectTrigger>
@@ -451,7 +475,8 @@ function UserDetailsDialog({ user, open, onOpenChange }) {
               <div><span className="text-slate-500">User No:</span> <b>{user.userNo || "-"}</b></div>
               <div><span className="text-slate-500">Phone:</span> <b>{user.phone || "-"}</b></div>
               <div><span className="text-slate-500">Role:</span> <b>{user.role?.name || "-"}</b></div>
-              <div><span className="text-slate-500">Role Type:</span> <b>{user.roleType || "-"}</b></div>
+              <div><span className="text-slate-500">Role Type:</span> <b>{formatRoleType(user.roleType)}</b></div>
+              <div><span className="text-slate-500">Department:</span> <b>{getDepartmentName(user, departments)}</b></div>
               <div><span className="text-slate-500">Status:</span> <b>{user.status || "-"}</b></div>
               <div><span className="text-slate-500">Joined:</span> <b>{formatDate(user.joinedAt)}</b></div>
               <div><span className="text-slate-500">Last Login:</span> <b>{formatDate(user.lastLoginAt)}</b></div>
@@ -475,7 +500,8 @@ function UserDetailsDialog({ user, open, onOpenChange }) {
 export default function Users() {
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
-  const [userSummary, setUserSummary] = useState(null);
+  const [departments, setDepartments] = useState([]);
+  const [summary, setSummary] = useState({ totalUsers: 0, activeUsers: 0, inactiveUsers: 0, suspendedUsers: 0 });
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 10, totalPages: 1 });
   const [loading, setLoading] = useState(true);
@@ -503,6 +529,15 @@ export default function Users() {
     }
   };
 
+  const loadDepartments = async () => {
+    try {
+      const data = await getDepartments({ limit: 100 });
+      setDepartments(data.departments || data.items || []);
+    } catch (error) {
+      console.error("Failed to load departments", error);
+    }
+  };
+
   const loadUsers = async () => {
     setLoading(true);
     try {
@@ -514,7 +549,7 @@ export default function Users() {
         limit: rowsPerPage,
       });
       setUsers(data.users || []);
-      setUserSummary(data.summary || null);
+      setSummary(data.summary || { totalUsers: 0, activeUsers: 0, inactiveUsers: 0, suspendedUsers: 0 });
       setPagination(data.pagination || { total: 0, page, limit: rowsPerPage, totalPages: 1 });
     } catch (error) {
       console.error("Failed to load users", error);
@@ -526,6 +561,7 @@ export default function Users() {
 
   useEffect(() => {
     loadRoles();
+    loadDepartments();
   }, []);
 
   useEffect(() => {
@@ -538,23 +574,6 @@ export default function Users() {
   useEffect(() => {
     setSelectedUserIds((prev) => prev.filter((id) => users.some((user) => user.id === id)));
   }, [users]);
-
-  const stats = useMemo(() => {
-    if (userSummary) {
-      return {
-        total: userSummary.total ?? 0,
-        active: userSummary.active ?? 0,
-        inactive: userSummary.inactive ?? 0,
-        suspended: userSummary.suspended ?? 0,
-      };
-    }
-
-    const total = pagination.total || users.length;
-    const active = users.filter((user) => user.status === "ACTIVE").length;
-    const inactive = users.filter((user) => user.status === "INACTIVE").length;
-    const suspended = users.filter((user) => user.status === "SUSPENDED").length;
-    return { total, active, inactive, suspended };
-  }, [users, pagination.total, userSummary]);
 
   const allSelectedOnPage =
     users.length > 0 && users.every((user) => selectedUserIds.includes(user.id));
@@ -582,6 +601,14 @@ export default function Users() {
       return prev.filter((item) => item !== id);
     });
   };
+
+  const stats = useMemo(() => {
+    const total = summary.totalUsers ?? pagination.total ?? users.length;
+    const active = summary.activeUsers ?? users.filter((user) => user.status === "ACTIVE").length;
+    const inactive = summary.inactiveUsers ?? users.filter((user) => user.status === "INACTIVE").length;
+    const suspended = summary.suspendedUsers ?? users.filter((user) => user.status === "SUSPENDED").length;
+    return { total, active, inactive, suspended };
+  }, [users, pagination.total, summary]);
 
   const openCreate = () => {
     setEditingUser(null);
@@ -641,10 +668,10 @@ export default function Users() {
       </div>
 
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-        <StatCard title="Total Users" value={stats.total} sub="All system users" icon={<UsersIcon className="h-5 w-5" />} tone="blue" />
-        <StatCard title="Active Users" value={stats.active} sub="Currently active" icon={<UserCheck className="h-5 w-5" />} tone="green" />
-        <StatCard title="Inactive Users" value={stats.inactive} sub="Not active" icon={<UserX className="h-5 w-5" />} tone="amber" />
-        <StatCard title="Suspended" value={stats.suspended} sub="Suspended accounts" icon={<Shield className="h-5 w-5" />} tone="red" />
+        <StatCard title="Total Users" value={stats.total} sub="All login users" icon={<UsersIcon className="h-5 w-5" />} tone="blue" />
+        <StatCard title="Active Users" value={stats.active} sub="Can login now" icon={<UserCheck className="h-5 w-5" />} tone="green" />
+        <StatCard title="Inactive Users" value={stats.inactive} sub="Access disabled" icon={<UserX className="h-5 w-5" />} tone="amber" />
+        <StatCard title="Suspended" value={stats.suspended} sub="Blocked users" icon={<Shield className="h-5 w-5" />} tone="red" />
       </div>
 
       <div className="rounded-md border bg-white dark:bg-slate-900">
@@ -700,6 +727,7 @@ export default function Users() {
                 <TableHead>User ID</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead>Role</TableHead>
+                <TableHead>Role Type</TableHead>
                 <TableHead>Department</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Joined Date</TableHead>
@@ -710,13 +738,13 @@ export default function Users() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="h-32 text-center">
+                  <TableCell colSpan={11} className="h-32 text-center">
                     <Loader2 className="mx-auto h-5 w-5 animate-spin text-blue-600" />
                   </TableCell>
                 </TableRow>
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="h-32 text-center text-slate-500">No users found.</TableCell>
+                  <TableCell colSpan={11} className="h-32 text-center text-slate-500">No users found.</TableCell>
                 </TableRow>
               ) : (
                 users.map((user) => (
@@ -746,7 +774,8 @@ export default function Users() {
                     <TableCell>
                       <Badge className={roleBadgeClass(user.role?.name)}>{user.role?.name || "No Role"}</Badge>
                     </TableCell>
-                    <TableCell className="font-medium text-slate-600">{getDepartmentName(user)}</TableCell>
+                    <TableCell>{formatRoleType(user.roleType)}</TableCell>
+                    <TableCell>{getDepartmentName(user, departments)}</TableCell>
                     <TableCell>
                       <Badge className={statusBadgeClass(user.status)}>{user.status}</Badge>
                     </TableCell>
@@ -825,6 +854,7 @@ export default function Users() {
         onOpenChange={setDialogOpen}
         editingUser={editingUser}
         roles={roles}
+        departments={departments}
         onSubmit={handleSubmit}
         saving={saving}
       />
