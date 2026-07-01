@@ -12,6 +12,13 @@ const makeFallbackImage = (name = "Product") => {
   return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180'%3E%3Crect width='240' height='180' rx='16' fill='%23eef2ff'/%3E%3Ccircle cx='120' cy='80' r='44' fill='%23dbeafe'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='38' font-family='Arial' font-weight='700' fill='%232563eb'%3E${label}%3C/text%3E%3C/svg%3E`;
 };
 
+
+const makeFallbackCategoryIcon = (name = "Category") => {
+  const label = encodeURIComponent(String(name || "CA").slice(0, 2).toUpperCase());
+
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Crect width='96' height='96' rx='22' fill='%23fff7ed'/%3E%3Ccircle cx='48' cy='48' r='25' fill='%23fed7aa'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='18' font-family='Arial' font-weight='700' fill='%23ea580c'%3E${label}%3C/text%3E%3C/svg%3E`;
+};
+
 const mapProduct = (item) => ({
   id: item.id,
   name: item.name || "-",
@@ -74,13 +81,27 @@ export function usePosRegister() {
             (sum, item) => sum + Number(item._count?.products || 0),
             0
           )} Items`,
+          iconSrc: makeFallbackCategoryIcon("All Products"),
         },
-        ...apiCategories.map((item) => ({
-          id: item.id,
-          title: item.name,
-          name: item.name,
-          itemsText: `${Number(item._count?.products || 0)} Items`,
-        })),
+        ...apiCategories.map((item) => {
+          const firstProductImage = item.products?.[0]?.image || item.products?.[0]?.imageUrl || "";
+
+          const categoryImage = item.image || item.imageUrl || "";
+          const imageSource = categoryImage || firstProductImage || "";
+          const uploadFolder = categoryImage ? "categories" : "products";
+
+          return {
+            id: item.id,
+            title: item.name,
+            name: item.name,
+            itemsText: `${Number(item._count?.products || 0)} Items`,
+            iconSrc: resolveAssetUrl(
+              imageSource,
+              makeFallbackCategoryIcon(item.name),
+              uploadFolder
+            ),
+          };
+        }),
       ]);
 
       setCustomers(data.customers || []);
