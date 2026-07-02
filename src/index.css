@@ -402,3 +402,246 @@ body,
     margin: 8mm;
   }
 }
+/* Global dark-mode fallback for legacy POS screens.
+   This keeps existing component/page structure untouched and only gives
+   components without explicit dark:* classes a consistent dark palette. */
+@layer utilities {
+  .dark body,
+  .dark #root {
+    background-color: #0f172a;
+    color: #e2e8f0;
+  }
+
+  .dark .bg-white:not([class*="dark:bg"]),
+  .dark [class*="bg-white/"]:not([class*="dark:bg"]),
+  .dark [class*="bg-[#FBFBFB]"]:not([class*="dark:bg"]),
+  .dark [class*="bg-[#F8FAFC]"]:not([class*="dark:bg"]),
+  .dark [class*="bg-[#F9FAFB]"]:not([class*="dark:bg"]),
+  .dark [class*="bg-[#F9FBFF]"]:not([class*="dark:bg"]),
+  .dark [class*="bg-[#FFFFFF]"]:not([class*="dark:bg"]),
+  .dark [class*="bg-[#fff]"]:not([class*="dark:bg"]) {
+    background-color: #1e293b !important;
+  }
+
+  .dark .bg-slate-50:not([class*="dark:bg"]),
+  .dark .bg-gray-50:not([class*="dark:bg"]),
+  .dark .bg-zinc-50:not([class*="dark:bg"]),
+  .dark .bg-neutral-50:not([class*="dark:bg"]),
+  .dark .bg-slate-100:not([class*="dark:bg"]),
+  .dark .bg-gray-100:not([class*="dark:bg"]),
+  .dark .bg-zinc-100:not([class*="dark:bg"]),
+  .dark .bg-neutral-100:not([class*="dark:bg"]) {
+    background-color: #0f172a !important;
+  }
+
+  .dark .bg-green-50:not([class*="dark:bg"]),
+  .dark .bg-emerald-50:not([class*="dark:bg"]) {
+    background-color: rgba(6, 78, 59, 0.28) !important;
+  }
+
+  .dark .bg-green-100:not([class*="dark:bg"]),
+  .dark .bg-emerald-100:not([class*="dark:bg"]) {
+    background-color: rgba(16, 185, 129, 0.16) !important;
+  }
+
+  .dark .bg-blue-50:not([class*="dark:bg"]),
+  .dark .bg-sky-50:not([class*="dark:bg"]) {
+    background-color: rgba(30, 64, 175, 0.24) !important;
+  }
+
+  .dark .bg-blue-100:not([class*="dark:bg"]),
+  .dark .bg-sky-100:not([class*="dark:bg"]) {
+    background-color: rgba(59, 130, 246, 0.16) !important;
+  }
+
+  .dark .bg-purple-50:not([class*="dark:bg"]),
+  .dark .bg-violet-50:not([class*="dark:bg"]) {
+    background-color: rgba(91, 33, 182, 0.24) !important;
+  }
+
+  .dark .bg-purple-100:not([class*="dark:bg"]),
+  .dark .bg-violet-100:not([class*="dark:bg"]) {
+    background-color: rgba(139, 92, 246, 0.16) !important;
+  }
+
+  .dark .bg-orange-50:not([class*="dark:bg"]),
+  .dark .bg-amber-50:not([class*="dark:bg"]),
+  .dark .bg-yellow-50:not([class*="dark:bg"]) {
+    background-color: rgba(146, 64, 14, 0.24) !important;
+  }
+
+  .dark .bg-orange-100:not([class*="dark:bg"]),
+  .dark .bg-amber-100:not([class*="dark:bg"]),
+  .dark .bg-yellow-100:not([class*="dark:bg"]) {
+    background-color: rgba(245, 158, 11, 0.16) !important;
+  }
+
+  .dark .bg-red-50:not([class*="dark:bg"]),
+  .dark .bg-rose-50:not([class*="dark:bg"]) {
+    background-color: rgba(127, 29, 29, 0.24) !important;
+  }
+
+  .dark .bg-red-100:not([class*="dark:bg"]),
+  .dark .bg-rose-100:not([class*="dark:bg"]) {
+    background-color: rgba(244, 63, 94, 0.16) !important;
+  }
+
+  .dark .text-slate-950:not([class*="dark:text"]),
+  .dark .text-slate-900:not([class*="dark:text"]),
+  .dark .text-gray-950:not([class*="dark:text"]),
+  .dark .text-gray-900:not([class*="dark:text"]),
+  .dark .text-zinc-950:not([class*="dark:text"]),
+  .dark .text-zinc-900:not([class*="dark:text"]) {
+    color: #f8fafc !important;
+  }
+
+  .dark .text-slate-800:not([class*="dark:text"]),
+  .dark .text-slate-700:not([class*="dark:text"]),
+  .dark .text-gray-800:not([class*="dark:text"]),
+  .dark .text-gray-700:not([class*="dark:text"]),
+  .dark .text-zinc-800:not([class*="dark:text"]),
+  .dark .text-zinc-700:not([class*="dark:text"]) {
+    color: #e2e8f0 !important;
+  }
+
+  .dark .text-slate-600:not([class*="dark:text"]),
+  .dark .text-slate-500:not([class*="dark:text"]),
+  .dark .text-gray-600:not([class*="dark:text"]),
+  .dark .text-gray-500:not([class*="dark:text"]),
+  .dark .text-zinc-600:not([class*="dark:text"]),
+  .dark .text-zinc-500:not([class*="dark:text"]) {
+    color: #cbd5e1 !important;
+  }
+
+  .dark .text-slate-400:not([class*="dark:text"]),
+  .dark .text-gray-400:not([class*="dark:text"]),
+  .dark .text-zinc-400:not([class*="dark:text"]) {
+    color: #94a3b8 !important;
+  }
+
+  .dark .border:not([class*="dark:border"]),
+  .dark .border-slate-50:not([class*="dark:border"]),
+  .dark .border-slate-100:not([class*="dark:border"]),
+  .dark .border-slate-200:not([class*="dark:border"]),
+  .dark .border-slate-300:not([class*="dark:border"]),
+  .dark .border-gray-100:not([class*="dark:border"]),
+  .dark .border-gray-200:not([class*="dark:border"]),
+  .dark .border-gray-300:not([class*="dark:border"]),
+  .dark .border-zinc-100:not([class*="dark:border"]),
+  .dark .border-zinc-200:not([class*="dark:border"]),
+  .dark .border-zinc-300:not([class*="dark:border"]) {
+    border-color: #334155 !important;
+  }
+
+  .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+  .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+  .dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+  .dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #334155 !important;
+  }
+
+  .dark input:not([type="checkbox"]):not([type="radio"]):not([class*="dark:bg"]),
+  .dark textarea:not([class*="dark:bg"]),
+  .dark select:not([class*="dark:bg"]) {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  .dark table:not([class*="dark:bg"]) {
+    color: #e2e8f0;
+  }
+
+  .dark thead:not([class*="dark:bg"]),
+  .dark [class*="bg-slate-100"] thead:not([class*="dark:bg"]),
+  .dark [class*="bg-gray-100"] thead:not([class*="dark:bg"]) {
+    background-color: #1e293b !important;
+  }
+
+  .dark tbody tr:not([class*="dark:border"]),
+  .dark tr:not([class*="dark:border"]) {
+    border-color: #334155 !important;
+  }
+
+  .dark tr:hover:not([class*="dark:hover"]) {
+    background-color: rgba(51, 65, 85, 0.45) !important;
+  }
+
+  .dark [role="dialog"] {
+    color: #e2e8f0;
+  }
+
+  .dark [data-slot="dialog-content"],
+  .dark [data-slot="dropdown-menu-content"],
+  .dark [data-slot="select-content"],
+  .dark [data-radix-popper-content-wrapper] [data-slot] {
+    border-color: #334155 !important;
+  }
+
+  .dark .shadow-sm:not([class*="dark:shadow"]),
+  .dark .shadow-md:not([class*="dark:shadow"]),
+  .dark .shadow-lg:not([class*="dark:shadow"]),
+  .dark .shadow-xl:not([class*="dark:shadow"]),
+  .dark .shadow-2xl:not([class*="dark:shadow"]) {
+    box-shadow: 0 18px 45px rgba(2, 6, 23, 0.35) !important;
+  }
+
+  .dark .recharts-cartesian-grid line {
+    stroke: rgba(148, 163, 184, 0.28) !important;
+  }
+
+  .dark .recharts-layer text,
+  .dark .recharts-text,
+  .dark .recharts-cartesian-axis-tick-value {
+    fill: #94a3b8 !important;
+  }
+
+  .dark .recharts-default-tooltip {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+  }
+
+  .dark .recharts-tooltip-label,
+  .dark .recharts-tooltip-item {
+    color: #e2e8f0 !important;
+  }
+
+  .dark .react-datepicker,
+  .dark .react-datepicker__header,
+  .dark .react-datepicker__month-container,
+  .dark .react-datepicker__time-container {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+  }
+
+  .dark .react-datepicker__current-month,
+  .dark .react-datepicker-time__header,
+  .dark .react-datepicker-year-header,
+  .dark .react-datepicker__day-name,
+  .dark .react-datepicker__day,
+  .dark .react-datepicker__time-name {
+    color: #e2e8f0 !important;
+  }
+
+  .dark .react-datepicker__day:hover,
+  .dark .react-datepicker__month-text:hover,
+  .dark .react-datepicker__quarter-text:hover,
+  .dark .react-datepicker__year-text:hover {
+    background-color: #334155 !important;
+  }
+
+  .dark .react-datepicker__day--selected,
+  .dark .react-datepicker__day--keyboard-selected,
+  .dark .react-datepicker__day--in-range,
+  .dark .react-datepicker__day--in-selecting-range {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+  }
+}
