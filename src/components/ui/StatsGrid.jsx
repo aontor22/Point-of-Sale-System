@@ -274,9 +274,15 @@ const StatsGrid = ({ items = [], stats = {}, loading = false, onCardClick }) => 
       {mergedStats.map((s) => {
         const Icon = s.icon || DollarSign;
         const up = s.trend !== "down";
-        const pillBg = up ? "bg-emerald-100" : "bg-rose-100";
-        const pillText = up ? "text-emerald-700" : "text-rose-700";
-        const arrowClr = up ? "text-emerald-600" : "text-rose-600";
+        const pillBg = up
+          ? "bg-emerald-100 dark:bg-emerald-900/35"
+          : "bg-rose-100 dark:bg-rose-900/35";
+        const pillText = up
+          ? "text-emerald-700 dark:text-emerald-300"
+          : "text-rose-700 dark:text-rose-300";
+        const arrowClr = up
+          ? "text-emerald-600 dark:text-emerald-300"
+          : "text-rose-600 dark:text-rose-300";
 
         return (
           <button
@@ -284,10 +290,10 @@ const StatsGrid = ({ items = [], stats = {}, loading = false, onCardClick }) => 
             key={s.key}
             disabled={loading}
             onClick={() => onCardClick?.(s.key)}
-            className={`${s.cardBg} group rounded-2xl border border-slate-200/60 p-6 text-left shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-70`}
+            className={`${s.cardBg} group rounded-2xl border border-slate-200/60 p-6 text-left shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-default disabled:opacity-70 dark:border-slate-700/70 dark:bg-slate-900/90 dark:shadow-[0_18px_40px_rgba(0,0,0,0.35)] dark:hover:shadow-[0_20px_45px_rgba(0,0,0,0.5)]`}
           >
             <div className="mb-4 flex items-center justify-between gap-3">
-              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.iconBg}`}>
+              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.iconBg} dark:bg-slate-800/90 dark:ring-1 dark:ring-slate-700`}>
                 <Icon size={20} className={s.iconColor} />
               </div>
 
@@ -303,12 +309,12 @@ const StatsGrid = ({ items = [], stats = {}, loading = false, onCardClick }) => 
               </div>
             </div>
 
-            <p className="mb-2 text-sm font-medium text-slate-600">{s.title}</p>
-            <p className="mb-4 text-3xl font-extrabold text-slate-900">
+            <p className="mb-2 text-sm font-medium text-slate-600 dark:text-slate-300">{s.title}</p>
+            <p className="mb-4 text-3xl font-extrabold text-slate-900 dark:text-white">
               {loading ? "..." : formatNumber(s.value)}
             </p>
 
-            <div className="mt-2 h-20 overflow-hidden rounded-md">
+            <div className="mt-2 h-20 overflow-hidden rounded-md dark:bg-slate-950/20">
               <MiniAreaChart color={s.chartColor} series={s.series} />
             </div>
           </button>

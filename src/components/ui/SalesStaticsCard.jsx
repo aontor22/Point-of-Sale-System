@@ -51,6 +51,15 @@ export default function SalesStaticsCard({ data = [], revenue, expense, year: ac
     30
   );
   const maxDomain = Math.max(30, Math.ceil(maxValue / 10) * 10);
+  const isDark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+  const gridColor = isDark ? "#334155" : "#E5E7EB";
+  const tickColor = isDark ? "#94A3B8" : "#64748B";
+  const tooltipStyle = {
+    borderRadius: 12,
+    border: `1px solid ${isDark ? "#334155" : "#E5E7EB"}`,
+    backgroundColor: isDark ? "#0F172A" : "#FFFFFF",
+    color: isDark ? "#E2E8F0" : "#0F172A",
+  };
 
   const handleYearChange = (value) => {
     setLocalYear(String(value));
@@ -58,13 +67,13 @@ export default function SalesStaticsCard({ data = [], revenue, expense, year: ac
   };
 
   return (
-    <section className="h-full rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex h-[54px] items-center justify-between border-b border-slate-200 px-4">
+    <section className="h-full rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex h-[54px] items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-rose-100">
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-rose-100 dark:bg-rose-900/30">
             <PieIcon size={14} className="text-rose-600" />
           </span>
-          <h3 className="font-semibold text-slate-800">Sales Statics</h3>
+          <h3 className="font-semibold text-slate-800 dark:text-slate-100">Sales Statics</h3>
         </div>
 
         <DropdownMenu>
@@ -85,7 +94,7 @@ export default function SalesStaticsCard({ data = [], revenue, expense, year: ac
       </div>
 
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <div className="flex items-center gap-2 rounded-sm border px-2.5 py-1">
+        <div className="flex items-center gap-2 rounded-sm border border-slate-200 px-2.5 py-1 dark:border-slate-700">
           <span className="h-2 w-2 rounded-full bg-emerald-500" />
           <span className="text-sm font-semibold text-emerald-700">
             {Intl.NumberFormat("en-BD").format(revenueTotal)} BDT
@@ -93,10 +102,10 @@ export default function SalesStaticsCard({ data = [], revenue, expense, year: ac
           <span className="flex rounded bg-emerald-100 px-1 py-[1px] text-[11px] text-emerald-700">
             <ArrowUpLeft size={12} /> 25%
           </span>
-          <span className="text-xs text-slate-500">Revenue</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Revenue</span>
         </div>
 
-        <div className="flex items-center gap-2 rounded-sm border px-2.5 py-1">
+        <div className="flex items-center gap-2 rounded-sm border border-slate-200 px-2.5 py-1 dark:border-slate-700">
           <span className="h-2 w-2 rounded-full bg-rose-500" />
           <span className="text-sm font-semibold text-rose-700">
             {Intl.NumberFormat("en-BD").format(expenseTotal)} BDT
@@ -104,28 +113,28 @@ export default function SalesStaticsCard({ data = [], revenue, expense, year: ac
           <span className="flex rounded bg-rose-100 px-1 py-[1px] text-[11px] text-rose-700">
             <ArrowDownRight size={12} /> 8%
           </span>
-          <span className="text-xs text-slate-500">Expense</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Expense</span>
         </div>
       </div>
 
       <div className="h-[250px] w-full px-2 pb-4">
         <ResponsiveContainer width="100%" height="100%">
           <ReBarChart data={chartData} barCategoryGap={18} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "#64748B", fontSize: 12 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: tickColor, fontSize: 12 }} />
             <YAxis
               domain={[-maxDomain, maxDomain]}
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#64748B", fontSize: 12 }}
+              tick={{ fill: tickColor, fontSize: 12 }}
               tickFormatter={(v) => `${v}K`}
             />
             <Tooltip
               cursor={{ fill: "rgba(2, 6, 23, 0.03)" }}
-              contentStyle={{ borderRadius: 12, border: "1px solid #E5E7EB" }}
+              contentStyle={tooltipStyle}
               formatter={(val, name) => [`${Math.abs(val)}K`, String(name).toLowerCase() === "revenue" ? "Revenue" : "Expense"]}
             />
-            <ReferenceLine y={0} stroke="#CBD5E1" />
+            <ReferenceLine y={0} stroke={isDark ? "#475569" : "#CBD5E1"} />
             <Bar dataKey="revenue" name="Revenue" fill="#00bd7e" barSize={8} />
             <Bar dataKey="expense" name="Expense" fill="#ff2159" barSize={8} />
           </ReBarChart>

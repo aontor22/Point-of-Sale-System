@@ -18,9 +18,9 @@ const periodLabels = {
 const toNumber = (value) => Number(String(value ?? 0).replace(/,/g, "")) || 0;
 
 const Kpi = ({ value, label, badge, up = true, noBorder = false }) => (
-  <div className={`flex min-w-[92px] flex-col items-start ${noBorder ? "" : "border-r"} px-4 py-2`}>
+  <div className={`flex min-w-[92px] flex-col items-start ${noBorder ? "" : "border-r border-slate-200 dark:border-slate-800"} px-4 py-2`}>
     <div className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{value}</div>
-    <div className="text-sm text-slate-500">{label}</div>
+    <div className="text-sm text-slate-500 dark:text-slate-400">{label}</div>
     {badge && (
       <span
         className={[
@@ -100,7 +100,7 @@ const CustomersDonut = ({ firstTime = 0, returning = 0 }) => {
         y="50%"
         dominantBaseline="middle"
         textAnchor="middle"
-        className="fill-slate-700 text-xs font-bold"
+        className="fill-slate-700 text-xs font-bold dark:fill-slate-100"
       >
         {total ? `${firstPercent}%` : "0%"}
       </text>

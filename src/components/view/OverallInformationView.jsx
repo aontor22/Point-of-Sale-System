@@ -9,15 +9,15 @@ export default function OverallInformation({
   onCustomerPeriodChange,
 }) {
   return (
-    <section className="h-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3">
-        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-100">
-          <Info size={14} className="text-slate-600" />
+    <section className="h-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900">
+        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+          <Info size={14} className="text-slate-600 dark:text-slate-300" />
         </span>
-        <h3 className="font-semibold text-slate-800">Overall Information</h3>
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100">Overall Information</h3>
       </div>
 
-      <div className="border-b">
+      <div className="border-b border-slate-200 dark:border-slate-800">
         <OverallInfo
           suppliers={data.suppliers ?? 0}
           customers={data.customers ?? 0}

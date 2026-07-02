@@ -37,7 +37,7 @@ export default function Donut({ size = 210, thickness = 14, segments = [] }) {
     };
 
     const bubbleClass =
-        "absolute rounded-full bg-white shadow-md text-slate-700 text-xs font-semibold flex items-center justify-center";
+        "absolute rounded-full bg-white shadow-md text-slate-700 text-xs font-semibold flex items-center justify-center dark:bg-slate-800 dark:text-slate-100 dark:shadow-black/40";
 
     const arcs = chartSegments.map((item, index) => {
         const rawValue = Number(item.sales || item.value || 0);
@@ -58,7 +58,7 @@ export default function Donut({ size = 210, thickness = 14, segments = [] }) {
     return (
         <div className="relative aspect-square gap-5" style={{ width: size }}>
             <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                <circle cx={cx} cy={cy} r={r} fill="none" stroke="#F1F5F9" strokeWidth={thickness} />
+                <circle cx={cx} cy={cy} r={r} fill="none" stroke="currentColor" className="text-slate-100 dark:text-slate-800" strokeWidth={thickness} />
 
                 {arcs.map((arc) => (
                     <circle
@@ -77,7 +77,7 @@ export default function Donut({ size = 210, thickness = 14, segments = [] }) {
                     />
                 ))}
 
-                <circle cx={cx} cy={cy} r={r - thickness / 2} fill="white" />
+                <circle cx={cx} cy={cy} r={r - thickness / 2} fill="currentColor" className="text-white dark:text-slate-900" />
             </svg>
 
             {safeSegments.length > 0 &&

@@ -54,25 +54,34 @@ export default function SalesPurchaseCard({
     60
   );
   const maxDomain = Math.ceil(maxValue / 10) * 10;
+  const isDark = typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+  const gridColor = isDark ? "#334155" : "#E5E7EB";
+  const tickColor = isDark ? "#94A3B8" : "#64748B";
+  const tooltipStyle = {
+    borderRadius: 12,
+    border: `1px solid ${isDark ? "#334155" : "#E5E7EB"}`,
+    backgroundColor: isDark ? "#0F172A" : "#FFFFFF",
+    color: isDark ? "#E2E8F0" : "#0F172A",
+  };
 
   return (
-    <Card className="h-full rounded-2xl border-slate-200 shadow-sm">
-      <CardHeader className="border-b px-5 py-4">
+    <Card className="h-full rounded-2xl border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <CardHeader className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-amber-100">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-amber-100 dark:bg-amber-900/30">
               <ShoppingCart size={15} className="text-amber-600" />
             </span>
-            <CardTitle className="text-base text-slate-800">Sales &amp; Purchase</CardTitle>
+            <CardTitle className="text-base text-slate-800 dark:text-slate-100">Sales &amp; Purchase</CardTitle>
           </div>
 
           <Tabs value={range} onValueChange={onRangeChange} className="hidden md:block">
-            <TabsList className="h-8 rounded-lg bg-slate-100 p-1">
+            <TabsList className="h-8 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
               {ranges.map((v) => (
                 <TabsTrigger
                   key={v}
                   value={v}
-                  className="px-3 text-xs data-[state=active]:bg-slate-800 data-[state=active]:text-white"
+                  className="px-3 text-xs text-slate-600 data-[state=active]:bg-slate-800 data-[state=active]:text-white dark:text-slate-300 dark:data-[state=active]:bg-slate-100 dark:data-[state=active]:text-slate-950"
                 >
                   {v}
                 </TabsTrigger>
@@ -101,37 +110,37 @@ export default function SalesPurchaseCard({
       <CardContent className="px-5 pb-4 pt-5">
         <div className="relative">
           <div className="absolute left-2 top-2 z-10 flex gap-2">
-            <div className="rounded-md border border-slate-200 bg-white/95 px-3 py-2 shadow-sm">
-              <div className="flex items-center gap-1 text-[11px] text-slate-500">
+            <div className="rounded-md border border-slate-200 bg-white/95 px-3 py-2 shadow-sm dark:border-slate-700 dark:bg-slate-950/95">
+              <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                 <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
                 Total Purchase
               </div>
-              <div className="text-sm font-semibold text-slate-800">{purchaseTotal}K</div>
+              <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{purchaseTotal}K</div>
             </div>
-            <div className="rounded-md border border-slate-200 bg-white/95 px-3 py-2 shadow-sm">
-              <div className="flex items-center gap-1 text-[11px] text-slate-500">
+            <div className="rounded-md border border-slate-200 bg-white/95 px-3 py-2 shadow-sm dark:border-slate-700 dark:bg-slate-950/95">
+              <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                 <span className="inline-block h-2 w-2 rounded-full bg-sky-500" />
                 Total Sales
               </div>
-              <div className="text-sm font-semibold text-slate-800">{salesTotal}K</div>
+              <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{salesTotal}K</div>
             </div>
           </div>
 
           <div className="h-[272px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ReBarChart data={chartData} barCategoryGap={18} margin={{ top: 12, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "#64748B", fontSize: 12 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: tickColor, fontSize: 12 }} />
                 <YAxis
                   domain={[0, maxDomain]}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#64748B", fontSize: 12 }}
+                  tick={{ fill: tickColor, fontSize: 12 }}
                   tickFormatter={(v) => `${v}K`}
                 />
                 <Tooltip
                   cursor={{ fill: "rgba(2, 6, 23, 0.03)" }}
-                  contentStyle={{ borderRadius: 12, border: "1px solid #E5E7EB" }}
+                  contentStyle={tooltipStyle}
                   formatter={(val, name) => [`${val}K`, name === "purchase" ? "Purchase" : "Sales"]}
                 />
                 <Bar dataKey="purchase" stackId="a" name="purchase" fill="#22C55E" barSize={32} />

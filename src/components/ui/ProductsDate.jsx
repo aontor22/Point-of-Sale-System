@@ -18,7 +18,7 @@ const ProductsDate = ({
     return (
         <div className="flex justify-end">
 
-            <div className="flex justify-end gap-1.5 items-center border rounded-md mt-1 p-1 px-2 bg-white dark:bg-slate-900">
+            <div className="flex justify-end gap-1.5 items-center border rounded-md mt-1 p-1 px-2 bg-white dark:border-slate-700 dark:bg-slate-900">
                 <Calendar size={18} className="text-slate-600 dark:text-slate-200" />
 
                 <DatePicker
@@ -30,7 +30,7 @@ const ProductsDate = ({
                     onChangeRaw={(e) => e.preventDefault()}
                     dateFormat="dd-MMM-yyyy"
                     placeholderText={placeholder}
-                    className="w-full bg-transparent outline-none text-sm"
+                    className="w-full bg-transparent outline-none text-sm text-slate-700 placeholder:text-slate-400 dark:text-slate-200 dark:placeholder:text-slate-500"
                 />
             </div>
         </div>
