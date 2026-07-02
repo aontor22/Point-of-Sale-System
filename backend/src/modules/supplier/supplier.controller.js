@@ -1,5 +1,34 @@
 const prisma = require("../../config/prisma");
 
+const fileToDataUrl = (file) => {
+  if (!file || !file.buffer || !file.mimetype) return "";
+  return `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
+};
+
+const pickImageValue = (req, existingImage = undefined) => {
+  const uploadedImage = fileToDataUrl(req.file);
+  if (uploadedImage) return uploadedImage;
+
+  const bodyImage =
+    req.body.imageUrl !== undefined ? req.body.imageUrl : req.body.image;
+
+  if (bodyImage !== undefined) {
+    const imageText = String(bodyImage || "").trim();
+    return imageText || null;
+  }
+
+  return existingImage;
+};
+
+const toBoolean = (value, fallback = true) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+  if (["true", "active", "1", "yes"].includes(String(value).toLowerCase())) return true;
+  if (["false", "inactive", "0", "no"].includes(String(value).toLowerCase())) return false;
+  return Boolean(value);
+};
+
+
 const generateSupplierCode = async (companyId) => {
   const count = await prisma.supplier.count({
     where: { companyId },
@@ -97,7 +126,8 @@ const getSupplierById = async (req, res, next) => {
 
 const createSupplier = async (req, res, next) => {
   try {
-    const { code, name, email, phone, country, image, status } = req.body;
+    const { code, name, email, phone, country, status } = req.body;
+    const image = pickImageValue(req, null);
 
     if (!name) {
       return res.status(400).json({
@@ -134,7 +164,7 @@ const createSupplier = async (req, res, next) => {
         phone,
         country,
         image,
-        status: status === undefined ? true : Boolean(status),
+        status: toBoolean(status, true),
       },
     });
 
@@ -151,7 +181,7 @@ const createSupplier = async (req, res, next) => {
 const updateSupplier = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { code, name, email, phone, country, image, status } = req.body;
+    const { code, name, email, phone, country, status } = req.body;
 
     const existingSupplier = await prisma.supplier.findFirst({
       where: {
@@ -166,6 +196,8 @@ const updateSupplier = async (req, res, next) => {
         message: "Supplier not found",
       });
     }
+
+    const image = pickImageValue(req, existingSupplier.image);
 
     if (code && code !== existingSupplier.code) {
       const duplicateSupplier = await prisma.supplier.findFirst({
@@ -196,7 +228,7 @@ const updateSupplier = async (req, res, next) => {
         ...(phone !== undefined && { phone }),
         ...(country !== undefined && { country }),
         ...(image !== undefined && { image }),
-        ...(status !== undefined && { status: Boolean(status) }),
+        ...(status !== undefined && { status: toBoolean(status) }),
       },
     });
 

@@ -1,5 +1,34 @@
 const prisma = require("../../config/prisma");
 
+const fileToDataUrl = (file) => {
+  if (!file || !file.buffer || !file.mimetype) return "";
+  return `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
+};
+
+const pickImageValue = (req, existingImage = undefined) => {
+  const uploadedImage = fileToDataUrl(req.file);
+  if (uploadedImage) return uploadedImage;
+
+  const bodyImage =
+    req.body.imageUrl !== undefined ? req.body.imageUrl : req.body.image;
+
+  if (bodyImage !== undefined) {
+    const imageText = String(bodyImage || "").trim();
+    return imageText || null;
+  }
+
+  return existingImage;
+};
+
+const toBoolean = (value, fallback = true) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+  if (["true", "active", "1", "yes"].includes(String(value).toLowerCase())) return true;
+  if (["false", "inactive", "0", "no"].includes(String(value).toLowerCase())) return false;
+  return Boolean(value);
+};
+
+
 const generateBillerCode = async (companyId) => {
     const count = await prisma.biller.count({
         where: {
@@ -142,10 +171,11 @@ const createBiller = async (req, res, next) => {
             email,
             phone,
             country,
-            image,
             address,
             status,
         } = req.body;
+
+        const image = pickImageValue(req, null);
 
         if (!name || !name.trim()) {
             return res.status(400).json({
@@ -184,7 +214,7 @@ const createBiller = async (req, res, next) => {
                 country: country || null,
                 image: image || null,
                 address: address || null,
-                status: typeof status === "boolean" ? status : true,
+                status: toBoolean(status, true),
             },
         });
 
@@ -211,7 +241,6 @@ const updateBiller = async (req, res, next) => {
             email,
             phone,
             country,
-            image,
             address,
             status,
         } = req.body;
@@ -230,6 +259,8 @@ const updateBiller = async (req, res, next) => {
                 message: "Biller not found",
             });
         }
+
+        const image = pickImageValue(req, existingBiller.image);
 
         if (email) {
             const existingEmail = await prisma.biller.findFirst({
@@ -261,9 +292,9 @@ const updateBiller = async (req, res, next) => {
                 email: email || null,
                 phone: phone || null,
                 country: country || null,
-                image: image || null,
+                image,
                 address: address || null,
-                status,
+                status: toBoolean(status, existingBiller.status),
             },
         });
 
