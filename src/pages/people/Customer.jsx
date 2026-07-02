@@ -46,6 +46,7 @@ import ExportsButtons from "@/components/ui/ExportsButtons";
 
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
+import { resolveAssetUrl } from "@/lib/api";
 
 
 import { appToast } from "@/components/ui/AppToast";
@@ -79,6 +80,91 @@ export default function CustomerPage() {
         return customer?.customerNo || customer?.code || customer?.customerCode || "-";
     };
 
+    const getInitials = (name = "", fallback = "") => {
+        const initials = String(name || "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((word) => word[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+
+        return initials || fallback;
+    };
+
+    const getImageValue = (item) => item?.image || item?.imageUrl || item?.photo || "";
+
+    const resolvePeopleImage = (item, folder) =>
+        resolveAssetUrl(getImageValue(item), "", folder);
+
+    const renderPeopleImage = (item, fallback, folder) => {
+        const imageSrc = resolvePeopleImage(item, folder);
+
+        return (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-slate-100 text-xs font-semibold uppercase text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700">
+                {imageSrc ? (
+                    <img
+                        src={imageSrc}
+                        alt={item?.name || fallback}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                        onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                            event.currentTarget.parentElement.textContent = getInitials(
+                                item?.name,
+                                fallback
+                            );
+                        }}
+                    />
+                ) : (
+                    getInitials(item?.name, fallback)
+                )}
+            </div>
+        );
+    };
+
+    const appendPayloadValue = (formData, key, value) => {
+        if (value === undefined || value === null) {
+            formData.append(key, "");
+            return;
+        }
+
+        formData.append(key, String(value));
+    };
+
+    const buildImagePayload = (data, values) => {
+        const imageFile =
+            typeof File !== "undefined" && data.image instanceof File
+                ? data.image
+                : null;
+        const imageValue =
+            typeof data.imageUrl === "string" && data.imageUrl.trim()
+                ? data.imageUrl.trim()
+                : typeof data.image === "string"
+                    ? data.image.trim()
+                    : "";
+
+        if (!imageFile) {
+            return {
+                ...values,
+                image: imageValue || null,
+            };
+        }
+
+        const formData = new FormData();
+
+        Object.entries(values).forEach(([key, value]) => {
+            appendPayloadValue(formData, key, value);
+        });
+
+        appendPayloadValue(formData, "imageUrl", imageValue);
+        formData.append("image", imageFile);
+
+        return formData;
+    };
+
+
     const viewFields = [
         {
             key: "customerNo",
@@ -86,6 +172,11 @@ export default function CustomerPage() {
             render: (_value, data) => getCustomerCode(data),
         },
         { key: "name", label: "Customer Name" },
+        {
+            key: "image",
+            label: "Image URL",
+            render: (value) => (value ? "Image available" : "-"),
+        },
         { key: "email", label: "Email" },
         { key: "phone", label: "Phone" },
         { key: "country", label: "Country" },
@@ -126,6 +217,17 @@ export default function CustomerPage() {
             label: "Address",
         },
         {
+            name: "image",
+            label: "Image Upload",
+            type: "file",
+            accept: "image/*",
+        },
+        {
+            name: "imageUrl",
+            label: "Image URL (Optional)",
+            placeholder: "Paste image URL or upload an image",
+        },
+        {
             name: "status",
             label: "Status",
             renderInput: (value, setValue) => (
@@ -146,16 +248,15 @@ export default function CustomerPage() {
         },
     ];
 
-    const normalizeCustomerPayload = (data) => {
-        return {
+    const normalizeCustomerPayload = (data) =>
+        buildImagePayload(data, {
             name: data.name?.trim(),
             email: data.email?.trim() || null,
             phone: data.phone?.trim() || null,
             country: data.country?.trim() || null,
             address: data.address?.trim() || null,
             status: Boolean(data.status),
-        };
-    };
+        });
 
     const fetchCustomers = async ({
         pageNumber = page,
@@ -467,15 +568,7 @@ export default function CustomerPage() {
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100 text-xs font-semibold uppercase">
-                                                    {r.name
-                                                        ? r.name
-                                                            .split(" ")
-                                                            .map((word) => word[0])
-                                                            .join("")
-                                                            .slice(0, 2)
-                                                        : "CU"}
-                                                </div>
+                                                {renderPeopleImage(r, "CU", "customers")}
 
                                                 <div className="flex flex-col">
                                                     <span className="font-medium">
@@ -639,6 +732,8 @@ export default function CustomerPage() {
                 description="Quick view of the customer information."
                 data={selectedCustomer}
                 fields={viewFields}
+                imageSrc={getImageValue(selectedCustomer)}
+                imageAlt={selectedCustomer?.name}
             />
 
             <DynamicFormModal
@@ -662,6 +757,7 @@ export default function CustomerPage() {
                     phone: "",
                     country: "",
                     address: "",
+                    imageUrl: "",
                     status: true,
                 }}
                 fields={formFields}

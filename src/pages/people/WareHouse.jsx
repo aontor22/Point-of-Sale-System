@@ -45,6 +45,7 @@ import ExportsButtons from "@/components/ui/ExportsButtons";
 
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
+import { resolveAssetUrl } from "@/lib/api";
 
 import { appToast } from "@/components/ui/AppToast";
 import {
@@ -73,8 +74,98 @@ export default function WarehousePage() {
     const [addOpen, setAddOpen] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
 
+    const getInitials = (name = "", fallback = "") => {
+        const initials = String(name || "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((word) => word[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+
+        return initials || fallback;
+    };
+
+    const getImageValue = (item) => item?.image || item?.imageUrl || item?.photo || "";
+
+    const resolvePeopleImage = (item, folder) =>
+        resolveAssetUrl(getImageValue(item), "", folder);
+
+    const renderPeopleImage = (item, fallback, folder) => {
+        const imageSrc = resolvePeopleImage(item, folder);
+
+        return (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-slate-100 text-xs font-semibold uppercase text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700">
+                {imageSrc ? (
+                    <img
+                        src={imageSrc}
+                        alt={item?.name || fallback}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                        onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                            event.currentTarget.parentElement.textContent = getInitials(
+                                item?.name,
+                                fallback
+                            );
+                        }}
+                    />
+                ) : (
+                    getInitials(item?.name, fallback)
+                )}
+            </div>
+        );
+    };
+
+    const appendPayloadValue = (formData, key, value) => {
+        if (value === undefined || value === null) {
+            formData.append(key, "");
+            return;
+        }
+
+        formData.append(key, String(value));
+    };
+
+    const buildImagePayload = (data, values) => {
+        const imageFile =
+            typeof File !== "undefined" && data.image instanceof File
+                ? data.image
+                : null;
+        const imageValue =
+            typeof data.imageUrl === "string" && data.imageUrl.trim()
+                ? data.imageUrl.trim()
+                : typeof data.image === "string"
+                    ? data.image.trim()
+                    : "";
+
+        if (!imageFile) {
+            return {
+                ...values,
+                image: imageValue || null,
+            };
+        }
+
+        const formData = new FormData();
+
+        Object.entries(values).forEach(([key, value]) => {
+            appendPayloadValue(formData, key, value);
+        });
+
+        appendPayloadValue(formData, "imageUrl", imageValue);
+        formData.append("image", imageFile);
+
+        return formData;
+    };
+
+
     const viewFields = [
         { key: "name", label: "Warehouse Name" },
+        {
+            key: "image",
+            label: "Image URL",
+            render: (value) => (value ? "Image available" : "-"),
+        },
         { key: "contactPerson", label: "Contact Person" },
         { key: "phone", label: "Phone" },
         { key: "address", label: "Address" },
@@ -127,6 +218,17 @@ export default function WarehousePage() {
             type: "number",
         },
         {
+            name: "image",
+            label: "Image Upload",
+            type: "file",
+            accept: "image/*",
+        },
+        {
+            name: "imageUrl",
+            label: "Image URL (Optional)",
+            placeholder: "Paste image URL or upload an image",
+        },
+        {
             name: "status",
             label: "Status",
             renderInput: (value, setValue) => (
@@ -146,8 +248,8 @@ export default function WarehousePage() {
         },
     ];
 
-    const normalizeWarehousePayload = (data) => {
-        return {
+    const normalizeWarehousePayload = (data) =>
+        buildImagePayload(data, {
             name: data.name?.trim(),
             contactPerson: data.contactPerson?.trim() || null,
             phone: data.phone?.trim() || null,
@@ -156,8 +258,7 @@ export default function WarehousePage() {
             stock: Number(data.stock || 0),
             qty: Number(data.qty || 0),
             status: Boolean(data.status),
-        };
-    };
+        });
 
     const fetchWarehouses = async ({
         pageNumber = page,
@@ -486,7 +587,12 @@ export default function WarehousePage() {
                                             />
                                         </TableCell>
 
-                                        <TableCell>{r.name}</TableCell>
+                                        <TableCell>
+                                            <div className="flex items-center gap-3">
+                                                {renderPeopleImage(r, "WH", "warehouses")}
+                                                <span className="font-medium">{r.name || "-"}</span>
+                                            </div>
+                                        </TableCell>
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
@@ -660,6 +766,8 @@ export default function WarehousePage() {
                 description="Quick view of the warehouse information."
                 data={selectedWarehouse}
                 fields={viewFields}
+                imageSrc={getImageValue(selectedWarehouse)}
+                imageAlt={selectedWarehouse?.name}
             />
 
             <DynamicFormModal
@@ -682,6 +790,7 @@ export default function WarehousePage() {
                     contactPerson: "",
                     phone: "",
                     address: "",
+                    imageUrl: "",
                     totalProducts: 0,
                     stock: 0,
                     qty: 0,

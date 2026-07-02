@@ -46,6 +46,7 @@ import ExportsButtons from "@/components/ui/ExportsButtons";
 
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
+import { resolveAssetUrl } from "@/lib/api";
 
 
 import { appToast } from "@/components/ui/AppToast";
@@ -79,6 +80,91 @@ export default function BillersPage() {
         return biller?.billerNo || biller?.code || biller?.biCode || "-";
     };
 
+    const getInitials = (name = "", fallback = "") => {
+        const initials = String(name || "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((word) => word[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+
+        return initials || fallback;
+    };
+
+    const getImageValue = (item) => item?.image || item?.imageUrl || item?.photo || "";
+
+    const resolvePeopleImage = (item, folder) =>
+        resolveAssetUrl(getImageValue(item), "", folder);
+
+    const renderPeopleImage = (item, fallback, folder) => {
+        const imageSrc = resolvePeopleImage(item, folder);
+
+        return (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-slate-100 text-xs font-semibold uppercase text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700">
+                {imageSrc ? (
+                    <img
+                        src={imageSrc}
+                        alt={item?.name || fallback}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                        onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                            event.currentTarget.parentElement.textContent = getInitials(
+                                item?.name,
+                                fallback
+                            );
+                        }}
+                    />
+                ) : (
+                    getInitials(item?.name, fallback)
+                )}
+            </div>
+        );
+    };
+
+    const appendPayloadValue = (formData, key, value) => {
+        if (value === undefined || value === null) {
+            formData.append(key, "");
+            return;
+        }
+
+        formData.append(key, String(value));
+    };
+
+    const buildImagePayload = (data, values) => {
+        const imageFile =
+            typeof File !== "undefined" && data.image instanceof File
+                ? data.image
+                : null;
+        const imageValue =
+            typeof data.imageUrl === "string" && data.imageUrl.trim()
+                ? data.imageUrl.trim()
+                : typeof data.image === "string"
+                    ? data.image.trim()
+                    : "";
+
+        if (!imageFile) {
+            return {
+                ...values,
+                image: imageValue || null,
+            };
+        }
+
+        const formData = new FormData();
+
+        Object.entries(values).forEach(([key, value]) => {
+            appendPayloadValue(formData, key, value);
+        });
+
+        appendPayloadValue(formData, "imageUrl", imageValue);
+        formData.append("image", imageFile);
+
+        return formData;
+    };
+
+
     const viewFields = [
         {
             key: "billerNo",
@@ -86,6 +172,11 @@ export default function BillersPage() {
             render: (_value, data) => getBillerCode(data),
         },
         { key: "name", label: "Biller Name" },
+        {
+            key: "image",
+            label: "Image URL",
+            render: (value) => (value ? "Image available" : "-"),
+        },
         { key: "companyName", label: "Company Name" },
         { key: "email", label: "Email" },
         { key: "phone", label: "Phone" },
@@ -131,6 +222,17 @@ export default function BillersPage() {
             label: "Address",
         },
         {
+            name: "image",
+            label: "Image Upload",
+            type: "file",
+            accept: "image/*",
+        },
+        {
+            name: "imageUrl",
+            label: "Image URL (Optional)",
+            placeholder: "Paste image URL or upload an image",
+        },
+        {
             name: "status",
             label: "Status",
             renderInput: (value, setValue) => (
@@ -151,8 +253,8 @@ export default function BillersPage() {
         },
     ];
 
-    const normalizeBillerPayload = (data) => {
-        return {
+    const normalizeBillerPayload = (data) =>
+        buildImagePayload(data, {
             name: data.name?.trim(),
             companyName: data.companyName?.trim() || null,
             email: data.email?.trim() || null,
@@ -160,8 +262,7 @@ export default function BillersPage() {
             country: data.country?.trim() || null,
             address: data.address?.trim() || null,
             status: Boolean(data.status),
-        };
-    };
+        });
 
     const fetchBillers = async ({
         pageNumber = page,
@@ -474,15 +575,7 @@ export default function BillersPage() {
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100 text-xs font-semibold uppercase">
-                                                    {r.name
-                                                        ? r.name
-                                                            .split(" ")
-                                                            .map((word) => word[0])
-                                                            .join("")
-                                                            .slice(0, 2)
-                                                        : "BI"}
-                                                </div>
+                                                {renderPeopleImage(r, "BI", "billers")}
 
                                                 <div className="flex flex-col">
                                                     <span className="font-medium">
@@ -648,6 +741,8 @@ export default function BillersPage() {
                 description="Quick view of the biller information."
                 data={selectedBiller}
                 fields={viewFields}
+                imageSrc={getImageValue(selectedBiller)}
+                imageAlt={selectedBiller?.name}
             />
 
             <DynamicFormModal
@@ -672,6 +767,7 @@ export default function BillersPage() {
                     phone: "",
                     country: "",
                     address: "",
+                    imageUrl: "",
                     status: true,
                 }}
                 fields={formFields}

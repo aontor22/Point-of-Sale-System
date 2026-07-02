@@ -45,6 +45,7 @@ import ExportsButtons from "@/components/ui/ExportsButtons";
 
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
+import { resolveAssetUrl } from "@/lib/api";
 
 import { appToast } from "@/components/ui/AppToast";
 import {
@@ -77,6 +78,91 @@ export default function SupplierPage() {
         return supplier?.supplierNo || supplier?.code || supplier?.suCode || "-";
     };
 
+    const getInitials = (name = "", fallback = "") => {
+        const initials = String(name || "")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((word) => word[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+
+        return initials || fallback;
+    };
+
+    const getImageValue = (item) => item?.image || item?.imageUrl || item?.photo || "";
+
+    const resolvePeopleImage = (item, folder) =>
+        resolveAssetUrl(getImageValue(item), "", folder);
+
+    const renderPeopleImage = (item, fallback, folder) => {
+        const imageSrc = resolvePeopleImage(item, folder);
+
+        return (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-slate-100 text-xs font-semibold uppercase text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700">
+                {imageSrc ? (
+                    <img
+                        src={imageSrc}
+                        alt={item?.name || fallback}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                        onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                            event.currentTarget.parentElement.textContent = getInitials(
+                                item?.name,
+                                fallback
+                            );
+                        }}
+                    />
+                ) : (
+                    getInitials(item?.name, fallback)
+                )}
+            </div>
+        );
+    };
+
+    const appendPayloadValue = (formData, key, value) => {
+        if (value === undefined || value === null) {
+            formData.append(key, "");
+            return;
+        }
+
+        formData.append(key, String(value));
+    };
+
+    const buildImagePayload = (data, values) => {
+        const imageFile =
+            typeof File !== "undefined" && data.image instanceof File
+                ? data.image
+                : null;
+        const imageValue =
+            typeof data.imageUrl === "string" && data.imageUrl.trim()
+                ? data.imageUrl.trim()
+                : typeof data.image === "string"
+                    ? data.image.trim()
+                    : "";
+
+        if (!imageFile) {
+            return {
+                ...values,
+                image: imageValue || null,
+            };
+        }
+
+        const formData = new FormData();
+
+        Object.entries(values).forEach(([key, value]) => {
+            appendPayloadValue(formData, key, value);
+        });
+
+        appendPayloadValue(formData, "imageUrl", imageValue);
+        formData.append("image", imageFile);
+
+        return formData;
+    };
+
+
     const viewFields = [
         {
             key: "supplierNo",
@@ -84,6 +170,11 @@ export default function SupplierPage() {
             render: (_value, data) => getSupplierCode(data),
         },
         { key: "name", label: "Supplier Name" },
+        {
+            key: "image",
+            label: "Image URL",
+            render: (value) => (value ? "Image available" : "-"),
+        },
         { key: "email", label: "Email" },
         { key: "phone", label: "Phone" },
         { key: "country", label: "Country" },
@@ -124,6 +215,17 @@ export default function SupplierPage() {
             label: "Address",
         },
         {
+            name: "image",
+            label: "Image Upload",
+            type: "file",
+            accept: "image/*",
+        },
+        {
+            name: "imageUrl",
+            label: "Image URL (Optional)",
+            placeholder: "Paste image URL or upload an image",
+        },
+        {
             name: "status",
             label: "Status",
             renderInput: (value, setValue) => (
@@ -143,16 +245,15 @@ export default function SupplierPage() {
         },
     ];
 
-    const normalizeSupplierPayload = (data) => {
-        return {
+    const normalizeSupplierPayload = (data) =>
+        buildImagePayload(data, {
             name: data.name?.trim(),
             email: data.email?.trim() || null,
             phone: data.phone?.trim() || null,
             country: data.country?.trim() || null,
             address: data.address?.trim() || null,
             status: Boolean(data.status),
-        };
-    };
+        });
 
     const fetchSuppliers = async ({
         pageNumber = page,
@@ -464,15 +565,7 @@ export default function SupplierPage() {
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100 text-xs font-semibold uppercase">
-                                                    {r.name
-                                                        ? r.name
-                                                            .split(" ")
-                                                            .map((word) => word[0])
-                                                            .join("")
-                                                            .slice(0, 2)
-                                                        : "SU"}
-                                                </div>
+                                                {renderPeopleImage(r, "SU", "suppliers")}
 
                                                 <div className="flex flex-col">
                                                     <span className="font-medium">
@@ -627,6 +720,8 @@ export default function SupplierPage() {
                 description="Quick view of the supplier information."
                 data={selectedSupplier}
                 fields={viewFields}
+                imageSrc={getImageValue(selectedSupplier)}
+                imageAlt={selectedSupplier?.name}
             />
 
             <DynamicFormModal
@@ -650,6 +745,7 @@ export default function SupplierPage() {
                     phone: "",
                     country: "",
                     address: "",
+                    imageUrl: "",
                     status: true,
                 }}
                 fields={formFields}
