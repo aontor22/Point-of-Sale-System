@@ -454,7 +454,7 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, o
   );
 }
 
-function UserDetailsDialog({ user, open, onOpenChange }) {
+function UserDetailsDialog({ user, open, onOpenChange, departments = [] }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
@@ -787,38 +787,28 @@ export default function Users() {
                     </TableCell>
                     <TableCell className="font-medium text-slate-600">{formatRelativeTime(user.lastLoginAt)}</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-blue-600" onClick={() => setViewingUser(user)}>
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        {canUpdate && (
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-blue-600" onClick={() => openEdit(user)}>
-                            <Edit className="h-4 w-4" />
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500">
+                            <MoreHorizontal className="h-4 w-4" />
                           </Button>
-                        )}
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem className="gap-2" onClick={() => setViewingUser(user)}>
-                              <Eye className="h-4 w-4" /> View
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem className="gap-2" onClick={() => setViewingUser(user)}>
+                            <Eye className="h-4 w-4" /> View
+                          </DropdownMenuItem>
+                          {canUpdate && (
+                            <DropdownMenuItem className="gap-2" onClick={() => openEdit(user)}>
+                              <Edit className="h-4 w-4" /> Edit
                             </DropdownMenuItem>
-                            {canUpdate && (
-                              <DropdownMenuItem className="gap-2" onClick={() => openEdit(user)}>
-                                <Edit className="h-4 w-4" /> Edit
-                              </DropdownMenuItem>
-                            )}
-                            {canDelete && (
-                              <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(user)}>
-                                <Trash2 className="h-4 w-4" /> Deactivate
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
+                          )}
+                          {canDelete && (
+                            <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(user)}>
+                              <Trash2 className="h-4 w-4" /> Deactivate
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))
@@ -858,7 +848,7 @@ export default function Users() {
         onSubmit={handleSubmit}
         saving={saving}
       />
-      <UserDetailsDialog user={viewingUser} open={Boolean(viewingUser)} onOpenChange={(open) => !open && setViewingUser(null)} />
+      <UserDetailsDialog user={viewingUser} open={Boolean(viewingUser)} onOpenChange={(open) => !open && setViewingUser(null)} departments={departments} />
       <Footer />
     </div>
   );
