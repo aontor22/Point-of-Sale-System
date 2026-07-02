@@ -25,6 +25,8 @@ const toTitleCase = (value = "") => {
     .join(" ");
 };
 
+const normalizeStatus = (value = "") => String(value || "").trim();
+
 const DASHBOARD_TIMEZONE = process.env.DASHBOARD_TIMEZONE || "Asia/Dhaka";
 
 const getDateParts = (value, timeZone = DASHBOARD_TIMEZONE) => {
@@ -913,10 +915,80 @@ const getAdminDashboard = async (req, res, next) => {
   }
 };
 
+const getAdmin2PercentBadge = (current, previous) => {
+  const currentValue = toNumber(current);
+  const previousValue = toNumber(previous);
+
+  if (!previousValue && !currentValue) {
+    return { badgeText: "+0%", badgeTone: "success" };
+  }
+
+  if (!previousValue) {
+    return { badgeText: "+100%", badgeTone: "success" };
+  }
+
+  const percent = ((currentValue - previousValue) / previousValue) * 100;
+  const rounded = Math.round(percent * 10) / 10;
+  const sign = rounded >= 0 ? "+" : "";
+
+  return {
+    badgeText: `${sign}${rounded}%`,
+    badgeTone: rounded >= 0 ? "success" : "danger",
+  };
+};
+
+const getAdmin2MonthIndex = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return -1;
+  return date.getMonth();
+};
+
+const makeAdmin2MonthlyCountSpark = (items = [], dateKey = "createdAt", valueKey = null) => {
+  const months = Array.from({ length: 7 }, () => 0);
+  const now = new Date();
+  const startMonth = Math.max(0, now.getMonth() - 6);
+
+  items.forEach((item) => {
+    const month = getAdmin2MonthIndex(item?.[dateKey]);
+    if (month < startMonth || month > now.getMonth()) return;
+
+    const index = month - startMonth;
+    months[index] += valueKey ? toNumber(item?.[valueKey]) : 1;
+  });
+
+  return months.some((value) => value > 0) ? months : [2, 4, 3, 5, 4, 6, 5];
+};
+
+const makeAdmin2Stat = ({ title, value, previousValue = 0, spark, subtitle = "" }) => {
+  const badge = getAdmin2PercentBadge(value, previousValue);
+
+  return {
+    title,
+    value: toNumber(value),
+    subtitle,
+    badgeText: badge.badgeText,
+    badgeTone: badge.badgeTone,
+    spark: Array.isArray(spark) && spark.length ? spark : [2, 4, 3, 5, 4, 6, 5],
+  };
+};
+
+const safeAdmin2Rows = async (query, fallback = []) => {
+  try {
+    return await prisma.$queryRawUnsafe(query);
+  } catch (error) {
+    return fallback;
+  }
+};
+
 const getAdminDashboard2 = async (req, res, next) => {
   try {
+    const tab = String(req.query?.tab || "companies").toLowerCase() === "packages" ? "packages" : "companies";
     const companyId = await getCompanyId(req);
-    const [companies, users, sales] = await Promise.all([
+    const now = new Date();
+    const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const previousMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+    const [companies, users, sales, packageRows, transactionRows] = await Promise.all([
       prisma.company.findMany({
         orderBy: { createdAt: "desc" },
         include: { users: true },
@@ -925,15 +997,118 @@ const getAdminDashboard2 = async (req, res, next) => {
       prisma.sale.findMany({
         where: companyId ? { companyId } : {},
         orderBy: { createdAt: "desc" },
-        take: 5,
         include: { customer: true, company: true },
       }),
+      safeAdmin2Rows(`SELECT * FROM "SuperAdminPackage" ORDER BY "createdAt" DESC`),
+      safeAdmin2Rows(`SELECT * FROM "SuperAdminPurchaseTransaction" ORDER BY "purchaseDate" DESC, "createdAt" DESC`),
     ]);
 
     const activeCompanies = companies.filter((item) => item.status).length;
-    const totalEarnings = sales.reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
+    const currentCompanies = companies.filter((company) => new Date(company.createdAt) >= currentMonthStart).length;
+    const previousCompanies = companies.filter((company) => {
+      const createdAt = new Date(company.createdAt);
+      return createdAt >= previousMonthStart && createdAt < currentMonthStart;
+    }).length;
 
-    const recentTransactions = sales.map((sale) => ({
+    const activeCompaniesCurrent = companies.filter((company) => company.status && new Date(company.createdAt) >= currentMonthStart).length;
+    const activeCompaniesPrevious = companies.filter((company) => {
+      const createdAt = new Date(company.createdAt);
+      return company.status && createdAt >= previousMonthStart && createdAt < currentMonthStart;
+    }).length;
+
+    const currentUsers = users.filter((user) => new Date(user.createdAt || user.joinedAt) >= currentMonthStart).length;
+    const previousUsers = users.filter((user) => {
+      const createdAt = new Date(user.createdAt || user.joinedAt);
+      return createdAt >= previousMonthStart && createdAt < currentMonthStart;
+    }).length;
+
+    const totalEarnings = sales.reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
+    const currentEarnings = sales
+      .filter((sale) => new Date(sale.createdAt) >= currentMonthStart)
+      .reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
+    const previousEarnings = sales
+      .filter((sale) => {
+        const createdAt = new Date(sale.createdAt);
+        return createdAt >= previousMonthStart && createdAt < currentMonthStart;
+      })
+      .reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
+
+    const activePackages = packageRows.filter((item) => normalizeStatus(item.status || "Active").toLowerCase() === "active").length;
+    const paidTransactions = transactionRows.filter((item) => normalizeStatus(item.status || "Paid").toLowerCase() === "paid").length;
+    const packageRevenue = transactionRows.reduce((sum, item) => sum + toNumber(item.amount), 0);
+    const currentPackages = packageRows.filter((item) => new Date(item.createdAt) >= currentMonthStart).length;
+    const previousPackages = packageRows.filter((item) => {
+      const createdAt = new Date(item.createdAt);
+      return createdAt >= previousMonthStart && createdAt < currentMonthStart;
+    }).length;
+    const currentPackageRevenue = transactionRows
+      .filter((item) => new Date(item.purchaseDate || item.createdAt) >= currentMonthStart)
+      .reduce((sum, item) => sum + toNumber(item.amount), 0);
+    const previousPackageRevenue = transactionRows
+      .filter((item) => {
+        const createdAt = new Date(item.purchaseDate || item.createdAt);
+        return createdAt >= previousMonthStart && createdAt < currentMonthStart;
+      })
+      .reduce((sum, item) => sum + toNumber(item.amount), 0);
+
+    const companyStats = {
+      totalCompanies: makeAdmin2Stat({
+        title: "Total Companies",
+        value: companies.length,
+        previousValue: previousCompanies,
+        spark: makeAdmin2MonthlyCountSpark(companies, "createdAt"),
+      }),
+      activeCompanies: makeAdmin2Stat({
+        title: "Active Companies",
+        value: activeCompanies,
+        previousValue: activeCompaniesPrevious,
+        spark: makeAdmin2MonthlyCountSpark(companies.filter((item) => item.status), "createdAt"),
+      }),
+      totalSubscribers: makeAdmin2Stat({
+        title: "Total Subscribers",
+        value: users.length,
+        previousValue: previousUsers,
+        spark: makeAdmin2MonthlyCountSpark(users, "createdAt"),
+      }),
+      totalEarnings: makeAdmin2Stat({
+        title: "Total Earnings",
+        value: totalEarnings,
+        previousValue: previousEarnings,
+        spark: makeAdmin2MonthlyCountSpark(sales, "createdAt", "grandTotal"),
+      }),
+    };
+
+    const packageStats = {
+      totalCompanies: makeAdmin2Stat({
+        title: "Total Packages",
+        value: packageRows.length,
+        previousValue: previousPackages,
+        spark: makeAdmin2MonthlyCountSpark(packageRows, "createdAt"),
+      }),
+      activeCompanies: makeAdmin2Stat({
+        title: "Active Packages",
+        value: activePackages,
+        previousValue: previousPackages,
+        spark: makeAdmin2MonthlyCountSpark(packageRows.filter((item) => normalizeStatus(item.status || "Active").toLowerCase() === "active"), "createdAt"),
+      }),
+      totalSubscribers: makeAdmin2Stat({
+        title: "Paid Transactions",
+        value: paidTransactions,
+        previousValue: transactionRows.filter((item) => {
+          const createdAt = new Date(item.purchaseDate || item.createdAt);
+          return normalizeStatus(item.status || "Paid").toLowerCase() === "paid" && createdAt >= previousMonthStart && createdAt < currentMonthStart;
+        }).length,
+        spark: makeAdmin2MonthlyCountSpark(transactionRows, "purchaseDate"),
+      }),
+      totalEarnings: makeAdmin2Stat({
+        title: "Package Revenue",
+        value: packageRevenue,
+        previousValue: previousPackageRevenue,
+        spark: makeAdmin2MonthlyCountSpark(transactionRows, "purchaseDate", "amount"),
+      }),
+    };
+
+    const recentTransactions = sales.slice(0, 5).map((sale) => ({
       id: sale.id,
       name: sale.company?.name || sale.customer?.name || "Zensoft Lab",
       orderNo: sale.invoiceNo || sale.transactionNo || sale.id,
@@ -950,12 +1125,24 @@ const getAdminDashboard2 = async (req, res, next) => {
       initials: getInitials(company.name),
     }));
 
-    const recentPlanExpired = companies.slice(0, 5).map((company) => ({
-      id: company.id,
-      name: company.name,
-      expiredDate: company.updatedAt ? formatDate(company.updatedAt) : "-",
-      initials: getInitials(company.name),
+    const recentPlanExpired = transactionRows.slice(0, 5).map((transaction) => ({
+      id: transaction.id,
+      name: transaction.companyName || transaction.packageName || "Company",
+      expiredDate: transaction.expiryDate ? formatDate(transaction.expiryDate) : "-",
+      initials: getInitials(transaction.companyName || transaction.packageName || "Company"),
     }));
+
+    const newCompaniesToday = companies.filter((company) => {
+      const d = new Date(company.createdAt);
+      const today = new Date();
+      return d.toDateString() === today.toDateString();
+    }).length;
+
+    const newPackagesToday = packageRows.filter((item) => {
+      const d = new Date(item.createdAt);
+      const today = new Date();
+      return d.toDateString() === today.toDateString();
+    }).length;
 
     return res.status(200).json({
       success: true,
@@ -963,21 +1150,18 @@ const getAdminDashboard2 = async (req, res, next) => {
       data: {
         welcome: {
           name: req.user?.fullName?.split(" ")?.[0] || "Admin",
-          newCompaniesToday: companies.filter((company) => {
-            const d = new Date(company.createdAt);
-            const today = new Date();
-            return d.toDateString() === today.toDateString();
-          }).length,
+          activeTab: tab,
+          newCompanies: tab === "packages" ? newPackagesToday : newCompaniesToday,
+          newCompaniesToday,
+          newPackagesToday,
         },
-        stats: {
-          totalCompanies: companies.length,
-          activeCompanies,
-          totalSubscribers: users.length,
-          totalEarnings,
-        },
+        stats: tab === "packages" ? packageStats : companyStats,
         recentTransactions,
         recentlyRegistered,
         recentPlanExpired,
+        summary: {
+          totalOrders: sales.length,
+        },
       },
     });
   } catch (error) {
