@@ -10,11 +10,19 @@ const formatMoney = (value) => {
   });
 };
 
+const normalizeStat = (value) => {
+  if (typeof value === "number" || typeof value === "string") {
+    return { value };
+  }
+
+  return value || {};
+};
+
 export default function StatsRow({ stats = {}, loading = false }) {
-  const totalCompanies = stats.totalCompanies || {};
-  const activeCompanies = stats.activeCompanies || {};
-  const totalSubscribers = stats.totalSubscribers || {};
-  const totalEarnings = stats.totalEarnings || {};
+  const totalCompanies = normalizeStat(stats.totalCompanies);
+  const activeCompanies = normalizeStat(stats.activeCompanies);
+  const totalSubscribers = normalizeStat(stats.totalSubscribers);
+  const totalEarnings = normalizeStat(stats.totalEarnings);
 
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -23,7 +31,7 @@ export default function StatsRow({ stats = {}, loading = false }) {
         iconBg="bg-slate-900 text-white"
         badgeText={loading ? "..." : totalCompanies.badgeText || "+0%"}
         badgeTone={totalCompanies.badgeTone || "success"}
-        title="Total Companies"
+        title={totalCompanies.title || "Total Companies"}
         value={loading ? "..." : formatNumber(totalCompanies.value)}
         spark={{
           values: totalCompanies.spark || [3, 7, 5, 6, 7, 6, 8],
@@ -36,7 +44,7 @@ export default function StatsRow({ stats = {}, loading = false }) {
         iconBg="bg-slate-900 text-white"
         badgeText={loading ? "..." : activeCompanies.badgeText || "+0%"}
         badgeTone={activeCompanies.badgeTone || "success"}
-        title="Active Companies"
+        title={activeCompanies.title || "Active Companies"}
         value={loading ? "..." : formatNumber(activeCompanies.value)}
         spark={{
           values: activeCompanies.spark || [2, 4, 6, 5, 7, 8, 7],
@@ -49,7 +57,7 @@ export default function StatsRow({ stats = {}, loading = false }) {
         iconBg="bg-slate-900 text-white"
         badgeText={loading ? "..." : totalSubscribers.badgeText || "+0%"}
         badgeTone={totalSubscribers.badgeTone || "success"}
-        title="Total Subscribers"
+        title={totalSubscribers.title || "Total Subscribers"}
         value={loading ? "..." : formatNumber(totalSubscribers.value)}
         spark={{
           values: totalSubscribers.spark || [3, 3, 4, 6, 6, 7, 6],
@@ -62,7 +70,7 @@ export default function StatsRow({ stats = {}, loading = false }) {
         iconBg="bg-slate-900 text-white"
         badgeText={loading ? "..." : totalEarnings.badgeText || "+0%"}
         badgeTone={totalEarnings.badgeTone || "success"}
-        title="Total Earnings"
+        title={totalEarnings.title || "Total Earnings"}
         value={loading ? "..." : formatMoney(totalEarnings.value)}
         spark={{
           values: totalEarnings.spark || [4, 6, 7, 8, 7, 9, 10],

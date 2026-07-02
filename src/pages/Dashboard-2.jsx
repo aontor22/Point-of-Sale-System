@@ -85,7 +85,7 @@ export default function Dashboard2() {
 
       <WelcomeBanner
         name={dashboard.welcome?.name || "User"}
-        newCompanies={dashboard.welcome?.newCompanies || 0}
+        newCompanies={dashboard.welcome?.newCompanies ?? dashboard.welcome?.newCompaniesToday ?? 0}
         active={tab}
         onChange={handleTabChange}
       />
