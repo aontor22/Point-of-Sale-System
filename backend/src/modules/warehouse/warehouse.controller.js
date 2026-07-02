@@ -1,5 +1,26 @@
 const prisma = require("../../config/prisma");
 
+const fileToDataUrl = (file) => {
+  if (!file || !file.buffer || !file.mimetype) return "";
+  return `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
+};
+
+const pickImageValue = (req, existingImage = undefined) => {
+  const uploadedImage = fileToDataUrl(req.file);
+  if (uploadedImage) return uploadedImage;
+
+  const bodyImage =
+    req.body.imageUrl !== undefined ? req.body.imageUrl : req.body.image;
+
+  if (bodyImage !== undefined) {
+    const imageText = String(bodyImage || "").trim();
+    return imageText || null;
+  }
+
+  return existingImage;
+};
+
+
 const toNumber = (value, fallback = 0) => {
   if (value === undefined || value === null || value === "") return fallback;
 
@@ -113,12 +134,15 @@ const createWarehouse = async (req, res, next) => {
       });
     }
 
+    const image = pickImageValue(req, null);
+
     const warehouse = await prisma.warehouse.create({
       data: {
         companyId: req.user.companyId,
         name,
         contactPerson: contactPerson || null,
         phone: phone || null,
+        image,
         address: address || null,
         status: toBoolean(status, true),
 
@@ -167,12 +191,15 @@ const updateWarehouse = async (req, res, next) => {
       });
     }
 
+    const image = pickImageValue(req, existingWarehouse.image);
+
     const warehouse = await prisma.warehouse.update({
       where: { id },
       data: {
         ...(name !== undefined && { name }),
         ...(contactPerson !== undefined && { contactPerson }),
         ...(phone !== undefined && { phone }),
+        ...(image !== undefined && { image }),
         ...(address !== undefined && { address }),
         ...(status !== undefined && { status: toBoolean(status) }),
 

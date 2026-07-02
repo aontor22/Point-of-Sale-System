@@ -266,6 +266,7 @@ model Warehouse {
   companyId     String
   name          String
   contactPerson String?
+  image         String?
   phone         String?
   address       String?
   status        Boolean @default(true)

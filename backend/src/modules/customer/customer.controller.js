@@ -1,5 +1,34 @@
 const prisma = require("../../config/prisma");
 
+const fileToDataUrl = (file) => {
+  if (!file || !file.buffer || !file.mimetype) return "";
+  return `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
+};
+
+const pickImageValue = (req, existingImage = undefined) => {
+  const uploadedImage = fileToDataUrl(req.file);
+  if (uploadedImage) return uploadedImage;
+
+  const bodyImage =
+    req.body.imageUrl !== undefined ? req.body.imageUrl : req.body.image;
+
+  if (bodyImage !== undefined) {
+    const imageText = String(bodyImage || "").trim();
+    return imageText || null;
+  }
+
+  return existingImage;
+};
+
+const toBoolean = (value, fallback = true) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+  if (["true", "active", "1", "yes"].includes(String(value).toLowerCase())) return true;
+  if (["false", "inactive", "0", "no"].includes(String(value).toLowerCase())) return false;
+  return Boolean(value);
+};
+
+
 const generateCustomerCode = async (companyId) => {
   const count = await prisma.customer.count({
     where: { companyId },
@@ -98,6 +127,8 @@ const createCustomer = async (req, res, next) => {
       status,
     } = req.body;
 
+    const image = pickImageValue(req, null);
+
     if (!name) {
       return res.status(400).json({
         success: false,
@@ -132,8 +163,9 @@ const createCustomer = async (req, res, next) => {
         email,
         phone,
         country,
+        image,
         address,
-        status: status === undefined ? true : Boolean(status),
+        status: toBoolean(status, true),
       },
     });
 
@@ -175,6 +207,8 @@ const updateCustomer = async (req, res, next) => {
       });
     }
 
+    const image = pickImageValue(req, existingCustomer.image);
+
     if (code && code !== existingCustomer.code) {
       const duplicateCustomer = await prisma.customer.findFirst({
         where: {
@@ -203,8 +237,9 @@ const updateCustomer = async (req, res, next) => {
         ...(email !== undefined && { email }),
         ...(phone !== undefined && { phone }),
         ...(country !== undefined && { country }),
+        ...(image !== undefined && { image }),
         ...(address !== undefined && { address }),
-        ...(status !== undefined && { status: Boolean(status) }),
+        ...(status !== undefined && { status: toBoolean(status) }),
       },
     });
 
