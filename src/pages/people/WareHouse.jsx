@@ -589,28 +589,17 @@ export default function WarehousePage() {
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                {renderPeopleImage(r, "WH", "warehouses")}
+                                                {/* {renderPeopleImage(r, "WH", "warehouses")} */}
                                                 <span className="font-medium">{r.name || "-"}</span>
                                             </div>
                                         </TableCell>
 
-                                        <TableCell>
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-100 text-xs font-semibold uppercase">
-                                                    {r.contactPerson
-                                                        ? r.contactPerson
-                                                            .split(" ")
-                                                            .map((word) => word[0])
-                                                            .join("")
-                                                            .slice(0, 2)
-                                                        : "WH"}
-                                                </div>
-
-                                                <div className="flex flex-col">
-                                                    <span className="font-medium">
-                                                        {r.contactPerson || "-"}
-                                                    </span>
-                                                </div>
+                                        <TableCell> 
+                                            <div className="flex flex-col">
+                                                {renderPeopleImage(r, "WH", "warehouses")}
+                                                <span className="font-medium">
+                                                    {r.contactPerson || "-"}
+                                                </span>
                                             </div>
                                         </TableCell>
 
