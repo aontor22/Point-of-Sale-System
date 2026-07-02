@@ -595,7 +595,7 @@ export default function WarehousePage() {
                                         </TableCell>
 
                                         <TableCell> 
-                                            <div className="flex flex-col">
+                                            <div className="flex items-center gap-3">
                                                 {renderPeopleImage(r, "WH", "warehouses")}
                                                 <span className="font-medium">
                                                     {r.contactPerson || "-"}
