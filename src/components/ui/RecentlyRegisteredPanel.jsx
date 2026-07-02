@@ -29,8 +29,8 @@ export default function RecentlyRegisteredPanel({
   const list = items.length ? items : companies.length ? companies : data;
 
   return (
-    <div className="h-full rounded-md border bg-white shadow-sm dark:bg-slate-800">
-      <div className="flex h-[58px] items-center justify-between border-b px-6">
+    <div className="h-full rounded-md border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:shadow-none">
+      <div className="flex h-[58px] items-center justify-between border-b border-slate-200 px-6 dark:border-slate-700">
         <h3 className="text-[15px] font-semibold text-slate-800 dark:text-slate-100">
           Recently Registered
         </h3>

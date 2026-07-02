@@ -413,7 +413,6 @@ body,
   }
 
   .dark .bg-white:not([class*="dark:bg"]),
-  .dark [class*="bg-white/"]:not([class*="dark:bg"]),
   .dark [class*="bg-[#FBFBFB]"]:not([class*="dark:bg"]),
   .dark [class*="bg-[#F8FAFC]"]:not([class*="dark:bg"]),
   .dark [class*="bg-[#F9FAFB]"]:not([class*="dark:bg"]),

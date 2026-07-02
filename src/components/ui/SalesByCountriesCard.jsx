@@ -35,15 +35,15 @@ export default function SalesByCountriesCard({
   const stroke = "rgba(15, 23, 42, 0.06)";
 
   return (
-    <Card className="w-full">
+    <Card className="w-full border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:shadow-none">
       <CardHeader className="flex flex-row items-center justify-between pb-4">
-        <CardTitle className="text-[15px] font-semibold">
+        <CardTitle className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
           Sales by Countries
         </CardTitle>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="outline" className="h-8 gap-2">
+            <Button size="sm" variant="outline" className="h-8 gap-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
               {rangeLabels[selectedRange] || "This Week"}
               <ChevronDown className="h-4 w-4 opacity-70" />
             </Button>
@@ -63,7 +63,7 @@ export default function SalesByCountriesCard({
       </CardHeader>
 
       <CardContent className="pt-0">
-        <div className="rounded-xl border bg-background p-4">
+        <div className="rounded-xl border border-slate-200 bg-background p-4 dark:border-slate-700 dark:bg-slate-950/40">
           {loading ? (
             <div className="flex h-[318px] items-center justify-center text-sm text-muted-foreground">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -134,13 +134,13 @@ export default function SalesByCountriesCard({
                     {label || "No Country"}
                   </div>
 
-                  <div className="mt-2 mx-auto w-max rounded-lg bg-white px-4 py-2 text-xs font-medium text-slate-700 shadow-sm ring-1 ring-black/5">
+                  <div className="mt-2 mx-auto w-max rounded-lg bg-white px-4 py-2 text-xs font-medium text-slate-700 shadow-sm ring-1 ring-black/5 dark:bg-slate-800 dark:text-slate-100 dark:ring-white/10">
                     {Number(sales || 0).toLocaleString()} Sales
                   </div>
                 </div>
               </div>
 
-              <div className="mt-3 border-t pt-3 text-center text-xs">
+              <div className="mt-3 border-t border-slate-200 pt-3 text-center text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300">
                 <span
                   className={
                     Number(changePercent || 0) >= 0

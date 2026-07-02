@@ -30,14 +30,14 @@ export default function BestSellerCard({
   }));
 
   return (
-    <Card className="w-full">
-      <CardHeader className="flex flex-row items-center border-b -pb-0 justify-between space-y-0">
+    <Card className="w-full border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:shadow-none">
+      <CardHeader className="flex flex-row items-center border-b border-slate-200 -pb-0 justify-between space-y-0 dark:border-slate-700">
         <CardTitle className="text-sm font-semibold">Best Seller</CardTitle>
 
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 border px-2 text-xs"
+          className="h-7 border border-slate-200 px-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
           onClick={onViewAll}
         >
           View All <ChevronRight className="h-3.5 w-3.5" />
@@ -55,7 +55,7 @@ export default function BestSellerCard({
             No best seller data found
           </div>
         ) : (
-          <div className="divide-y">
+          <div className="divide-y divide-slate-200 dark:divide-slate-700">
             {list.map((it, idx) => (
               <div key={idx} className="flex items-center justify-between py-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -67,18 +67,18 @@ export default function BestSellerCard({
                   </Avatar>
 
                   <div className="min-w-0">
-                    <p className="text-sm font-medium leading-tight truncate">
+                    <p className="text-sm font-medium leading-tight truncate text-slate-900 dark:text-slate-100">
                       {it.name}
                     </p>
-                    <p className="text-xs text-muted-foreground leading-tight">
+                    <p className="text-xs text-muted-foreground leading-tight dark:text-slate-400">
                       {it.price}
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground">Sales</p>
-                  <p className="text-sm font-semibold">{it.sales}</p>
+                  <p className="text-xs text-muted-foreground dark:text-slate-400">Sales</p>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{it.sales}</p>
                 </div>
               </div>
             ))}

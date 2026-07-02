@@ -9,7 +9,7 @@ export default function WelcomeBanner({
   const isCompanies = active === "companies";
 
   return (
-    <div className="relative w-full overflow-hidden rounded-sm bg-gradient-to-r from-sky-500 to-cyan-500 p-10 text-white shadow-sm">
+    <div className="relative w-full overflow-hidden rounded-sm bg-gradient-to-r from-sky-500 to-cyan-500 p-10 text-white shadow-sm dark:from-sky-600 dark:to-cyan-500">
       <span className="pointer-events-none absolute -left-6 -top-6 h-20 w-20 rounded-full bg-white/20 blur-[2px]" />
       <span className="pointer-events-none absolute -right-8 -top-6 h-24 w-24 rounded-full bg-white/15 blur-[2px]" />
       <span className="pointer-events-none absolute -right-10 bottom-0 h-24 w-40 rounded-tl-[80px] bg-white/20 blur-[2px]" />

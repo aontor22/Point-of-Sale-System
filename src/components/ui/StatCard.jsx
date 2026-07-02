@@ -46,10 +46,10 @@ export default function StatCard({
   }[badgeTone];
 
   return (
-    <Card className="h-full rounded-sm">
+    <Card className="h-full rounded-sm border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:shadow-none">
       <CardContent className="p-0">
         <div className="flex items-start justify-between px-6">
-          <div className={cn("grid h-11 w-11 place-items-center rounded-sm", iconBg)}>
+          <div className={cn("grid h-11 w-11 place-items-center rounded-sm dark:bg-slate-800 dark:text-slate-100", iconBg)}>
             {icon}
           </div>
 
@@ -70,9 +70,9 @@ export default function StatCard({
         <div className=" px-6 pt-5">
           <div className="flex items-end justify-between gap-3">
             <div className="">
-              <div className="text-[28px] flex-1 font-semibold leading-none tracking-tight sm:text-[32px]">
+              <div className="text-[28px] flex-1 font-semibold leading-none tracking-tight text-slate-950 dark:text-slate-50 sm:text-[32px]">
                 {value}
-            <p className="text-sm mt-3 text-muted-foreground">{title}</p>
+            <p className="text-sm mt-3 text-muted-foreground dark:text-slate-300">{title}</p>
               </div>
             </div>
             <div className="shrink-0">

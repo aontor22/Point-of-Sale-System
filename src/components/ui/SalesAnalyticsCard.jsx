@@ -58,15 +58,15 @@ export default function SalesAnalyticsCard({
     maxValue > 0 ? Math.ceil(maxValue / 1000) * 1000 + 5000 : 10000;
 
   return (
-    <Card className="w-full">
+    <Card className="w-full border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:shadow-none">
       <CardHeader className="flex flex-row items-center justify-between pb-4">
-        <CardTitle className="text-[15px] font-semibold">
+        <CardTitle className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
           Sales Analytics
         </CardTitle>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="outline" className="h-8 gap-2">
+            <Button size="sm" variant="outline" className="h-8 gap-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
               <Calendar className="h-4 w-4" />
               {year}
               <ChevronDown className="h-3.5 w-3.5 opacity-70" />
