@@ -143,6 +143,50 @@ const login = async (req, res, next) => {
   }
 };
 
+
+const loginPreview = async (req, res, next) => {
+  try {
+    const email = String(req.query.email || "").trim().toLowerCase();
+
+    if (!email) {
+      return res.status(200).json({
+        success: true,
+        message: "Login user preview fetched successfully",
+        data: { user: null },
+      });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        avatar: true,
+        status: true,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Login user preview fetched successfully",
+      data: {
+        user: user
+          ? {
+              id: user.id,
+              fullName: user.fullName,
+              email: user.email,
+              avatar: user.avatar,
+              status: user.status,
+            }
+          : null,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getMe = async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({
@@ -164,5 +208,6 @@ const getMe = async (req, res, next) => {
 
 module.exports = {
   login,
+  loginPreview,
   getMe,
 };
