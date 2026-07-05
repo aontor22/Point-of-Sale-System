@@ -312,7 +312,7 @@ export function useProductsPage() {
         try {
             setLoading(true);
 
-            const data = await getProducts();
+            const data = await getProducts({ page: 1, limit: 1000 });
 
             const productList = Array.isArray(data)
                 ? data
