@@ -42,6 +42,14 @@ export const saveAuth = ({ token, user }) => {
   return normalizedUser;
 };
 
+export const getLoginUserPreview = async (email) => {
+  const response = await api.get("/auth/login-preview", {
+    params: { email },
+  });
+
+  return normalizeUser(response.data?.data?.user || response.data?.user || null);
+};
+
 export const loginUser = async (email, password) => {
   const response = await api.post("/auth/login", {
     email,

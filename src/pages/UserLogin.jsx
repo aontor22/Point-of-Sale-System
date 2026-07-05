@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,19 +11,82 @@ import { Eye, EyeOff, Mail } from "lucide-react";
 import logo from "@/assets/image1.png";
 import user from "@/assets/user.svg";
 import { useNavigate, useLocation } from "react-router-dom";
-import { loginUser } from "../services/authService";
+import { getLoginUserPreview, loginUser } from "../services/authService";
 
 export default function UserLogin() {
   const navigate = useNavigate();
   const location = useLocation();
+  const emailInputRef = useRef(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loginPreviewUser, setLoginPreviewUser] = useState(null);
 
   const redirectTo = location.state?.from?.pathname || "/dashboard/admin";
+
+  const previewAvatar = useMemo(
+    () => loginPreviewUser?.avatar || user,
+    [loginPreviewUser?.avatar]
+  );
+
+  const previewName = loginPreviewUser?.fullName || "User";
+
+  const previewFallback = useMemo(() => {
+    const source = loginPreviewUser?.fullName || email || "AC";
+
+    return String(source)
+      .trim()
+      .split(/\s+|@/)
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "AC";
+  }, [email, loginPreviewUser?.fullName]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const autofillEmail = emailInputRef.current?.value || "";
+
+      if (autofillEmail && !email) {
+        setEmail(autofillEmail);
+      }
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [email]);
+
+  useEffect(() => {
+    const trimmedEmail = email.trim().toLowerCase();
+
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
+      setLoginPreviewUser(null);
+      return undefined;
+    }
+
+    let isActive = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const previewUser = await getLoginUserPreview(trimmedEmail);
+
+        if (isActive) {
+          setLoginPreviewUser(previewUser);
+        }
+      } catch (_error) {
+        if (isActive) {
+          setLoginPreviewUser(null);
+        }
+      }
+    }, 350);
+
+    return () => {
+      isActive = false;
+      window.clearTimeout(timer);
+    };
+  }, [email]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -82,10 +145,10 @@ export default function UserLogin() {
             <div className="flex flex-col items-center gap-3">
               <Avatar className="h-24 w-24 ring-2 ring-sky-100">
                 <AvatarImage
-                  src={user}
-                  alt="User"
+                  src={previewAvatar}
+                  alt={previewName}
                 />
-                <AvatarFallback>AC</AvatarFallback>
+                <AvatarFallback>{previewFallback}</AvatarFallback>
               </Avatar>
 
               <p className="text-lg font-bold text-slate-900 dark:text-slate-300">
@@ -100,6 +163,7 @@ export default function UserLogin() {
               <div>
                 <div className="relative">
                   <Input
+                    ref={emailInputRef}
                     type="email"
                     placeholder="Enter your email"
                     value={email}
