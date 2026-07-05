@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   CreditCard,
   Minus,
@@ -8,10 +8,12 @@ import {
   RotateCcw,
   Scissors,
   Trash2,
+  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -19,8 +21,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const formatMoney = (value) => `৳ ${Number(value || 0).toLocaleString()}`;
+
+
+const PAYMENT_METHODS = [
+  { value: "CASH", label: "Cash" },
+  { value: "CARD", label: "Card" },
+  { value: "BKASH", label: "bKash" },
+  { value: "NAGAD", label: "Nagad" },
+  { value: "ROCKET", label: "Rocket" },
+  { value: "BANK", label: "Bank" },
+];
+
+const makeSplitRow = (method = "CASH", amount = "") => ({
+  id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+  method,
+  amount,
+  referenceNo: "",
+});
 
 export default function Pos2CheckoutPanel({
   cartArray = [],
@@ -38,6 +65,58 @@ export default function Pos2CheckoutPanel({
   clearCart,
   submitOrder,
 }) {
+  const [splitOpen, setSplitOpen] = useState(false);
+  const [splitRows, setSplitRows] = useState([makeSplitRow("CASH", "")]);
+
+  const splitPaidTotal = useMemo(
+    () => splitRows.reduce((sum, row) => sum + Number(row.amount || 0), 0),
+    [splitRows]
+  );
+  const splitRemaining = Number((Number(grandTotal || 0) - splitPaidTotal).toFixed(2));
+  const canSubmitSplit =
+    cartArray.length > 0 &&
+    Number(grandTotal || 0) > 0 &&
+    Math.abs(splitRemaining) < 0.01 &&
+    splitRows.every((row) => row.method && Number(row.amount || 0) > 0);
+
+  useEffect(() => {
+    if (!splitOpen) return;
+
+    const total = Number(grandTotal || 0).toFixed(2);
+    setSplitRows([
+      makeSplitRow(paymentMethod && paymentMethod !== "MULTIPLE" ? paymentMethod : "CASH", total),
+    ]);
+  }, [grandTotal, paymentMethod, splitOpen]);
+
+  const updateSplitRow = (id, key, value) => {
+    setSplitRows((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, [key]: value } : row))
+    );
+  };
+
+  const addSplitRow = () => {
+    setSplitRows((prev) => [...prev, makeSplitRow("CASH", "")]);
+  };
+
+  const removeSplitRow = (id) => {
+    setSplitRows((prev) => (prev.length > 1 ? prev.filter((row) => row.id !== id) : prev));
+  };
+
+  const submitSplitBill = () => {
+    if (!canSubmitSplit) return;
+
+    submitOrder("COMPLETED", {
+      paymentMethod: "MULTIPLE",
+      paidAmount: splitPaidTotal,
+      splitPayments: splitRows.map((row) => ({
+        paymentMethod: row.method,
+        amount: Number(row.amount || 0),
+        referenceNo: row.referenceNo?.trim() || undefined,
+      })),
+    });
+    setSplitOpen(false);
+  };
+
   return (
     <aside className="sticky top-0 w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
       <div className="flex items-center justify-between border-b pb-3 dark:border-slate-700">
@@ -229,7 +308,7 @@ export default function Pos2CheckoutPanel({
             variant="outline"
             className="border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100"
             disabled={saving || cartArray.length === 0}
-            onClick={() => alert("Split Bill UI will be connected next.")}
+            onClick={() => setSplitOpen(true)}
           >
             <Scissors className="mr-1 h-4 w-4" />
             Split
@@ -246,6 +325,136 @@ export default function Pos2CheckoutPanel({
           </Button>
         </div>
       </div>
+
+      <Dialog open={splitOpen} onOpenChange={setSplitOpen}>
+        <DialogContent className="max-w-2xl dark:border-slate-700 dark:bg-slate-900">
+          <DialogHeader>
+            <DialogTitle>Split Bill</DialogTitle>
+            <DialogDescription>
+              Split the grand total into multiple payment methods.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-3 rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800/70">
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Grand Total</p>
+                <p className="font-bold text-slate-900 dark:text-white">{formatMoney(grandTotal)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Split Paid</p>
+                <p className="font-bold text-emerald-600">{formatMoney(splitPaidTotal)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Remaining</p>
+                <p className={`font-bold ${Math.abs(splitRemaining) < 0.01 ? "text-emerald-600" : "text-red-600"}`}>
+                  {formatMoney(Math.max(splitRemaining, 0))}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {splitRows.map((row, index) => (
+                <div
+                  key={row.id}
+                  className="grid grid-cols-1 gap-3 rounded-xl border p-3 dark:border-slate-700 md:grid-cols-[170px_1fr_1fr_36px]"
+                >
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Method {index + 1}
+                    </label>
+                    <Select
+                      value={row.method}
+                      onValueChange={(value) => updateSplitRow(row.id, "method", value)}
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue placeholder="Method" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PAYMENT_METHODS.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Amount
+                    </label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="h-10"
+                      value={row.amount}
+                      onChange={(event) => updateSplitRow(row.id, "amount", event.target.value)}
+                      placeholder="0.00"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Reference / Note
+                    </label>
+                    <Input
+                      className="h-10"
+                      value={row.referenceNo}
+                      onChange={(event) => updateSplitRow(row.id, "referenceNo", event.target.value)}
+                      placeholder="Optional"
+                    />
+                  </div>
+
+                  <div className="flex items-end">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-10 w-10 text-red-500 hover:bg-red-50 hover:text-red-600"
+                      disabled={splitRows.length === 1}
+                      onClick={() => removeSplitRow(row.id)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full border-dashed"
+              onClick={addSplitRow}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add Payment Split
+            </Button>
+
+            {!canSubmitSplit && cartArray.length > 0 ? (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
+                Split amounts must match the grand total before completing the bill.
+              </p>
+            ) : null}
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setSplitOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              className="bg-blue-600 text-white hover:bg-blue-700"
+              disabled={saving || !canSubmitSplit}
+              onClick={submitSplitBill}
+            >
+              {saving ? "Processing..." : "Complete Split Bill"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </aside>
   );
 }

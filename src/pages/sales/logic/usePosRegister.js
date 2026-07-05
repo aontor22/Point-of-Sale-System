@@ -237,7 +237,7 @@ export function usePosRegister() {
     setCart({});
   };
 
-  const submitOrder = async (status = "COMPLETED") => {
+  const submitOrder = async (status = "COMPLETED", options = {}) => {
     if (cartArray.length === 0) {
       alert("Please select at least one product.");
       return;
@@ -251,8 +251,14 @@ export function usePosRegister() {
         storeId: storeId && storeId !== "all" ? storeId : null,
         warehouseId: warehouseId && warehouseId !== "all" ? warehouseId : null,
         status,
-        paymentMethod,
-        paidAmount: status === "COMPLETED" ? grandTotal : 0,
+        paymentMethod: options.paymentMethod || paymentMethod,
+        paidAmount:
+          options.paidAmount !== undefined
+            ? options.paidAmount
+            : status === "COMPLETED"
+            ? grandTotal
+            : 0,
+        splitPayments: options.splitPayments || undefined,
         discount,
         tax,
         shipping,
