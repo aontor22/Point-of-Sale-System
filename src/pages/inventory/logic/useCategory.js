@@ -143,7 +143,7 @@ export function useCategory() {
     const normalizeCategoryPayload = (data) => {
         return {
             name: data.category?.trim(),
-            slug: data.categorySlug?.trim() || generateCategorySlug(data.category),
+            slug: generateCategorySlug(data.category) || data.categorySlug?.trim(),
             status:
                 data.status === true ||
                 data.status === "true" ||
@@ -243,7 +243,9 @@ export function useCategory() {
             return;
         }
 
-        if (!newCategory.categorySlug?.trim() && !generateCategorySlug(newCategory.category)) {
+        const generatedSlug = generateCategorySlug(newCategory.category);
+
+        if (!generatedSlug) {
             appToast.warning("Category slug is required");
             return;
         }
@@ -272,7 +274,9 @@ export function useCategory() {
             return;
         }
 
-        if (!updated.categorySlug?.trim() && !generateCategorySlug(updated.category)) {
+        const generatedSlug = generateCategorySlug(updated.category);
+
+        if (!generatedSlug) {
             appToast.warning("Category slug is required");
             return;
         }
