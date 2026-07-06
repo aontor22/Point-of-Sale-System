@@ -330,9 +330,9 @@ export function useProductsPage() {
     const fetchDropdownData = async () => {
         try {
             const [categoryData, brandData, unitData] = await Promise.all([
-                getCategories(),
-                getBrands(),
-                getUnits(),
+                getCategories({ limit: 1000 }),
+                getBrands({ limit: 1000 }),
+                getUnits({ limit: 1000 }),
             ]);
 
             const categoryList = Array.isArray(categoryData)
