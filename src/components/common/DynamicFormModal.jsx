@@ -36,11 +36,19 @@ export default function DynamicFormModal({
 
     const handleChange = (e) => {
         const { name, value, files, type } = e.target;
+        const nextValue = type === "file" ? files?.[0] || null : value;
+        const field = fields.find((item) => item.name === name);
 
-        setFormData((prev) => ({
-            ...prev,
-            [name]: type === "file" ? files?.[0] || null : value,
-        }));
+        setFormData((prev) => {
+            if (field?.onChangeValue) {
+                return field.onChangeValue(nextValue, prev);
+            }
+
+            return {
+                ...prev,
+                [name]: nextValue,
+            };
+        });
     };
 
     const handleValueChange = (name, value) => {

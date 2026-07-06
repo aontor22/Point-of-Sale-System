@@ -30,6 +30,16 @@ export const CATEGORY_VIEW_FIELDS = [
     { key: "status", label: "Status" },
 ];
 
+const generateCategorySlug = (value = "") => {
+    return String(value)
+        .toLowerCase()
+        .trim()
+        .replace(/&/g, "and")
+        .replace(/['"]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+};
+
 const StatusSelectInput = (value, setValue) => {
     const selectedValue =
         value === false ||
@@ -74,6 +84,11 @@ export const CATEGORY_FORM_FIELDS = [
         label: "Category",
         type: "text",
         required: true,
+        onChangeValue: (value, prev) => ({
+            ...prev,
+            category: value,
+            categorySlug: generateCategorySlug(value),
+        }),
     },
     {
         name: "categorySlug",
@@ -128,7 +143,7 @@ export function useCategory() {
     const normalizeCategoryPayload = (data) => {
         return {
             name: data.category?.trim(),
-            slug: data.categorySlug?.trim(),
+            slug: data.categorySlug?.trim() || generateCategorySlug(data.category),
             status:
                 data.status === true ||
                 data.status === "true" ||
@@ -228,7 +243,7 @@ export function useCategory() {
             return;
         }
 
-        if (!newCategory.categorySlug?.trim()) {
+        if (!newCategory.categorySlug?.trim() && !generateCategorySlug(newCategory.category)) {
             appToast.warning("Category slug is required");
             return;
         }
@@ -257,7 +272,7 @@ export function useCategory() {
             return;
         }
 
-        if (!updated.categorySlug?.trim()) {
+        if (!updated.categorySlug?.trim() && !generateCategorySlug(updated.category)) {
             appToast.warning("Category slug is required");
             return;
         }
