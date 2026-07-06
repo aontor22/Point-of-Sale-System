@@ -312,7 +312,7 @@ export function useProductsPage() {
         try {
             setLoading(true);
 
-            const data = await getProducts();
+            const data = await getProducts({ page: 1, limit: 1000 });
 
             const productList = Array.isArray(data)
                 ? data
@@ -587,19 +587,22 @@ export function useProductsPage() {
     const makePageList = () => {
         const pages = [];
 
-        if (totalPages <= 7) {
+        if (totalPages <= 5) {
             for (let i = 1; i <= totalPages; i++) pages.push(i);
+        } else if (currentPage <= 3) {
+            pages.push(1, 2, 3, "ellipsis-end", totalPages);
+        } else if (currentPage >= totalPages - 2) {
+            pages.push(1, "ellipsis-start", totalPages - 2, totalPages - 1, totalPages);
         } else {
-            pages.push(1);
-
-            const start = Math.max(2, currentPage - 1);
-            const end = Math.min(totalPages - 1, currentPage + 1);
-
-            if (start > 2) pages.push("ellipsis-start");
-            for (let i = start; i <= end; i++) pages.push(i);
-            if (end < totalPages - 1) pages.push("ellipsis-end");
-
-            pages.push(totalPages);
+            pages.push(
+                1,
+                "ellipsis-start",
+                currentPage - 1,
+                currentPage,
+                currentPage + 1,
+                "ellipsis-end",
+                totalPages
+            );
         }
 
         return pages;

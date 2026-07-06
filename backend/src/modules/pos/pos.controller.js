@@ -134,6 +134,7 @@ const createPosOrder = async (req, res, next) => {
       status = "COMPLETED",
       paymentMethod = "CASH",
       paidAmount,
+      splitPayments = [],
       discount = 0,
       tax = 0,
       shipping = 0,
@@ -151,6 +152,42 @@ const createPosOrder = async (req, res, next) => {
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: "Invalid POS order status" });
+    }
+
+    const allowedPaymentMethods = [
+      "CASH",
+      "CARD",
+      "SCAN",
+      "POINTS",
+      "DEPOSIT",
+      "CHEQUE",
+      "BANK",
+      "BKASH",
+      "NAGAD",
+      "ROCKET",
+      "PAYPAL",
+      "STRIPE",
+      "MULTIPLE",
+    ];
+
+    if (paymentMethod && !allowedPaymentMethods.includes(paymentMethod)) {
+      return res.status(400).json({ success: false, message: "Invalid payment method" });
+    }
+
+    const normalizedSplitPayments = Array.isArray(splitPayments)
+      ? splitPayments
+          .map((item) => ({
+            paymentMethod: item.paymentMethod || item.method,
+            amount: Number(item.amount || 0),
+            referenceNo: item.referenceNo || null,
+          }))
+          .filter((item) => item.paymentMethod && item.amount > 0)
+      : [];
+
+    for (const payment of normalizedSplitPayments) {
+      if (!allowedPaymentMethods.includes(payment.paymentMethod) || payment.paymentMethod === "MULTIPLE") {
+        return res.status(400).json({ success: false, message: "Invalid split payment method" });
+      }
     }
 
     const productIds = items.map((item) => item.productId);
@@ -198,13 +235,39 @@ const createPosOrder = async (req, res, next) => {
     const taxValue = Number(tax || 0);
     const shippingValue = Number(shipping || 0);
     const grandTotal = subtotal + taxValue + shippingValue - discountValue;
+    const splitPaidAmount = normalizedSplitPayments.reduce(
+      (sum, item) => sum + Number(item.amount || 0),
+      0
+    );
     const finalPaidAmount =
-      paidAmount !== undefined && paidAmount !== null
+      normalizedSplitPayments.length > 0
+        ? splitPaidAmount
+        : paidAmount !== undefined && paidAmount !== null
         ? Number(paidAmount || 0)
         : status === "COMPLETED"
         ? grandTotal
         : 0;
     const dueAmount = Math.max(grandTotal - finalPaidAmount, 0);
+    const paymentRows =
+      status === "COMPLETED"
+        ? normalizedSplitPayments.length > 0
+          ? normalizedSplitPayments.map((item) => ({
+              companyId: req.user.companyId,
+              paymentMethod: item.paymentMethod,
+              amount: item.amount,
+              referenceNo: item.referenceNo || makeTransactionNo(),
+              status: dueAmount > 0 ? "PARTIAL" : "PAID",
+            }))
+          : [
+              {
+                companyId: req.user.companyId,
+                paymentMethod,
+                amount: finalPaidAmount,
+                referenceNo: makeTransactionNo(),
+                status: dueAmount > 0 ? "PARTIAL" : "PAID",
+              },
+            ]
+        : [];
 
     const sale = await prisma.$transaction(async (tx) => {
       const createdSale = await tx.sale.create({
@@ -234,15 +297,9 @@ const createPosOrder = async (req, res, next) => {
             })),
           },
           payments:
-            status === "COMPLETED"
+            paymentRows.length > 0
               ? {
-                  create: {
-                    companyId: req.user.companyId,
-                    paymentMethod,
-                    amount: finalPaidAmount,
-                    referenceNo: makeTransactionNo(),
-                    status: dueAmount > 0 ? "PARTIAL" : "PAID",
-                  },
+                  create: paymentRows,
                 }
               : undefined,
         },
