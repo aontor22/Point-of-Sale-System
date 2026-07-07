@@ -71,7 +71,7 @@ export default function POS1() {
       <ProductsDate />
 
       <div className="flex items-start gap-4">
-        <div className="flex-1 space-y-4">
+        <div className="min-w-0 flex-1 space-y-4">
           <div className="flex gap-2 rounded-md border border-gray-200 bg-white p-2.5 shadow-md dark:border-slate-700 dark:bg-slate-800">
             <ButtonComponent
               title="View Orders"
@@ -159,25 +159,27 @@ export default function POS1() {
                 No products found
               </div>
             ) : (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] justify-start gap-4 pb-4">
-                {products.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    category={product.category}
-                    name={product.name}
-                    quantityText={product.quantityText}
-                    priceText={product.priceText}
-                    imageSrc={product.imageSrc}
-                    className="cursor-pointer hover:outline-orange-500"
-                    onClick={() => addToCart(product)}
-                  />
-                ))}
+              <div className="max-h-[calc(100vh-390px)] min-h-[360px] overflow-y-auto pr-2">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] justify-start gap-4 pb-4">
+                  {products.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      category={product.category}
+                      name={product.name}
+                      quantityText={product.quantityText}
+                      priceText={product.priceText}
+                      imageSrc={product.imageSrc}
+                      className="cursor-pointer hover:outline-orange-500"
+                      onClick={() => addToCart(product)}
+                    />
+                  ))}
+                </div>
               </div>
             )}
           </div>
         </div>
 
-        <div className="w-[340px] shrink-0 xl:w-[360px]">
+        <div className="sticky top-24 max-h-[calc(100vh-7rem)] w-[340px] shrink-0 overflow-y-auto xl:w-[360px]">
           <PosOrderSidebar
             customers={customers}
             stores={stores}

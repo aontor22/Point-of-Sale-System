@@ -340,14 +340,16 @@ export default function POS2() {
                   No products found
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                  {products.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      onAdd={addToCart}
-                    />
-                  ))}
+                <div className="max-h-[calc(100vh-430px)] min-h-[420px] overflow-y-auto pr-2">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                    {products.map((product) => (
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                        onAdd={addToCart}
+                      />
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
