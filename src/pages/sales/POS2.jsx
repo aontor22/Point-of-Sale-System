@@ -103,6 +103,12 @@ const ProductCard = ({ product, onAdd }) => {
 
 export default function POS2() {
   const [scannerOpen, setScannerOpen] = React.useState(false);
+  const [scannerRevealKey, setScannerRevealKey] = React.useState(0);
+
+  const openScanner = () => {
+    setScannerOpen(true);
+    setScannerRevealKey((prev) => prev + 1);
+  };
 
   const {
     loading,
@@ -286,7 +292,7 @@ export default function POS2() {
                   type="button"
                   variant="outline"
                   className="h-10 gap-2 border-blue-200 text-blue-600 hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/40"
-                  onClick={() => setScannerOpen(true)}
+                  onClick={openScanner}
                 >
                   <Barcode className="h-4 w-4" />
                   Scan
@@ -390,6 +396,7 @@ export default function POS2() {
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}
         onScanSuccess={handleScanResult}
+        revealKey={scannerRevealKey}
       />
 
       <Footer />

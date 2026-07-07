@@ -12,6 +12,12 @@ import { usePosRegister } from "./logic/usePosRegister";
 
 export default function POS3() {
   const [scannerOpen, setScannerOpen] = React.useState(false);
+  const [scannerRevealKey, setScannerRevealKey] = React.useState(0);
+
+  const openScanner = () => {
+    setScannerOpen(true);
+    setScannerRevealKey((prev) => prev + 1);
+  };
 
   const {
     loading,
@@ -90,7 +96,7 @@ export default function POS3() {
               title="Scan"
               className="ml-2 bg-blue-600 text-white gap-2 hover:bg-orange-600"
               icon={<Barcode size={16} />}
-              onClick={() => setScannerOpen(true)}
+              onClick={openScanner}
             />
           </div>
 
@@ -167,6 +173,7 @@ export default function POS3() {
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}
         onScanSuccess={handleScanResult}
+        revealKey={scannerRevealKey}
       />
 
       <Footer />

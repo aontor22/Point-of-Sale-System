@@ -81,8 +81,8 @@ export default function RemoteScanner() {
       setSentCount((prev) => prev + 1);
       setStatus("Sent to POS. Ready for next scan.");
     } catch (err) {
-      setError(err?.response?.data?.message || "Failed to send scan. Reopen scanner from POS.");
-      setStatus("Scanner paused by error.");
+      setError(err?.response?.data?.message || "Failed to send scan. Keep desktop scanner modal open, then try again.");
+      setStatus("Scan could not be sent. Scanner is still active.");
     }
   };
 

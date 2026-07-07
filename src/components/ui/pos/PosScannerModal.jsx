@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Barcode, Camera, CheckCircle2, Keyboard, Loader2, MonitorSmartphone, Smartphone, X } from "lucide-react";
+import { Barcode, Camera, CheckCircle2, Keyboard, Loader2, Minimize2, MonitorSmartphone, Smartphone, X } from "lucide-react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { QRCodeCanvas } from "qrcode.react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  closePosScanSession,
   createPosScanSession,
   getPosScanSession,
 } from "@/services/posService";
@@ -23,7 +22,7 @@ const SCANNER_FORMATS = [
   Html5QrcodeSupportedFormats.DATA_MATRIX,
 ];
 
-export default function PosScannerModal({ open, onClose, onScanSuccess }) {
+export default function PosScannerModal({ open, onClose, onScanSuccess, revealKey = 0 }) {
   const scannerId = useMemo(
     () => `pos-scanner-${Math.random().toString(36).slice(2, 10)}`,
     []
@@ -41,6 +40,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
   const [remoteError, setRemoteError] = useState("");
   const [remoteSession, setRemoteSession] = useState(null);
   const [remoteScanCount, setRemoteScanCount] = useState(0);
+  const [isHidden, setIsHidden] = useState(false);
 
   const stopScanner = async () => {
     const scanner = scannerRef.current;
@@ -59,17 +59,11 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
   };
 
   const closeRemoteSession = async () => {
-    const sessionId = remoteSessionRef.current?.id;
+    // Keep the backend session alive until its TTL expires. This avoids accidental
+    // session deletion after the first successful remote scan while the phone scanner
+    // page is still open.
     remoteSessionRef.current = null;
     setRemoteSession(null);
-
-    if (!sessionId) return;
-
-    try {
-      await closePosScanSession(sessionId);
-    } catch (error) {
-      console.warn("Failed to close POS phone scanner session", error);
-    }
   };
 
   const handleDecodedText = async (decodedText, shouldClose = true) => {
@@ -95,6 +89,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
       setCameraError("");
       setRemoteError("");
       setRemoteScanCount(0);
+      setIsHidden(false);
       stopScanner();
       closeRemoteSession();
       return undefined;
@@ -107,12 +102,17 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
     setCameraError("");
     setRemoteError("");
     setRemoteScanCount(0);
+    setIsHidden(false);
 
     return undefined;
   }, [open]);
 
   useEffect(() => {
-    if (!open || mode !== "device") {
+    if (open) setIsHidden(false);
+  }, [revealKey, open]);
+
+  useEffect(() => {
+    if (!open || mode !== "device" || isHidden) {
       stopScanner();
       return undefined;
     }
@@ -171,7 +171,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
       cancelled = true;
       stopScanner();
     };
-  }, [open, mode, scannerId]);
+  }, [open, mode, scannerId, isHidden]);
 
   useEffect(() => {
     if (!open || mode !== "phone") {
@@ -250,6 +250,8 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
 
   if (!open) return null;
 
+  if (isHidden) return null;
+
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/60 px-4 py-6 backdrop-blur-sm">
       <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
@@ -270,13 +272,26 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            {mode === "phone" && remoteSession && (
+              <button
+                type="button"
+                onClick={() => setIsHidden(true)}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                title="Hide scanner and keep scanning"
+              >
+                <Minimize2 className="h-4 w-4" />
+                Hide
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <div className="space-y-4 px-5 py-5">
