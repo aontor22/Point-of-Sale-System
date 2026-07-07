@@ -15,50 +15,101 @@ const makeInvoiceNo = () => `POS-${Date.now()}`;
 const makeTransactionNo = () => `TXN-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
 const POS_SCAN_SESSION_TTL_MS = 15 * 60 * 1000;
-const posScanSessions = new Map();
+let posScanTableReadyPromise = null;
+
+const ensurePosScanSessionTable = async () => {
+  if (!posScanTableReadyPromise) {
+    posScanTableReadyPromise = prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "PosScanSession" (
+        "id" TEXT PRIMARY KEY,
+        "token" TEXT NOT NULL,
+        "companyId" TEXT,
+        "createdById" TEXT,
+        "scanCount" INTEGER NOT NULL DEFAULT 0,
+        "lastScanId" TEXT,
+        "lastScanCode" TEXT,
+        "lastScanCreatedAt" TIMESTAMPTZ,
+        "expiresAt" TIMESTAMPTZ NOT NULL,
+        "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+  }
+
+  return posScanTableReadyPromise;
+};
 
 const makeScanSessionId = () => crypto.randomBytes(12).toString("hex");
 const makeScanSessionToken = () => crypto.randomBytes(24).toString("hex");
 
-const cleanupScanSessions = () => {
-  const now = Date.now();
-  for (const [id, session] of posScanSessions.entries()) {
-    if (!session || session.expiresAt <= now) {
-      posScanSessions.delete(id);
-    }
-  }
+const cleanupScanSessions = async () => {
+  await ensurePosScanSessionTable();
+  await prisma.$executeRawUnsafe(`DELETE FROM "PosScanSession" WHERE "expiresAt" <= NOW()`);
 };
 
-const getActiveScanSession = (sessionId) => {
-  cleanupScanSessions();
-  const session = posScanSessions.get(sessionId);
-  if (!session || session.expiresAt <= Date.now()) return null;
-  return session;
+const normalizeScanSessionRow = (row) => {
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    token: row.token,
+    companyId: row.companyId,
+    createdById: row.createdById,
+    scanCount: Number(row.scanCount || 0),
+    lastScanId: row.lastScanId,
+    lastScanCode: row.lastScanCode,
+    lastScanCreatedAt: row.lastScanCreatedAt,
+    expiresAt: row.expiresAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+};
+
+const getActiveScanSession = async (sessionId) => {
+  await cleanupScanSessions();
+
+  const rows = await prisma.$queryRaw`
+    SELECT * FROM "PosScanSession"
+    WHERE "id" = ${sessionId} AND "expiresAt" > NOW()
+    LIMIT 1
+  `;
+
+  return normalizeScanSessionRow(Array.isArray(rows) ? rows[0] : null);
 };
 
 const serializeScanSession = (session) => ({
   id: session.id,
   expiresAt: new Date(session.expiresAt).toISOString(),
-  scanCount: session.scanCount || 0,
-  lastScan: session.lastScan || null,
+  scanCount: Number(session.scanCount || 0),
+  lastScan: session.lastScanId
+    ? {
+        id: session.lastScanId,
+        code: session.lastScanCode,
+        createdAt: session.lastScanCreatedAt
+          ? new Date(session.lastScanCreatedAt).toISOString()
+          : new Date().toISOString(),
+      }
+    : null,
 });
 
 const createPosScanSession = async (req, res, next) => {
   try {
-    cleanupScanSessions();
+    await cleanupScanSessions();
 
-    const session = {
-      id: makeScanSessionId(),
-      token: makeScanSessionToken(),
-      companyId: req.user.companyId,
-      createdById: req.user.id,
-      createdAt: Date.now(),
-      expiresAt: Date.now() + POS_SCAN_SESSION_TTL_MS,
-      scanCount: 0,
-      lastScan: null,
-    };
+    const sessionId = makeScanSessionId();
+    const token = makeScanSessionToken();
+    const expiresAt = new Date(Date.now() + POS_SCAN_SESSION_TTL_MS);
 
-    posScanSessions.set(session.id, session);
+    const rows = await prisma.$queryRaw`
+      INSERT INTO "PosScanSession" (
+        "id", "token", "companyId", "createdById", "scanCount", "expiresAt", "createdAt", "updatedAt"
+      ) VALUES (
+        ${sessionId}, ${token}, ${req.user.companyId || null}, ${req.user.id || null}, 0, ${expiresAt}, NOW(), NOW()
+      )
+      RETURNING *
+    `;
+
+    const session = normalizeScanSessionRow(rows[0]);
 
     return res.status(201).json({
       success: true,
@@ -77,7 +128,7 @@ const createPosScanSession = async (req, res, next) => {
 
 const getPosScanSession = async (req, res, next) => {
   try {
-    const session = getActiveScanSession(req.params.sessionId);
+    const session = await getActiveScanSession(req.params.sessionId);
 
     if (!session) {
       return res.status(404).json({ success: false, message: "Scanner session expired or not found" });
@@ -99,13 +150,16 @@ const getPosScanSession = async (req, res, next) => {
 
 const closePosScanSession = async (req, res, next) => {
   try {
-    const session = getActiveScanSession(req.params.sessionId);
+    const session = await getActiveScanSession(req.params.sessionId);
 
     if (session && session.companyId !== req.user.companyId) {
       return res.status(403).json({ success: false, message: "Forbidden scanner session" });
     }
 
-    posScanSessions.delete(req.params.sessionId);
+    await ensurePosScanSessionTable();
+    await prisma.$executeRaw`
+      DELETE FROM "PosScanSession" WHERE "id" = ${req.params.sessionId}
+    `;
 
     return res.status(200).json({
       success: true,
@@ -119,7 +173,7 @@ const closePosScanSession = async (req, res, next) => {
 const submitPosRemoteScan = async (req, res, next) => {
   try {
     const { token, code } = req.body || {};
-    const session = getActiveScanSession(req.params.sessionId);
+    const session = await getActiveScanSession(req.params.sessionId);
 
     if (!session) {
       return res.status(404).json({ success: false, message: "Scanner session expired or not found" });
@@ -140,10 +194,19 @@ const submitPosRemoteScan = async (req, res, next) => {
       createdAt: new Date().toISOString(),
     };
 
-    session.scanCount = Number(session.scanCount || 0) + 1;
-    session.lastScan = scan;
-    session.expiresAt = Date.now() + POS_SCAN_SESSION_TTL_MS;
-    posScanSessions.set(session.id, session);
+    const expiresAt = new Date(Date.now() + POS_SCAN_SESSION_TTL_MS);
+
+    await prisma.$executeRaw`
+      UPDATE "PosScanSession"
+      SET
+        "scanCount" = "scanCount" + 1,
+        "lastScanId" = ${scan.id},
+        "lastScanCode" = ${scan.code},
+        "lastScanCreatedAt" = ${new Date(scan.createdAt)},
+        "expiresAt" = ${expiresAt},
+        "updatedAt" = NOW()
+      WHERE "id" = ${session.id}
+    `;
 
     return res.status(201).json({
       success: true,
