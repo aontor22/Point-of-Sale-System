@@ -5,6 +5,7 @@ import {
   getPosProducts,
 } from "@/services/posService";
 import { resolveAssetUrl } from "@/lib/api";
+import { appToast } from "@/components/ui/AppToast";
 
 const makeFallbackImage = (name = "Product") => {
   const label = encodeURIComponent(name.slice(0, 2).toUpperCase());
@@ -36,6 +37,28 @@ const mapProduct = (item) => ({
 });
 
 const getCartArray = (cart) => Object.values(cart);
+
+const normalizeScanCode = (value) => String(value || "").trim().toLowerCase();
+
+const scanMatchesProduct = (product, scanCode) => {
+  const code = normalizeScanCode(scanCode);
+  const raw = product?.raw || product || {};
+
+  if (!code) return false;
+
+  return [product?.sku, raw?.sku, raw?.itemCode, raw?.code, raw?.barcode, raw?.qrCode]
+    .filter(Boolean)
+    .some((value) => normalizeScanCode(value) === code);
+};
+
+const pickScannedProduct = (items = [], scanCode) => {
+  if (!Array.isArray(items) || items.length === 0) return null;
+
+  const exactMatch = items.find((item) => scanMatchesProduct(item, scanCode));
+  if (exactMatch) return exactMatch;
+
+  return items.length === 1 ? items[0] : null;
+};
 
 export function usePosRegister() {
   const [loading, setLoading] = useState(false);
@@ -190,6 +213,47 @@ export function usePosRegister() {
     });
   };
 
+  const handleScanResult = async (scanCode) => {
+    const code = String(scanCode || "").trim();
+
+    if (!code) {
+      appToast.warning("No barcode or QR code detected");
+      return;
+    }
+
+    const localProduct = pickScannedProduct(products, code);
+
+    if (localProduct) {
+      addToCart(localProduct);
+      appToast.create(`${localProduct.name} added to cart by scan`);
+      return;
+    }
+
+    try {
+      const data = await getPosProducts({
+        search: code,
+        categoryId: "all",
+        storeId: storeId || "all",
+        warehouseId: warehouseId || "all",
+        limit: 20,
+      });
+
+      const scannedProducts = (data.products || []).map(mapProduct);
+      const matchedProduct = pickScannedProduct(scannedProducts, code) || scannedProducts[0];
+
+      if (!matchedProduct) {
+        appToast.warning(`No product found for scanned code: ${code}`);
+        return;
+      }
+
+      addToCart(matchedProduct);
+      appToast.create(`${matchedProduct.name} added to cart by scan`);
+    } catch (error) {
+      console.error("Failed to find scanned POS product", error);
+      appToast.error(error?.response?.data?.message || "Failed to scan product");
+    }
+  };
+
   const incrementQty = (key) => {
     setCart((prev) => {
       const item = prev[key];
@@ -319,6 +383,7 @@ export function usePosRegister() {
     shipping,
     grandTotal,
     addToCart,
+    handleScanResult,
     incrementQty,
     decrementQty,
     removeItem,

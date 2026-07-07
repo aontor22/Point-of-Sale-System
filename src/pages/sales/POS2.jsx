@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import Pos2CheckoutPanel from "@/components/ui/pos/Pos2CheckoutPanel";
+import PosScannerModal from "@/components/ui/pos/PosScannerModal";
 import { usePosRegister } from "./logic/usePosRegister";
 
 const formatMoney = (value) => `৳ ${Number(value || 0).toLocaleString()}`;
@@ -101,6 +102,8 @@ const ProductCard = ({ product, onAdd }) => {
 };
 
 export default function POS2() {
+  const [scannerOpen, setScannerOpen] = React.useState(false);
+
   const {
     loading,
     saving,
@@ -132,6 +135,7 @@ export default function POS2() {
     shipping,
     grandTotal,
     addToCart,
+    handleScanResult,
     incrementQty,
     decrementQty,
     removeItem,
@@ -278,6 +282,15 @@ export default function POS2() {
                     {item.label}
                   </Button>
                 ))}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10 gap-2 border-blue-200 text-blue-600 hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/40"
+                  onClick={() => setScannerOpen(true)}
+                >
+                  <Barcode className="h-4 w-4" />
+                  Scan
+                </Button>
               </div>
             </div>
           </div>
@@ -340,16 +353,14 @@ export default function POS2() {
                   No products found
                 </div>
               ) : (
-                <div className="max-h-[calc(100vh-430px)] min-h-[420px] overflow-y-auto pr-2">
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                    {products.map((product) => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        onAdd={addToCart}
-                      />
-                    ))}
-                  </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                  {products.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onAdd={addToCart}
+                    />
+                  ))}
                 </div>
               )}
             </div>
@@ -374,6 +385,12 @@ export default function POS2() {
           submitOrder={submitOrder}
         />
       </div>
+
+      <PosScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScanSuccess={handleScanResult}
+      />
 
       <Footer />
     </div>

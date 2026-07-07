@@ -1,15 +1,18 @@
 import React from "react";
-import { Search } from "lucide-react";
+import { Barcode, Search } from "lucide-react";
 
 import ButtonComponent from "@/components/ui/ChangeButton";
 import Footer from "@/components/ui/Footer";
 import { Input } from "@/components/ui/input";
 import PosOrderSidebar from "@/components/ui/pos/PosOrderSidebar";
+import PosScannerModal from "@/components/ui/pos/PosScannerModal";
 import CategoryCard from "@/components/ui/pos/Pos2Card";
 import ProductCard from "@/components/ui/pos/Pos3ProductCard";
 import { usePosRegister } from "./logic/usePosRegister";
 
 export default function POS3() {
+  const [scannerOpen, setScannerOpen] = React.useState(false);
+
   const {
     loading,
     saving,
@@ -38,6 +41,7 @@ export default function POS3() {
     shipping,
     grandTotal,
     addToCart,
+    handleScanResult,
     incrementQty,
     decrementQty,
     removeItem,
@@ -55,7 +59,7 @@ export default function POS3() {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-4">
-        <div className="min-w-0 flex-1 space-y-4">
+        <div className="flex-1 space-y-4">
           <div className="flex items-center justify-between gap-3 pb-4">
             <div className="flex-1">
               <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">
@@ -81,6 +85,13 @@ export default function POS3() {
               icon=""
               onClick={() => setActiveCategoryIndex(0)}
             />
+
+            <ButtonComponent
+              title="Scan"
+              className="ml-2 bg-blue-600 text-white gap-2 hover:bg-orange-600"
+              icon={<Barcode size={16} />}
+              onClick={() => setScannerOpen(true)}
+            />
           </div>
 
           <div className="flex flex-wrap gap-3">
@@ -103,25 +114,23 @@ export default function POS3() {
               No products found
             </div>
           ) : (
-            <div className="max-h-[calc(100vh-260px)] min-h-[520px] overflow-y-auto pr-2">
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] justify-start gap-4 pb-4">
-                {products.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    name={product.name}
-                    price={product.price}
-                    quantity={product.quantity}
-                    imageSrc={product.imageSrc}
-                    onAdd={() => addToCart(product)}
-                    onClick={() => addToCart(product)}
-                  />
-                ))}
-              </div>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] justify-start gap-4 pb-4">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  name={product.name}
+                  price={product.price}
+                  quantity={product.quantity}
+                  imageSrc={product.imageSrc}
+                  onAdd={() => addToCart(product)}
+                  onClick={() => addToCart(product)}
+                />
+              ))}
             </div>
           )}
         </div>
 
-        <div className="sticky top-24 max-h-[calc(100vh-7rem)] w-[340px] shrink-0 overflow-y-auto xl:w-[360px]">
+        <div className="w-[340px] shrink-0 xl:w-[360px]">
           <PosOrderSidebar
             compact
             customers={customers}
@@ -151,6 +160,12 @@ export default function POS3() {
           />
         </div>
       </div>
+
+      <PosScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScanSuccess={handleScanResult}
+      />
 
       <Footer />
     </div>
