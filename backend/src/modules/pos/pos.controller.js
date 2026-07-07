@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const prisma = require("../../config/prisma");
 
 const PRODUCT_INCLUDE = {
@@ -12,6 +13,148 @@ const toNumber = (value) => Number(value || 0);
 
 const makeInvoiceNo = () => `POS-${Date.now()}`;
 const makeTransactionNo = () => `TXN-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+const POS_SCAN_SESSION_TTL_MS = 15 * 60 * 1000;
+const posScanSessions = new Map();
+
+const makeScanSessionId = () => crypto.randomBytes(12).toString("hex");
+const makeScanSessionToken = () => crypto.randomBytes(24).toString("hex");
+
+const cleanupScanSessions = () => {
+  const now = Date.now();
+  for (const [id, session] of posScanSessions.entries()) {
+    if (!session || session.expiresAt <= now) {
+      posScanSessions.delete(id);
+    }
+  }
+};
+
+const getActiveScanSession = (sessionId) => {
+  cleanupScanSessions();
+  const session = posScanSessions.get(sessionId);
+  if (!session || session.expiresAt <= Date.now()) return null;
+  return session;
+};
+
+const serializeScanSession = (session) => ({
+  id: session.id,
+  expiresAt: new Date(session.expiresAt).toISOString(),
+  scanCount: session.scanCount || 0,
+  lastScan: session.lastScan || null,
+});
+
+const createPosScanSession = async (req, res, next) => {
+  try {
+    cleanupScanSessions();
+
+    const session = {
+      id: makeScanSessionId(),
+      token: makeScanSessionToken(),
+      companyId: req.user.companyId,
+      createdById: req.user.id,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + POS_SCAN_SESSION_TTL_MS,
+      scanCount: 0,
+      lastScan: null,
+    };
+
+    posScanSessions.set(session.id, session);
+
+    return res.status(201).json({
+      success: true,
+      message: "POS phone scanner session created successfully",
+      data: {
+        session: {
+          ...serializeScanSession(session),
+          token: session.token,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getPosScanSession = async (req, res, next) => {
+  try {
+    const session = getActiveScanSession(req.params.sessionId);
+
+    if (!session) {
+      return res.status(404).json({ success: false, message: "Scanner session expired or not found" });
+    }
+
+    if (session.companyId !== req.user.companyId) {
+      return res.status(403).json({ success: false, message: "Forbidden scanner session" });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "POS phone scanner session fetched successfully",
+      data: { session: serializeScanSession(session) },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const closePosScanSession = async (req, res, next) => {
+  try {
+    const session = getActiveScanSession(req.params.sessionId);
+
+    if (session && session.companyId !== req.user.companyId) {
+      return res.status(403).json({ success: false, message: "Forbidden scanner session" });
+    }
+
+    posScanSessions.delete(req.params.sessionId);
+
+    return res.status(200).json({
+      success: true,
+      message: "POS phone scanner session closed successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const submitPosRemoteScan = async (req, res, next) => {
+  try {
+    const { token, code } = req.body || {};
+    const session = getActiveScanSession(req.params.sessionId);
+
+    if (!session) {
+      return res.status(404).json({ success: false, message: "Scanner session expired or not found" });
+    }
+
+    if (!token || token !== session.token) {
+      return res.status(403).json({ success: false, message: "Invalid scanner token" });
+    }
+
+    const normalizedCode = String(code || "").trim();
+    if (!normalizedCode) {
+      return res.status(400).json({ success: false, message: "Scanned code is required" });
+    }
+
+    const scan = {
+      id: crypto.randomBytes(12).toString("hex"),
+      code: normalizedCode,
+      createdAt: new Date().toISOString(),
+    };
+
+    session.scanCount = Number(session.scanCount || 0) + 1;
+    session.lastScan = scan;
+    session.expiresAt = Date.now() + POS_SCAN_SESSION_TTL_MS;
+    posScanSessions.set(session.id, session);
+
+    return res.status(201).json({
+      success: true,
+      message: "Scan sent to POS successfully",
+      data: { scan },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 
 const getPosOptions = async (req, res, next) => {
   try {
@@ -352,4 +495,8 @@ module.exports = {
   getPosOptions,
   getPosProducts,
   createPosOrder,
+  createPosScanSession,
+  getPosScanSession,
+  closePosScanSession,
+  submitPosRemoteScan,
 };
