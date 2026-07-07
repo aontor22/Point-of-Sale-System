@@ -1,9 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Barcode, Camera, Keyboard, Loader2, X } from "lucide-react";
+import { Barcode, Camera, CheckCircle2, Keyboard, Loader2, MonitorSmartphone, Smartphone, X } from "lucide-react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
+import { QRCodeCanvas } from "qrcode.react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  closePosScanSession,
+  createPosScanSession,
+  getPosScanSession,
+} from "@/services/posService";
 
 const SCANNER_FORMATS = [
   Html5QrcodeSupportedFormats.QR_CODE,
@@ -24,9 +30,17 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
   );
   const scannerRef = useRef(null);
   const hasScannedRef = useRef(false);
+  const lastRemoteScanIdRef = useRef("");
+  const remoteSessionRef = useRef(null);
+
+  const [mode, setMode] = useState("phone");
   const [starting, setStarting] = useState(false);
   const [cameraError, setCameraError] = useState("");
   const [manualCode, setManualCode] = useState("");
+  const [remoteLoading, setRemoteLoading] = useState(false);
+  const [remoteError, setRemoteError] = useState("");
+  const [remoteSession, setRemoteSession] = useState(null);
+  const [remoteScanCount, setRemoteScanCount] = useState(0);
 
   const stopScanner = async () => {
     const scanner = scannerRef.current;
@@ -44,21 +58,61 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
     }
   };
 
-  const handleDecodedText = async (decodedText) => {
+  const closeRemoteSession = async () => {
+    const sessionId = remoteSessionRef.current?.id;
+    remoteSessionRef.current = null;
+    setRemoteSession(null);
+
+    if (!sessionId) return;
+
+    try {
+      await closePosScanSession(sessionId);
+    } catch (error) {
+      console.warn("Failed to close POS phone scanner session", error);
+    }
+  };
+
+  const handleDecodedText = async (decodedText, shouldClose = true) => {
     const code = String(decodedText || "").trim();
     if (!code || hasScannedRef.current) return;
 
     hasScannedRef.current = true;
     await stopScanner();
     onScanSuccess?.(code);
-    onClose?.();
+    if (shouldClose) onClose?.();
+  };
+
+  const makePhoneScannerUrl = (session) => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    return `${origin}/pos/remote-scanner/${session.id}?token=${session.token}`;
   };
 
   useEffect(() => {
     if (!open) {
       hasScannedRef.current = false;
+      lastRemoteScanIdRef.current = "";
       setManualCode("");
       setCameraError("");
+      setRemoteError("");
+      setRemoteScanCount(0);
+      stopScanner();
+      closeRemoteSession();
+      return undefined;
+    }
+
+    setMode("phone");
+    hasScannedRef.current = false;
+    lastRemoteScanIdRef.current = "";
+    setManualCode("");
+    setCameraError("");
+    setRemoteError("");
+    setRemoteScanCount(0);
+
+    return undefined;
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || mode !== "device") {
       stopScanner();
       return undefined;
     }
@@ -98,7 +152,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
             qrbox: { width: 260, height: 260 },
             aspectRatio: 1,
           },
-          handleDecodedText,
+          (decodedText) => handleDecodedText(decodedText, true),
           () => {}
         );
       } catch (error) {
@@ -117,13 +171,81 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
       cancelled = true;
       stopScanner();
     };
-  }, [open, scannerId]);
+  }, [open, mode, scannerId]);
+
+  useEffect(() => {
+    if (!open || mode !== "phone") {
+      closeRemoteSession();
+      return undefined;
+    }
+
+    let cancelled = false;
+    let pollTimer = null;
+
+    const startPhoneSession = async () => {
+      setRemoteLoading(true);
+      setRemoteError("");
+      setRemoteSession(null);
+      remoteSessionRef.current = null;
+      lastRemoteScanIdRef.current = "";
+
+      try {
+        const session = await createPosScanSession();
+        if (cancelled) return;
+
+        const sessionWithUrl = {
+          ...session,
+          scannerUrl: makePhoneScannerUrl(session),
+        };
+
+        remoteSessionRef.current = sessionWithUrl;
+        setRemoteSession(sessionWithUrl);
+
+        pollTimer = window.setInterval(async () => {
+          try {
+            const latestSession = await getPosScanSession(session.id);
+            if (cancelled) return;
+
+            setRemoteScanCount(Number(latestSession.scanCount || 0));
+            const lastScan = latestSession.lastScan;
+
+            if (lastScan?.id && lastScan.id !== lastRemoteScanIdRef.current) {
+              lastRemoteScanIdRef.current = lastScan.id;
+              onScanSuccess?.(lastScan.code);
+            }
+          } catch (error) {
+            if (cancelled) return;
+            setRemoteError(
+              error?.response?.data?.message || "Phone scanner session expired. Reopen scanner."
+            );
+          }
+        }, 1000);
+      } catch (error) {
+        console.error("Failed to create phone scanner session", error);
+        if (!cancelled) {
+          setRemoteError(
+            error?.response?.data?.message || "Could not create phone scanner session."
+          );
+        }
+      } finally {
+        if (!cancelled) setRemoteLoading(false);
+      }
+    };
+
+    startPhoneSession();
+
+    return () => {
+      cancelled = true;
+      if (pollTimer) window.clearInterval(pollTimer);
+      closeRemoteSession();
+    };
+  }, [open, mode]);
 
   const submitManualCode = (event) => {
     event.preventDefault();
     const code = manualCode.trim();
     if (!code) return;
-    handleDecodedText(code);
+    handleDecodedText(code, true);
   };
 
   if (!open) return null;
@@ -142,7 +264,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
                   Scan Product
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Use phone camera to scan barcode or QR code.
+                  Pair phone camera or use this device camera.
                 </p>
               </div>
             </div>
@@ -158,25 +280,99 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
         </div>
 
         <div className="space-y-4 px-5 py-5">
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950">
-            <div
-              id={scannerId}
-              className="min-h-[280px] overflow-hidden rounded-xl bg-black [&_video]:rounded-xl"
-            />
-
-            {starting && (
-              <div className="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Opening camera...
-              </div>
-            )}
-
-            {cameraError && (
-              <div className="mt-3 rounded-lg bg-orange-50 px-3 py-2 text-xs font-medium text-orange-700 dark:bg-orange-950/40 dark:text-orange-200">
-                {cameraError}
-              </div>
-            )}
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setMode("phone")}
+              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                mode === "phone"
+                  ? "bg-white text-blue-700 shadow-sm dark:bg-slate-950 dark:text-blue-300"
+                  : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+              }`}
+            >
+              <Smartphone className="h-4 w-4" />
+              Phone Scanner
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("device")}
+              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                mode === "device"
+                  ? "bg-white text-blue-700 shadow-sm dark:bg-slate-950 dark:text-blue-300"
+                  : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
+              }`}
+            >
+              <MonitorSmartphone className="h-4 w-4" />
+              This Device
+            </button>
           </div>
+
+          {mode === "phone" ? (
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950">
+              {remoteLoading ? (
+                <div className="flex min-h-[260px] items-center justify-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Creating phone scanner...
+                </div>
+              ) : remoteSession ? (
+                <>
+                  <div className="flex justify-center rounded-2xl bg-white p-4 dark:bg-white">
+                    <QRCodeCanvas value={remoteSession.scannerUrl} size={210} level="M" includeMargin />
+                  </div>
+                  <div className="space-y-2 text-center">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      Scan this QR with your phone
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Phone camera will scan products and add them to this POS cart.
+                    </p>
+                    <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Connected scans: {remoteScanCount}
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => window.open(remoteSession.scannerUrl, "_blank")}
+                  >
+                    Open scanner link
+                  </Button>
+                </>
+              ) : (
+                <div className="min-h-[220px] rounded-xl bg-orange-50 px-4 py-6 text-sm font-medium text-orange-700 dark:bg-orange-950/40 dark:text-orange-200">
+                  {remoteError || "Phone scanner is not ready."}
+                </div>
+              )}
+
+              {remoteError && remoteSession && (
+                <div className="rounded-lg bg-orange-50 px-3 py-2 text-xs font-medium text-orange-700 dark:bg-orange-950/40 dark:text-orange-200">
+                  {remoteError}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950">
+              <div
+                id={scannerId}
+                className="min-h-[280px] overflow-hidden rounded-xl bg-black [&_video]:rounded-xl"
+              />
+
+              {starting && (
+                <div className="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Opening camera...
+                </div>
+              )}
+
+              {cameraError && (
+                <div className="mt-3 rounded-lg bg-orange-50 px-3 py-2 text-xs font-medium text-orange-700 dark:bg-orange-950/40 dark:text-orange-200">
+                  {cameraError}
+                </div>
+              )}
+            </div>
+          )}
 
           <form onSubmit={submitManualCode} className="space-y-2">
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -198,7 +394,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess }) {
 
           <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
             <Camera className="h-4 w-4" />
-            Camera works best on HTTPS and with enough light.
+            Phone scanner works best when both devices have internet access.
           </div>
         </div>
       </div>

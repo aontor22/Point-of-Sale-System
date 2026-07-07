@@ -110,6 +110,7 @@ import MultiPaymentSupport from "./pages/sales/MultiPaymentSupport";
 import POS1 from "./pages/sales/POS1";
 import POS2 from "./pages/sales/POS2";
 import POS3 from "./pages/sales/POS3";
+import RemoteScanner from "./pages/sales/RemoteScanner";
 
 import { CartProvider } from "@/context/CartContext1";
 import UserLogin from "./pages/UserLogin";
@@ -201,6 +202,8 @@ function App() {
             <Route path="/login" element={<UserLogin />} />
           </Route>
         </Route>
+
+        <Route path="/pos/remote-scanner/:sessionId" element={<RemoteScanner />} />
 
         {/* Public simple pages */}
         <Route element={<SimpleLayout />}>

@@ -342,7 +342,7 @@ export default function POS2() {
               </Button>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-4 max-h-[calc(100vh-430px)] min-h-[360px] overflow-y-auto pr-2 no-scrollbar">
               {loading ? (
                 <div className="flex h-[360px] items-center justify-center rounded-xl border border-dashed text-sm text-slate-500">
                   Loading products...

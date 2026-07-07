@@ -114,18 +114,20 @@ export default function POS3() {
               No products found
             </div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] justify-start gap-4 pb-4">
-              {products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  name={product.name}
-                  price={product.price}
-                  quantity={product.quantity}
-                  imageSrc={product.imageSrc}
-                  onAdd={() => addToCart(product)}
-                  onClick={() => addToCart(product)}
-                />
-              ))}
+            <div className="max-h-[calc(100vh-300px)] min-h-[360px] overflow-y-auto pr-2 pb-4 no-scrollbar">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,170px))] justify-start gap-4">
+                {products.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    name={product.name}
+                    price={product.price}
+                    quantity={product.quantity}
+                    imageSrc={product.imageSrc}
+                    onAdd={() => addToCart(product)}
+                    onClick={() => addToCart(product)}
+                  />
+                ))}
+              </div>
             </div>
           )}
         </div>
