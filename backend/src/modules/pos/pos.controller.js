@@ -14,7 +14,7 @@ const toNumber = (value) => Number(value || 0);
 const makeInvoiceNo = () => `POS-${Date.now()}`;
 const makeTransactionNo = () => `TXN-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
-const POS_SCAN_SESSION_TTL_MS = 15 * 60 * 1000;
+const POS_SCAN_SESSION_TTL_MS = 60 * 60 * 1000;
 let posScanTableReadyPromise = null;
 
 const ensurePosScanSessionTable = async () => {
@@ -156,14 +156,12 @@ const closePosScanSession = async (req, res, next) => {
       return res.status(403).json({ success: false, message: "Forbidden scanner session" });
     }
 
-    await ensurePosScanSessionTable();
-    await prisma.$executeRaw`
-      DELETE FROM "PosScanSession" WHERE "id" = ${req.params.sessionId}
-    `;
-
+    // Do not delete the session immediately. In production/SPAs the scanner modal can
+    // re-render or reconnect while the phone page is still open. Let TTL cleanup handle it
+    // so repeated phone scans keep working during the same POS scanner session.
     return res.status(200).json({
       success: true,
-      message: "POS phone scanner session closed successfully",
+      message: "POS phone scanner session kept active until expiry",
     });
   } catch (error) {
     next(error);
