@@ -4,12 +4,22 @@ const {
   getPosOptions,
   getPosProducts,
   createPosOrder,
+  createPosScanSession,
+  getPosScanSession,
+  closePosScanSession,
+  submitPosRemoteScan,
 } = require("./pos.controller");
 
 const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
 
 const router = express.Router();
+
+router.post("/scan-sessions/:sessionId/scans", submitPosRemoteScan);
+router.post("/scan-sessions", auth, permission("pos.view"), createPosScanSession);
+router.get("/scan-sessions/:sessionId", auth, permission("pos.view"), getPosScanSession);
+router.delete("/scan-sessions/:sessionId", auth, permission("pos.view"), closePosScanSession);
+
 
 router.get("/options", auth, permission("pos.view"), getPosOptions);
 router.get("/products", auth, permission("pos.view"), getPosProducts);
