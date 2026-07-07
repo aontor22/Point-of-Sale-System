@@ -40,13 +40,51 @@ const getCartArray = (cart) => Object.values(cart);
 
 const normalizeScanCode = (value) => String(value || "").trim().toLowerCase();
 
+const getScanCandidates = (value) => {
+  const rawValue = String(value || "").trim();
+  const candidates = [];
+
+  const pushCandidate = (candidate) => {
+    const nextValue = String(candidate || "").trim();
+    if (nextValue && !candidates.includes(nextValue)) candidates.push(nextValue);
+  };
+
+  pushCandidate(rawValue);
+
+  try {
+    const parsed = JSON.parse(rawValue);
+
+    if (parsed && typeof parsed === "object") {
+      pushCandidate(parsed.sku);
+      pushCandidate(parsed.itemCode);
+      pushCandidate(parsed.code);
+      pushCandidate(parsed.barcode);
+      pushCandidate(parsed.qrCode);
+      pushCandidate(parsed.id);
+    }
+  } catch (_error) {
+    // Normal barcode/SKU values are not JSON. Ignore parse errors safely.
+  }
+
+  return candidates;
+};
+
 const scanMatchesProduct = (product, scanCode) => {
   const code = normalizeScanCode(scanCode);
   const raw = product?.raw || product || {};
 
   if (!code) return false;
 
-  return [product?.sku, raw?.sku, raw?.itemCode, raw?.code, raw?.barcode, raw?.qrCode]
+  return [
+    product?.id,
+    product?.sku,
+    raw?.id,
+    raw?.sku,
+    raw?.itemCode,
+    raw?.code,
+    raw?.barcode,
+    raw?.qrCode,
+  ]
     .filter(Boolean)
     .some((value) => normalizeScanCode(value) === code);
 };
@@ -54,7 +92,11 @@ const scanMatchesProduct = (product, scanCode) => {
 const pickScannedProduct = (items = [], scanCode) => {
   if (!Array.isArray(items) || items.length === 0) return null;
 
-  const exactMatch = items.find((item) => scanMatchesProduct(item, scanCode));
+  const candidates = getScanCandidates(scanCode);
+  const exactMatch = items.find((item) =>
+    candidates.some((candidate) => scanMatchesProduct(item, candidate))
+  );
+
   if (exactMatch) return exactMatch;
 
   return items.length === 1 ? items[0] : null;
@@ -221,6 +263,7 @@ export function usePosRegister() {
       return;
     }
 
+    const candidates = getScanCandidates(code);
     const localProduct = pickScannedProduct(products, code);
 
     if (localProduct) {
@@ -230,19 +273,25 @@ export function usePosRegister() {
     }
 
     try {
-      const data = await getPosProducts({
-        search: code,
-        categoryId: "all",
-        storeId: storeId || "all",
-        warehouseId: warehouseId || "all",
-        limit: 20,
-      });
+      let matchedProduct = null;
 
-      const scannedProducts = (data.products || []).map(mapProduct);
-      const matchedProduct = pickScannedProduct(scannedProducts, code) || scannedProducts[0];
+      for (const searchCode of candidates) {
+        const data = await getPosProducts({
+          search: searchCode,
+          categoryId: "all",
+          storeId: storeId || "all",
+          warehouseId: warehouseId || "all",
+          limit: 20,
+        });
+
+        const scannedProducts = (data.products || []).map(mapProduct);
+        matchedProduct = pickScannedProduct(scannedProducts, code) || scannedProducts[0];
+
+        if (matchedProduct) break;
+      }
 
       if (!matchedProduct) {
-        appToast.warning(`No product found for scanned code: ${code}`);
+        appToast.warning(`No product found for scanned code: ${candidates[0] || code}`);
         return;
       }
 

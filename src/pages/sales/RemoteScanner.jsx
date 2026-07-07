@@ -19,6 +19,16 @@ const SCANNER_FORMATS = [
   Html5QrcodeSupportedFormats.DATA_MATRIX,
 ];
 
+const makeScannerBox = (viewfinderWidth, viewfinderHeight) => {
+  const width = Math.max(260, Math.floor(viewfinderWidth * 0.92));
+  const height = Math.max(120, Math.min(220, Math.floor(viewfinderHeight * 0.42)));
+
+  return {
+    width: Math.min(width, viewfinderWidth - 24),
+    height: Math.min(height, viewfinderHeight - 24),
+  };
+};
+
 export default function RemoteScanner() {
   const { sessionId } = useParams();
   const [searchParams] = useSearchParams();
@@ -67,6 +77,7 @@ export default function RemoteScanner() {
 
     try {
       await sendPosRemoteScan(sessionId, { token, code });
+      if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(120);
       setSentCount((prev) => prev + 1);
       setStatus("Sent to POS. Ready for next scan.");
     } catch (err) {
@@ -113,9 +124,9 @@ export default function RemoteScanner() {
         await scanner.start(
           preferredCamera.id,
           {
-            fps: 12,
-            qrbox: { width: 260, height: 260 },
-            aspectRatio: 1,
+            fps: 15,
+            qrbox: makeScannerBox,
+            disableFlip: false,
           },
           sendScan,
           () => {}
@@ -179,6 +190,9 @@ export default function RemoteScanner() {
               )}
               {status}
             </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+              Barcode scan korte camera close রাখো, barcode straight রাখো, light/reflection কমাও. QR code scan করলে JSON value থেকেও product match হবে.
+            </p>
             <div className="mt-2 text-xs text-slate-400">
               Sent scans: <span className="font-bold text-white">{sentCount}</span>
               {lastCode ? <> · Last: <span className="font-bold text-white">{lastCode}</span></> : null}
