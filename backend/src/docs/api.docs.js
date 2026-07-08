@@ -123,6 +123,10 @@ module.exports = {
     {
       "name": "Super Admin",
       "description": "Super admin SaaS, company, package, domain, transaction, system overview and activity log APIs"
+    },
+    {
+      "name": "POS Scanner",
+      "description": "Remote phone barcode and QR scanner APIs for POS cart"
     }
   ],
   "components": {
@@ -2230,6 +2234,90 @@ module.exports = {
                 "example": 3
               }
             }
+          }
+        }
+      },
+      "PosScanSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "150ca7b8f874b8a3e336ff1b"
+          },
+          "token": {
+            "type": "string",
+            "example": "5e77f7a9a99deedbb4c745f62f5c0ba769d0389d3cd1c7dd"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-07-07T09:30:00.000Z"
+          },
+          "scanCount": {
+            "type": "integer",
+            "example": 0
+          },
+          "lastScan": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "example": "8f4a7d9c012abc345def6789"
+                  },
+                  "code": {
+                    "type": "string",
+                    "example": "ITM-50020"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2026-07-07T09:12:30.000Z"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "PosRemoteScanPayload": {
+        "type": "object",
+        "required": [
+          "token",
+          "code"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "5e77f7a9a99deedbb4c745f62f5c0ba769d0389d3cd1c7dd"
+          },
+          "code": {
+            "type": "string",
+            "example": "ITM-50020",
+            "description": "Scanned SKU, item code, barcode value, QR value, or JSON QR payload value."
+          }
+        }
+      },
+      "PosRemoteScanResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "8f4a7d9c012abc345def6789"
+          },
+          "code": {
+            "type": "string",
+            "example": "ITM-50020"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-07-07T09:12:30.000Z"
           }
         }
       }
@@ -16102,6 +16190,244 @@ module.exports = {
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/pos/scan-sessions": {
+      "post": {
+        "tags": [
+          "POS Scanner"
+        ],
+        "summary": "Create POS phone scanner session",
+        "description": "Creates a DB-backed scanner session for pairing a desktop POS screen with a phone camera scanner. Session remains active for the configured TTL and can receive multiple scans while the desktop POS page polls the session.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Scanner session created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "POS phone scanner session created successfully"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "session": {
+                          "$ref": "#/components/schemas/PosScanSession"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden / missing pos.view permission"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/pos/scan-sessions/{sessionId}": {
+      "get": {
+        "tags": [
+          "POS Scanner"
+        ],
+        "summary": "Get POS phone scanner session status",
+        "description": "Desktop POS uses this endpoint to poll scan count and latest scanned code from the active phone scanner session.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "150ca7b8f874b8a3e336ff1b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scanner session fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "POS phone scanner session fetched successfully"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "session": {
+                          "$ref": "#/components/schemas/PosScanSession"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden scanner session"
+          },
+          "404": {
+            "description": "Scanner session expired or not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "POS Scanner"
+        ],
+        "summary": "Close POS phone scanner session",
+        "description": "Called when desktop user closes the scanner. The current implementation keeps the session active until TTL cleanup so phone scanner does not break during quick reconnects; frontend should treat it as closed from UI side.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "150ca7b8f874b8a3e336ff1b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scanner session kept active until expiry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "POS phone scanner session kept active until expiry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden scanner session"
+          }
+        }
+      }
+    },
+    "/pos/scan-sessions/{sessionId}/scans": {
+      "post": {
+        "tags": [
+          "POS Scanner"
+        ],
+        "summary": "Submit phone scanner result to POS session",
+        "description": "Phone scanner page uses this endpoint to send a scanned barcode/QR/manual code to the paired desktop POS session. This endpoint is intentionally public but protected by the one-time session token in the request body.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "150ca7b8f874b8a3e336ff1b"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosRemoteScanPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Scan sent to POS successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Scan sent to POS successfully"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "scan": {
+                          "$ref": "#/components/schemas/PosRemoteScanResult"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Scanned code is required"
+          },
+          "403": {
+            "description": "Invalid scanner token"
+          },
+          "404": {
+            "description": "Scanner session expired or not found"
           }
         }
       }
