@@ -2,11 +2,7 @@
 
 import React from "react";
 import PurchaseStatCard from "@/components/ui/StatusAmountCard";
-
-function formatCurrency(value) {
-    const num = Number(value) || 0;
-    return "$" + num.toLocaleString();
-}
+import { useCurrency } from "@/context/CurrencyContext";
 
 export default function PurchasesOrderView({
     totalOrders = 0,
@@ -16,6 +12,8 @@ export default function PurchasesOrderView({
     approvedOrders = 0,
     totalValue = 0,
 }) {
+    const { formatMoney } = useCurrency();
+
     return (
         <div className="space-y-6">
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -42,7 +40,7 @@ export default function PurchasesOrderView({
 
                 <PurchaseStatCard
                     title="Total Value"
-                    amount={formatCurrency(totalValue)}
+                    amount={formatMoney(totalValue)}
                     subtitle={`${approvedOrders} Approved Orders`}
                     bgClass="bg-gradient-to-r from-blue-500 to-blue-600"
                 />

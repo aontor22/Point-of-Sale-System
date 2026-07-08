@@ -10,6 +10,7 @@ import {
   updatePurchaseOrder,
 } from "@/services/purchaseService";
 import { appToast } from "@/components/ui/AppToast";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -66,6 +67,7 @@ const toApiPayload = (data = {}) => ({
 });
 
 export default function usePurchasesOrder() {
+  const { formatMoney } = useCurrency();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
@@ -241,7 +243,7 @@ export default function usePurchasesOrder() {
       OrderDate: item.prOrderDate,
       ExpectedDelivery: item.prExpectedDelivery,
       TotalItems: item.prTotalItems,
-      TotalAmount: item.prTotalAmount,
+      TotalAmount: formatMoney(item.prTotalAmount),
       Priority: item.prPriority,
       Status: item.prStatus,
       CreatedBy: item.prCreatedBy?.name || item.prCreatedBy?.fullName || "-",
@@ -269,7 +271,7 @@ export default function usePurchasesOrder() {
         item.prOrderDate,
         item.prExpectedDelivery,
         item.prTotalItems,
-        `$${item.prTotalAmount}`,
+        formatMoney(item.prTotalAmount),
         item.prPriority,
         item.prStatus,
         item.prCreatedBy?.name || item.prCreatedBy?.fullName || "-",
@@ -287,7 +289,7 @@ export default function usePurchasesOrder() {
       OrderDate: item.prOrderDate,
       ExpectedDelivery: item.prExpectedDelivery,
       TotalItems: item.prTotalItems,
-      TotalAmount: item.prTotalAmount,
+      TotalAmount: formatMoney(item.prTotalAmount),
       Priority: item.prPriority,
       Status: item.prStatus,
       CreatedBy: item.prCreatedBy?.name || item.prCreatedBy?.fullName || "-",

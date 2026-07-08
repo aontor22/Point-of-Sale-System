@@ -1,10 +1,6 @@
 import React from "react";
 import PurchaseStatCard from "@/components/ui/StatusAmountCard";
-
-function formatCurrency(value) {
-    const num = Number(value) || 0;
-    return "$" + num.toLocaleString();
-}
+import { useCurrency } from "@/context/CurrencyContext";
 
 export default function PurchasesOverview({
     totalPurchasesAmount = 0,
@@ -13,25 +9,27 @@ export default function PurchasesOverview({
     paidOrders = 0,
     pendingOrders = 0,
 }) {
+    const { formatMoney } = useCurrency();
+
     return (
         <div className="grid gap-3 md:grid-cols-3">
             <PurchaseStatCard
                 title="Total Purchases"
-                amount={formatCurrency(totalPurchasesAmount)}
+                amount={formatMoney(totalPurchasesAmount)}
                 subtitle="This Month"
                 bgClass="bg-sky-600"
             />
 
             <PurchaseStatCard
                 title="Paid Amount"
-                amount={formatCurrency(paidAmount)}
+                amount={formatMoney(paidAmount)}
                 subtitle={`${paidOrders} Orders`}
                 bgClass="bg-green-700"
             />
 
             <PurchaseStatCard
                 title="Pending Payment"
-                amount={formatCurrency(pendingPaymentAmount)}
+                amount={formatMoney(pendingPaymentAmount)}
                 subtitle={`${pendingOrders} Orders`}
                 bgClass="bg-cyan-800"
             />

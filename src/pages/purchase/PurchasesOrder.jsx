@@ -45,6 +45,7 @@ import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import ProductsHeader from "@/components/ui/ProductHeader";
 import usePurchasesOrder from "./logic/usePurchasesOrder";
+import { useCurrency } from "@/context/CurrencyContext";
 
 export const PRODUCT_VIEW_FIELDS = [
     { key: "prCode", label: "Order ID" },
@@ -129,7 +130,15 @@ export default function PurchasesOrder() {
     } = usePurchasesOrder();
 
     const [startDate, endDate] = dateRange;
-    const viewFields = PRODUCT_VIEW_FIELDS;
+    const { formatMoney } = useCurrency();
+    const viewFields = useMemo(
+        () => PRODUCT_VIEW_FIELDS.map((field) =>
+            field.key === "prTotalAmount"
+                ? { ...field, render: (value) => formatMoney(value) }
+                : field
+        ),
+        [formatMoney]
+    );
 
     const formFields = useMemo(
         () => [
@@ -375,7 +384,7 @@ export default function PurchasesOrder() {
                                         <TableCell>{r.prOrderDate}</TableCell>
                                         <TableCell>{r.prExpectedDelivery}</TableCell>
                                         <TableCell>{r.prTotalItems}</TableCell>
-                                        <TableCell>${Number(r.prTotalAmount || 0)}</TableCell>
+                                        <TableCell>{formatMoney(r.prTotalAmount)}</TableCell>
                                         <TableCell>
                                             <div className={`inline-flex min-w-16 items-center justify-center rounded-full px-3 py-1 text-xs font-medium ${priorityClass(r.prPriority)}`}>
                                                 {r.prPriority}

@@ -241,7 +241,7 @@ export const SETTINGS_SECTIONS = [
         { key: "taxInclusive", label: "Tax Inclusive Pricing", type: "switch", defaultValue: false },
       ] }] },
       { key: "currency", title: "Currency Settings", description: "Currency and number formatting for money values.", groups: [{ title: "Currency", fields: [
-        { key: "currencyCode", label: "Currency Code", type: "select", defaultValue: "BDT", options: ["BDT", "USD", "EUR", "INR", "AED"] },
+        { key: "currencyCode", label: "Currency Code", type: "select", defaultValue: "BDT", options: ["BDT", "USD", "GBP", "EUR", "INR", "AED"] },
         { key: "currencySymbol", label: "Currency Symbol", type: "text", defaultValue: "৳" },
         { key: "decimalPlaces", label: "Decimal Places", type: "number", defaultValue: 2 },
         { key: "symbolPosition", label: "Symbol Position", type: "select", defaultValue: "Before", options: ["Before", "After"] },

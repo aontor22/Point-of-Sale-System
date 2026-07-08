@@ -22,6 +22,7 @@ import {
   resetSettingsPage,
   updateSettingsPage,
 } from "@/services/settingsService";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const inputClass =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
@@ -56,6 +57,18 @@ const cacheFooterSettings = (settings = {}) => {
 };
 
 const isFooterSettingsPage = (sectionKey, pageKey) => sectionKey === "website" && pageKey === "footer";
+const isCurrencySettingsPage = (sectionKey, pageKey) => sectionKey === "financial" && pageKey === "currency";
+
+const applyCurrencyDefaults = (settings = {}, currency = {}) => {
+  if (!currency?.currencyCode) return settings;
+
+  return {
+    ...settings,
+    currencyCode: currency.currencyCode,
+    currencySymbol: currency.symbol ?? settings.currencySymbol,
+    decimalPlaces: currency.decimalPlaces ?? settings.decimalPlaces,
+  };
+};
 
 const normalizeSettingsForPage = (fields = [], settings = {}, defaults = {}) => {
   const normalizedSettings = Object.entries(settings || {}).reduce((acc, [key, value]) => {
@@ -203,6 +216,7 @@ export default function SettingsPage() {
   const pageKey = params.page;
   const { section, page } = getSettingsPageConfig(sectionKey, pageKey);
 
+  const { currencies, selectedCurrency, setCurrency } = useCurrency();
   const [values, setValues] = useState(() => getDefaultValues(page));
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -221,7 +235,10 @@ export default function SettingsPage() {
       setLoading(true);
       const defaults = getDefaultValues(page);
       const response = await getSettingsPage(section.key, page.key);
-      const nextValues = normalizeSettingsForPage(fields, response?.settings || {}, defaults);
+      const loadedValues = normalizeSettingsForPage(fields, response?.settings || {}, defaults);
+      const nextValues = isCurrencySettingsPage(section.key, page.key)
+        ? applyCurrencyDefaults(loadedValues, selectedCurrency)
+        : loadedValues;
       setValues(nextValues);
 
       if (isFooterSettingsPage(section.key, page.key)) {
@@ -241,8 +258,27 @@ export default function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key, page.key]);
 
+  useEffect(() => {
+    if (!isCurrencySettingsPage(section.key, page.key) || !selectedCurrency?.currencyCode) return;
+
+    setValues((previous) => applyCurrencyDefaults(previous, selectedCurrency));
+  }, [section.key, page.key, selectedCurrency]);
+
   const handleChange = (key, value) => {
-    setValues((previous) => ({ ...previous, [key]: value }));
+    setValues((previous) => {
+      if (isCurrencySettingsPage(section.key, page.key) && key === "currencyCode") {
+        const matchedCurrency = currencies.find((currency) => currency.currencyCode === value);
+
+        return {
+          ...previous,
+          currencyCode: value,
+          currencySymbol: matchedCurrency?.symbol ?? previous.currencySymbol,
+          decimalPlaces: matchedCurrency?.decimalPlaces ?? previous.decimalPlaces,
+        };
+      }
+
+      return { ...previous, [key]: value };
+    });
   };
 
   const handleSave = async () => {
@@ -258,7 +294,15 @@ export default function SettingsPage() {
         settings: payloadValues,
         fields,
       });
-      const nextValues = normalizeSettingsForPage(fields, response?.settings || payloadValues, getDefaultValues(page));
+
+      if (isCurrencySettingsPage(section.key, page.key) && payloadValues.currencyCode) {
+        await setCurrency(payloadValues.currencyCode);
+      }
+
+      const loadedNextValues = normalizeSettingsForPage(fields, response?.settings || payloadValues, getDefaultValues(page));
+      const nextValues = isCurrencySettingsPage(section.key, page.key)
+        ? applyCurrencyDefaults(loadedNextValues, currencies.find((currency) => currency.currencyCode === payloadValues.currencyCode) || selectedCurrency)
+        : loadedNextValues;
       setValues(nextValues);
 
       if (isFooterSettingsPage(section.key, page.key)) {
@@ -288,7 +332,16 @@ export default function SettingsPage() {
     try {
       setSaving(true);
       await resetSettingsPage(section.key, page.key);
-      const defaultValues = getDefaultValues(page);
+      const rawDefaultValues = getDefaultValues(page);
+
+      if (isCurrencySettingsPage(section.key, page.key) && rawDefaultValues.currencyCode) {
+        await setCurrency(rawDefaultValues.currencyCode);
+      }
+
+      const defaultCurrency = currencies.find((currency) => currency.currencyCode === rawDefaultValues.currencyCode) || selectedCurrency;
+      const defaultValues = isCurrencySettingsPage(section.key, page.key)
+        ? applyCurrencyDefaults(rawDefaultValues, defaultCurrency)
+        : rawDefaultValues;
       setValues(defaultValues);
 
       if (isFooterSettingsPage(section.key, page.key)) {

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,8 +46,7 @@ import {
   SALES_VIEW_FIELDS,
   SALES_STATUS_FORM_FIELDS,
 } from "./logic/useSalesPage";
-
-const money = (value) => Number(value || 0).toFixed(2);
+import { useCurrency } from "@/context/CurrencyContext";
 
 function SummaryCard({ label, value }) {
   return (
@@ -109,6 +108,16 @@ export default function SalesTablePage({
     handleExportXls,
   } = useSalesPage({ endpoint });
 
+  const { formatMoney } = useCurrency();
+  const moneyViewFields = useMemo(
+    () => SALES_VIEW_FIELDS.map((field) =>
+      ["grandTotal", "subtotal", "paidAmount", "dueAmount"].includes(field.key)
+        ? { ...field, render: (value) => formatMoney(value) }
+        : field
+    ),
+    [formatMoney]
+  );
+
   return (
     <div className="space-y-4">
       <ProductsDate
@@ -149,9 +158,9 @@ export default function SalesTablePage({
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
         <SummaryCard label="Total Orders" value={summary.totalOrders || 0} />
-        <SummaryCard label="Grand Total" value={`$${money(summary.grandTotal)}`} />
-        <SummaryCard label="Paid Amount" value={`$${money(summary.paidAmount)}`} />
-        <SummaryCard label="Due Amount" value={`$${money(summary.dueAmount)}`} />
+        <SummaryCard label="Grand Total" value={formatMoney(summary.grandTotal)} />
+        <SummaryCard label="Paid Amount" value={formatMoney(summary.paidAmount)} />
+        <SummaryCard label="Due Amount" value={formatMoney(summary.dueAmount)} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-800">
@@ -304,9 +313,9 @@ export default function SalesTablePage({
                   <TableCell>{r.transactionNo}</TableCell>
                   <TableCell>{r.customerName}</TableCell>
                   <TableCell>{r.itemsCount}</TableCell>
-                  <TableCell>{r.grandTotal}</TableCell>
-                  <TableCell>{r.paidAmount}</TableCell>
-                  <TableCell>{r.dueAmount}</TableCell>
+                  <TableCell>{formatMoney(r.grandTotal)}</TableCell>
+                  <TableCell>{formatMoney(r.paidAmount)}</TableCell>
+                  <TableCell>{formatMoney(r.dueAmount)}</TableCell>
                   <TableCell>{r.status}</TableCell>
                   <TableCell>{r.paymentMethods}</TableCell>
                   <TableCell>{r.date}</TableCell>
@@ -416,7 +425,7 @@ export default function SalesTablePage({
         title={`${title} details`}
         description="Quick view of the selected sales record."
         data={selectedItem}
-        fields={SALES_VIEW_FIELDS}
+        fields={moneyViewFields}
       />
 
       <DynamicFormModal

@@ -5,6 +5,7 @@ import * as XLSX from "xlsx";
 
 import { getSalesList, updateSaleStatus } from "@/services/salesService";
 import { appToast } from "@/components/ui/AppToast";
+import { useCurrency } from "@/context/CurrencyContext";
 
 export const SALES_VIEW_FIELDS = [
   { key: "invoiceNo", label: "Invoice No" },
@@ -84,6 +85,7 @@ const mapSaleRow = (item) => {
 };
 
 export function useSalesPage({ endpoint }) {
+  const { formatMoney } = useCurrency();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [paymentStatus, setPaymentStatus] = useState("all");
@@ -254,9 +256,9 @@ export function useSalesPage({ endpoint }) {
       item.transactionNo,
       item.customerName,
       item.itemsCount,
-      item.grandTotal,
-      item.paidAmount,
-      item.dueAmount,
+      formatMoney(item.grandTotal),
+      formatMoney(item.paidAmount),
+      formatMoney(item.dueAmount),
       item.status,
       item.date,
     ]);
@@ -277,9 +279,9 @@ export function useSalesPage({ endpoint }) {
       Transaction: item.transactionNo,
       Customer: item.customerName,
       Items: item.itemsCount,
-      GrandTotal: item.grandTotal,
-      Paid: item.paidAmount,
-      Due: item.dueAmount,
+      GrandTotal: formatMoney(item.grandTotal),
+      Paid: formatMoney(item.paidAmount),
+      Due: formatMoney(item.dueAmount),
       PaymentMethod: item.paymentMethods,
       PaymentStatus: item.paymentStatus,
       Status: item.status,

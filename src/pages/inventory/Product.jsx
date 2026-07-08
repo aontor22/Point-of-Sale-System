@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,8 @@ import Footer from "@/components/ui/Footer";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 import AddImport from "@/components/ui/AddImport";
 import { hasPermission } from "@/utils/permissions";
+
+import { useCurrency } from "@/context/CurrencyContext";
 
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
@@ -95,6 +97,7 @@ const ProductImageCell = ({ src, name }) => {
 
 export default function ProductsPage() {
     const navigate = useNavigate();
+    const { formatMoney } = useCurrency();
 
     const {
         search,
@@ -157,6 +160,15 @@ export default function ProductsPage() {
     const canExportReports = hasPermission("reports.export");
     const canSelectRows = canUpdateProduct || canDeleteProduct;
     const tableColumnCount = canSelectRows ? 10 : 9;
+    const moneyViewFields = useMemo(
+        () =>
+            viewFields.map((field) =>
+                field.key === "price"
+                    ? { ...field, render: (value) => formatMoney(value) }
+                    : field
+            ),
+        [viewFields, formatMoney]
+    );
 
     return (
         <div className="space-y-4">
@@ -399,7 +411,7 @@ export default function ProductsPage() {
                                         <TableCell>{r.brandName || r.brand}</TableCell>
 
                                         <TableCell className="text-right">
-                                            ${r.price}
+                                            {formatMoney(r.price)}
                                         </TableCell>
 
                                         <TableCell>
@@ -566,7 +578,7 @@ export default function ProductsPage() {
                 title="Product details"
                 description="Quick view of the product information."
                 data={selectedProduct}
-                fields={viewFields}
+                fields={moneyViewFields}
                 imageSrc={selectedProduct?.image}
                 imageAlt={selectedProduct?.name}
             />

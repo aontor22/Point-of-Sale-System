@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,6 +49,7 @@ import {
     STOCK_VALUATION_VIEW_FIELDS,
     STOCK_VALUATION_FORM_FIELDS,
 } from "./logic/useStockValuation";
+import { useCurrency } from "@/context/CurrencyContext";
 
 export { STOCK_VALUATION_VIEW_FIELDS, STOCK_VALUATION_FORM_FIELDS };
 
@@ -101,6 +102,16 @@ export default function ProductsPage() {
         handleImportClick,
         handleFileChange,
     } = useStockValuation();
+
+    const { formatMoney } = useCurrency();
+    const moneyViewFields = useMemo(
+        () => viewFields.map((field) =>
+            ["costPrice", "totalPrice"].includes(field.key)
+                ? { ...field, render: (value) => formatMoney(value) }
+                : field
+        ),
+        [viewFields, formatMoney]
+    );
 
     const [options, setOptions] = useState({
         categories: [],
@@ -265,8 +276,8 @@ export default function ProductsPage() {
                                     <TableCell>{r.sku}</TableCell>
                                     <TableCell>{r.category}</TableCell>
                                     <TableCell>{r.qty}</TableCell>
-                                    <TableCell>{Number(r.costPrice || 0).toFixed(2)}</TableCell>
-                                    <TableCell>{Number(r.totalPrice || 0).toFixed(2)}</TableCell>
+                                    <TableCell>{formatMoney(r.costPrice)}</TableCell>
+                                    <TableCell>{formatMoney(r.totalPrice)}</TableCell>
                                     <TableCell>{r.status}</TableCell>
                                     <TableCell>
                                         <DropdownMenu>
@@ -389,7 +400,7 @@ export default function ProductsPage() {
                 title="Stock valuation details"
                 description="Quick view of the stock valuation item."
                 data={selectedItem}
-                fields={viewFields}
+                fields={moneyViewFields}
                 imageSrc={selectedItem?.image}
                 imageAlt={selectedItem?.name}
             />

@@ -10,6 +10,7 @@ import {
   updatePurchaseReturn,
 } from "@/services/purchaseService";
 import { appToast } from "@/components/ui/AppToast";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -67,6 +68,7 @@ const toApiPayload = (data = {}) => ({
 });
 
 export default function usePurchasesReturn() {
+  const { formatMoney } = useCurrency();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [reasons, setReason] = useState("all");
@@ -244,7 +246,7 @@ export default function usePurchasesReturn() {
       ReturnDate: item.returnDate,
       Product: item.product,
       QtyReturned: item.qtyReturned,
-      RefundAmount: item.refundAmount,
+      RefundAmount: formatMoney(item.refundAmount),
       Reason: item.reason,
       Status: item.status,
     }));
@@ -272,7 +274,7 @@ export default function usePurchasesReturn() {
         item.returnDate,
         item.product,
         item.qtyReturned,
-        `$${item.refundAmount}`,
+        formatMoney(item.refundAmount),
         item.reason,
         item.status,
       ]),
@@ -290,7 +292,7 @@ export default function usePurchasesReturn() {
       ReturnDate: item.returnDate,
       Product: item.product,
       QtyReturned: item.qtyReturned,
-      RefundAmount: item.refundAmount,
+      RefundAmount: formatMoney(item.refundAmount),
       Reason: item.reason,
       Status: item.status,
     }));

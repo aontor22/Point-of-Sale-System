@@ -110,8 +110,7 @@ export function useStockValuation() {
         const qty = Number(item.qty || 0);
         const costPrice = Number(item.costPrice || 0);
         return sum + qty * costPrice;
-      }, 0)
-      .toFixed(2);
+      }, 0);
   }, [filtered]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));

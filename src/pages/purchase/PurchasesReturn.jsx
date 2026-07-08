@@ -44,6 +44,7 @@ import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import ProductsHeader from "@/components/ui/ProductHeader";
 import usePurchasesReturn from "./logic/usePurchasesReturn";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const RETURN_VIEW_FIELDS = [
     { key: "returnCode", label: "Return ID" },
@@ -128,7 +129,15 @@ export default function PurchasesReturn() {
     } = usePurchasesReturn();
 
     const [startDate, endDate] = dateRange;
-    const viewFields = RETURN_VIEW_FIELDS;
+    const { formatMoney } = useCurrency();
+    const viewFields = useMemo(
+        () => RETURN_VIEW_FIELDS.map((field) =>
+            field.key === "refundAmount"
+                ? { ...field, render: (value) => formatMoney(value) }
+                : field
+        ),
+        [formatMoney]
+    );
 
     const formFields = useMemo(
         () => [
@@ -385,7 +394,7 @@ export default function PurchasesReturn() {
                                         <TableCell>{r.returnDate}</TableCell>
                                         <TableCell>{r.product}</TableCell>
                                         <TableCell>{r.qtyReturned}</TableCell>
-                                        <TableCell>${Number(r.refundAmount || 0)}</TableCell>
+                                        <TableCell>{formatMoney(r.refundAmount)}</TableCell>
                                         <TableCell>
                                             <div className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-medium ${reasonClass(r.reason)}`}>
                                                 {r.reason}

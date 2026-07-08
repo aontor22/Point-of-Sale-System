@@ -2,11 +2,7 @@
 
 import React from "react";
 import PurchaseStatCard from "@/components/ui/StatusAmountCard";
-
-function formatCurrency(value) {
-    const num = Number(value) || 0;
-    return "$" + num.toLocaleString();
-}
+import { useCurrency } from "@/context/CurrencyContext";
 
 export default function PurchasesReturnView({
     totalReturns = 0,
@@ -15,6 +11,8 @@ export default function PurchasesReturnView({
     completedReturns = 0,
     totalRefund = 0,
 }) {
+    const { formatMoney } = useCurrency();
+
     return (
         <div className="space-y-6">
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -41,7 +39,7 @@ export default function PurchasesReturnView({
 
                 <PurchaseStatCard
                     title="Total Refund"
-                    amount={formatCurrency(totalRefund)}
+                    amount={formatMoney(totalRefund)}
                     subtitle="Refunded Amount"
                     bgClass="bg-teal-400"
                 />

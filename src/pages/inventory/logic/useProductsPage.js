@@ -17,6 +17,7 @@ import { getUnits } from "@/services/unitService";
 
 import { appToast } from "@/components/ui/AppToast";
 import { hasPermission } from "@/utils/permissions";
+import { useCurrency } from "@/context/CurrencyContext";
 
 export const PRODUCT_VIEW_FIELDS = [
     { key: "sku", label: "SKU" },
@@ -36,6 +37,7 @@ export const PRODUCT_VIEW_FIELDS = [
 export const PRODUCT_FORM_FIELDS = [];
 
 export function useProductsPage() {
+    const { formatMoney } = useCurrency();
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("all");
     const [brand, setBrand] = useState("all");
@@ -666,7 +668,7 @@ export function useProductsPage() {
             Name: item.name,
             Category: item.categoryName,
             Brand: item.brandName,
-            Price: item.price,
+            Price: formatMoney(item.price),
             Unit: item.unitShortName || item.unitName || item.unit,
             Qty: item.qty,
         }));
@@ -681,7 +683,7 @@ export function useProductsPage() {
                 item.name,
                 item.categoryName,
                 item.brandName,
-                `$${item.price}`,
+                formatMoney(item.price),
                 item.unitShortName || item.unitName || item.unit,
                 item.qty,
             ]),
@@ -731,7 +733,7 @@ export function useProductsPage() {
                 item.name,
                 item.categoryName,
                 item.brandName,
-                `$${item.price}`,
+                formatMoney(item.price),
                 item.unitShortName || item.unitName || item.unit,
                 item.qty,
             ]),

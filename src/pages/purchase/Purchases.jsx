@@ -45,6 +45,7 @@ import ProductsHeader from "@/components/ui/ProductHeader";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import usePurchases from "./logic/usePurchases";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const paymentClass = (status) => {
     if (status === "Paid") return "bg-emerald-600 text-white";
@@ -116,6 +117,7 @@ export default function Purchases() {
     } = usePurchases();
 
     const [startDate, endDate] = dateRange;
+    const { formatMoney } = useCurrency();
 
     return (
         <div className="space-y-4">
@@ -303,8 +305,8 @@ export default function Purchases() {
                                         <TableCell>{r.poDate}</TableCell>
                                         <TableCell>{r.poProduct}</TableCell>
                                         <TableCell>{r.poQuantity}</TableCell>
-                                        <TableCell>${Number(r.poUnitPrice || 0)}</TableCell>
-                                        <TableCell>${Number(r.poTotalAmount || 0)}</TableCell>
+                                        <TableCell>{formatMoney(r.poUnitPrice)}</TableCell>
+                                        <TableCell>{formatMoney(r.poTotalAmount)}</TableCell>
 
                                         <TableCell>
                                             <div

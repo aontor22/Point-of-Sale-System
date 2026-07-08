@@ -10,6 +10,7 @@ import {
   deletePurchase,
 } from "@/services/purchaseService";
 import { appToast } from "@/components/ui/AppToast";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -61,6 +62,7 @@ const mapPurchaseRow = (item) => ({
 });
 
 export default function usePurchases() {
+  const { formatMoney } = useCurrency();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
@@ -146,8 +148,8 @@ export default function usePurchases() {
     { key: "poDate", label: "Date" },
     { key: "poProduct", label: "Product" },
     { key: "poQuantity", label: "Quantity" },
-    { key: "poUnitPrice", label: "Unit Price", render: (value) => `$${Number(value || 0)}` },
-    { key: "poTotalAmount", label: "Total Amount", render: (value) => `$${Number(value || 0)}` },
+    { key: "poUnitPrice", label: "Unit Price", render: (value) => formatMoney(value) },
+    { key: "poTotalAmount", label: "Total Amount", render: (value) => formatMoney(value) },
     { key: "poPaymentStatus", label: "Payment" },
     { key: "poDeliveryStatus", label: "Delivery" },
   ];
@@ -380,8 +382,8 @@ export default function usePurchases() {
       Date: item.poDate,
       Product: item.poProduct,
       Quantity: item.poQuantity,
-      UnitPrice: item.poUnitPrice,
-      TotalAmount: item.poTotalAmount,
+      UnitPrice: formatMoney(item.poUnitPrice),
+      TotalAmount: formatMoney(item.poTotalAmount),
       Payment: item.poPaymentStatus,
       Delivery: item.poDeliveryStatus,
     }));
@@ -406,8 +408,8 @@ export default function usePurchases() {
       item.poDate,
       item.poProduct,
       item.poQuantity,
-      `$${item.poUnitPrice}`,
-      `$${item.poTotalAmount}`,
+      formatMoney(item.poUnitPrice),
+      formatMoney(item.poTotalAmount),
       item.poPaymentStatus,
       item.poDeliveryStatus,
     ]);
@@ -428,8 +430,8 @@ export default function usePurchases() {
       Date: item.poDate,
       Product: item.poProduct,
       Quantity: item.poQuantity,
-      UnitPrice: item.poUnitPrice,
-      TotalAmount: item.poTotalAmount,
+      UnitPrice: formatMoney(item.poUnitPrice),
+      TotalAmount: formatMoney(item.poTotalAmount),
       Payment: item.poPaymentStatus,
       Delivery: item.poDeliveryStatus,
     }));
