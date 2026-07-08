@@ -38,17 +38,11 @@ import ButtonComponent from "@/components/ui/ChangeButton";
 
 import { getReportData, getReportOptions } from "@/services/reportService";
 import { resolveAssetUrl } from "@/lib/api";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const defaultSummaryIcons = [ShoppingCart, DollarSign, UsersRound, Package];
 
-const formatMoney = (value) => {
-  return `$${Number(value || 0).toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  })}`;
-};
-
-const formatValue = (value, type) => {
+const formatValue = (value, type, formatMoney) => {
   if (type === "money") return formatMoney(value);
   if (type === "number") return Number(value || 0).toLocaleString();
   return value ?? "-";
@@ -125,14 +119,14 @@ const getOptionLabel = (item) => {
   return item.name;
 };
 
-function SummaryCards({ config, summary }) {
+function SummaryCards({ config, summary, formatMoney }) {
   if (!config.showSummaryCards || !config.summaryCards?.length) return null;
 
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
       {config.summaryCards.map((card, index) => {
         const Icon = defaultSummaryIcons[index % defaultSummaryIcons.length];
-        const value = formatValue(summary?.[card.key], card.type);
+        const value = formatValue(summary?.[card.key], card.type, formatMoney);
 
         return (
           <div
@@ -274,7 +268,7 @@ function ReportFilters({ config, filters, setFilters, options, onGenerate }) {
   );
 }
 
-function ReportCell({ row, column }) {
+function ReportCell({ row, column, formatMoney }) {
   const value = row[column.key];
   const imageFolder = column.imageKey === "productImage" ? "products" : column.imageKey === "supplierImage" ? "suppliers" : column.imageKey === "customerImage" ? "customers" : "";
   const resolvedImage = column.imageKey ? resolveAssetUrl(row[column.imageKey], "", imageFolder) : "";
@@ -321,10 +315,11 @@ function ReportCell({ row, column }) {
     return <span className="font-medium text-orange-600">{value || "-"}</span>;
   }
 
-  return <span>{formatValue(value, column.type)}</span>;
+  return <span>{formatValue(value, column.type, formatMoney)}</span>;
 }
 
 export default function ReportsTablePage({ config }) {
+  const { formatMoney } = useCurrency();
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({});
@@ -446,7 +441,7 @@ export default function ReportsTablePage({ config }) {
         </div>
       )}
 
-      <SummaryCards config={config} summary={summary} />
+      <SummaryCards config={config} summary={summary} formatMoney={formatMoney} />
 
       <ReportFilters
         config={config}
@@ -505,7 +500,7 @@ export default function ReportsTablePage({ config }) {
                 <TableRow key={row.id || row.sku || row.reference || rowIndex}>
                   {config.columns.map((column) => (
                     <TableCell key={column.key}>
-                      <ReportCell row={row} column={column} />
+                      <ReportCell row={row} column={column} formatMoney={formatMoney} />
                     </TableCell>
                   ))}
                 </TableRow>

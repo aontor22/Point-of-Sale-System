@@ -52,8 +52,9 @@ import {
 } from "@/components/ui/dialog";
 import PromoVisualCard from "@/components/ui/promo/PromoVisualCard";
 import { appToast } from "@/components/ui/AppToast";
+import { useCurrency } from "@/context/CurrencyContext";
 
-const formatMoney = (value) => `$${Number(value || 0).toLocaleString()}`;
+const formatMoney = (value) => globalThis.__zensoftFormatMoney ? globalThis.__zensoftFormatMoney(value) : `$${Number(value || 0).toLocaleString()}`;
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -92,6 +93,7 @@ const normalizeInitialData = (data = {}) => ({
 });
 
 export default function PromoTablePage({ config }) {
+  const { formatMoney: formatCurrency } = useCurrency();
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -367,7 +369,7 @@ export default function PromoTablePage({ config }) {
 
                     {config.columns.map((column) => (
                       <TableCell key={`${item.id}-${column.key}`} className={column.className || ""}>
-                        {column.render ? column.render(item[column.key], item) : item[column.key] ?? "-"}
+                        {column.render ? column.render(item[column.key], item, formatCurrency) : item[column.key] ?? "-"}
                       </TableCell>
                     ))}
 

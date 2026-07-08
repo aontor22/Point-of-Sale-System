@@ -26,8 +26,7 @@ import {
 import Pos2CheckoutPanel from "@/components/ui/pos/Pos2CheckoutPanel";
 import PosScannerModal from "@/components/ui/pos/PosScannerModal";
 import { usePosRegister } from "./logic/usePosRegister";
-
-const formatMoney = (value) => `৳ ${Number(value || 0).toLocaleString()}`;
+import { useCurrency } from "@/context/CurrencyContext";
 
 const SummaryCard = ({ icon, label, value, tone = "blue" }) => {
   const tones = {
@@ -102,6 +101,7 @@ const ProductCard = ({ product, onAdd }) => {
 };
 
 export default function POS2() {
+  const { formatMoney } = useCurrency();
   const [scannerOpen, setScannerOpen] = React.useState(false);
   const [scannerRevealKey, setScannerRevealKey] = React.useState(0);
 

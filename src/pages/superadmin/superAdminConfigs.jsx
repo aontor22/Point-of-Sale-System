@@ -18,6 +18,7 @@ import {
 } from "@/services/superAdminService";
 
 export const currency = (value, currencyCode = "USD") => {
+  if (globalThis.__zensoftFormatMoney) return globalThis.__zensoftFormatMoney(value);
   const amount = Number(value || 0).toLocaleString(undefined, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,

@@ -6,6 +6,7 @@ import {
 } from "@/services/posService";
 import { resolveAssetUrl } from "@/lib/api";
 import { appToast } from "@/components/ui/AppToast";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const makeFallbackImage = (name = "Product") => {
   const label = encodeURIComponent(name.slice(0, 2).toUpperCase());
@@ -20,7 +21,7 @@ const makeFallbackCategoryIcon = (name = "Category") => {
   return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Crect width='96' height='96' rx='22' fill='%23fff7ed'/%3E%3Ccircle cx='48' cy='48' r='25' fill='%23fed7aa'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='18' font-family='Arial' font-weight='700' fill='%23ea580c'%3E${label}%3C/text%3E%3C/svg%3E`;
 };
 
-const mapProduct = (item) => ({
+const mapProduct = (item, formatMoney) => ({
   id: item.id,
   name: item.name || "-",
   sku: item.sku || "-",
@@ -31,7 +32,7 @@ const mapProduct = (item) => ({
   quantityText: `${Number(item.quantity || 0)} ${
     item.unit?.shortName || item.unit?.name || "Pcs"
   }`,
-  priceText: `৳ ${Number(item.price || 0).toLocaleString()}`,
+  priceText: formatMoney(Number(item.price || 0)),
   imageSrc: resolveAssetUrl(item.image || item.imageUrl || "", makeFallbackImage(item.name || "Product"), "products"),
   raw: item,
 });
@@ -103,6 +104,7 @@ const pickScannedProduct = (items = [], scanCode) => {
 };
 
 export function usePosRegister() {
+  const { formatMoney } = useCurrency();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -191,7 +193,7 @@ export function usePosRegister() {
         limit: 100,
       });
 
-      setProducts((data.products || []).map(mapProduct));
+      setProducts((data.products || []).map((item) => mapProduct(item, formatMoney)));
     } catch (error) {
       console.error("Failed to load POS products", error);
       setProducts([]);
@@ -210,7 +212,7 @@ export function usePosRegister() {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [search, activeCategoryId, storeId, warehouseId]);
+  }, [search, activeCategoryId, storeId, warehouseId, formatMoney]);
 
   const cartArray = useMemo(() => getCartArray(cart), [cart]);
 
@@ -284,7 +286,7 @@ export function usePosRegister() {
           limit: 20,
         });
 
-        const scannedProducts = (data.products || []).map(mapProduct);
+        const scannedProducts = (data.products || []).map((item) => mapProduct(item, formatMoney));
         matchedProduct = pickScannedProduct(scannedProducts, code) || scannedProducts[0];
 
         if (matchedProduct) break;
