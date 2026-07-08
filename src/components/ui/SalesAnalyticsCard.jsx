@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { Calendar, ChevronDown, Loader2 } from "lucide-react";
+import { useCurrency } from "@/context/CurrencyContext";
 import {
   AreaChart,
   Area,
@@ -44,6 +45,7 @@ export default function SalesAnalyticsCard({
   year = new Date().getFullYear(),
   onYearChange,
 }) {
+  const { formatMoney, formatCompactMoney } = useCurrency();
   const currentYear = new Date().getFullYear();
   const yearOptions = [
     currentYear,
@@ -128,16 +130,13 @@ export default function SalesAnalyticsCard({
                   axisLine={false}
                   width={42}
                   tick={{ fontSize: 12, fill: "rgb(100 116 139)" }}
-                  tickFormatter={(n) => `${n / 1000}k`}
+                  tickFormatter={(n) => formatCompactMoney(n)}
                   domain={[0, maxDomain]}
                 />
 
                 <Tooltip
                   cursor={{ strokeOpacity: 0.15 }}
-                  formatter={(v) => [
-                    `${Number(v || 0).toLocaleString()} BDT`,
-                    "Sales",
-                  ]}
+                  formatter={(v) => [formatMoney(v), "Sales"]}
                   labelFormatter={(l) => `Month: ${l}`}
                 />
 

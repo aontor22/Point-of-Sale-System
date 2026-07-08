@@ -33,11 +33,13 @@ import deposit from "@/assets/icons/deposit.png";
 import cheque from "@/assets/icons/cheque.png";
 import { useCart } from "@/context/CartContext1";
 import { Input } from "@/components/ui/input";
+import { useCurrency } from "@/context/CurrencyContext";
 
 export default function OrderSidebarShadcn(props) {
     const { orderId = "#0" } = props;
 
     const [paymentMethod, setPaymentMethod] = useState("cash");
+    const { formatMoney, currencies, selectedCurrency, selectedCurrencyCode, setCurrency } = useCurrency();
 
     const { items, incrementQty, decrementQty, removeItem } = useCart();
     const cartArray = Object.values(items);
@@ -124,20 +126,23 @@ export default function OrderSidebarShadcn(props) {
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                        <Select defaultValue="USD">
+                        <Select value={selectedCurrencyCode} onValueChange={setCurrency}>
                             <SelectTrigger className="flex-1 h-9 rounded-sm border-Transparent-Secondry-Transparent text-sm dark:text-slate-300">
-                                <SelectValue placeholder="USD" />
+                                <SelectValue placeholder="Currency" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="USD">USD</SelectItem>
-                                <SelectItem value="EUR">EUR</SelectItem>
-                                <SelectItem value="BDT">BDT</SelectItem>
+                                {currencies.map((item) => (
+                                    <SelectItem key={item.currencyCode} value={item.currencyCode}>
+                                        {item.countryCode} - {item.currencyCode}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
 
                         <div className="flex flex-col gap-1">
                             <Input
-                                placeholder="Currency Exchange Rate"
+                                readOnly
+                                value={`1 BDT = ${Number(selectedCurrency?.rateFromBase || 1).toLocaleString(undefined, { maximumFractionDigits: 6 })} ${selectedCurrencyCode}`}
                                 className="h-9 rounded-sm border-Transparent-Secondry-Transparent bg-Brand-White text-sm text-Grey-Grey-300"
                             />
                         </div>
@@ -196,7 +201,7 @@ export default function OrderSidebarShadcn(props) {
                                             />
 
                                             <span className="text-center text-slate-700 dark:text-slate-100 font-semibold">
-                                                ${Number(item.price).toFixed(2)}
+                                                {formatMoney(item.price)}
                                             </span>
 
                                             <div className="flex items-center justify-center gap-1">
@@ -220,7 +225,7 @@ export default function OrderSidebarShadcn(props) {
                                             </div>
 
                                             <span className="text-right text-slate-700 dark:text-slate-100 font-semibold">
-                                                ${(Number(item.price) * (item.qty ?? 1)).toFixed(2)}
+                                                {formatMoney(Number(item.price) * (item.qty ?? 1))}
                                             </span>
 
                                             <button
@@ -243,28 +248,28 @@ export default function OrderSidebarShadcn(props) {
                     <div className="flex-1">
                         <div className="flex justify-between w-full bg-slate-100 dark:bg-slate-700 dark:text-slate-300 rounded-t-sm p-2">
                             <span className="text-Brand-Secondry text-base">Sub Total</span>
-                            <span>${subTotal.toFixed(2)}</span>
+                            <span>{formatMoney(subTotal)}</span>
                         </div>
                         <div className="flex justify-between w-full bg-slate-50 dark:bg-slate-700/50 dark:text-slate-300 p-2">
                             <span className="text-Brand-Secondry text-base">Shipping</span>
-                            <span>${total.toFixed(2)}</span>
+                            <span>{formatMoney(total)}</span>
                         </div>
                         <div className="flex justify-between w-full bg-slate-100 dark:bg-slate-700 dark:text-slate-300 p-2">
                             <span className="text-Brand-Secondry text-base">Tax</span>
-                            <span>${subTotal.toFixed(2)}</span>
+                            <span>{formatMoney(subTotal)}</span>
                         </div>
                         <div className="flex justify-between w-full bg-slate-50 dark:bg-slate-700/50 dark:text-slate-300 p-2">
                             <span className="text-Brand-Secondry text-base">Coupon</span>
-                            <span>${total.toFixed(2)}</span>
+                            <span>{formatMoney(total)}</span>
                         </div>
                         <div className="flex justify-between w-full bg-slate-100 dark:bg-slate-700 dark:text-slate-300 p-2">
                             <span className="text-Brand-Secondry text-base">Discount</span>
-                            <span>${subTotal.toFixed(2)}</span>
+                            <span>{formatMoney(subTotal)}</span>
                         </div>
 
                         <div className="flex justify-between h-10 w-full bg-teal-500 dark:text-slate-800 rounded-b-sm p-2">
                             <span className="text-Brand-Secondry text-base">Grand Total</span>
-                            <span>${grandTotal.toFixed(2)}</span>
+                            <span>{formatMoney(grandTotal)}</span>
                         </div>
                         <div className="grid grid-cols-3 pt-4 gap-1.5">
                             <Button className="bg-teal-700 text-[12px] hover:bg-cyan-700/90 text-white">
@@ -455,7 +460,7 @@ export default function OrderSidebarShadcn(props) {
                 </section>
 
                 <Button className="w-full h-12 rounded-md bg-blue-900 hover:bg-indigo-500/90 text-white text-sm font-bold">
-                    Pay : ${grandTotal.toFixed(2)}
+                    Pay : {formatMoney(grandTotal)}
                 </Button>
             </div>
         </aside>

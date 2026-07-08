@@ -2,6 +2,7 @@ import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const ProductCard = ({
   name,
@@ -12,6 +13,7 @@ const ProductCard = ({
   onAdd,
   ...props
 }) => {
+  const { formatMoney } = useCurrency();
   const [failed, setFailed] = React.useState(false);
   const initials = String(name || "PR").slice(0, 2).toUpperCase();
 
@@ -60,7 +62,7 @@ const ProductCard = ({
 
         <div className="flex items-center justify-between text-xs font-semibold">
           <span className="text-emerald-500">
-            {Number(price || 0).toLocaleString()} BDT
+            {formatMoney(price)}
           </span>
           <span className="text-pink-500">{quantity} Pcs</span>
         </div>

@@ -1,4 +1,5 @@
 import React from "react";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const formatDate = (value) => {
   if (!value) return "No expiry";
@@ -12,9 +13,7 @@ const formatDate = (value) => {
   });
 };
 
-const formatMoney = (value) => `$${Number(value || 0).toLocaleString()}`;
-
-const getDiscountLabel = (item = {}) => {
+const getDiscountLabel = (item = {}, formatMoney) => {
   if (item.discountType === "FIXED") {
     return formatMoney(item.discountValue);
   }
@@ -65,8 +64,8 @@ function SafeTitle({ children, className = "" }) {
   );
 }
 
-function CouponVisual({ item }) {
-  const discount = getDiscountLabel(item);
+function CouponVisual({ item, formatMoney }) {
+  const discount = getDiscountLabel(item, formatMoney);
   const code = item?.code || "COUPON";
   const title = item?.name || "Discount Coupon";
   const valueSize = getValueSizeClass(discount);
@@ -111,7 +110,7 @@ function CouponVisual({ item }) {
   );
 }
 
-function GiftCardVisual({ item }) {
+function GiftCardVisual({ item, formatMoney }) {
   const cardNo = item?.cardNo || "GC-0000";
   const holderName = item?.holderName || "Gift Holder";
   const balance = formatMoney(item?.balance || item?.currentBalance || item?.initialBalance || 0);
@@ -159,8 +158,8 @@ function GiftCardVisual({ item }) {
   );
 }
 
-function DiscountVisual({ item }) {
-  const discount = getDiscountLabel(item);
+function DiscountVisual({ item, formatMoney }) {
+  const discount = getDiscountLabel(item, formatMoney);
   const code = item?.code || "DISCOUNT";
   const title = item?.name || "Special Discount";
   const valueSize = getValueSizeClass(discount);
@@ -201,15 +200,16 @@ function DiscountVisual({ item }) {
 }
 
 export default function PromoVisualCard({ type, item }) {
+  const { formatMoney } = useCurrency();
   const promoType = getPromoType(type);
 
   if (promoType === "gift-card") {
-    return <GiftCardVisual item={item} />;
+    return <GiftCardVisual item={item} formatMoney={formatMoney} />;
   }
 
   if (promoType === "discount") {
-    return <DiscountVisual item={item} />;
+    return <DiscountVisual item={item} formatMoney={formatMoney} />;
   }
 
-  return <CouponVisual item={item} />;
+  return <CouponVisual item={item} formatMoney={formatMoney} />;
 }

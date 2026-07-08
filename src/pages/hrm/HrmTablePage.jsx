@@ -32,8 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const currency = (value) => `$${Number(value || 0).toLocaleString()}`;
+import { useCurrency } from "@/context/CurrencyContext";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -75,9 +74,9 @@ const statusClass = (value) => {
 
 const getValue = (row, key) => key.split(".").reduce((obj, item) => obj?.[item], row);
 
-const renderCell = (row, column) => {
+const renderCell = (row, column, formatMoney) => {
   const value = getValue(row, column.key);
-  if (column.type === "currency") return currency(value);
+  if (column.type === "currency") return formatMoney(value);
   if (column.type === "date") return formatDate(value);
   if (column.type === "time") return formatTime(value);
   if (column.type === "status") {
@@ -91,9 +90,9 @@ const renderCell = (row, column) => {
   return value ?? "-";
 };
 
-const mapFieldValue = (row, field) => {
+const mapFieldValue = (row, field, formatMoney) => {
   const value = getValue(row, field.key);
-  if (field.type === "currency") return currency(value);
+  if (field.type === "currency") return formatMoney(value);
   if (field.type === "date") return formatDate(value);
   if (field.type === "time") return formatTime(value);
   if (field.type === "status") return normalizeStatus(value);
@@ -101,6 +100,7 @@ const mapFieldValue = (row, field) => {
 };
 
 export default function HrmTablePage({ config }) {
+  const { formatMoney } = useCurrency();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [departmentId, setDepartmentId] = useState("all");
@@ -277,9 +277,9 @@ export default function HrmTablePage({ config }) {
     return (config.viewFields || config.columns || []).map((column) => ({
       key: column.key,
       label: column.label,
-      render: (_, row) => mapFieldValue(row, column),
+      render: (_, row) => mapFieldValue(row, column, formatMoney),
     }));
-  }, [config]);
+  }, [config, formatMoney]);
 
 
   const prepareInitialData = (item = {}) => {
@@ -300,7 +300,7 @@ export default function HrmTablePage({ config }) {
     const cols = config.columns || [];
     const lines = [cols.map((c) => c.label).join(",")];
     rows.forEach((row) => {
-      lines.push(cols.map((c) => JSON.stringify(String(mapFieldValue(row, c) ?? ""))).join(","));
+      lines.push(cols.map((c) => JSON.stringify(String(mapFieldValue(row, c, formatMoney) ?? ""))).join(","));
     });
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -414,7 +414,7 @@ export default function HrmTablePage({ config }) {
                 rows.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell><Checkbox checked={selectedIds.includes(row.id)} onCheckedChange={(checked) => handleToggleRow(row.id, checked)} /></TableCell>
-                    {(config.columns || []).map((column) => <TableCell key={column.key} className={column.align === "right" ? "text-right" : ""}>{renderCell(row, column)}</TableCell>)}
+                    {(config.columns || []).map((column) => <TableCell key={column.key} className={column.align === "right" ? "text-right" : ""}>{renderCell(row, column, formatMoney)}</TableCell>)}
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>

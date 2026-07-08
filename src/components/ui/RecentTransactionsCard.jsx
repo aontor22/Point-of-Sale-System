@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { resolveAssetUrl } from "@/lib/api";
 import { Receipt, ChevronRight, Loader2 } from "lucide-react";
+import { useCurrency } from "@/context/CurrencyContext";
 
 import rcs1 from "../../assets/products/rcs1.svg";
 import rcs2 from "../../assets/products/rcs2.svg";
@@ -41,7 +42,7 @@ const StatusBadge = ({ text }) => {
   );
 };
 
-const Row = ({ date, name, orderNo, avatar, status, total, index }) => {
+const Row = ({ date, name, orderNo, avatar, status, total, index, formatMoney }) => {
   const avatarUrl = resolveAssetUrl(avatar, fallbackAvatars[index % fallbackAvatars.length], "users");
 
   return (
@@ -69,7 +70,7 @@ const Row = ({ date, name, orderNo, avatar, status, total, index }) => {
     </div>
 
     <div className="text-sm font-semibold text-slate-800 text-right dark:text-slate-100">
-      {Number(total || 0).toLocaleString()} BDT
+      {formatMoney(total)}
     </div>
   </div>
   );
@@ -81,6 +82,7 @@ export default function RecentTransactions({
   onViewAll,
 }) {
   const [active, setActive] = useState("Sale");
+  const { formatMoney } = useCurrency();
 
   const rows = useMemo(() => {
     return transactionsByTab?.[active] || [];
@@ -148,7 +150,7 @@ export default function RecentTransactions({
             No transactions found
           </div>
         ) : (
-          rows.map((it, i) => <Row key={it.id || i} {...it} index={i} />)
+          rows.map((it, i) => <Row key={it.id || i} {...it} index={i} formatMoney={formatMoney} />)
         )}
       </div>
     </div>

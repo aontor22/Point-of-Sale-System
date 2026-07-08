@@ -113,6 +113,7 @@ import POS3 from "./pages/sales/POS3";
 import RemoteScanner from "./pages/sales/RemoteScanner";
 
 import { CartProvider } from "@/context/CartContext1";
+import { CurrencyProvider } from "@/context/CurrencyContext";
 import UserLogin from "./pages/UserLogin";
 import ComingSoon from "./pages/ComingSoon";
 import MaintenancePage from "./pages/Maintenance";
@@ -188,8 +189,9 @@ const withPermission = (permission, element) => (
 
 function App() {
   return (
-    <CartProvider>
-      <Routes>
+    <CurrencyProvider>
+      <CartProvider>
+        <Routes>
         {/* Public landing page */}
         <Route path="/" element={<LandingPage />} />
 
@@ -379,7 +381,8 @@ function App() {
         }}
     />
 
-    </CartProvider>
+      </CartProvider>
+    </CurrencyProvider>
   );
 }
 

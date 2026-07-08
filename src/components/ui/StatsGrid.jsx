@@ -7,6 +7,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import React from "react";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const DEFAULT_SERIES = {
   salesBalance: [35, 46, 39, 52, 48, 58, 55, 64, 60, 69, 66, 74],
@@ -267,6 +268,7 @@ const normalizeApiItems = (items, stats) => {
 };
 
 const StatsGrid = ({ items = [], stats = {}, loading = false, onCardClick }) => {
+  const { formatMoney } = useCurrency();
   const mergedStats = normalizeApiItems(items, stats);
 
   return (
@@ -311,7 +313,7 @@ const StatsGrid = ({ items = [], stats = {}, loading = false, onCardClick }) => 
 
             <p className="mb-2 text-sm font-medium text-slate-600 dark:text-slate-300">{s.title}</p>
             <p className="mb-4 text-3xl font-extrabold text-slate-900 dark:text-white">
-              {loading ? "..." : formatNumber(s.value)}
+              {loading ? "..." : formatMoney(s.value)}
             </p>
 
             <div className="mt-2 h-20 overflow-hidden rounded-md dark:bg-slate-950/20">

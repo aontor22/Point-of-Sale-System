@@ -36,7 +36,7 @@ import {
   updateShift,
 } from "@/services/hrmService";
 
-const currency = (value) => `$${Number(value || 0).toLocaleString()}`;
+const currency = (value) => globalThis.__zensoftFormatMoney ? globalThis.__zensoftFormatMoney(value) : `$${Number(value || 0).toLocaleString()}`;
 
 const booleanStatusOptions = [
   { label: "Active", value: "true" },

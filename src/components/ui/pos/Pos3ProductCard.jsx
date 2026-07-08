@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const makeFallbackImage = (name = "Product") => {
   const label = encodeURIComponent(String(name || "PR").slice(0, 2).toUpperCase());
@@ -18,6 +19,7 @@ const ProductCard = ({
   onAdd,
   ...props
 }) => {
+  const { formatMoney } = useCurrency();
   const fallbackImage = useMemo(() => makeFallbackImage(name), [name]);
   const [displayImage, setDisplayImage] = useState(imageSrc || fallbackImage);
 
@@ -64,7 +66,7 @@ const ProductCard = ({
 
         <div className="flex items-center justify-between gap-2 text-xs font-semibold">
           <span className="truncate text-emerald-500">
-            {Number(price || 0).toLocaleString()} BDT
+            {formatMoney(price)}
           </span>
           <span className="shrink-0 text-pink-500">{quantity} Pcs</span>
         </div>

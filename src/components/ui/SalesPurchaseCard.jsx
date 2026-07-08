@@ -19,6 +19,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { ShoppingCart, ChevronDown } from "lucide-react";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const DEFAULT_DATA = [
   { name: "Jan", purchase: 0, sales: 0 },
@@ -44,6 +45,7 @@ export default function SalesPurchaseCard({
   range = "1Y",
   onRangeChange,
 }) {
+  const { formatCompactMoney } = useCurrency();
   const chartData = data.length ? data : DEFAULT_DATA;
   const purchaseTotal =
     totalPurchase ?? chartData.reduce((a, b) => a + Number(b.purchase || 0), 0);
@@ -115,14 +117,14 @@ export default function SalesPurchaseCard({
                 <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
                 Total Purchase
               </div>
-              <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{purchaseTotal}K</div>
+              <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{formatCompactMoney(Number(purchaseTotal || 0) * 1000)}</div>
             </div>
             <div className="rounded-md border border-slate-200 bg-white/95 px-3 py-2 shadow-sm dark:border-slate-700 dark:bg-slate-950/95">
               <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                 <span className="inline-block h-2 w-2 rounded-full bg-sky-500" />
                 Total Sales
               </div>
-              <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{salesTotal}K</div>
+              <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{formatCompactMoney(Number(salesTotal || 0) * 1000)}</div>
             </div>
           </div>
 
@@ -136,12 +138,12 @@ export default function SalesPurchaseCard({
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: tickColor, fontSize: 12 }}
-                  tickFormatter={(v) => `${v}K`}
+                  tickFormatter={(v) => formatCompactMoney(Number(v || 0) * 1000)}
                 />
                 <Tooltip
                   cursor={{ fill: "rgba(2, 6, 23, 0.03)" }}
                   contentStyle={tooltipStyle}
-                  formatter={(val, name) => [`${val}K`, name === "purchase" ? "Purchase" : "Sales"]}
+                  formatter={(val, name) => [formatCompactMoney(Number(val || 0) * 1000), name === "purchase" ? "Purchase" : "Sales"]}
                 />
                 <Bar dataKey="purchase" stackId="a" name="purchase" fill="#22C55E" barSize={32} />
                 <Bar dataKey="sales" stackId="a" name="sales" fill="#93C5FD" barSize={32} />

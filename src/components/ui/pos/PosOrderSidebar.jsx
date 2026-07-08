@@ -1,4 +1,5 @@
 import React from "react";
+import { useCurrency } from "@/context/CurrencyContext";
 import { Minus, Plus, Trash2, UserPlus2, WalletCards } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,8 @@ export default function PosOrderSidebar({
   submitOrder,
   compact = false,
 }) {
+  const { formatMoney } = useCurrency();
+
   return (
     <aside className="w-full rounded-md border bg-white p-4 shadow-sm dark:bg-slate-800">
       <div className="mb-4 flex items-center justify-between rounded-md bg-slate-100 p-3 dark:bg-slate-700">
@@ -163,7 +166,7 @@ export default function PosOrderSidebar({
 
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <span className="font-semibold">
-                      {Number(item.price || 0).toLocaleString()} BDT
+                      {formatMoney(item.price)}
                     </span>
 
                     <div className="flex items-center gap-1">
@@ -187,10 +190,7 @@ export default function PosOrderSidebar({
                     </div>
 
                     <span className="font-bold">
-                      {(
-                        Number(item.price || 0) * Number(item.qty || 0)
-                      ).toLocaleString()}{" "}
-                      BDT
+                      {formatMoney(Number(item.price || 0) * Number(item.qty || 0))}
                     </span>
                   </div>
                 </div>
@@ -203,23 +203,23 @@ export default function PosOrderSidebar({
       <div className="mt-4 overflow-hidden rounded-md border text-sm">
         <div className="flex justify-between bg-slate-100 p-2 dark:bg-slate-700">
           <span>Sub Total</span>
-          <span>{subTotal.toLocaleString()} BDT</span>
+          <span>{formatMoney(subTotal)}</span>
         </div>
         <div className="flex justify-between p-2">
           <span>Shipping</span>
-          <span>{shipping.toLocaleString()} BDT</span>
+          <span>{formatMoney(shipping)}</span>
         </div>
         <div className="flex justify-between bg-slate-100 p-2 dark:bg-slate-700">
           <span>Tax</span>
-          <span>{tax.toLocaleString()} BDT</span>
+          <span>{formatMoney(tax)}</span>
         </div>
         <div className="flex justify-between p-2">
           <span>Discount</span>
-          <span>{discount.toLocaleString()} BDT</span>
+          <span>{formatMoney(discount)}</span>
         </div>
         <div className="flex justify-between bg-slate-900 p-3 font-bold text-white">
           <span>Total</span>
-          <span>{grandTotal.toLocaleString()} BDT</span>
+          <span>{formatMoney(grandTotal)}</span>
         </div>
       </div>
 

@@ -72,8 +72,8 @@ const config = {
     {
       key: "discountValue",
       label: "Value",
-      render: (value, row) =>
-        row.discountType === "FIXED" ? formatMoney(value) : `${Number(value || 0)}%`,
+      render: (value, row, money = formatMoney) =>
+        row.discountType === "FIXED" ? money(value) : `${Number(value || 0)}%`,
     },
     {
       key: "appliesTo",

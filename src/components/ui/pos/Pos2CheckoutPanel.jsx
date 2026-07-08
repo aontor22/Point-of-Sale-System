@@ -29,8 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-const formatMoney = (value) => `৳ ${Number(value || 0).toLocaleString()}`;
+import { useCurrency } from "@/context/CurrencyContext";
 
 
 const PAYMENT_METHODS = [
@@ -65,6 +64,7 @@ export default function Pos2CheckoutPanel({
   clearCart,
   submitOrder,
 }) {
+  const { formatMoney } = useCurrency();
   const [splitOpen, setSplitOpen] = useState(false);
   const [splitRows, setSplitRows] = useState([makeSplitRow("CASH", "")]);
 
@@ -272,7 +272,7 @@ export default function Pos2CheckoutPanel({
         <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
           <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-900/60">
             <p className="text-xs text-slate-500">Paid</p>
-            <p className="font-semibold">৳ 0.00</p>
+            <p className="font-semibold">{formatMoney(0)}</p>
           </div>
           <div className="rounded-lg bg-red-50 p-2 text-red-600 dark:bg-red-950/20">
             <p className="text-xs">Due</p>

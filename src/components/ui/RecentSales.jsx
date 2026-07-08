@@ -1,6 +1,7 @@
 import React from "react";
 import { resolveAssetUrl } from "@/lib/api";
 import { Receipt, ChevronDown } from "lucide-react";
+import { useCurrency } from "@/context/CurrencyContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +34,8 @@ const FallbackThumb = ({ name }) => (
 );
 
 export default function RecentSales({ items = [], period = "today", onChangePeriod }) {
+  const { formatMoney } = useCurrency();
+
   return (
     <div className="h-full rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="flex h-[54px] items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
@@ -88,7 +91,7 @@ export default function RecentSales({ items = [], period = "today", onChangePeri
                   <div className="min-w-0">
                     <div className="truncate text-sm text-slate-800 dark:text-slate-100">{s.name}</div>
                     <div className="truncate text-xs text-slate-500 dark:text-slate-400">
-                      {s.cat} • {Number(s.price || 0).toLocaleString()} BDT
+                      {s.cat} • {formatMoney(s.price)}
                     </div>
                   </div>
                 </div>

@@ -16,6 +16,7 @@ import {
   ArrowDownRight,
   CalendarDays,
 } from "lucide-react";
+import { useCurrency } from "@/context/CurrencyContext";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -41,6 +42,7 @@ const DEFAULT_DATA = [
 ];
 
 export default function SalesStaticsCard({ data = [], revenue, expense, year: activeYear, onYearChange }) {
+  const { formatMoney, formatCompactMoney } = useCurrency();
   const [localYear, setLocalYear] = React.useState(String(new Date().getFullYear()));
   const year = activeYear ? String(activeYear) : localYear;
   const chartData = data.length ? data : DEFAULT_DATA;
@@ -97,7 +99,7 @@ export default function SalesStaticsCard({ data = [], revenue, expense, year: ac
         <div className="flex items-center gap-2 rounded-sm border border-slate-200 px-2.5 py-1 dark:border-slate-700">
           <span className="h-2 w-2 rounded-full bg-emerald-500" />
           <span className="text-sm font-semibold text-emerald-700">
-            {Intl.NumberFormat("en-BD").format(revenueTotal)} BDT
+            {formatMoney(revenueTotal)}
           </span>
           <span className="flex rounded bg-emerald-100 px-1 py-[1px] text-[11px] text-emerald-700">
             <ArrowUpLeft size={12} /> 25%
@@ -108,7 +110,7 @@ export default function SalesStaticsCard({ data = [], revenue, expense, year: ac
         <div className="flex items-center gap-2 rounded-sm border border-slate-200 px-2.5 py-1 dark:border-slate-700">
           <span className="h-2 w-2 rounded-full bg-rose-500" />
           <span className="text-sm font-semibold text-rose-700">
-            {Intl.NumberFormat("en-BD").format(expenseTotal)} BDT
+            {formatMoney(expenseTotal)}
           </span>
           <span className="flex rounded bg-rose-100 px-1 py-[1px] text-[11px] text-rose-700">
             <ArrowDownRight size={12} /> 8%
@@ -127,12 +129,12 @@ export default function SalesStaticsCard({ data = [], revenue, expense, year: ac
               axisLine={false}
               tickLine={false}
               tick={{ fill: tickColor, fontSize: 12 }}
-              tickFormatter={(v) => `${v}K`}
+              tickFormatter={(v) => formatCompactMoney(Number(v || 0) * 1000)}
             />
             <Tooltip
               cursor={{ fill: "rgba(2, 6, 23, 0.03)" }}
               contentStyle={tooltipStyle}
-              formatter={(val, name) => [`${Math.abs(val)}K`, String(name).toLowerCase() === "revenue" ? "Revenue" : "Expense"]}
+              formatter={(val, name) => [formatCompactMoney(Math.abs(Number(val || 0)) * 1000), String(name).toLowerCase() === "revenue" ? "Revenue" : "Expense"]}
             />
             <ReferenceLine y={0} stroke={isDark ? "#475569" : "#CBD5E1"} />
             <Bar dataKey="revenue" name="Revenue" fill="#00bd7e" barSize={8} />

@@ -1,6 +1,7 @@
 import {
     Bell,
     CirclePlus,
+    Globe2,
     LogOut,
     Mail,
     Maximize,
@@ -32,6 +33,7 @@ import {
     markNotificationRead,
 } from "@/services/topbarService";
 import { appToast } from "@/components/ui/AppToast";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const getInitials = (name = "") => {
     const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
@@ -64,6 +66,13 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
     const [messageUnread, setMessageUnread] = useState(0);
 
     const navigate = useNavigate();
+    const {
+        currencies,
+        selectedCurrency,
+        selectedCurrencyCode,
+        setCurrency,
+        loading: currencyLoading,
+    } = useCurrency();
 
     const avatar = resolveAssetUrl(currentUser?.avatar || currentUser?.image || currentUser?.photo || "", fallbackUser, "users");
     const userName = currentUser?.fullName || "User";
@@ -221,6 +230,46 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                             <span className="text-sm font-medium">Add New</span>
                         </button>
                     </div>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                disabled={currencyLoading}
+                                title="Select country currency"
+                                className="inline-flex items-center gap-2 rounded-xl px-2.5 py-2 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
+                            >
+                                <Globe2 className="h-5 w-5" />
+                                <span className="hidden text-xs font-semibold lg:inline">
+                                    {selectedCurrency?.countryCode || "BD"}
+                                </span>
+                                <span className="hidden text-xs xl:inline">
+                                    {selectedCurrencyCode || "BDT"}
+                                </span>
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-64 bg-white dark:border-slate-700 dark:bg-slate-900">
+                            <DropdownMenuLabel className="text-slate-700 dark:text-slate-200">
+                                Country Currency
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {currencies.map((item) => (
+                                <DropdownMenuItem
+                                    key={item.currencyCode}
+                                    forceVisible
+                                    onClick={() => setCurrency(item.currencyCode)}
+                                    className={item.currencyCode === selectedCurrencyCode ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200" : "dark:text-slate-200"}
+                                >
+                                    <div className="flex w-full items-center justify-between gap-3">
+                                        <span className="truncate">{item.countryName}</span>
+                                        <span className="shrink-0 text-xs font-semibold">
+                                            {item.symbol} {item.currencyCode}
+                                        </span>
+                                    </div>
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
 
                     <button
                         onClick={toggleTheme}

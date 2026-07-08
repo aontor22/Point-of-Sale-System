@@ -1,5 +1,6 @@
 import { Users2, ChevronRight, MapPin } from "lucide-react";
 import { resolveAssetUrl } from "@/lib/api";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const FallbackAvatar = ({ name }) => (
   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700">
@@ -7,7 +8,7 @@ const FallbackAvatar = ({ name }) => (
   </div>
 );
 
-const CustomerRow = ({ avatar, name, city, orders, amount }) => {
+const CustomerRow = ({ avatar, name, city, orders, amount, formatMoney }) => {
   const avatarUrl = resolveAssetUrl(avatar, "", "customers");
 
   return (
@@ -31,13 +32,15 @@ const CustomerRow = ({ avatar, name, city, orders, amount }) => {
       </div>
     </div>
     <div className="shrink-0 text-sm font-semibold text-slate-800 dark:text-slate-100">
-      {Number(amount || 0).toLocaleString()} BDT
+      {formatMoney(amount)}
     </div>
   </div>
   );
 };
 
 export default function TopCustomers({ onViewAll, customers = [] }) {
+  const { formatMoney } = useCurrency();
+
   return (
     <div className="h-full rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="flex h-[54px] items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
@@ -62,7 +65,7 @@ export default function TopCustomers({ onViewAll, customers = [] }) {
             No top customers found
           </div>
         ) : (
-          customers.slice(0, 5).map((c, i) => <CustomerRow key={c.id || i} {...c} />)
+          customers.slice(0, 5).map((c, i) => <CustomerRow key={c.id || i} {...c} formatMoney={formatMoney} />)
         )}
       </div>
     </div>

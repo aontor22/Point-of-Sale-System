@@ -34,7 +34,7 @@ import {
   updateMoneyTransfer,
 } from "@/services/financeService";
 
-const currency = (value) => `$${Number(value || 0).toLocaleString()}`;
+const currency = (value) => globalThis.__zensoftFormatMoney ? globalThis.__zensoftFormatMoney(value) : `$${Number(value || 0).toLocaleString()}`;
 
 const expenseStatusOptions = [
   { label: "Paid", value: "PAID" },

@@ -41,8 +41,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const currency = (value) => `$${Number(value || 0).toLocaleString()}`;
+import { useCurrency } from "@/context/CurrencyContext";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -81,9 +80,9 @@ const statusClass = (value) => {
 
 const getValue = (row, key) => key.split(".").reduce((obj, item) => obj?.[item], row);
 
-const renderCell = (row, column) => {
+const renderCell = (row, column, formatMoney) => {
   const value = getValue(row, column.key);
-  if (column.type === "currency") return currency(value);
+  if (column.type === "currency") return formatMoney(value);
   if (column.type === "date") return formatDate(value);
   if (column.type === "status") {
     return (
@@ -96,15 +95,16 @@ const renderCell = (row, column) => {
   return value ?? "-";
 };
 
-const mapFieldValue = (row, field) => {
+const mapFieldValue = (row, field, formatMoney) => {
   const value = getValue(row, field.key);
-  if (field.type === "currency") return currency(value);
+  if (field.type === "currency") return formatMoney(value);
   if (field.type === "date") return formatDate(value);
   if (field.type === "status") return normalizeStatus(value);
   return value ?? "-";
 };
 
 export default function FinanceTablePage({ config }) {
+  const { formatMoney } = useCurrency();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [categoryId, setCategoryId] = useState("all");
@@ -416,7 +416,7 @@ export default function FinanceTablePage({ config }) {
                     </TableCell>
                     {config.columns.map((column) => (
                       <TableCell key={column.key} className={column.align === "right" ? "text-right" : ""}>
-                        {renderCell(row, column)}
+                        {renderCell(row, column, formatMoney)}
                       </TableCell>
                     ))}
                     <TableCell>
@@ -518,7 +518,7 @@ export default function FinanceTablePage({ config }) {
         onOpenChange={setViewOpen}
         title={`${config.singleTitle} details`}
         description={`Quick view of the selected ${config.singleTitle.toLowerCase()}.`}
-        data={selectedItem ? { ...selectedItem, ...Object.fromEntries(viewFields.map((field) => [field.key, mapFieldValue(selectedItem, field)])) } : null}
+        data={selectedItem ? { ...selectedItem, ...Object.fromEntries(viewFields.map((field) => [field.key, mapFieldValue(selectedItem, field, formatMoney)])) } : null}
         fields={viewFields.map((field) => ({ key: field.key, label: field.label }))}
       />
 

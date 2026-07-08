@@ -10,21 +10,20 @@ import tc5 from "../../assets/products/tc5.svg";
 
 import { ChevronRight, Loader2 } from "lucide-react";
 import { resolveAssetUrl } from "@/lib/api";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const FALLBACK_IMAGES = [tc1, tc2, tc3, tc4, tc5];
-
-const formatPrice = (value) => {
-  return `${Number(value || 0).toLocaleString()} BDT`;
-};
 
 export default function BestSellerCard({
   items = [],
   loading = false,
   onViewAll,
 }) {
+  const { formatMoney } = useCurrency();
+
   const list = items.map((item, index) => ({
     name: item.name || "Unknown Product",
-    price: formatPrice(item.price),
+    price: formatMoney(item.price),
     sales: Number(item.sales || 0),
     img: resolveAssetUrl(item.image || item.imageUrl || "", FALLBACK_IMAGES[index % FALLBACK_IMAGES.length], "products"),
   }));

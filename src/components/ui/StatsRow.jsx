@@ -1,14 +1,9 @@
 import StatCard from "./StatCard";
 import { Building2, ShieldCheck, UsersRound, DollarSign } from "lucide-react";
+import { useCurrency } from "@/context/CurrencyContext";
 
 const formatNumber = (value) => Number(value || 0).toLocaleString();
 
-const formatMoney = (value) => {
-  const number = Number(value || 0);
-  return number.toLocaleString(undefined, {
-    maximumFractionDigits: 2,
-  });
-};
 
 const normalizeStat = (value) => {
   if (typeof value === "number" || typeof value === "string") {
@@ -19,6 +14,7 @@ const normalizeStat = (value) => {
 };
 
 export default function StatsRow({ stats = {}, loading = false }) {
+  const { formatMoney } = useCurrency();
   const totalCompanies = normalizeStat(stats.totalCompanies);
   const activeCompanies = normalizeStat(stats.activeCompanies);
   const totalSubscribers = normalizeStat(stats.totalSubscribers);

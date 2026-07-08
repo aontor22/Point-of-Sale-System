@@ -1,0 +1,197 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { getCurrencyState, saveCurrencyPreference } from "@/services/currencyService";
+
+const STORAGE_KEY = "zensoft_pos_currency";
+
+const DEFAULT_CURRENCIES = [
+  {
+    countryCode: "BD",
+    countryName: "Bangladesh",
+    currencyCode: "BDT",
+    currencyName: "Bangladeshi Taka",
+    symbol: "৳",
+    locale: "en-BD",
+    rateFromBase: 1,
+    decimalPlaces: 0,
+  },
+  {
+    countryCode: "US",
+    countryName: "United States",
+    currencyCode: "USD",
+    currencyName: "US Dollar",
+    symbol: "$",
+    locale: "en-US",
+    rateFromBase: 0.0082,
+    decimalPlaces: 2,
+  },
+];
+
+const CurrencyContext = createContext(null);
+
+const safeCurrencyCode = (value, fallback = "BDT") => String(value || fallback).trim().toUpperCase();
+
+const findCurrency = (currencies, code) => {
+  const targetCode = safeCurrencyCode(code);
+  return currencies.find((currency) => currency.currencyCode === targetCode) || currencies[0] || DEFAULT_CURRENCIES[0];
+};
+
+const getStoredCurrencyCode = () => {
+  if (typeof window === "undefined") return "";
+  return safeCurrencyCode(window.localStorage.getItem(STORAGE_KEY), "");
+};
+
+const formatWithIntl = (amount, currency) => {
+  const decimalPlaces = Number(currency.decimalPlaces ?? (currency.currencyCode === "BDT" ? 0 : 2));
+
+  return new Intl.NumberFormat(currency.locale || "en-US", {
+    style: "currency",
+    currency: currency.currencyCode || "BDT",
+    currencyDisplay: "symbol",
+    minimumFractionDigits: decimalPlaces,
+    maximumFractionDigits: decimalPlaces,
+  }).format(amount);
+};
+
+const formatCompactWithIntl = (amount, currency) => {
+  const absAmount = Math.abs(Number(amount || 0));
+  const decimalPlaces = absAmount >= 1000 ? 1 : Number(currency.decimalPlaces ?? 2);
+
+  return new Intl.NumberFormat(currency.locale || "en-US", {
+    style: "currency",
+    currency: currency.currencyCode || "BDT",
+    currencyDisplay: "symbol",
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: decimalPlaces,
+  }).format(Number(amount || 0));
+};
+
+export function CurrencyProvider({ children }) {
+  const [currencies, setCurrencies] = useState(DEFAULT_CURRENCIES);
+  const [selectedCurrencyCode, setSelectedCurrencyCode] = useState(() => getStoredCurrencyCode() || "BDT");
+  const [baseCurrencyCode, setBaseCurrencyCode] = useState("BDT");
+  const [loading, setLoading] = useState(false);
+
+  const selectedCurrency = useMemo(
+    () => findCurrency(currencies, selectedCurrencyCode),
+    [currencies, selectedCurrencyCode]
+  );
+
+  const applyCurrency = useCallback((code, nextCurrencies = currencies) => {
+    const currency = findCurrency(nextCurrencies, code);
+    setSelectedCurrencyCode(currency.currencyCode);
+
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(STORAGE_KEY, currency.currencyCode);
+      window.dispatchEvent(
+        new CustomEvent("zensoft:currency-changed", {
+          detail: { currencyCode: currency.currencyCode, currency },
+        })
+      );
+    }
+
+    return currency;
+  }, [currencies]);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadCurrencyState = async () => {
+      try {
+        setLoading(true);
+        const data = await getCurrencyState();
+        if (!isActive) return;
+
+        const nextCurrencies = Array.isArray(data?.currencies) && data.currencies.length
+          ? data.currencies
+          : DEFAULT_CURRENCIES;
+        const storedCode = getStoredCurrencyCode();
+        const backendCode = data?.selectedCurrencyCode || data?.selectedCurrency?.currencyCode;
+        const nextCode = storedCode || backendCode || "BDT";
+
+        setCurrencies(nextCurrencies);
+        setBaseCurrencyCode(data?.baseCurrencyCode || "BDT");
+        applyCurrency(nextCode, nextCurrencies);
+      } catch (_error) {
+        if (isActive) {
+          applyCurrency(getStoredCurrencyCode() || selectedCurrencyCode || "BDT", DEFAULT_CURRENCIES);
+        }
+      } finally {
+        if (isActive) setLoading(false);
+      }
+    };
+
+    loadCurrencyState();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  const setCurrency = useCallback(async (currencyCode) => {
+    const currency = applyCurrency(currencyCode);
+
+    try {
+      const data = await saveCurrencyPreference(currency.currencyCode);
+      const nextCurrencies = Array.isArray(data?.currencies) && data.currencies.length ? data.currencies : currencies;
+      setCurrencies(nextCurrencies);
+      setBaseCurrencyCode(data?.baseCurrencyCode || baseCurrencyCode || "BDT");
+      applyCurrency(data?.selectedCurrencyCode || currency.currencyCode, nextCurrencies);
+    } catch (_error) {
+      // Keep local selection even if backend preference save is temporarily unavailable.
+    }
+  }, [applyCurrency, currencies, baseCurrencyCode]);
+
+  const convertFromBase = useCallback(
+    (amount) => Number(amount || 0) * Number(selectedCurrency.rateFromBase || 1),
+    [selectedCurrency]
+  );
+
+  const formatMoney = useCallback(
+    (amount, options = {}) => {
+      const converted = convertFromBase(amount);
+      if (options.compact) return formatCompactWithIntl(converted, selectedCurrency);
+      return formatWithIntl(converted, selectedCurrency);
+    },
+    [convertFromBase, selectedCurrency]
+  );
+
+  const formatCompactMoney = useCallback(
+    (amount) => formatMoney(amount, { compact: true }),
+    [formatMoney]
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.__zensoftFormatMoney = formatMoney;
+    window.__zensoftCurrencyState = {
+      baseCurrencyCode,
+      selectedCurrency,
+      selectedCurrencyCode: selectedCurrency.currencyCode,
+      currencies,
+    };
+  }, [baseCurrencyCode, currencies, selectedCurrency, formatMoney]);
+
+  const value = useMemo(
+    () => ({
+      baseCurrencyCode,
+      currencies,
+      selectedCurrency,
+      selectedCurrencyCode: selectedCurrency.currencyCode,
+      loading,
+      setCurrency,
+      convertFromBase,
+      formatMoney,
+      formatCompactMoney,
+    }),
+    [baseCurrencyCode, currencies, selectedCurrency, loading, setCurrency, convertFromBase, formatMoney, formatCompactMoney]
+  );
+
+  return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
+}
+
+export function useCurrency() {
+  const ctx = useContext(CurrencyContext);
+  if (!ctx) throw new Error("useCurrency must be used inside CurrencyProvider");
+  return ctx;
+}
