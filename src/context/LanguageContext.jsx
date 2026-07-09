@@ -673,7 +673,15 @@ const EXTRA_TRANSLATIONS = {
     "Update the category information.": "Mettre à jour les informations de catégorie.",
     "Category details": "Détails de la catégorie",
     "Edit category": "Modifier la catégorie",
-    "Add category": "Ajouter une catégorie"
+    "Add category": "Ajouter une catégorie",
+    "Barcode Generator": "Générateur de code-barres",
+    "Print Barcode Generator": "Générateur d'impression de code-barres",
+    "Choose Store": "Choisir un magasin",
+    "Search product by code / SKU / name": "Rechercher un produit par code / SKU / nom",
+    "Add": "Ajouter",
+    "Store": "Magasin",
+    "Product": "Produit",
+    "Item Code": "Code article"
   },
   "hi-IN": {
     "Save Settings": "सेटिंग्स सेव करें",
@@ -700,7 +708,15 @@ const EXTRA_TRANSLATIONS = {
     "Update the category information.": "श्रेणी जानकारी अपडेट करें।",
     "Category details": "श्रेणी विवरण",
     "Edit category": "श्रेणी संपादित करें",
-    "Add category": "श्रेणी जोड़ें"
+    "Add category": "श्रेणी जोड़ें",
+    "Barcode Generator": "बारकोड जनरेटर",
+    "Print Barcode Generator": "बारकोड प्रिंट जनरेटर",
+    "Choose Store": "स्टोर चुनें",
+    "Search product by code / SKU / name": "कोड / SKU / नाम से उत्पाद खोजें",
+    "Add": "जोड़ें",
+    "Store": "स्टोर",
+    "Product": "उत्पाद",
+    "Item Code": "आइटम कोड"
   },
   "ar-AE": {
     "Save Settings": "حفظ الإعدادات",
@@ -727,13 +743,84 @@ const EXTRA_TRANSLATIONS = {
     "Update the category information.": "تحديث معلومات الفئة.",
     "Category details": "تفاصيل الفئة",
     "Edit category": "تعديل الفئة",
-    "Add category": "إضافة فئة"
+    "Add category": "إضافة فئة",
+    "Barcode Generator": "مولد الباركود",
+    "Print Barcode Generator": "مولد طباعة الباركود",
+    "Choose Store": "اختر المتجر",
+    "Search product by code / SKU / name": "ابحث عن المنتج بالكود / SKU / الاسم",
+    "Add": "إضافة",
+    "Store": "المتجر",
+    "Product": "المنتج",
+    "Item Code": "رمز الصنف"
   }
 };
 
+const escapeRegExp = (value = "") => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const buildReverseTranslations = () => {
+  const exact = new Map();
+  const phrases = [];
+
+  const addPair = (source, translated) => {
+    const sourceText = String(source || "").trim();
+    const translatedText = String(translated || "").trim();
+    if (!sourceText) return;
+    exact.set(sourceText, sourceText);
+    if (translatedText) {
+      exact.set(translatedText, sourceText);
+      if (translatedText !== sourceText && translatedText.length >= 2) {
+        phrases.push([translatedText, sourceText]);
+      }
+    }
+  };
+
+  [TRANSLATIONS, EXTRA_TRANSLATIONS].forEach((group) => {
+    Object.values(group || {}).forEach((map) => {
+      Object.entries(map || {}).forEach(([source, translated]) => addPair(source, translated));
+    });
+  });
+
+  Object.values(LOOSE_TRANSLATIONS || {}).forEach((map) => {
+    Object.entries(map || {}).forEach(([source, translated]) => addPair(source, translated));
+  });
+
+  phrases.sort((a, b) => b[0].length - a[0].length);
+  return { exact, phrases };
+};
+
+const REVERSE_TRANSLATIONS = buildReverseTranslations();
+
+const canonicalizeDomCore = (value = "") => {
+  const core = String(value || "").trim();
+  if (!core) return core;
+
+  const exact = REVERSE_TRANSLATIONS.exact.get(core);
+  if (exact) return exact;
+
+  let canonical = core;
+  let changed = false;
+
+  REVERSE_TRANSLATIONS.phrases.forEach(([translated, source]) => {
+    if (!translated || translated === source || !canonical.includes(translated)) return;
+    canonical = canonical.replace(new RegExp(escapeRegExp(translated), "g"), source);
+    changed = true;
+  });
+
+  return changed ? canonical : core;
+};
+
+const hasKnownTranslationSource = (value = "") => {
+  const core = String(value || "").trim();
+  if (!core) return false;
+  if (REVERSE_TRANSLATIONS.exact.has(core)) return true;
+  return canonicalizeDomCore(core) !== core;
+};
+
+
 const skipTranslationCandidate = (value = "") => {
   const text = String(value || "").trim();
-  if (!text || !/[A-Za-z]/.test(text)) return true;
+  if (!text) return true;
+  if (!/[A-Za-z]/.test(text) && !hasKnownTranslationSource(text)) return true;
   if (text.length > 160) return true;
   if (/@|https?:\/\/|www\.|^\+?\d[\d\s().-]+$/.test(text)) return true;
   if (/^#[0-9a-f]{3,8}$/i.test(text)) return true;
@@ -763,7 +850,8 @@ const translateDomString = (value, language) => {
   const suffix = raw.match(/\s*$/)?.[0] || "";
   const core = raw.trim();
   if (!core) return raw;
-  return `${prefix}${translateText(core, language)}${suffix}`;
+  const sourceCore = canonicalizeDomCore(core);
+  return `${prefix}${translateText(sourceCore, language)}${suffix}`;
 };
 
 const SKIP_DOM_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA"]);
@@ -782,8 +870,14 @@ const translateElementAttribute = (element, attr, language) => {
   const previousTranslated = element.getAttribute(translatedAttr) || "";
   let original = element.getAttribute(originalAttr) || "";
 
-  if (!original || (current !== original && current !== previousTranslated)) {
-    original = current;
+  const canonicalStored = original ? canonicalizeDomCore(original) : "";
+  const canonicalCurrent = canonicalizeDomCore(current);
+
+  if (!original || canonicalStored !== original || (current !== original && current !== previousTranslated)) {
+    original = canonicalCurrent || canonicalStored || current;
+    element.setAttribute(originalAttr, original);
+  } else {
+    original = canonicalStored || original;
     element.setAttribute(originalAttr, original);
   }
 
@@ -796,13 +890,20 @@ const translateTextNode = (node, language) => {
   const parent = node.parentElement;
   if (!parent || shouldSkipElement(parent)) return;
   const current = node.nodeValue || "";
-  if (!current.trim() || !/[A-Za-z]/.test(current)) return;
+  if (!current.trim()) return;
 
   const previousTranslated = node.__zensoftI18nTranslated || "";
   let original = node.__zensoftI18nOriginal || "";
+  const canonicalStored = original ? canonicalizeDomCore(original) : "";
+  const canonicalCurrent = canonicalizeDomCore(current);
 
-  if (!original || (current !== original && current !== previousTranslated)) {
-    original = current;
+  if (skipTranslationCandidate(current) && !canonicalStored) return;
+
+  if (!original || canonicalStored !== original || (current !== original && current !== previousTranslated)) {
+    original = canonicalCurrent || canonicalStored || current;
+    node.__zensoftI18nOriginal = original;
+  } else {
+    original = canonicalStored || original;
     node.__zensoftI18nOriginal = original;
   }
 
@@ -864,8 +965,9 @@ const getTranslationMap = (language) => ({
 export const translateText = (text, language) => {
   if (text === null || text === undefined) return text;
   const value = String(text);
+  const sourceValue = canonicalizeDomCore(value);
   const map = getTranslationMap(language);
-  return map[value] || translateLooseText(value, language);
+  return map[sourceValue] || translateLooseText(sourceValue, language);
 };
 
 export function LanguageProvider({ children }) {
