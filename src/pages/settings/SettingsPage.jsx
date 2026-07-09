@@ -23,6 +23,7 @@ import {
   updateSettingsPage,
 } from "@/services/settingsService";
 import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 const inputClass =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
@@ -58,6 +59,7 @@ const cacheFooterSettings = (settings = {}) => {
 
 const isFooterSettingsPage = (sectionKey, pageKey) => sectionKey === "website" && pageKey === "footer";
 const isCurrencySettingsPage = (sectionKey, pageKey) => sectionKey === "financial" && pageKey === "currency";
+const isLocalizationSettingsPage = (sectionKey, pageKey) => sectionKey === "general" && pageKey === "localization";
 
 const applyCurrencyDefaults = (settings = {}, currency = {}) => {
   if (!currency?.currencyCode) return settings;
@@ -69,6 +71,16 @@ const applyCurrencyDefaults = (settings = {}, currency = {}) => {
     decimalPlaces: currency.decimalPlaces ?? settings.decimalPlaces,
   };
 };
+
+const applyLanguageDefaults = (settings = {}, language = {}) => {
+  if (!language?.settingsLabel) return settings;
+
+  return {
+    ...settings,
+    language: language.settingsLabel,
+  };
+};
+
 
 const normalizeSettingsForPage = (fields = [], settings = {}, defaults = {}) => {
   const normalizedSettings = Object.entries(settings || {}).reduce((acc, [key, value]) => {
@@ -217,6 +229,7 @@ export default function SettingsPage() {
   const { section, page } = getSettingsPageConfig(sectionKey, pageKey);
 
   const { currencies, selectedCurrency, setCurrency } = useCurrency();
+  const { languages, selectedLanguage, setLanguage } = useLanguage();
   const [values, setValues] = useState(() => getDefaultValues(page));
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -236,9 +249,14 @@ export default function SettingsPage() {
       const defaults = getDefaultValues(page);
       const response = await getSettingsPage(section.key, page.key);
       const loadedValues = normalizeSettingsForPage(fields, response?.settings || {}, defaults);
-      const nextValues = isCurrencySettingsPage(section.key, page.key)
+      let nextValues = isCurrencySettingsPage(section.key, page.key)
         ? applyCurrencyDefaults(loadedValues, selectedCurrency)
         : loadedValues;
+
+      if (isLocalizationSettingsPage(section.key, page.key)) {
+        nextValues = applyLanguageDefaults(nextValues, selectedLanguage);
+      }
+
       setValues(nextValues);
 
       if (isFooterSettingsPage(section.key, page.key)) {
@@ -264,6 +282,12 @@ export default function SettingsPage() {
     setValues((previous) => applyCurrencyDefaults(previous, selectedCurrency));
   }, [section.key, page.key, selectedCurrency]);
 
+  useEffect(() => {
+    if (!isLocalizationSettingsPage(section.key, page.key) || !selectedLanguage?.settingsLabel) return;
+
+    setValues((previous) => applyLanguageDefaults(previous, selectedLanguage));
+  }, [section.key, page.key, selectedLanguage]);
+
   const handleChange = (key, value) => {
     setValues((previous) => {
       if (isCurrencySettingsPage(section.key, page.key) && key === "currencyCode") {
@@ -274,6 +298,13 @@ export default function SettingsPage() {
           currencyCode: value,
           currencySymbol: matchedCurrency?.symbol ?? previous.currencySymbol,
           decimalPlaces: matchedCurrency?.decimalPlaces ?? previous.decimalPlaces,
+        };
+      }
+
+      if (isLocalizationSettingsPage(section.key, page.key) && key === "language") {
+        return {
+          ...previous,
+          language: value,
         };
       }
 
@@ -299,10 +330,20 @@ export default function SettingsPage() {
         await setCurrency(payloadValues.currencyCode);
       }
 
+      if (isLocalizationSettingsPage(section.key, page.key) && payloadValues.language) {
+        await setLanguage(payloadValues.language);
+      }
+
       const loadedNextValues = normalizeSettingsForPage(fields, response?.settings || payloadValues, getDefaultValues(page));
-      const nextValues = isCurrencySettingsPage(section.key, page.key)
+      let nextValues = isCurrencySettingsPage(section.key, page.key)
         ? applyCurrencyDefaults(loadedNextValues, currencies.find((currency) => currency.currencyCode === payloadValues.currencyCode) || selectedCurrency)
         : loadedNextValues;
+
+      if (isLocalizationSettingsPage(section.key, page.key)) {
+        const matchedLanguage = languages.find((language) => language.settingsLabel === payloadValues.language || language.languageCode === payloadValues.language) || selectedLanguage;
+        nextValues = applyLanguageDefaults(nextValues, matchedLanguage);
+      }
+
       setValues(nextValues);
 
       if (isFooterSettingsPage(section.key, page.key)) {
@@ -338,10 +379,20 @@ export default function SettingsPage() {
         await setCurrency(rawDefaultValues.currencyCode);
       }
 
+      if (isLocalizationSettingsPage(section.key, page.key) && rawDefaultValues.language) {
+        await setLanguage(rawDefaultValues.language);
+      }
+
       const defaultCurrency = currencies.find((currency) => currency.currencyCode === rawDefaultValues.currencyCode) || selectedCurrency;
-      const defaultValues = isCurrencySettingsPage(section.key, page.key)
+      let defaultValues = isCurrencySettingsPage(section.key, page.key)
         ? applyCurrencyDefaults(rawDefaultValues, defaultCurrency)
         : rawDefaultValues;
+
+      if (isLocalizationSettingsPage(section.key, page.key)) {
+        const defaultLanguage = languages.find((language) => language.settingsLabel === rawDefaultValues.language || language.languageCode === rawDefaultValues.language) || selectedLanguage;
+        defaultValues = applyLanguageDefaults(defaultValues, defaultLanguage);
+      }
+
       setValues(defaultValues);
 
       if (isFooterSettingsPage(section.key, page.key)) {

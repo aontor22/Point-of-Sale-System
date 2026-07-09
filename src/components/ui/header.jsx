@@ -33,6 +33,7 @@ import {
 } from "@/services/topbarService";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 const getInitials = (name = "") => {
     const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
@@ -42,7 +43,7 @@ const getInitials = (name = "") => {
 
 const CurrencyFlag = ({ currency, className = "h-5 w-5" }) => {
     const countryCode = String(currency?.countryCode || "BD").toUpperCase();
-    const baseClass = `${className} shrink-0 overflow-hidden rounded-full ring-1 ring-slate-200 dark:ring-slate-700`;
+    const baseClass = `${className} shrink-0 overflow-hidden rounded-sm`;
 
     switch (countryCode) {
         case "US":
@@ -139,6 +140,13 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
         setCurrency,
         loading: currencyLoading,
     } = useCurrency();
+    const {
+        languages,
+        selectedLanguage,
+        setLanguage,
+        setLanguageByCountry,
+        loading: languageLoading,
+    } = useLanguage();
 
     const avatar = resolveAssetUrl(currentUser?.avatar || currentUser?.image || currentUser?.photo || "", fallbackUser, "users");
     const userName = currentUser?.fullName || "User";
@@ -230,6 +238,16 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
         navigate("/login", { replace: true });
     };
 
+    const handleCurrencySelect = async (currency) => {
+        await setCurrency(currency.currencyCode);
+        await setLanguageByCountry(currency.countryCode);
+    };
+
+    const handleLanguageSelect = async (language) => {
+        await setLanguage(language.languageCode);
+    };
+
+
     const handleOpenNotification = async (item) => {
         try {
             if (!item.isRead) await markNotificationRead(item.id);
@@ -301,23 +319,45 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                         <DropdownMenuTrigger asChild>
                             <button
                                 type="button"
-                                disabled={currencyLoading}
-                                title="Select country currency"
+                                disabled={currencyLoading || languageLoading}
+                                title="Select language and currency"
                                 className="inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
                             >
-                                <span
-                                    aria-hidden="true"
-                                    className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-lg leading-none shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
-                                >
-                                    <CurrencyFlag currency={selectedCurrency} />
+                                <span aria-hidden="true" className="shrink-0">
+                                    <CurrencyFlag currency={selectedCurrency} className="h-5 w-5" />
                                 </span>
                                 <span className="hidden items-center gap-1 text-xs lg:inline-flex">
-                                    <span className="font-semibold">{selectedCurrency?.countryCode || "BD"}</span>
+                                    <span className="font-semibold">{selectedLanguage?.shortCode || "EN"}</span>
                                     <span className="hidden xl:inline">{selectedCurrencyCode || "BDT"}</span>
                                 </span>
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-64 bg-white dark:border-slate-700 dark:bg-slate-900">
+                        <DropdownMenuContent align="end" className="w-72 bg-white dark:border-slate-700 dark:bg-slate-900">
+                            <DropdownMenuLabel className="text-slate-700 dark:text-slate-200">
+                                Language Format
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {languages.map((item) => (
+                                <DropdownMenuItem
+                                    key={item.languageCode}
+                                    forceVisible
+                                    onClick={() => handleLanguageSelect(item)}
+                                    className={item.languageCode === selectedLanguage?.languageCode ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200" : "dark:text-slate-200"}
+                                >
+                                    <div className="flex w-full items-center justify-between gap-3">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <span aria-hidden="true" className="shrink-0">
+                                                <CurrencyFlag currency={item} className="h-5 w-7" />
+                                            </span>
+                                            <span className="truncate">{item.languageName}</span>
+                                        </div>
+                                        <span className="shrink-0 text-xs font-semibold">
+                                            {item.countryCode} {item.shortCode}
+                                        </span>
+                                    </div>
+                                </DropdownMenuItem>
+                            ))}
+                            <DropdownMenuSeparator />
                             <DropdownMenuLabel className="text-slate-700 dark:text-slate-200">
                                 Country Currency
                             </DropdownMenuLabel>
@@ -326,16 +366,13 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                 <DropdownMenuItem
                                     key={item.currencyCode}
                                     forceVisible
-                                    onClick={() => setCurrency(item.currencyCode)}
+                                    onClick={() => handleCurrencySelect(item)}
                                     className={item.currencyCode === selectedCurrencyCode ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200" : "dark:text-slate-200"}
                                 >
                                     <div className="flex w-full items-center justify-between gap-3">
                                         <div className="flex min-w-0 items-center gap-2">
-                                            <span
-                                                aria-hidden="true"
-                                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-50 text-lg leading-none ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
-                                            >
-                                                <CurrencyFlag currency={item} />
+                                            <span aria-hidden="true" className="shrink-0">
+                                                <CurrencyFlag currency={item} className="h-5 w-7" />
                                             </span>
                                             <span className="truncate">{item.countryName}</span>
                                         </div>
