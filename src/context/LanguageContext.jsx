@@ -634,6 +634,204 @@ const TRANSLATIONS = {
   },
 };
 
+
+const LOOSE_TRANSLATIONS = {
+  "fr-EU": {
+    "account": "compte", "accounts": "comptes", "action": "action", "actions": "actions", "active": "actif", "add": "ajouter", "address": "adresse", "admin": "admin", "alert": "alerte", "all": "tous", "amount": "montant", "annual": "annuel", "app": "application", "appearance": "apparence", "approval": "approbation", "approved": "approuvé", "attendance": "présence", "audit": "audit", "backup": "sauvegarde", "balance": "solde", "bank": "banque", "barcode": "code-barres", "basic": "basique", "biller": "facturateur", "billers": "facturateurs", "billing": "facturation", "brand": "marque", "branding": "marque", "brands": "marques", "business": "entreprise", "button": "bouton", "cancel": "annuler", "cancelled": "annulé", "card": "carte", "cash": "espèces", "category": "catégorie", "categories": "catégories", "change": "modifier", "check": "vérifier", "city": "ville", "clear": "effacer", "close": "fermer", "code": "code", "color": "couleur", "compact": "compact", "companies": "entreprises", "company": "entreprise", "completed": "terminé", "config": "config", "configure": "configurer", "contact": "contact", "content": "contenu", "control": "contrôle", "cost": "coût", "country": "pays", "coupon": "coupon", "create": "créer", "created": "créé", "currency": "devise", "current": "actuel", "customer": "client", "customers": "clients", "custom": "personnalisé", "dashboard": "tableau de bord", "data": "données", "date": "date", "daily": "quotidien", "dark": "sombre", "default": "par défaut", "delete": "supprimer", "delivery": "livraison", "department": "département", "departments": "départements", "description": "description", "details": "détails", "discount": "remise", "domain": "domaine", "due": "dû", "edit": "modifier", "editable": "modifiable", "email": "email", "employee": "employé", "employees": "employés", "enable": "activer", "enabled": "activé", "end": "fin", "enter": "entrer", "expense": "dépense", "expenses": "dépenses", "expired": "expiré", "export": "exporter", "field": "champ", "fields": "champs", "filter": "filtre", "filters": "filtres", "finance": "finance", "financial": "financier", "flow": "flux", "footer": "pied de page", "full": "plein", "general": "général", "gift": "cadeau", "grand": "grand", "growth": "croissance", "header": "en-tête", "hero": "héros", "holiday": "jour férié", "holidays": "jours fériés", "homepage": "page d'accueil", "hours": "heures", "hrm": "RH", "image": "image", "import": "importer", "inactive": "inactif", "income": "revenu", "information": "information", "insert": "insérer", "integrations": "intégrations", "inventory": "inventaire", "invoice": "facture", "item": "article", "items": "articles", "language": "langue", "last": "dernier", "leave": "congé", "leaves": "congés", "light": "clair", "links": "liens", "loading": "chargement", "localization": "localisation", "login": "connexion", "logout": "déconnexion", "low": "faible", "manage": "gérer", "maintenance": "maintenance", "method": "méthode", "methods": "méthodes", "mobile": "mobile", "mode": "mode", "money": "argent", "monthly": "mensuel", "name": "nom", "new": "nouveau", "next": "suivant", "no": "aucun", "note": "note", "notification": "notification", "notifications": "notifications", "number": "numéro", "on": "activé", "opening": "ouverture", "order": "commande", "orders": "commandes", "other": "autre", "overview": "aperçu", "page": "page", "paid": "payé", "password": "mot de passe", "payment": "paiement", "payments": "paiements", "payroll": "paie", "pending": "en attente", "permission": "permission", "permissions": "permissions", "phone": "téléphone", "plan": "forfait", "position": "poste", "prev": "précédent", "price": "prix", "print": "imprimer", "printer": "imprimante", "product": "produit", "products": "produits", "profile": "profil", "profit": "profit", "purchase": "achat", "purchases": "achats", "push": "push", "qty": "qté", "quantity": "quantité", "quotation": "devis", "range": "période", "receipt": "reçu", "received": "reçu", "recipient": "destinataire", "reference": "référence", "refresh": "actualiser", "refund": "remboursement", "refunded": "remboursé", "registered": "enregistré", "reject": "rejeter", "rejected": "rejeté", "report": "rapport", "reports": "rapports", "request": "demande", "reset": "réinitialiser", "return": "retour", "returned": "retourné", "revenue": "revenu", "role": "rôle", "roles": "rôles", "row": "ligne", "rows": "lignes", "sale": "vente", "sales": "ventes", "save": "enregistrer", "scan": "scanner", "scanner": "scanner", "search": "rechercher", "section": "section", "security": "sécurité", "select": "sélectionner", "selected": "sélectionné", "send": "envoyer", "settings": "paramètres", "shipping": "expédition", "show": "afficher", "sidebar": "barre latérale", "slug": "slug", "social": "social", "start": "début", "state": "état", "statement": "relevé", "status": "statut", "stock": "stock", "store": "magasin", "stores": "magasins", "sub": "sous", "subscription": "abonnement", "subscriptions": "abonnements", "subtotal": "sous-total", "supplier": "fournisseur", "suppliers": "fournisseurs", "symbol": "symbole", "system": "système", "tax": "taxe", "terms": "conditions", "text": "texte", "theme": "thème", "time": "temps", "timezone": "fuseau horaire", "title": "titre", "to": "vers", "today": "aujourd'hui", "total": "total", "transaction": "transaction", "transactions": "transactions", "transfer": "transfert", "type": "type", "unit": "unité", "units": "unités", "unread": "non lus", "update": "mettre à jour", "upload": "téléverser", "user": "utilisateur", "users": "utilisateurs", "value": "valeur", "vat": "TVA", "view": "voir", "void": "annuler", "warehouse": "entrepôt", "warehouses": "entrepôts", "warranty": "garantie", "warranties": "garanties", "website": "site web", "weekly": "hebdomadaire", "work": "travail", "year": "année", "zip": "code postal"
+  },
+  "hi-IN": {
+    "account": "खाता", "accounts": "खाते", "action": "क्रिया", "actions": "क्रियाएं", "active": "सक्रिय", "add": "जोड़ें", "address": "पता", "admin": "एडमिन", "alert": "अलर्ट", "all": "सभी", "amount": "राशि", "annual": "वार्षिक", "app": "ऐप", "appearance": "दिखावट", "approval": "स्वीकृति", "approved": "स्वीकृत", "attendance": "उपस्थिति", "audit": "ऑडिट", "backup": "बैकअप", "balance": "बैलेंस", "bank": "बैंक", "barcode": "बारकोड", "basic": "बेसिक", "biller": "बिलर", "billers": "बिलर", "billing": "बिलिंग", "brand": "ब्रांड", "branding": "ब्रांडिंग", "brands": "ब्रांड", "business": "व्यापार", "button": "बटन", "cancel": "रद्द", "cancelled": "रद्द", "card": "कार्ड", "cash": "कैश", "category": "श्रेणी", "categories": "श्रेणियां", "change": "बदलें", "check": "चेक", "city": "शहर", "clear": "साफ़", "close": "बंद", "code": "कोड", "color": "रंग", "compact": "कॉम्पैक्ट", "companies": "कंपनियां", "company": "कंपनी", "completed": "पूर्ण", "config": "कॉन्फ़िग", "configure": "कॉन्फ़िगर", "contact": "संपर्क", "content": "सामग्री", "control": "नियंत्रण", "cost": "लागत", "country": "देश", "coupon": "कूपन", "create": "बनाएं", "created": "बनाया गया", "currency": "मुद्रा", "current": "वर्तमान", "customer": "ग्राहक", "customers": "ग्राहक", "custom": "कस्टम", "dashboard": "डैशबोर्ड", "data": "डेटा", "date": "तारीख", "daily": "दैनिक", "dark": "डार्क", "default": "डिफ़ॉल्ट", "delete": "हटाएं", "delivery": "डिलीवरी", "department": "विभाग", "departments": "विभाग", "description": "विवरण", "details": "विवरण", "discount": "छूट", "domain": "डोमेन", "due": "देय", "edit": "संपादित", "editable": "संपादन योग्य", "email": "ईमेल", "employee": "कर्मचारी", "employees": "कर्मचारी", "enable": "सक्षम करें", "enabled": "सक्षम", "end": "समाप्ति", "enter": "दर्ज करें", "expense": "खर्च", "expenses": "खर्च", "expired": "समाप्त", "export": "एक्सपोर्ट", "field": "फ़ील्ड", "fields": "फ़ील्ड", "filter": "फ़िल्टर", "filters": "फ़िल्टर", "finance": "वित्त", "financial": "वित्तीय", "flow": "फ्लो", "footer": "फुटर", "full": "पूर्ण", "general": "सामान्य", "gift": "उपहार", "grand": "कुल", "growth": "वृद्धि", "header": "हेडर", "hero": "हीरो", "holiday": "अवकाश", "holidays": "अवकाश", "homepage": "होमपेज", "hours": "घंटे", "hrm": "HRM", "image": "छवि", "import": "आयात", "inactive": "निष्क्रिय", "income": "आय", "information": "जानकारी", "insert": "डालें", "integrations": "इंटीग्रेशन", "inventory": "इन्वेंटरी", "invoice": "इनवॉइस", "item": "आइटम", "items": "आइटम", "language": "भाषा", "last": "अंतिम", "leave": "छुट्टी", "leaves": "छुट्टियां", "light": "लाइट", "links": "लिंक", "loading": "लोड हो रहा", "localization": "लोकलाइज़ेशन", "login": "लॉगिन", "logout": "लॉगआउट", "low": "कम", "manage": "प्रबंधित करें", "maintenance": "मेंटेनेंस", "method": "तरीका", "methods": "तरीके", "mobile": "मोबाइल", "mode": "मोड", "money": "धन", "monthly": "मासिक", "name": "नाम", "new": "नया", "next": "अगला", "no": "कोई नहीं", "note": "नोट", "notification": "सूचना", "notifications": "सूचनाएं", "number": "संख्या", "on": "चालू", "opening": "खुलने", "order": "ऑर्डर", "orders": "ऑर्डर", "other": "अन्य", "overview": "ओवरव्यू", "page": "पेज", "paid": "भुगतान", "password": "पासवर्ड", "payment": "भुगतान", "payments": "भुगतान", "payroll": "पेरोल", "pending": "लंबित", "permission": "अनुमति", "permissions": "अनुमतियां", "phone": "फोन", "plan": "प्लान", "position": "पद", "prev": "पिछला", "price": "मूल्य", "print": "प्रिंट", "printer": "प्रिंटर", "product": "उत्पाद", "products": "उत्पाद", "profile": "प्रोफ़ाइल", "profit": "लाभ", "purchase": "खरीद", "purchases": "खरीद", "push": "पुश", "qty": "मात्रा", "quantity": "मात्रा", "quotation": "कोटेशन", "range": "रेंज", "receipt": "रसीद", "received": "प्राप्त", "recipient": "प्राप्तकर्ता", "reference": "रेफरेंस", "refresh": "रीफ़्रेश", "refund": "रिफंड", "refunded": "रिफंडेड", "registered": "पंजीकृत", "reject": "अस्वीकार", "rejected": "अस्वीकृत", "report": "रिपोर्ट", "reports": "रिपोर्ट", "request": "अनुरोध", "reset": "रीसेट", "return": "वापसी", "returned": "वापस", "revenue": "रेवेन्यू", "role": "भूमिका", "roles": "भूमिकाएं", "row": "पंक्ति", "rows": "पंक्तियां", "sale": "बिक्री", "sales": "बिक्री", "save": "सेव", "scan": "स्कैन", "scanner": "स्कैनर", "search": "खोजें", "section": "सेक्शन", "security": "सुरक्षा", "select": "चुनें", "selected": "चयनित", "send": "भेजें", "settings": "सेटिंग्स", "shipping": "शिपिंग", "show": "दिखाएं", "sidebar": "साइडबार", "slug": "स्लग", "social": "सोशल", "start": "शुरू", "state": "राज्य", "statement": "स्टेटमेंट", "status": "स्थिति", "stock": "स्टॉक", "store": "स्टोर", "stores": "स्टोर", "sub": "उप", "subscription": "सब्सक्रिप्शन", "subscriptions": "सब्सक्रिप्शन", "subtotal": "सबटोटल", "supplier": "सप्लायर", "suppliers": "सप्लायर", "symbol": "सिंबल", "system": "सिस्टम", "tax": "टैक्स", "terms": "नियम", "text": "टेक्स्ट", "theme": "थीम", "time": "समय", "timezone": "टाइमज़ोन", "title": "शीर्षक", "to": "से", "today": "आज", "total": "कुल", "transaction": "लेनदेन", "transactions": "लेनदेन", "transfer": "ट्रांसफर", "type": "प्रकार", "unit": "यूनिट", "units": "यूनिट", "unread": "अपठित", "update": "अपडेट", "upload": "अपलोड", "user": "यूज़र", "users": "यूज़र्स", "value": "मूल्य", "vat": "VAT", "view": "देखें", "void": "वॉइड", "warehouse": "वेयरहाउस", "warehouses": "वेयरहाउस", "warranty": "वारंटी", "warranties": "वारंटी", "website": "वेबसाइट", "weekly": "साप्ताहिक", "work": "काम", "year": "वर्ष", "zip": "ज़िप"
+  },
+  "ar-AE": {
+    "account": "الحساب", "accounts": "الحسابات", "action": "إجراء", "actions": "الإجراءات", "active": "نشط", "add": "إضافة", "address": "العنوان", "admin": "المدير", "alert": "تنبيه", "all": "كل", "amount": "المبلغ", "annual": "سنوي", "app": "التطبيق", "appearance": "المظهر", "approval": "الموافقة", "approved": "موافق عليه", "attendance": "الحضور", "audit": "التدقيق", "backup": "النسخ الاحتياطي", "balance": "الرصيد", "bank": "البنك", "barcode": "الباركود", "basic": "أساسي", "biller": "المحرر", "billers": "المحررون", "billing": "الفوترة", "brand": "العلامة", "branding": "الهوية", "brands": "العلامات", "business": "الأعمال", "button": "الزر", "cancel": "إلغاء", "cancelled": "ملغي", "card": "بطاقة", "cash": "نقد", "category": "الفئة", "categories": "الفئات", "change": "تغيير", "check": "فحص", "city": "المدينة", "clear": "مسح", "close": "إغلاق", "code": "الرمز", "color": "اللون", "compact": "مضغوط", "companies": "الشركات", "company": "الشركة", "completed": "مكتمل", "config": "الإعداد", "configure": "تكوين", "contact": "التواصل", "content": "المحتوى", "control": "التحكم", "cost": "التكلفة", "country": "الدولة", "coupon": "الكوبون", "create": "إنشاء", "created": "تم الإنشاء", "currency": "العملة", "current": "الحالي", "customer": "العميل", "customers": "العملاء", "custom": "مخصص", "dashboard": "لوحة التحكم", "data": "البيانات", "date": "التاريخ", "daily": "يومي", "dark": "داكن", "default": "افتراضي", "delete": "حذف", "delivery": "التسليم", "department": "القسم", "departments": "الأقسام", "description": "الوصف", "details": "التفاصيل", "discount": "الخصم", "domain": "النطاق", "due": "المستحق", "edit": "تعديل", "editable": "قابل للتعديل", "email": "البريد", "employee": "الموظف", "employees": "الموظفون", "enable": "تفعيل", "enabled": "مفعل", "end": "النهاية", "enter": "أدخل", "expense": "المصروف", "expenses": "المصروفات", "expired": "منتهي", "export": "تصدير", "field": "الحقل", "fields": "الحقول", "filter": "فلتر", "filters": "الفلاتر", "finance": "المالية", "financial": "مالي", "flow": "التدفق", "footer": "التذييل", "full": "كامل", "general": "عام", "gift": "هدية", "grand": "الإجمالي", "growth": "النمو", "header": "الرأس", "hero": "الرئيسي", "holiday": "عطلة", "holidays": "العطلات", "homepage": "الصفحة الرئيسية", "hours": "الساعات", "hrm": "الموارد البشرية", "image": "الصورة", "import": "استيراد", "inactive": "غير نشط", "income": "الدخل", "information": "المعلومات", "insert": "إدراج", "integrations": "التكاملات", "inventory": "المخزون", "invoice": "الفاتورة", "item": "الصنف", "items": "الأصناف", "language": "اللغة", "last": "الأخير", "leave": "إجازة", "leaves": "الإجازات", "light": "فاتح", "links": "الروابط", "loading": "جاري التحميل", "localization": "التوطين", "login": "تسجيل الدخول", "logout": "تسجيل الخروج", "low": "منخفض", "manage": "إدارة", "maintenance": "الصيانة", "method": "الطريقة", "methods": "الطرق", "mobile": "الجوال", "mode": "الوضع", "money": "المال", "monthly": "شهري", "name": "الاسم", "new": "جديد", "next": "التالي", "no": "لا يوجد", "note": "ملاحظة", "notification": "الإشعار", "notifications": "الإشعارات", "number": "الرقم", "on": "تشغيل", "opening": "الفتح", "order": "الطلب", "orders": "الطلبات", "other": "أخرى", "overview": "نظرة عامة", "page": "الصفحة", "paid": "مدفوع", "password": "كلمة المرور", "payment": "الدفع", "payments": "المدفوعات", "payroll": "الرواتب", "pending": "معلق", "permission": "الصلاحية", "permissions": "الصلاحيات", "phone": "الهاتف", "plan": "الخطة", "position": "المنصب", "prev": "السابق", "price": "السعر", "print": "طباعة", "printer": "الطابعة", "product": "المنتج", "products": "المنتجات", "profile": "الملف", "profit": "الربح", "purchase": "الشراء", "purchases": "المشتريات", "push": "دفع", "qty": "الكمية", "quantity": "الكمية", "quotation": "عرض السعر", "range": "النطاق", "receipt": "الإيصال", "received": "المستلم", "recipient": "المستلم", "reference": "المرجع", "refresh": "تحديث", "refund": "استرداد", "refunded": "تم الاسترداد", "registered": "مسجل", "reject": "رفض", "rejected": "مرفوض", "report": "تقرير", "reports": "التقارير", "request": "الطلب", "reset": "إعادة ضبط", "return": "إرجاع", "returned": "مرتجع", "revenue": "الإيراد", "role": "الدور", "roles": "الأدوار", "row": "صف", "rows": "صفوف", "sale": "بيع", "sales": "المبيعات", "save": "حفظ", "scan": "مسح", "scanner": "الماسح", "search": "بحث", "section": "القسم", "security": "الأمان", "select": "اختر", "selected": "محدد", "send": "إرسال", "settings": "الإعدادات", "shipping": "الشحن", "show": "إظهار", "sidebar": "الشريط الجانبي", "slug": "الرابط", "social": "اجتماعي", "start": "البداية", "state": "الولاية", "statement": "الكشف", "status": "الحالة", "stock": "المخزون", "store": "المتجر", "stores": "المتاجر", "sub": "فرعي", "subscription": "الاشتراك", "subscriptions": "الاشتراكات", "subtotal": "المجموع الفرعي", "supplier": "المورد", "suppliers": "الموردون", "symbol": "الرمز", "system": "النظام", "tax": "الضريبة", "terms": "الشروط", "text": "النص", "theme": "السمة", "time": "الوقت", "timezone": "المنطقة الزمنية", "title": "العنوان", "to": "إلى", "today": "اليوم", "total": "الإجمالي", "transaction": "المعاملة", "transactions": "المعاملات", "transfer": "النقل", "type": "النوع", "unit": "الوحدة", "units": "الوحدات", "unread": "غير مقروء", "update": "تحديث", "upload": "رفع", "user": "المستخدم", "users": "المستخدمون", "value": "القيمة", "vat": "VAT", "view": "عرض", "void": "إبطال", "warehouse": "المستودع", "warehouses": "المستودعات", "warranty": "الضمان", "warranties": "الضمانات", "website": "الموقع", "weekly": "أسبوعي", "work": "العمل", "year": "السنة", "zip": "الرمز البريدي"
+  }
+};
+
+const EXTRA_TRANSLATIONS = {
+  "fr-EU": {
+    "Save Settings": "Enregistrer les paramètres",
+    "Saving...": "Enregistrement...",
+    "Settings Menu": "Menu des paramètres",
+    "Current Section": "Section actuelle",
+    "Config Fields": "Champs de configuration",
+    "View Only": "Lecture seule",
+    "Business Information": "Informations de l'entreprise",
+    "Basic business details shown across invoices, receipts and reports.": "Détails de l'entreprise affichés sur les factures, reçus et rapports.",
+    "Control company profile, localization, billing and notification defaults.": "Contrôler le profil, la localisation, la facturation et les notifications.",
+    "Company Name": "Nom de l'entreprise",
+    "Business Email": "Email professionnel",
+    "Business Phone": "Téléphone professionnel",
+    "Business Address": "Adresse professionnelle",
+    "Primary Color": "Couleur principale",
+    "Invoice Footer Text": "Texte de pied de facture",
+    "Footer Text": "Texte du pied de page",
+    "All Status": "Tous les statuts",
+    "Loading categories…": "Chargement des catégories…",
+    "No categories found": "Aucune catégorie trouvée",
+    "Quick view of the category information.": "Aperçu rapide des informations de catégorie.",
+    "Create a new category entry.": "Créer une nouvelle catégorie.",
+    "Update the category information.": "Mettre à jour les informations de catégorie.",
+    "Category details": "Détails de la catégorie",
+    "Edit category": "Modifier la catégorie",
+    "Add category": "Ajouter une catégorie"
+  },
+  "hi-IN": {
+    "Save Settings": "सेटिंग्स सेव करें",
+    "Saving...": "सेव हो रहा है...",
+    "Settings Menu": "सेटिंग्स मेनू",
+    "Current Section": "वर्तमान सेक्शन",
+    "Config Fields": "कॉन्फ़िग फ़ील्ड",
+    "View Only": "केवल देखें",
+    "Business Information": "व्यापार जानकारी",
+    "Basic business details shown across invoices, receipts and reports.": "इनवॉइस, रसीद और रिपोर्ट में दिखाई जाने वाली बेसिक व्यापार जानकारी।",
+    "Control company profile, localization, billing and notification defaults.": "कंपनी प्रोफ़ाइल, लोकलाइज़ेशन, बिलिंग और नोटिफिकेशन डिफ़ॉल्ट नियंत्रित करें।",
+    "Company Name": "कंपनी नाम",
+    "Business Email": "व्यापार ईमेल",
+    "Business Phone": "व्यापार फोन",
+    "Business Address": "व्यापार पता",
+    "Primary Color": "मुख्य रंग",
+    "Invoice Footer Text": "इनवॉइस फुटर टेक्स्ट",
+    "Footer Text": "फुटर टेक्स्ट",
+    "All Status": "सभी स्थिति",
+    "Loading categories…": "श्रेणियां लोड हो रही हैं…",
+    "No categories found": "कोई श्रेणी नहीं मिली",
+    "Quick view of the category information.": "श्रेणी जानकारी का त्वरित दृश्य।",
+    "Create a new category entry.": "नई श्रेणी एंट्री बनाएं।",
+    "Update the category information.": "श्रेणी जानकारी अपडेट करें।",
+    "Category details": "श्रेणी विवरण",
+    "Edit category": "श्रेणी संपादित करें",
+    "Add category": "श्रेणी जोड़ें"
+  },
+  "ar-AE": {
+    "Save Settings": "حفظ الإعدادات",
+    "Saving...": "جاري الحفظ...",
+    "Settings Menu": "قائمة الإعدادات",
+    "Current Section": "القسم الحالي",
+    "Config Fields": "حقول الإعداد",
+    "View Only": "عرض فقط",
+    "Business Information": "معلومات الأعمال",
+    "Basic business details shown across invoices, receipts and reports.": "تفاصيل الأعمال الأساسية المعروضة في الفواتير والإيصالات والتقارير.",
+    "Control company profile, localization, billing and notification defaults.": "التحكم في ملف الشركة والتوطين والفوترة وإعدادات الإشعارات الافتراضية.",
+    "Company Name": "اسم الشركة",
+    "Business Email": "بريد العمل",
+    "Business Phone": "هاتف العمل",
+    "Business Address": "عنوان العمل",
+    "Primary Color": "اللون الأساسي",
+    "Invoice Footer Text": "نص تذييل الفاتورة",
+    "Footer Text": "نص التذييل",
+    "All Status": "كل الحالات",
+    "Loading categories…": "جاري تحميل الفئات…",
+    "No categories found": "لم يتم العثور على فئات",
+    "Quick view of the category information.": "عرض سريع لمعلومات الفئة.",
+    "Create a new category entry.": "إنشاء إدخال فئة جديد.",
+    "Update the category information.": "تحديث معلومات الفئة.",
+    "Category details": "تفاصيل الفئة",
+    "Edit category": "تعديل الفئة",
+    "Add category": "إضافة فئة"
+  }
+};
+
+const skipTranslationCandidate = (value = "") => {
+  const text = String(value || "").trim();
+  if (!text || !/[A-Za-z]/.test(text)) return true;
+  if (text.length > 160) return true;
+  if (/@|https?:\/\/|www\.|^\+?\d[\d\s().-]+$/.test(text)) return true;
+  if (/^#[0-9a-f]{3,8}$/i.test(text)) return true;
+  return false;
+};
+
+const translateLooseText = (value, language) => {
+  const code = language?.languageCode;
+  const wordMap = LOOSE_TRANSLATIONS[code];
+  if (!wordMap || skipTranslationCandidate(value)) return value;
+
+  let changed = false;
+  const replaced = String(value).replace(/\b[A-Za-z][A-Za-z0-9]*\b/g, (token) => {
+    const lookup = wordMap[token] || wordMap[token.toLowerCase()];
+    if (!lookup) return token;
+    changed = true;
+    return lookup;
+  });
+
+  return changed ? replaced : value;
+};
+
+const translateDomString = (value, language) => {
+  if (value === null || value === undefined) return value;
+  const raw = String(value);
+  const prefix = raw.match(/^\s*/)?.[0] || "";
+  const suffix = raw.match(/\s*$/)?.[0] || "";
+  const core = raw.trim();
+  if (!core) return raw;
+  return `${prefix}${translateText(core, language)}${suffix}`;
+};
+
+const SKIP_DOM_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA"]);
+
+const shouldSkipElement = (element) => {
+  if (!element || SKIP_DOM_TAGS.has(element.tagName)) return true;
+  if (element.closest?.("[data-no-translate], .notranslate, script, style, noscript, code, pre")) return true;
+  return false;
+};
+
+const translateElementAttribute = (element, attr, language) => {
+  if (!element.hasAttribute(attr)) return;
+  const originalAttr = `data-zensoft-i18n-original-${attr}`;
+  const translatedAttr = `data-zensoft-i18n-translated-${attr}`;
+  const current = element.getAttribute(attr) || "";
+  const previousTranslated = element.getAttribute(translatedAttr) || "";
+  let original = element.getAttribute(originalAttr) || "";
+
+  if (!original || (current !== original && current !== previousTranslated)) {
+    original = current;
+    element.setAttribute(originalAttr, original);
+  }
+
+  const translated = translateDomString(original, language);
+  if (current !== translated) element.setAttribute(attr, translated);
+  element.setAttribute(translatedAttr, translated);
+};
+
+const translateTextNode = (node, language) => {
+  const parent = node.parentElement;
+  if (!parent || shouldSkipElement(parent)) return;
+  const current = node.nodeValue || "";
+  if (!current.trim() || !/[A-Za-z]/.test(current)) return;
+
+  const previousTranslated = node.__zensoftI18nTranslated || "";
+  let original = node.__zensoftI18nOriginal || "";
+
+  if (!original || (current !== original && current !== previousTranslated)) {
+    original = current;
+    node.__zensoftI18nOriginal = original;
+  }
+
+  const translated = translateDomString(original, language);
+  if (current !== translated) node.nodeValue = translated;
+  node.__zensoftI18nTranslated = translated;
+};
+
+const translateElementTree = (root, language) => {
+  if (typeof document === "undefined" || !root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      return node.parentElement && !shouldSkipElement(node.parentElement)
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_REJECT;
+    },
+  });
+
+  const textNodes = [];
+  while (walker.nextNode()) textNodes.push(walker.currentNode);
+  textNodes.forEach((node) => translateTextNode(node, language));
+
+  const elements = root.querySelectorAll?.("[placeholder], [title], [aria-label]") || [];
+  elements.forEach((element) => {
+    if (shouldSkipElement(element)) return;
+    ["placeholder", "title", "aria-label"].forEach((attr) => translateElementAttribute(element, attr, language));
+  });
+};
+
 const LanguageContext = createContext(null);
 
 const normalizeLanguageValue = (value = "") => String(value || "").trim();
@@ -658,13 +856,16 @@ export const findLanguage = (languages = DEFAULT_LANGUAGES, value = "") => {
   );
 };
 
-const getTranslationMap = (language) => TRANSLATIONS[language?.languageCode] || TRANSLATIONS[language?.locale] || {};
+const getTranslationMap = (language) => ({
+  ...(TRANSLATIONS[language?.languageCode] || TRANSLATIONS[language?.locale] || {}),
+  ...(EXTRA_TRANSLATIONS[language?.languageCode] || EXTRA_TRANSLATIONS[language?.locale] || {}),
+});
 
 export const translateText = (text, language) => {
   if (text === null || text === undefined) return text;
   const value = String(text);
   const map = getTranslationMap(language);
-  return map[value] || value;
+  return map[value] || translateLooseText(value, language);
 };
 
 export function LanguageProvider({ children }) {
@@ -754,6 +955,53 @@ export function LanguageProvider({ children }) {
       t,
     };
   }, [languages, selectedLanguage, t]);
+
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return undefined;
+
+    let isApplying = false;
+    let rafId = 0;
+
+    const scheduleTranslate = () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(() => {
+        if (isApplying) return;
+        isApplying = true;
+        translateElementTree(document.body, selectedLanguage);
+        isApplying = false;
+      });
+    };
+
+    scheduleTranslate();
+
+    const observer = new MutationObserver((mutations) => {
+      if (isApplying) return;
+      const shouldRun = mutations.some((mutation) => {
+        if (mutation.type === "characterData") return true;
+        if (mutation.type === "childList" && (mutation.addedNodes?.length || mutation.removedNodes?.length)) return true;
+        if (mutation.type === "attributes") return ["placeholder", "title", "aria-label"].includes(mutation.attributeName);
+        return false;
+      });
+      if (shouldRun) scheduleTranslate();
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["placeholder", "title", "aria-label"],
+    });
+
+    window.addEventListener("zensoft:settings-refresh", scheduleTranslate);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener("zensoft:settings-refresh", scheduleTranslate);
+    };
+  }, [selectedLanguage]);
 
   const value = useMemo(
     () => ({
