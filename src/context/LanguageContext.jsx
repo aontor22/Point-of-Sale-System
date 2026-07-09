@@ -645,7 +645,7 @@ const TRANSLATIONS = {
     "India": "الهند",
     "United Arab Emirates": "الإمارات العربية المتحدة",
     "Russia": "روسيا",
-  },
+  },,
   "ru-RU": {
     "Search": "Поиск",
     "Add New": "Добавить",
@@ -1215,7 +1215,50 @@ const EXTRA_TRANSLATIONS = {
     "Update the category information.": "تحديث معلومات الفئة.",
     "Category details": "تفاصيل الفئة",
     "Edit category": "تعديل الفئة",
-    "Add category": "إضافة فئة"
+    "Add category": "إضافة فئة",
+    "Barcode Generator": "مولد الباركود",
+    "Print Barcode Generator": "مولد طباعة الباركود",
+    "Choose Store": "اختر المتجر",
+    "Search product by code / SKU / name": "ابحث عن المنتج بالكود / SKU / الاسم",
+    "Add": "إضافة",
+    "Store": "المتجر",
+    "Product": "المنتج",
+    "Item Code": "رمز الصنف"
+  },
+  "ru-RU": {
+    "Save Settings": "Сохранить настройки",
+    "Saving...": "Сохранение...",
+    "Settings Menu": "Меню настроек",
+    "Current Section": "Текущий раздел",
+    "Config Fields": "Поля конфигурации",
+    "View Only": "Только просмотр",
+    "Business Information": "Информация о бизнесе",
+    "Basic business details shown across invoices, receipts and reports.": "Основные данные бизнеса, отображаемые в счетах, чеках и отчётах.",
+    "Control company profile, localization, billing and notification defaults.": "Управление профилем компании, локализацией, биллингом и настройками уведомлений.",
+    "Company Name": "Название компании",
+    "Business Email": "Рабочий email",
+    "Business Phone": "Рабочий телефон",
+    "Business Address": "Адрес бизнеса",
+    "Primary Color": "Основной цвет",
+    "Invoice Footer Text": "Текст футера счёта",
+    "Footer Text": "Текст футера",
+    "All Status": "Все статусы",
+    "Loading categories…": "Загрузка категорий…",
+    "No categories found": "Категории не найдены",
+    "Quick view of the category information.": "Быстрый просмотр информации о категории.",
+    "Create a new category entry.": "Создать новую категорию.",
+    "Update the category information.": "Обновить информацию о категории.",
+    "Category details": "Детали категории",
+    "Edit category": "Редактировать категорию",
+    "Add category": "Добавить категорию",
+    "Barcode Generator": "Генератор штрихкода",
+    "Print Barcode Generator": "Генератор печати штрихкода",
+    "Choose Store": "Выберите магазин",
+    "Search product by code / SKU / name": "Поиск товара по коду / SKU / названию",
+    "Add": "Добавить",
+    "Store": "Магазин",
+    "Product": "Товар",
+    "Item Code": "Код товара"
   }
 };
 
@@ -1232,7 +1275,10 @@ const buildReverseTranslations = () => {
     exact.set(sourceText, sourceText);
     if (translatedText) {
       exact.set(translatedText, sourceText);
-      if (translatedText !== sourceText && translatedText.length >= 2) {
+      const sourceLower = sourceText.toLowerCase();
+      const translatedLower = translatedText.toLowerCase();
+      const createsSubstringLoop = sourceLower.includes(translatedLower) || translatedLower.includes(sourceLower);
+      if (translatedText !== sourceText && translatedText.length >= 2 && !createsSubstringLoop) {
         phrases.push([translatedText, sourceText]);
       }
     }
@@ -1260,6 +1306,9 @@ const canonicalizeDomCore = (value = "") => {
 
   const exact = REVERSE_TRANSLATIONS.exact.get(core);
   if (exact) return exact;
+
+  const recoveredProfileLoop = core.replace(/\bProfilee{2,}\b/g, "Profile");
+  if (recoveredProfileLoop !== core) return recoveredProfileLoop;
 
   let canonical = core;
   let changed = false;
