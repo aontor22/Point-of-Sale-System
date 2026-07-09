@@ -41,9 +41,9 @@ const getInitials = (name = "") => {
 };
 
 
-const CurrencyFlag = ({ currency, className = "h-5 w-7" }) => {
+const CurrencyFlag = ({ currency, className = "h-5 w-5", rounded = true }) => {
     const countryCode = String(currency?.countryCode || "BD").toUpperCase();
-    const baseClass = `${className} shrink-0 overflow-hidden rounded-sm`;
+    const baseClass = `${className} shrink-0 overflow-hidden ${rounded ? "rounded-full" : "rounded-sm"}`;
 
     switch (countryCode) {
         case "US":
@@ -325,11 +325,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                 className="inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
                             >
                                 <span aria-hidden="true" className="shrink-0">
-                                    <CurrencyFlag currency={selectedCurrency} className="h-5 w-7" />
-                                </span>
-                                <span className="hidden items-center gap-1 text-xs lg:inline-flex">
-                                    <span className="font-semibold">{selectedLanguage?.shortCode || "EN"}</span>
-                                    <span className="hidden xl:inline">{selectedCurrencyCode || "BDT"}</span>
+                                    <CurrencyFlag currency={selectedCurrency} className="h-5 w-5" rounded />
                                 </span>
                             </button>
                         </DropdownMenuTrigger>
