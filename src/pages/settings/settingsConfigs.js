@@ -38,7 +38,7 @@ export const SETTINGS_SECTIONS = [
               { key: "timezone", label: "Timezone", type: "select", defaultValue: "Asia/Dhaka", options: ["Asia/Dhaka", "UTC", "Asia/Kolkata", "Asia/Dubai"] },
               { key: "dateFormat", label: "Date Format", type: "select", defaultValue: "MM/DD/YYYY", options: ["MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD"] },
               { key: "timeFormat", label: "Time Format", type: "select", defaultValue: "12 Hour", options: ["12 Hour", "24 Hour"] },
-              { key: "language", label: "Language", type: "select", defaultValue: "English (BD)", options: ["English (BD)", "English (US)", "English (UK)", "French (EU)", "Hindi (IN)", "Arabic (AE)"] },
+              { key: "language", label: "Language", type: "select", defaultValue: "English (BD)", options: ["English (BD)", "English (US)", "English (UK)", "French (EU)", "Hindi (IN)", "Arabic (AE)", "Russian (RU)"] },
             ],
           },
         ],

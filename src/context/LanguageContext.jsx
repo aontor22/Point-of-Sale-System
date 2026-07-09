@@ -71,6 +71,17 @@ export const DEFAULT_LANGUAGES = [
     direction: "ltr",
     aliases: ["AE", "UAE", "en-AE", "English (AE)", "Arabic", "Arabic (UAE)"],
   },
+  {
+    countryCode: "RU",
+    countryName: "Russia",
+    languageCode: "ru-RU",
+    shortCode: "RU",
+    languageName: "Russian (RU)",
+    settingsLabel: "Russian (RU)",
+    locale: "ru-RU",
+    direction: "ltr",
+    aliases: ["RU", "Russia", "Russian", "Russian (Russia)", "Русский", "Русский (Россия)"],
+  },
 ];
 
 const TRANSLATIONS = {
@@ -259,6 +270,7 @@ const TRANSLATIONS = {
     "European Union": "Union européenne",
     "India": "Inde",
     "United Arab Emirates": "Émirats arabes unis",
+    "Russia": "Russie",
   },
   "hi-IN": {
     "Search": "खोजें",
@@ -445,6 +457,7 @@ const TRANSLATIONS = {
     "European Union": "यूरोपीय संघ",
     "India": "भारत",
     "United Arab Emirates": "संयुक्त अरब अमीरात",
+    "Russia": "रूस",
   },
   "ar-AE": {
     "Search": "بحث",
@@ -631,7 +644,195 @@ const TRANSLATIONS = {
     "European Union": "الاتحاد الأوروبي",
     "India": "الهند",
     "United Arab Emirates": "الإمارات العربية المتحدة",
+    "Russia": "روسيا",
   },
+  "ru-RU": {
+    "Search": "Поиск",
+    "Add New": "Добавить",
+    "Select language and currency": "Выбрать язык и валюту",
+    "Language Format": "Формат языка",
+    "Country Currency": "Валюта страны",
+    "Switch to light mode": "Переключить на светлую тему",
+    "Switch to dark mode": "Переключить на тёмную тему",
+    "Exit full screen": "Выйти из полноэкранного режима",
+    "Enter full screen": "Полный экран",
+    "Messages": "Сообщения",
+    "Notifications": "Уведомления",
+    "unread": "непрочитано",
+    "No messages found": "Сообщения не найдены",
+    "No notifications found": "Уведомления не найдены",
+    "No message body": "Нет текста сообщения",
+    "No details": "Нет деталей",
+    "View all messages": "Посмотреть все сообщения",
+    "View all notifications": "Посмотреть все уведомления",
+    "Settings": "Настройки",
+    "General Setting": "Общие настройки",
+    "Website Settings": "Настройки сайта",
+    "App Settings": "Настройки приложения",
+    "Profile": "Профиль",
+    "Logout": "Выйти",
+    "Select Date Range": "Выберите диапазон дат",
+    "Dashboard": "Панель управления",
+    "Products": "Товары",
+    "Search product, SKU, brand": "Поиск товара, SKU, бренда",
+    "All Categories": "Все категории",
+    "All Brands": "Все бренды",
+    "Category": "Категория",
+    "Brand": "Бренд",
+    "Filters": "Фильтры",
+    "Export": "Экспорт",
+    "CSV this page": "CSV этой страницы",
+    "Excel this page": "Excel этой страницы",
+    "PDF this page": "PDF этой страницы",
+    "SKU": "SKU",
+    "Product Name": "Название товара",
+    "Price": "Цена",
+    "Unit": "Единица",
+    "Qty": "Кол-во",
+    "Created By": "Создано",
+    "Actions": "Действия",
+    "Loading products...": "Загрузка товаров...",
+    "No products found": "Товары не найдены",
+    "Add Product": "Добавить товар",
+    "Import Product": "Импортировать товар",
+    "Refresh": "Обновить",
+    "View": "Просмотр",
+    "Edit": "Редактировать",
+    "Delete": "Удалить",
+    "Deleting...": "Удаление...",
+    "Row per page:": "Строк на странице:",
+    "Prev": "Назад",
+    "Next": "Далее",
+    "Product details": "Детали товара",
+    "Quick view of the product information.": "Быстрый просмотр информации о товаре.",
+    "Edit product": "Редактировать товар",
+    "Update the product information.": "Обновить информацию о товаре.",
+    "Main": "Главная",
+    "Admin Dashboard": "Панель администратора",
+    "Admin Dashboard 2": "Панель администратора 2",
+    "Sales Dashboard": "Панель продаж",
+    "Super Admin": "Супер администратор",
+    "Companies": "Компании",
+    "Subscriptions": "Подписки",
+    "Packages": "Пакеты",
+    "Domain": "Домен",
+    "Purchase Transaction": "Транзакция покупки",
+    "System Overview": "Обзор системы",
+    "Activity Log": "Журнал активности",
+    "Inventory": "Инвентарь",
+    "Create Product": "Создать товар",
+    "Expired Products": "Просроченные товары",
+    "Low Stocks": "Низкие остатки",
+    "Sub Category": "Подкатегория",
+    "Brands": "Бренды",
+    "Units": "Единицы",
+    "Warranties": "Гарантии",
+    "Print Barcode": "Печать штрихкода",
+    "Print QR Code": "Печать QR-кода",
+    "Bulk Upload": "Массовая загрузка",
+    "Stock": "Склад",
+    "Manage Stock": "Управление складом",
+    "Stock Adjustment": "Корректировка склада",
+    "Stock Transfer": "Перемещение склада",
+    "Stock Alert Settings": "Настройки уведомлений склада",
+    "Stock Valuation Report": "Отчёт оценки склада",
+    "Sales": "Продажи",
+    "Online Orders": "Онлайн-заказы",
+    "POS Orders": "POS-заказы",
+    "Invoice": "Счёт",
+    "Sales Return": "Возврат продаж",
+    "Quotation": "Коммерческое предложение",
+    "Split/Hold Bill": "Разделить/удержать счёт",
+    "Return/Exchange": "Возврат/обмен",
+    "Multi payment Support": "Поддержка нескольких платежей",
+    "Reports": "Отчёты",
+    "Sales Report": "Отчёт по продажам",
+    "Purchase Report": "Отчёт по покупкам",
+    "Inventory Report": "Отчёт по инвентарю",
+    "Invoice Report": "Отчёт по счетам",
+    "Supplier Report": "Отчёт поставщиков",
+    "Customer Report": "Отчёт клиентов",
+    "Product Report": "Отчёт по товарам",
+    "Expense Report": "Отчёт расходов",
+    "Income Report": "Отчёт доходов",
+    "Tax Report": "Налоговый отчёт",
+    "Profit & Loss": "Прибыль и убытки",
+    "Annual Report": "Годовой отчёт",
+    "Peoples": "Люди",
+    "Customers": "Клиенты",
+    "Billers": "Биллеры",
+    "Suppliers": "Поставщики",
+    "Stores": "Магазины",
+    "Warehouses": "Склады",
+    "Purchases": "Покупки",
+    "Purchases Order": "Заказ на покупку",
+    "Purchases Return": "Возврат покупки",
+    "Promo": "Промо",
+    "Coupons": "Купоны",
+    "Gift Card": "Подарочная карта",
+    "Discount": "Скидка",
+    "Finance & Accounts": "Финансы и счета",
+    "Expenses": "Расходы",
+    "Income": "Доход",
+    "Bank Accounts": "Банковские счета",
+    "Money Transfer": "Денежный перевод",
+    "Balance Sheet": "Балансовый отчёт",
+    "Trial Balance": "Оборотно-сальдовая ведомость",
+    "Cash Flow": "Денежный поток",
+    "Account Statement": "Выписка по счёту",
+    "HRM": "HRM",
+    "Employees": "Сотрудники",
+    "Departments": "Отделы",
+    "Designation": "Должность",
+    "Shifts": "Смены",
+    "Attendance": "Посещаемость",
+    "Leaves": "Отпуска",
+    "Holidays": "Праздники",
+    "Payroll": "Зарплата",
+    "User Management": "Управление пользователями",
+    "Users": "Пользователи",
+    "Roles & Permissions": "Роли и разрешения",
+    "Delete Account Request": "Запрос на удаление аккаунта",
+    "General Settings": "Общие настройки",
+    "Company Profile": "Профиль компании",
+    "Localization": "Локализация",
+    "Business Hours": "Рабочее время",
+    "Invoice & Receipt": "Счёт и чек",
+    "Website Theme": "Тема сайта",
+    "Homepage Content": "Контент главной страницы",
+    "Social Links": "Социальные ссылки",
+    "Footer Settings": "Настройки футера",
+    "App Basic": "Основы приложения",
+    "App Appearance": "Внешний вид приложения",
+    "Push Notifications": "Push-уведомления",
+    "POS Settings": "Настройки POS",
+    "Mobile App": "Мобильное приложение",
+    "System Settings": "Системные настройки",
+    "Security Settings": "Настройки безопасности",
+    "Backup Settings": "Настройки резервного копирования",
+    "Maintenance Mode": "Режим обслуживания",
+    "Email Settings": "Настройки email",
+    "Audit Log": "Журнал аудита",
+    "Financial Settings": "Финансовые настройки",
+    "Tax Settings": "Налоговые настройки",
+    "Currency Settings": "Настройки валюты",
+    "Payment Methods": "Способы оплаты",
+    "Expense Settings": "Настройки расходов",
+    "Invoice Payment": "Оплата счёта",
+    "Other Settings": "Другие настройки",
+    "Printer Settings": "Настройки принтера",
+    "Barcode Settings": "Настройки штрихкода",
+    "Terms & Conditions": "Условия и положения",
+    "Custom Fields": "Пользовательские поля",
+    "Integrations": "Интеграции",
+    "Bangladesh": "Бангладеш",
+    "United States": "США",
+    "United Kingdom": "Великобритания",
+    "European Union": "Европейский союз",
+    "India": "Индия",
+    "United Arab Emirates": "Объединённые Арабские Эмираты",
+    "Russia": "Россия"
+  }
 };
 
 
@@ -644,6 +845,277 @@ const LOOSE_TRANSLATIONS = {
   },
   "ar-AE": {
     "account": "الحساب", "accounts": "الحسابات", "action": "إجراء", "actions": "الإجراءات", "active": "نشط", "add": "إضافة", "address": "العنوان", "admin": "المدير", "alert": "تنبيه", "all": "كل", "amount": "المبلغ", "annual": "سنوي", "app": "التطبيق", "appearance": "المظهر", "approval": "الموافقة", "approved": "موافق عليه", "attendance": "الحضور", "audit": "التدقيق", "backup": "النسخ الاحتياطي", "balance": "الرصيد", "bank": "البنك", "barcode": "الباركود", "basic": "أساسي", "biller": "المحرر", "billers": "المحررون", "billing": "الفوترة", "brand": "العلامة", "branding": "الهوية", "brands": "العلامات", "business": "الأعمال", "button": "الزر", "cancel": "إلغاء", "cancelled": "ملغي", "card": "بطاقة", "cash": "نقد", "category": "الفئة", "categories": "الفئات", "change": "تغيير", "check": "فحص", "city": "المدينة", "clear": "مسح", "close": "إغلاق", "code": "الرمز", "color": "اللون", "compact": "مضغوط", "companies": "الشركات", "company": "الشركة", "completed": "مكتمل", "config": "الإعداد", "configure": "تكوين", "contact": "التواصل", "content": "المحتوى", "control": "التحكم", "cost": "التكلفة", "country": "الدولة", "coupon": "الكوبون", "create": "إنشاء", "created": "تم الإنشاء", "currency": "العملة", "current": "الحالي", "customer": "العميل", "customers": "العملاء", "custom": "مخصص", "dashboard": "لوحة التحكم", "data": "البيانات", "date": "التاريخ", "daily": "يومي", "dark": "داكن", "default": "افتراضي", "delete": "حذف", "delivery": "التسليم", "department": "القسم", "departments": "الأقسام", "description": "الوصف", "details": "التفاصيل", "discount": "الخصم", "domain": "النطاق", "due": "المستحق", "edit": "تعديل", "editable": "قابل للتعديل", "email": "البريد", "employee": "الموظف", "employees": "الموظفون", "enable": "تفعيل", "enabled": "مفعل", "end": "النهاية", "enter": "أدخل", "expense": "المصروف", "expenses": "المصروفات", "expired": "منتهي", "export": "تصدير", "field": "الحقل", "fields": "الحقول", "filter": "فلتر", "filters": "الفلاتر", "finance": "المالية", "financial": "مالي", "flow": "التدفق", "footer": "التذييل", "full": "كامل", "general": "عام", "gift": "هدية", "grand": "الإجمالي", "growth": "النمو", "header": "الرأس", "hero": "الرئيسي", "holiday": "عطلة", "holidays": "العطلات", "homepage": "الصفحة الرئيسية", "hours": "الساعات", "hrm": "الموارد البشرية", "image": "الصورة", "import": "استيراد", "inactive": "غير نشط", "income": "الدخل", "information": "المعلومات", "insert": "إدراج", "integrations": "التكاملات", "inventory": "المخزون", "invoice": "الفاتورة", "item": "الصنف", "items": "الأصناف", "language": "اللغة", "last": "الأخير", "leave": "إجازة", "leaves": "الإجازات", "light": "فاتح", "links": "الروابط", "loading": "جاري التحميل", "localization": "التوطين", "login": "تسجيل الدخول", "logout": "تسجيل الخروج", "low": "منخفض", "manage": "إدارة", "maintenance": "الصيانة", "method": "الطريقة", "methods": "الطرق", "mobile": "الجوال", "mode": "الوضع", "money": "المال", "monthly": "شهري", "name": "الاسم", "new": "جديد", "next": "التالي", "no": "لا يوجد", "note": "ملاحظة", "notification": "الإشعار", "notifications": "الإشعارات", "number": "الرقم", "on": "تشغيل", "opening": "الفتح", "order": "الطلب", "orders": "الطلبات", "other": "أخرى", "overview": "نظرة عامة", "page": "الصفحة", "paid": "مدفوع", "password": "كلمة المرور", "payment": "الدفع", "payments": "المدفوعات", "payroll": "الرواتب", "pending": "معلق", "permission": "الصلاحية", "permissions": "الصلاحيات", "phone": "الهاتف", "plan": "الخطة", "position": "المنصب", "prev": "السابق", "price": "السعر", "print": "طباعة", "printer": "الطابعة", "product": "المنتج", "products": "المنتجات", "profile": "الملف", "profit": "الربح", "purchase": "الشراء", "purchases": "المشتريات", "push": "دفع", "qty": "الكمية", "quantity": "الكمية", "quotation": "عرض السعر", "range": "النطاق", "receipt": "الإيصال", "received": "المستلم", "recipient": "المستلم", "reference": "المرجع", "refresh": "تحديث", "refund": "استرداد", "refunded": "تم الاسترداد", "registered": "مسجل", "reject": "رفض", "rejected": "مرفوض", "report": "تقرير", "reports": "التقارير", "request": "الطلب", "reset": "إعادة ضبط", "return": "إرجاع", "returned": "مرتجع", "revenue": "الإيراد", "role": "الدور", "roles": "الأدوار", "row": "صف", "rows": "صفوف", "sale": "بيع", "sales": "المبيعات", "save": "حفظ", "scan": "مسح", "scanner": "الماسح", "search": "بحث", "section": "القسم", "security": "الأمان", "select": "اختر", "selected": "محدد", "send": "إرسال", "settings": "الإعدادات", "shipping": "الشحن", "show": "إظهار", "sidebar": "الشريط الجانبي", "slug": "الرابط", "social": "اجتماعي", "start": "البداية", "state": "الولاية", "statement": "الكشف", "status": "الحالة", "stock": "المخزون", "store": "المتجر", "stores": "المتاجر", "sub": "فرعي", "subscription": "الاشتراك", "subscriptions": "الاشتراكات", "subtotal": "المجموع الفرعي", "supplier": "المورد", "suppliers": "الموردون", "symbol": "الرمز", "system": "النظام", "tax": "الضريبة", "terms": "الشروط", "text": "النص", "theme": "السمة", "time": "الوقت", "timezone": "المنطقة الزمنية", "title": "العنوان", "to": "إلى", "today": "اليوم", "total": "الإجمالي", "transaction": "المعاملة", "transactions": "المعاملات", "transfer": "النقل", "type": "النوع", "unit": "الوحدة", "units": "الوحدات", "unread": "غير مقروء", "update": "تحديث", "upload": "رفع", "user": "المستخدم", "users": "المستخدمون", "value": "القيمة", "vat": "VAT", "view": "عرض", "void": "إبطال", "warehouse": "المستودع", "warehouses": "المستودعات", "warranty": "الضمان", "warranties": "الضمانات", "website": "الموقع", "weekly": "أسبوعي", "work": "العمل", "year": "السنة", "zip": "الرمز البريدي"
+  },
+  "ru-RU": {
+    "account": "счёт",
+    "accounts": "счета",
+    "action": "действие",
+    "actions": "действия",
+    "active": "активно",
+    "add": "добавить",
+    "address": "адрес",
+    "admin": "админ",
+    "alert": "уведомление",
+    "all": "все",
+    "amount": "сумма",
+    "annual": "годовой",
+    "app": "приложение",
+    "appearance": "внешний вид",
+    "approval": "одобрение",
+    "approved": "одобрено",
+    "attendance": "посещаемость",
+    "audit": "аудит",
+    "backup": "резервная копия",
+    "balance": "баланс",
+    "bank": "банк",
+    "barcode": "штрихкод",
+    "basic": "основной",
+    "biller": "биллер",
+    "billers": "биллеры",
+    "billing": "биллинг",
+    "brand": "бренд",
+    "branding": "брендинг",
+    "brands": "бренды",
+    "business": "бизнес",
+    "button": "кнопка",
+    "cancel": "отмена",
+    "cancelled": "отменено",
+    "card": "карта",
+    "cash": "наличные",
+    "category": "категория",
+    "categories": "категории",
+    "change": "изменить",
+    "check": "проверить",
+    "city": "город",
+    "clear": "очистить",
+    "close": "закрыть",
+    "code": "код",
+    "color": "цвет",
+    "compact": "компактный",
+    "companies": "компании",
+    "company": "компания",
+    "completed": "завершено",
+    "config": "конфиг",
+    "configure": "настроить",
+    "contact": "контакт",
+    "content": "контент",
+    "control": "управление",
+    "cost": "стоимость",
+    "country": "страна",
+    "coupon": "купон",
+    "create": "создать",
+    "created": "создано",
+    "currency": "валюта",
+    "current": "текущий",
+    "customer": "клиент",
+    "customers": "клиенты",
+    "custom": "пользовательский",
+    "dashboard": "панель",
+    "data": "данные",
+    "date": "дата",
+    "daily": "ежедневно",
+    "dark": "тёмный",
+    "default": "по умолчанию",
+    "delete": "удалить",
+    "delivery": "доставка",
+    "department": "отдел",
+    "departments": "отделы",
+    "description": "описание",
+    "details": "детали",
+    "discount": "скидка",
+    "domain": "домен",
+    "due": "к оплате",
+    "edit": "редактировать",
+    "editable": "редактируемый",
+    "email": "email",
+    "employee": "сотрудник",
+    "employees": "сотрудники",
+    "enable": "включить",
+    "enabled": "включено",
+    "end": "конец",
+    "enter": "ввести",
+    "expense": "расход",
+    "expenses": "расходы",
+    "expired": "истёкший",
+    "export": "экспорт",
+    "field": "поле",
+    "fields": "поля",
+    "filter": "фильтр",
+    "filters": "фильтры",
+    "finance": "финансы",
+    "financial": "финансовый",
+    "flow": "поток",
+    "footer": "футер",
+    "full": "полный",
+    "general": "общий",
+    "gift": "подарок",
+    "grand": "крупный",
+    "growth": "рост",
+    "header": "хедер",
+    "hero": "герой",
+    "holiday": "праздник",
+    "holidays": "праздники",
+    "homepage": "главная",
+    "hours": "часы",
+    "hrm": "HRM",
+    "image": "изображение",
+    "import": "импорт",
+    "inactive": "неактивно",
+    "income": "доход",
+    "information": "информация",
+    "insert": "вставить",
+    "integrations": "интеграции",
+    "inventory": "инвентарь",
+    "invoice": "счёт",
+    "item": "товар",
+    "items": "товары",
+    "language": "язык",
+    "last": "последний",
+    "leave": "отпуск",
+    "leaves": "отпуска",
+    "light": "светлый",
+    "links": "ссылки",
+    "loading": "загрузка",
+    "localization": "локализация",
+    "login": "вход",
+    "logout": "выход",
+    "low": "низкий",
+    "manage": "управлять",
+    "maintenance": "обслуживание",
+    "method": "метод",
+    "methods": "методы",
+    "mobile": "мобильный",
+    "mode": "режим",
+    "money": "деньги",
+    "monthly": "ежемесячный",
+    "name": "название",
+    "new": "новый",
+    "next": "далее",
+    "no": "нет",
+    "note": "заметка",
+    "notification": "уведомление",
+    "notifications": "уведомления",
+    "number": "номер",
+    "on": "вкл",
+    "opening": "открытие",
+    "order": "заказ",
+    "orders": "заказы",
+    "other": "другой",
+    "overview": "обзор",
+    "page": "страница",
+    "paid": "оплачено",
+    "password": "пароль",
+    "payment": "платёж",
+    "payments": "платежи",
+    "payroll": "зарплата",
+    "pending": "ожидает",
+    "permission": "разрешение",
+    "permissions": "разрешения",
+    "phone": "телефон",
+    "plan": "план",
+    "position": "позиция",
+    "prev": "назад",
+    "price": "цена",
+    "print": "печать",
+    "printer": "принтер",
+    "product": "товар",
+    "products": "товары",
+    "profile": "профиль",
+    "profit": "прибыль",
+    "purchase": "покупка",
+    "purchases": "покупки",
+    "push": "push",
+    "qty": "кол-во",
+    "quantity": "количество",
+    "quotation": "предложение",
+    "range": "диапазон",
+    "receipt": "чек",
+    "received": "получено",
+    "recipient": "получатель",
+    "reference": "ссылка",
+    "refresh": "обновить",
+    "refund": "возврат",
+    "refunded": "возвращено",
+    "registered": "зарегистрировано",
+    "reject": "отклонить",
+    "rejected": "отклонено",
+    "report": "отчёт",
+    "reports": "отчёты",
+    "request": "запрос",
+    "reset": "сброс",
+    "return": "возврат",
+    "returned": "возвращено",
+    "revenue": "выручка",
+    "role": "роль",
+    "roles": "роли",
+    "row": "строка",
+    "rows": "строки",
+    "sale": "продажа",
+    "sales": "продажи",
+    "save": "сохранить",
+    "scan": "сканировать",
+    "scanner": "сканер",
+    "search": "поиск",
+    "section": "раздел",
+    "security": "безопасность",
+    "select": "выбрать",
+    "selected": "выбрано",
+    "send": "отправить",
+    "settings": "настройки",
+    "shipping": "доставка",
+    "show": "показать",
+    "sidebar": "сайдбар",
+    "slug": "слаг",
+    "social": "социальный",
+    "start": "начало",
+    "state": "состояние",
+    "statement": "выписка",
+    "status": "статус",
+    "stock": "склад",
+    "store": "магазин",
+    "stores": "магазины",
+    "sub": "под",
+    "subscription": "подписка",
+    "subscriptions": "подписки",
+    "subtotal": "подытог",
+    "supplier": "поставщик",
+    "suppliers": "поставщики",
+    "symbol": "символ",
+    "system": "система",
+    "tax": "налог",
+    "terms": "условия",
+    "text": "текст",
+    "theme": "тема",
+    "time": "время",
+    "timezone": "часовой пояс",
+    "title": "заголовок",
+    "to": "к",
+    "today": "сегодня",
+    "total": "итого",
+    "transaction": "транзакция",
+    "transactions": "транзакции",
+    "transfer": "перевод",
+    "type": "тип",
+    "unit": "единица",
+    "units": "единицы",
+    "unread": "непрочитано",
+    "update": "обновить",
+    "upload": "загрузить",
+    "user": "пользователь",
+    "users": "пользователи",
+    "value": "значение",
+    "vat": "НДС",
+    "view": "просмотр",
+    "void": "аннулировать",
+    "warehouse": "склад",
+    "warehouses": "склады",
+    "warranty": "гарантия",
+    "warranties": "гарантии",
+    "website": "сайт",
+    "weekly": "еженедельный",
+    "work": "работа",
+    "year": "год",
+    "zip": "индекс"
   }
 };
 
@@ -673,7 +1145,15 @@ const EXTRA_TRANSLATIONS = {
     "Update the category information.": "Mettre à jour les informations de catégorie.",
     "Category details": "Détails de la catégorie",
     "Edit category": "Modifier la catégorie",
-    "Add category": "Ajouter une catégorie"
+    "Add category": "Ajouter une catégorie",
+    "Barcode Generator": "Générateur de code-barres",
+    "Print Barcode Generator": "Générateur d'impression de code-barres",
+    "Choose Store": "Choisir un magasin",
+    "Search product by code / SKU / name": "Rechercher un produit par code / SKU / nom",
+    "Add": "Ajouter",
+    "Store": "Magasin",
+    "Product": "Produit",
+    "Item Code": "Code article"
   },
   "hi-IN": {
     "Save Settings": "सेटिंग्स सेव करें",
@@ -700,7 +1180,15 @@ const EXTRA_TRANSLATIONS = {
     "Update the category information.": "श्रेणी जानकारी अपडेट करें।",
     "Category details": "श्रेणी विवरण",
     "Edit category": "श्रेणी संपादित करें",
-    "Add category": "श्रेणी जोड़ें"
+    "Add category": "श्रेणी जोड़ें",
+    "Barcode Generator": "बारकोड जनरेटर",
+    "Print Barcode Generator": "बारकोड प्रिंट जनरेटर",
+    "Choose Store": "स्टोर चुनें",
+    "Search product by code / SKU / name": "कोड / SKU / नाम से उत्पाद खोजें",
+    "Add": "जोड़ें",
+    "Store": "स्टोर",
+    "Product": "उत्पाद",
+    "Item Code": "आइटम कोड"
   },
   "ar-AE": {
     "Save Settings": "حفظ الإعدادات",
@@ -727,13 +1215,119 @@ const EXTRA_TRANSLATIONS = {
     "Update the category information.": "تحديث معلومات الفئة.",
     "Category details": "تفاصيل الفئة",
     "Edit category": "تعديل الفئة",
-    "Add category": "إضافة فئة"
+    "Add category": "إضافة فئة",
+    "Barcode Generator": "مولد الباركود",
+    "Print Barcode Generator": "مولد طباعة الباركود",
+    "Choose Store": "اختر المتجر",
+    "Search product by code / SKU / name": "ابحث عن المنتج بالكود / SKU / الاسم",
+    "Add": "إضافة",
+    "Store": "المتجر",
+    "Product": "المنتج",
+    "Item Code": "رمز الصنف"
+  },
+  "ru-RU": {
+    "Save Settings": "Сохранить настройки",
+    "Saving...": "Сохранение...",
+    "Settings Menu": "Меню настроек",
+    "Current Section": "Текущий раздел",
+    "Config Fields": "Поля конфигурации",
+    "View Only": "Только просмотр",
+    "Business Information": "Информация о бизнесе",
+    "Basic business details shown across invoices, receipts and reports.": "Основные данные бизнеса, отображаемые в счетах, чеках и отчётах.",
+    "Control company profile, localization, billing and notification defaults.": "Управление профилем компании, локализацией, биллингом и настройками уведомлений.",
+    "Company Name": "Название компании",
+    "Business Email": "Рабочий email",
+    "Business Phone": "Рабочий телефон",
+    "Business Address": "Адрес бизнеса",
+    "Primary Color": "Основной цвет",
+    "Invoice Footer Text": "Текст футера счёта",
+    "Footer Text": "Текст футера",
+    "All Status": "Все статусы",
+    "Loading categories…": "Загрузка категорий…",
+    "No categories found": "Категории не найдены",
+    "Quick view of the category information.": "Быстрый просмотр информации о категории.",
+    "Create a new category entry.": "Создать новую категорию.",
+    "Update the category information.": "Обновить информацию о категории.",
+    "Category details": "Детали категории",
+    "Edit category": "Редактировать категорию",
+    "Add category": "Добавить категорию",
+    "Barcode Generator": "Генератор штрихкода",
+    "Print Barcode Generator": "Генератор печати штрихкода",
+    "Choose Store": "Выберите магазин",
+    "Search product by code / SKU / name": "Поиск товара по коду / SKU / названию",
+    "Add": "Добавить",
+    "Store": "Магазин",
+    "Product": "Товар",
+    "Item Code": "Код товара"
   }
 };
 
+const escapeRegExp = (value = "") => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const buildReverseTranslations = () => {
+  const exact = new Map();
+  const phrases = [];
+
+  const addPair = (source, translated) => {
+    const sourceText = String(source || "").trim();
+    const translatedText = String(translated || "").trim();
+    if (!sourceText) return;
+    exact.set(sourceText, sourceText);
+    if (translatedText) {
+      exact.set(translatedText, sourceText);
+      if (translatedText !== sourceText && translatedText.length >= 2) {
+        phrases.push([translatedText, sourceText]);
+      }
+    }
+  };
+
+  [TRANSLATIONS, EXTRA_TRANSLATIONS].forEach((group) => {
+    Object.values(group || {}).forEach((map) => {
+      Object.entries(map || {}).forEach(([source, translated]) => addPair(source, translated));
+    });
+  });
+
+  Object.values(LOOSE_TRANSLATIONS || {}).forEach((map) => {
+    Object.entries(map || {}).forEach(([source, translated]) => addPair(source, translated));
+  });
+
+  phrases.sort((a, b) => b[0].length - a[0].length);
+  return { exact, phrases };
+};
+
+const REVERSE_TRANSLATIONS = buildReverseTranslations();
+
+const canonicalizeDomCore = (value = "") => {
+  const core = String(value || "").trim();
+  if (!core) return core;
+
+  const exact = REVERSE_TRANSLATIONS.exact.get(core);
+  if (exact) return exact;
+
+  let canonical = core;
+  let changed = false;
+
+  REVERSE_TRANSLATIONS.phrases.forEach(([translated, source]) => {
+    if (!translated || translated === source || !canonical.includes(translated)) return;
+    canonical = canonical.replace(new RegExp(escapeRegExp(translated), "g"), source);
+    changed = true;
+  });
+
+  return changed ? canonical : core;
+};
+
+const hasKnownTranslationSource = (value = "") => {
+  const core = String(value || "").trim();
+  if (!core) return false;
+  if (REVERSE_TRANSLATIONS.exact.has(core)) return true;
+  return canonicalizeDomCore(core) !== core;
+};
+
+
 const skipTranslationCandidate = (value = "") => {
   const text = String(value || "").trim();
-  if (!text || !/[A-Za-z]/.test(text)) return true;
+  if (!text) return true;
+  if (!/[A-Za-z]/.test(text) && !hasKnownTranslationSource(text)) return true;
   if (text.length > 160) return true;
   if (/@|https?:\/\/|www\.|^\+?\d[\d\s().-]+$/.test(text)) return true;
   if (/^#[0-9a-f]{3,8}$/i.test(text)) return true;
@@ -763,7 +1357,8 @@ const translateDomString = (value, language) => {
   const suffix = raw.match(/\s*$/)?.[0] || "";
   const core = raw.trim();
   if (!core) return raw;
-  return `${prefix}${translateText(core, language)}${suffix}`;
+  const sourceCore = canonicalizeDomCore(core);
+  return `${prefix}${translateText(sourceCore, language)}${suffix}`;
 };
 
 const SKIP_DOM_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA"]);
@@ -782,8 +1377,14 @@ const translateElementAttribute = (element, attr, language) => {
   const previousTranslated = element.getAttribute(translatedAttr) || "";
   let original = element.getAttribute(originalAttr) || "";
 
-  if (!original || (current !== original && current !== previousTranslated)) {
-    original = current;
+  const canonicalStored = original ? canonicalizeDomCore(original) : "";
+  const canonicalCurrent = canonicalizeDomCore(current);
+
+  if (!original || canonicalStored !== original || (current !== original && current !== previousTranslated)) {
+    original = canonicalCurrent || canonicalStored || current;
+    element.setAttribute(originalAttr, original);
+  } else {
+    original = canonicalStored || original;
     element.setAttribute(originalAttr, original);
   }
 
@@ -796,13 +1397,20 @@ const translateTextNode = (node, language) => {
   const parent = node.parentElement;
   if (!parent || shouldSkipElement(parent)) return;
   const current = node.nodeValue || "";
-  if (!current.trim() || !/[A-Za-z]/.test(current)) return;
+  if (!current.trim()) return;
 
   const previousTranslated = node.__zensoftI18nTranslated || "";
   let original = node.__zensoftI18nOriginal || "";
+  const canonicalStored = original ? canonicalizeDomCore(original) : "";
+  const canonicalCurrent = canonicalizeDomCore(current);
 
-  if (!original || (current !== original && current !== previousTranslated)) {
-    original = current;
+  if (skipTranslationCandidate(current) && !canonicalStored) return;
+
+  if (!original || canonicalStored !== original || (current !== original && current !== previousTranslated)) {
+    original = canonicalCurrent || canonicalStored || current;
+    node.__zensoftI18nOriginal = original;
+  } else {
+    original = canonicalStored || original;
     node.__zensoftI18nOriginal = original;
   }
 
@@ -864,8 +1472,9 @@ const getTranslationMap = (language) => ({
 export const translateText = (text, language) => {
   if (text === null || text === undefined) return text;
   const value = String(text);
+  const sourceValue = canonicalizeDomCore(value);
   const map = getTranslationMap(language);
-  return map[value] || translateLooseText(value, language);
+  return map[sourceValue] || translateLooseText(sourceValue, language);
 };
 
 export function LanguageProvider({ children }) {
