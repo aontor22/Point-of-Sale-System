@@ -48,6 +48,7 @@ import AddImport from "@/components/ui/AddImport";
 import { hasPermission } from "@/utils/permissions";
 
 import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
@@ -98,6 +99,7 @@ const ProductImageCell = ({ src, name }) => {
 export default function ProductsPage() {
     const navigate = useNavigate();
     const { formatMoney } = useCurrency();
+    const { t } = useLanguage();
 
     const {
         search,
@@ -176,14 +178,15 @@ export default function ProductsPage() {
                 startDate={startDate}
                 endDate={endDate}
                 onChange={(dates) => setDateRange(dates)}
+                placeholder={t("Select Date Range")}
             />
 
             <div className="flex items-center justify-between gap-3">
                 <ProductHeader
-                    title="Products"
+                    title={t("Products")}
                     breadcrumbs={[
-                        { label: "Dashboard" },
-                        { label: "Products", active: true },
+                        { label: t("Dashboard") },
+                        { label: t("Products"), active: true },
                     ]}
                 />
 
@@ -200,7 +203,7 @@ export default function ProductsPage() {
                             size="icon"
                             className="h-10 w-10 rounded-md border-slate-200 bg-white shadow-sm hover:bg-slate-50 dark:bg-slate-800"
                             onClick={handleRefresh}
-                            title="Refresh"
+                            title={t("Refresh")}
                         >
                             <RefreshCw className="h-5 w-5 text-slate-700 dark:text-slate-300" />
                         </Button>
@@ -208,7 +211,8 @@ export default function ProductsPage() {
 
                     {canCreateProduct && (
                         <AddImport
-                            addLabel="Add Product"
+                            addLabel={t("Add Product")}
+                            importLabel={t("Import Product")}
                             onAddClick={() => navigate("/products/new")}
                             onImportClick={handleImportButtonClick}
                         />
@@ -231,7 +235,7 @@ export default function ProductsPage() {
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
                         <Input
-                            placeholder="Search product, SKU, brand"
+                            placeholder={t("Search product, SKU, brand")}
                             className="pl-8 dark:bg-slate-900"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -240,11 +244,11 @@ export default function ProductsPage() {
 
                     <Select value={category} onValueChange={setCategory}>
                         <SelectTrigger className="w-42.5 dark:bg-slate-900">
-                            <SelectValue placeholder="Category" />
+                            <SelectValue placeholder={t("Category")} />
                         </SelectTrigger>
 
                         <SelectContent>
-                            <SelectItem value="all">All Categories</SelectItem>
+                            <SelectItem value="all">{t("All Categories")}</SelectItem>
 
                             {categories.map((item) => {
                                 const value = item._id || item.id;
@@ -261,11 +265,11 @@ export default function ProductsPage() {
 
                     <Select value={brand} onValueChange={setBrand}>
                         <SelectTrigger className="w-42.5 dark:bg-slate-900">
-                            <SelectValue placeholder="Brand" />
+                            <SelectValue placeholder={t("Brand")} />
                         </SelectTrigger>
 
                         <SelectContent>
-                            <SelectItem value="all">All Brands</SelectItem>
+                            <SelectItem value="all">{t("All Brands")}</SelectItem>
 
                             {brands.map((item) => {
                                 const value = item._id || item.id;
@@ -284,7 +288,7 @@ export default function ProductsPage() {
                 <div className="flex items-center gap-2">
                     <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900">
                         <Filter className="h-4 w-4" />
-                        Filters
+                        {t("Filters")}
                     </Button>
 
                     {canExportReports && (
@@ -296,19 +300,19 @@ export default function ProductsPage() {
                                     className="gap-2 dark:bg-slate-900"
                                 >
                                     <Upload className="h-4 w-4" />
-                                    Export
+                                    {t("Export")}
                                 </Button>
                             </DropdownMenuTrigger>
 
                             <DropdownMenuContent align="end" className="w-40">
                                 <DropdownMenuItem onClick={handleExportCurrentCsv}>
-                                    CSV this page
+                                    {t("CSV this page")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={handleExportCurrentXls}>
-                                    Excel this page
+                                    {t("Excel this page")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={handleExportCurrentPdf}>
-                                    PDF this page
+                                    {t("PDF this page")}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -335,15 +339,15 @@ export default function ProductsPage() {
                                 </TableHead>
                             )}
 
-                            <TableHead>SKU</TableHead>
-                            <TableHead>Product Name</TableHead>
-                            <TableHead>Category</TableHead>
-                            <TableHead>Brand</TableHead>
-                            <TableHead className="text-right">Price</TableHead>
-                            <TableHead>Unit</TableHead>
-                            <TableHead className="text-right">Qty</TableHead>
-                            <TableHead>Created By</TableHead>
-                            <TableHead className="w-15 text-right">Actions</TableHead>
+                            <TableHead>{t("SKU")}</TableHead>
+                            <TableHead>{t("Product Name")}</TableHead>
+                            <TableHead>{t("Category")}</TableHead>
+                            <TableHead>{t("Brand")}</TableHead>
+                            <TableHead className="text-right">{t("Price")}</TableHead>
+                            <TableHead>{t("Unit")}</TableHead>
+                            <TableHead className="text-right">{t("Qty")}</TableHead>
+                            <TableHead>{t("Created By")}</TableHead>
+                            <TableHead className="w-15 text-right">{t("Actions")}</TableHead>
                         </TableRow>
                     </TableHeader>
 
@@ -353,7 +357,7 @@ export default function ProductsPage() {
                                 <TableCell colSpan={tableColumnCount} className="h-24 text-center">
                                     <div className="inline-flex items-center gap-2 text-muted-foreground">
                                         <Loader2 className="h-4 w-4 animate-spin" />
-                                        Loading products...
+                                        {t("Loading products...")}
                                     </div>
                                 </TableCell>
                             </TableRow>
@@ -363,7 +367,7 @@ export default function ProductsPage() {
                                     colSpan={tableColumnCount}
                                     className="h-24 text-center text-muted-foreground"
                                 >
-                                    No products found
+                                    {t("No products found")}
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -466,7 +470,7 @@ export default function ProductsPage() {
                                                             setViewOpen(true);
                                                         }}
                                                     >
-                                                        <Eye className="h-4 w-4" /> View
+                                                        <Eye className="h-4 w-4" /> {t("View")}
                                                     </DropdownMenuItem>
 
                                                     {canUpdateProduct && (
@@ -477,7 +481,7 @@ export default function ProductsPage() {
                                                                 setEditOpen(true);
                                                             }}
                                                         >
-                                                            <Edit className="h-4 w-4" /> Edit
+                                                            <Edit className="h-4 w-4" /> {t("Edit")}
                                                         </DropdownMenuItem>
                                                     )}
 
@@ -491,8 +495,8 @@ export default function ProductsPage() {
                                                         >
                                                             <Trash2 className="h-4 w-4" />
                                                             {deletingId === rowId
-                                                                ? "Deleting..."
-                                                                : "Delete"}
+                                                                ? t("Deleting...")
+                                                                : t("Delete")}
                                                         </DropdownMenuItem>
                                                     )}
                                                 </DropdownMenuContent>
@@ -508,7 +512,7 @@ export default function ProductsPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center text-sm text-muted-foreground">
-                    <span>Row per page:</span>
+                    <span>{t("Row per page:")}</span>
 
                     <Select
                         value={String(rowsPerPage)}
@@ -537,7 +541,7 @@ export default function ProductsPage() {
                         disabled={currentPage === 1}
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
                     >
-                        Prev
+                        {t("Prev")}
                     </Button>
 
                     {pageItems.map((item, idx) =>
@@ -567,7 +571,7 @@ export default function ProductsPage() {
                         disabled={currentPage === totalPages}
                         onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     >
-                        Next
+                        {t("Next")}
                     </Button>
                 </div>
             </div>
@@ -575,8 +579,8 @@ export default function ProductsPage() {
             <DynamicViewModal
                 open={viewOpen}
                 onOpenChange={setViewOpen}
-                title="Product details"
-                description="Quick view of the product information."
+                title={t("Product details")}
+                description={t("Quick view of the product information.")}
                 data={selectedProduct}
                 fields={moneyViewFields}
                 imageSrc={selectedProduct?.image}
@@ -587,8 +591,8 @@ export default function ProductsPage() {
                 <DynamicFormModal
                     open={editOpen}
                     onOpenChange={setEditOpen}
-                    title="Edit product"
-                    description="Update the product information."
+                    title={t("Edit product")}
+                    description={t("Update the product information.")}
                     initialData={selectedProduct || {}}
                     fields={formFields}
                     onSubmit={handleEditSave}

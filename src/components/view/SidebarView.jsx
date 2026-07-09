@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import Sidebar, { SidebarItem, SidebarSectionTitle } from "../ui/sidebar";
 import { sidebarData } from "../../data/SidebarData";
 import { filterSidebarSections, getStoredUser } from "@/utils/permissions";
+import { useLanguage } from "@/context/LanguageContext";
 
 const isCurrentPathInsideItem = (item, pathname) => {
   if (!item || !pathname) return false;
@@ -21,6 +22,7 @@ const isCurrentPathInsideItem = (item, pathname) => {
 
 const SidebarView = () => {
   const location = useLocation();
+  const { t } = useLanguage();
   const [openMap, setOpenMap] = useState({});
   const toggle = (key) => setOpenMap((m) => ({ ...m, [key]: !m[key] }));
 
@@ -35,7 +37,7 @@ const SidebarView = () => {
       <Sidebar>
         {visibleSidebarData.map((section) => (
           <React.Fragment key={section.title}>
-            <SidebarSectionTitle>{section.title}</SidebarSectionTitle>
+            <SidebarSectionTitle>{t(section.title)}</SidebarSectionTitle>
 
             {section.items.map((item) => {
               const Icon = item.icon;
@@ -50,7 +52,7 @@ const SidebarView = () => {
                   <SidebarItem
                     key={key}
                     icon={Icon ? <Icon /> : null}
-                    text={item.name}
+                    text={t(item.name)}
                     active={item.active}
                     alert={item.alert}
                     to={item.path}
@@ -62,7 +64,7 @@ const SidebarView = () => {
                 <React.Fragment key={key}>
                   <SidebarItem
                     icon={Icon ? <Icon /> : null}
-                    text={item.name}
+                    text={t(item.name)}
                     active={item.active}
                     isParent
                     open={isOpen}
@@ -74,13 +76,14 @@ const SidebarView = () => {
                     {item.subItems.map((sub) => {
                       const subKey = typeof sub === "string" ? sub : sub.name;
                       const subText = typeof sub === "string" ? sub : sub.name;
+                      const translatedSubText = t(subText);
                       const subActive = typeof sub === "object" && sub.active;
                       const subPath = typeof sub === "object" ? sub.path : undefined;
 
                       return (
                         <SidebarItem
                           key={subKey}
-                          text={subText}
+                          text={translatedSubText}
                           active={subActive}
                           className="pl-9 text-sm"
                           to={subPath}

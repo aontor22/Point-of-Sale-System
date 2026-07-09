@@ -146,6 +146,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
         setLanguage,
         setLanguageByCountry,
         loading: languageLoading,
+        t,
     } = useLanguage();
 
     const avatar = resolveAssetUrl(currentUser?.avatar || currentUser?.image || currentUser?.photo || "", fallbackUser, "users");
@@ -297,7 +298,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                         <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-slate-300" />
                         <input
                             type="text"
-                            placeholder="Search"
+                            placeholder={t("Search")}
                             className="w-full pl-10 pr-10 py-2 bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-300 rounded-sm text-slate-800 dark:text-white placeholder-slate-500 dark:placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-blue500 focus:border-transparent transition-all"
                         />
                     </div>
@@ -311,7 +312,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                             className="hidden lg:flex items-center space-x-2 py-2 px-4 bg-blue-300 text-blue-950 rounded hover:shadow-lg transition-all"
                         >
                             <CirclePlus className="w-4 h-4" />
-                            <span className="text-sm font-medium">Add New</span>
+                            <span className="text-sm font-medium">{t("Add New")}</span>
                         </button>
                     </div>
 
@@ -320,7 +321,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                             <button
                                 type="button"
                                 disabled={currencyLoading || languageLoading}
-                                title="Select language and currency"
+                                title={t("Select language and currency")}
                                 className="inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
                             >
                                 <span aria-hidden="true" className="shrink-0">
@@ -334,7 +335,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-72 bg-white dark:border-slate-700 dark:bg-slate-900">
                             <DropdownMenuLabel className="text-slate-700 dark:text-slate-200">
-                                Language Format
+                                {t("Language Format")}
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             {languages.map((item) => (
@@ -359,7 +360,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                             ))}
                             <DropdownMenuSeparator />
                             <DropdownMenuLabel className="text-slate-700 dark:text-slate-200">
-                                Country Currency
+                                {t("Country Currency")}
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             {currencies.map((item) => (
@@ -374,7 +375,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                             <span aria-hidden="true" className="shrink-0">
                                                 <CurrencyFlag currency={item} className="h-5 w-7" />
                                             </span>
-                                            <span className="truncate">{item.countryName}</span>
+                                            <span className="truncate">{t(item.countryName)}</span>
                                         </div>
                                         <span className="shrink-0 text-xs font-semibold">
                                             {item.symbol} {item.currencyCode}
@@ -388,7 +389,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                     <button
                         onClick={toggleTheme}
                         className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                        title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                        title={theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode")}
                     >
                         {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
                     </button>
@@ -396,14 +397,14 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                     <button
                         onClick={toggleFullscreen}
                         className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                        title={isFullscreen ? "Exit full screen" : "Enter full screen"}
+                        title={isFullscreen ? t("Exit full screen") : t("Enter full screen")}
                     >
                         {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
                     </button>
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button title="Messages" className="relative p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <button title={t("Messages")} className="relative p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                                 <Mail className="w-5 h-5" />
                                 {messageUnread > 0 && (
                                     <span className="absolute -top-1 -right-1 min-w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center px-1">
@@ -414,13 +415,13 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-80 bg-white">
                             <DropdownMenuLabel className="flex items-center justify-between">
-                                <span>Messages</span>
-                                <span className="text-xs text-slate-500">{messageUnread} unread</span>
+                                <span>{t("Messages")}</span>
+                                <span className="text-xs text-slate-500">{messageUnread} {t("unread")}</span>
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <div className="max-h-72 overflow-y-auto">
                                 {messages.length === 0 ? (
-                                    <div className="px-3 py-6 text-center text-sm text-slate-500">No messages found</div>
+                                    <div className="px-3 py-6 text-center text-sm text-slate-500">{t("No messages found")}</div>
                                 ) : (
                                     messages.map((item) => (
                                         <button
@@ -432,7 +433,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="min-w-0">
                                                     <p className="text-sm font-semibold text-slate-800 truncate">{item.subject}</p>
-                                                    <p className="text-xs text-slate-500 truncate">{item.message || "No message body"}</p>
+                                                    <p className="text-xs text-slate-500 truncate">{item.message || t("No message body")}</p>
                                                     <p className="text-[11px] text-slate-400 mt-1">{item.fromName || "System"} · {formatTime(item.sentAt)}</p>
                                                 </div>
                                                 {!item.isRead && item.toUserId === currentUser?.id && <span className="w-2 h-2 mt-1 rounded-full bg-blue-600" />}
@@ -443,14 +444,14 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                             </div>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem forceVisible onClick={() => navigate("/messages")} className="justify-center text-blue-600 font-medium">
-                                View all messages
+                                {t("View all messages")}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button title="Notifications" className="relative p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <button title={t("Notifications")} className="relative p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                                 <Bell className="w-5 h-5" />
                                 {notificationUnread > 0 && (
                                     <span className="absolute -top-1 -right-1 min-w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center px-1">
@@ -461,13 +462,13 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-80 bg-white">
                             <DropdownMenuLabel className="flex items-center justify-between">
-                                <span>Notifications</span>
-                                <span className="text-xs text-slate-500">{notificationUnread} unread</span>
+                                <span>{t("Notifications")}</span>
+                                <span className="text-xs text-slate-500">{notificationUnread} {t("unread")}</span>
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <div className="max-h-72 overflow-y-auto">
                                 {notifications.length === 0 ? (
-                                    <div className="px-3 py-6 text-center text-sm text-slate-500">No notifications found</div>
+                                    <div className="px-3 py-6 text-center text-sm text-slate-500">{t("No notifications found")}</div>
                                 ) : (
                                     notifications.map((item) => (
                                         <button
@@ -479,7 +480,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="min-w-0">
                                                     <p className="text-sm font-semibold text-slate-800 truncate">{item.title}</p>
-                                                    <p className="text-xs text-slate-500 truncate">{item.message || "No details"}</p>
+                                                    <p className="text-xs text-slate-500 truncate">{item.message || t("No details")}</p>
                                                     <p className="text-[11px] text-slate-400 mt-1">{formatTime(item.createdAt)}</p>
                                                 </div>
                                                 {!item.isRead && <span className="w-2 h-2 mt-1 rounded-full bg-red-500" />}
@@ -490,7 +491,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                             </div>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem forceVisible onClick={() => navigate("/notifications")} className="justify-center text-blue-600 font-medium">
-                                View all notifications
+                                {t("View all notifications")}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -511,14 +512,14 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button title="Settings" className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <button title={t("Settings")} className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                                 <Settings className="w-5 h-5" />
                             </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-44 bg-white">
-                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/general")}>General Setting</DropdownMenuItem>
-                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/website")}>Website Settings</DropdownMenuItem>
-                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/app")}>App Settings</DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/general")}>{t("General Setting")}</DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/website")}>{t("Website Settings")}</DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/app")}>{t("App Settings")}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
 
@@ -542,17 +543,17 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                             </div>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem forceVisible onClick={() => navigate("/profile")}>
-                                <UserRound className="w-4 h-4" /> Profile
+                                <UserRound className="w-4 h-4" /> {t("Profile")}
                             </DropdownMenuItem>
                             <DropdownMenuItem forceVisible onClick={() => navigate("/messages")}>
-                                <Mail className="w-4 h-4" /> Messages
+                                <Mail className="w-4 h-4" /> {t("Messages")}
                             </DropdownMenuItem>
                             <DropdownMenuItem forceVisible onClick={() => navigate("/notifications")}>
-                                <Bell className="w-4 h-4" /> Notifications
+                                <Bell className="w-4 h-4" /> {t("Notifications")}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem forceVisible onClick={handleLogout} className="text-red-600">
-                                <LogOut className="w-4 h-4" /> Logout
+                                <LogOut className="w-4 h-4" /> {t("Logout")}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
