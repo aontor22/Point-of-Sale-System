@@ -645,7 +645,7 @@ const TRANSLATIONS = {
     "India": "الهند",
     "United Arab Emirates": "الإمارات العربية المتحدة",
     "Russia": "روسيا",
-  },,
+  },
   "ru-RU": {
     "Search": "Поиск",
     "Add New": "Добавить",
