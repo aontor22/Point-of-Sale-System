@@ -40,7 +40,7 @@ const getInitials = (name = "") => {
 };
 
 
-const CurrencyFlag = ({ currency, className = "h-7 w-7" }) => {
+const CurrencyFlag = ({ currency, className = "h-5 w-5" }) => {
     const countryCode = String(currency?.countryCode || "BD").toUpperCase();
     const baseClass = `${className} shrink-0 overflow-hidden rounded-full ring-1 ring-slate-200 dark:ring-slate-700`;
 
@@ -307,7 +307,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                             >
                                 <span
                                     aria-hidden="true"
-                                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-lg leading-none shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
+                                    className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-lg leading-none shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
                                 >
                                     <CurrencyFlag currency={selectedCurrency} />
                                 </span>
