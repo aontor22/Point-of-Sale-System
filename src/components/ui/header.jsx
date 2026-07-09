@@ -1,7 +1,6 @@
 import {
     Bell,
     CirclePlus,
-    Globe2,
     LogOut,
     Mail,
     Maximize,
@@ -38,6 +37,30 @@ import { useCurrency } from "@/context/CurrencyContext";
 const getInitials = (name = "") => {
     const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
     return parts.slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "US";
+};
+
+
+const getCurrencyFlag = (currency) => {
+    const countryCode = String(currency?.countryCode || "BD").toUpperCase();
+    const flagMap = {
+        BD: "🇧🇩",
+        US: "🇺🇸",
+        GB: "🇬🇧",
+        EU: "🇪🇺",
+        IN: "🇮🇳",
+        AE: "🇦🇪",
+    };
+
+    if (flagMap[countryCode]) return flagMap[countryCode];
+
+    if (/^[A-Z]{2}$/.test(countryCode)) {
+        return countryCode
+            .split("")
+            .map((char) => String.fromCodePoint(127397 + char.charCodeAt()))
+            .join("");
+    }
+
+    return "🌐";
 };
 
 const getRoleLabel = (user) => {
@@ -237,14 +260,17 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                 type="button"
                                 disabled={currencyLoading}
                                 title="Select country currency"
-                                className="inline-flex items-center gap-2 rounded-xl px-2.5 py-2 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
+                                className="inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
                             >
-                                <Globe2 className="h-5 w-5" />
-                                <span className="hidden text-xs font-semibold lg:inline">
-                                    {selectedCurrency?.countryCode || "BD"}
+                                <span
+                                    aria-hidden="true"
+                                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-lg leading-none shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
+                                >
+                                    {getCurrencyFlag(selectedCurrency)}
                                 </span>
-                                <span className="hidden text-xs xl:inline">
-                                    {selectedCurrencyCode || "BDT"}
+                                <span className="hidden items-center gap-1 text-xs lg:inline-flex">
+                                    <span className="font-semibold">{selectedCurrency?.countryCode || "BD"}</span>
+                                    <span className="hidden xl:inline">{selectedCurrencyCode || "BDT"}</span>
                                 </span>
                             </button>
                         </DropdownMenuTrigger>
@@ -261,7 +287,15 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                     className={item.currencyCode === selectedCurrencyCode ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-200" : "dark:text-slate-200"}
                                 >
                                     <div className="flex w-full items-center justify-between gap-3">
-                                        <span className="truncate">{item.countryName}</span>
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <span
+                                                aria-hidden="true"
+                                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-50 text-lg leading-none ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
+                                            >
+                                                {getCurrencyFlag(item)}
+                                            </span>
+                                            <span className="truncate">{item.countryName}</span>
+                                        </div>
                                         <span className="shrink-0 text-xs font-semibold">
                                             {item.symbol} {item.currencyCode}
                                         </span>
