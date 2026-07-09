@@ -117,6 +117,10 @@ module.exports = {
       "description": "Logged-in user profile APIs"
     },
     {
+      "name": "Currency",
+      "description": "Country-based currency preference and conversion APIs"
+    },
+    {
       "name": "Settings",
       "description": "Application settings APIs"
     },
@@ -2318,6 +2322,137 @@ module.exports = {
             "type": "string",
             "format": "date-time",
             "example": "2026-07-07T09:12:30.000Z"
+          }
+        }
+      },
+      "CurrencyOption": {
+        "type": "object",
+        "properties": {
+          "countryCode": {
+            "type": "string",
+            "example": "BD"
+          },
+          "countryName": {
+            "type": "string",
+            "example": "Bangladesh"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "BDT"
+          },
+          "currencyName": {
+            "type": "string",
+            "example": "Bangladeshi Taka"
+          },
+          "symbol": {
+            "type": "string",
+            "example": "৳"
+          },
+          "locale": {
+            "type": "string",
+            "example": "en-BD"
+          },
+          "rateFromBase": {
+            "type": "number",
+            "example": 1
+          },
+          "decimalPlaces": {
+            "type": "integer",
+            "example": 0
+          }
+        }
+      },
+      "CurrencyStateData": {
+        "type": "object",
+        "properties": {
+          "baseCurrencyCode": {
+            "type": "string",
+            "example": "BDT"
+          },
+          "selectedCurrencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "selectedCurrency": {
+            "$ref": "#/components/schemas/CurrencyOption"
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencyOption"
+            }
+          }
+        }
+      },
+      "CurrencyPreferencePayload": {
+        "type": "object",
+        "required": [
+          "currencyCode"
+        ],
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "description": "Selected currency code. selectedCurrencyCode is also accepted by the backend for compatibility.",
+            "enum": [
+              "BDT",
+              "USD",
+              "GBP",
+              "EUR",
+              "INR",
+              "AED"
+            ],
+            "example": "USD"
+          }
+        }
+      },
+      "CurrencyConvertPayload": {
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Amount stored in the base currency BDT.",
+            "example": 7900
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Target currency code. If omitted, backend uses the saved selected currency.",
+            "enum": [
+              "BDT",
+              "USD",
+              "GBP",
+              "EUR",
+              "INR",
+              "AED"
+            ],
+            "example": "USD"
+          }
+        }
+      },
+      "CurrencyConvertData": {
+        "type": "object",
+        "properties": {
+          "baseCurrencyCode": {
+            "type": "string",
+            "example": "BDT"
+          },
+          "amount": {
+            "type": "number",
+            "example": 7900
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "rateFromBase": {
+            "type": "number",
+            "example": 0.0082
+          },
+          "convertedAmount": {
+            "type": "number",
+            "example": 64.78
           }
         }
       }
@@ -14477,6 +14612,143 @@ module.exports = {
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/currency": {
+      "get": {
+        "tags": [
+          "Currency"
+        ],
+        "summary": "Get currency options and selected preference",
+        "description": "Returns the base currency, selected currency and supported country/currency list. Currency rates are calculated from the base currency BDT. The frontend header country selector and settings currency page use this endpoint to stay synced.",
+        "responses": {
+          "200": {
+            "description": "Currency options fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Currency options fetched successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CurrencyStateData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/currency/preference": {
+      "put": {
+        "tags": [
+          "Currency"
+        ],
+        "summary": "Save selected currency preference",
+        "description": "Saves the selected currency for the current company scope. Product, sales, purchase, stock valuation, reports, finance, HRM, POS and promo money values can then be displayed using this selected currency on the frontend.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrencyPreferencePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Currency preference saved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Currency preference saved successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CurrencyStateData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported currency selected"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/currency/convert": {
+      "post": {
+        "tags": [
+          "Currency"
+        ],
+        "summary": "Convert BDT amount to selected currency",
+        "description": "Converts a numeric amount stored in base currency BDT to the requested currency. This endpoint is useful when the frontend needs backend-verified conversion for a single amount.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrencyConvertPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Currency converted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Currency converted successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CurrencyConvertData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported currency selected"
           },
           "401": {
             "description": "Unauthorized"
