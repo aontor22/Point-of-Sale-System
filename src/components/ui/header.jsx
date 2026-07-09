@@ -40,27 +40,70 @@ const getInitials = (name = "") => {
 };
 
 
-const getCurrencyFlag = (currency) => {
+const CurrencyFlag = ({ currency, className = "h-5 w-5" }) => {
     const countryCode = String(currency?.countryCode || "BD").toUpperCase();
-    const flagMap = {
-        BD: "🇧🇩",
-        US: "🇺🇸",
-        GB: "🇬🇧",
-        EU: "🇪🇺",
-        IN: "🇮🇳",
-        AE: "🇦🇪",
-    };
+    const baseClass = `${className} shrink-0 overflow-hidden rounded-full ring-1 ring-slate-200 dark:ring-slate-700`;
 
-    if (flagMap[countryCode]) return flagMap[countryCode];
-
-    if (/^[A-Z]{2}$/.test(countryCode)) {
-        return countryCode
-            .split("")
-            .map((char) => String.fromCodePoint(127397 + char.charCodeAt()))
-            .join("");
+    switch (countryCode) {
+        case "US":
+            return (
+                <svg viewBox="0 0 32 32" className={baseClass} aria-label="United States flag" role="img">
+                    <rect width="32" height="32" fill="#fff" />
+                    {[0, 4, 8, 12, 16, 20, 24].map((y) => <rect key={y} width="32" height="2.5" y={y} fill="#b22234" />)}
+                    <rect width="14" height="14" fill="#3c3b6e" />
+                    {Array.from({ length: 12 }).map((_, index) => (
+                        <circle key={index} cx={2 + (index % 4) * 3} cy={2 + Math.floor(index / 4) * 4} r="0.7" fill="#fff" />
+                    ))}
+                </svg>
+            );
+        case "GB":
+            return (
+                <svg viewBox="0 0 32 32" className={baseClass} aria-label="United Kingdom flag" role="img">
+                    <rect width="32" height="32" fill="#012169" />
+                    <path d="M0 0 L32 32 M32 0 L0 32" stroke="#fff" strokeWidth="7" />
+                    <path d="M0 0 L32 32 M32 0 L0 32" stroke="#c8102e" strokeWidth="3" />
+                    <path d="M16 0 V32 M0 16 H32" stroke="#fff" strokeWidth="10" />
+                    <path d="M16 0 V32 M0 16 H32" stroke="#c8102e" strokeWidth="5.5" />
+                </svg>
+            );
+        case "EU":
+            return (
+                <svg viewBox="0 0 32 32" className={baseClass} aria-label="European Union flag" role="img">
+                    <rect width="32" height="32" fill="#003399" />
+                    {Array.from({ length: 12 }).map((_, index) => {
+                        const angle = (index * 30 - 90) * (Math.PI / 180);
+                        return <circle key={index} cx={16 + Math.cos(angle) * 8} cy={16 + Math.sin(angle) * 8} r="1.1" fill="#ffcc00" />;
+                    })}
+                </svg>
+            );
+        case "IN":
+            return (
+                <svg viewBox="0 0 32 32" className={baseClass} aria-label="India flag" role="img">
+                    <rect width="32" height="10.67" fill="#ff9933" />
+                    <rect y="10.67" width="32" height="10.66" fill="#fff" />
+                    <rect y="21.33" width="32" height="10.67" fill="#138808" />
+                    <circle cx="16" cy="16" r="3.1" fill="none" stroke="#000080" strokeWidth="1.2" />
+                    <circle cx="16" cy="16" r="0.8" fill="#000080" />
+                </svg>
+            );
+        case "AE":
+            return (
+                <svg viewBox="0 0 32 32" className={baseClass} aria-label="United Arab Emirates flag" role="img">
+                    <rect width="32" height="32" fill="#fff" />
+                    <rect width="8.5" height="32" fill="#ff0000" />
+                    <rect x="8.5" width="23.5" height="10.67" fill="#009739" />
+                    <rect x="8.5" y="21.33" width="23.5" height="10.67" fill="#000" />
+                </svg>
+            );
+        case "BD":
+        default:
+            return (
+                <svg viewBox="0 0 32 32" className={baseClass} aria-label="Bangladesh flag" role="img">
+                    <rect width="32" height="32" fill="#006a4e" />
+                    <circle cx="15" cy="16" r="8" fill="#f42a41" />
+                </svg>
+            );
     }
-
-    return "🌐";
 };
 
 const getRoleLabel = (user) => {
@@ -266,7 +309,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                     aria-hidden="true"
                                     className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-lg leading-none shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
                                 >
-                                    {getCurrencyFlag(selectedCurrency)}
+                                    <CurrencyFlag currency={selectedCurrency} />
                                 </span>
                                 <span className="hidden items-center gap-1 text-xs lg:inline-flex">
                                     <span className="font-semibold">{selectedCurrency?.countryCode || "BD"}</span>
@@ -292,7 +335,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                                                 aria-hidden="true"
                                                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-50 text-lg leading-none ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700"
                                             >
-                                                {getCurrencyFlag(item)}
+                                                <CurrencyFlag currency={item} />
                                             </span>
                                             <span className="truncate">{item.countryName}</span>
                                         </div>
