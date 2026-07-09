@@ -40,7 +40,7 @@ const getInitials = (name = "") => {
 };
 
 
-const CurrencyFlag = ({ currency, className = "h-5 w-5" }) => {
+const CurrencyFlag = ({ currency, className = "h-7 w-7" }) => {
     const countryCode = String(currency?.countryCode || "BD").toUpperCase();
     const baseClass = `${className} shrink-0 overflow-hidden rounded-full ring-1 ring-slate-200 dark:ring-slate-700`;
 
