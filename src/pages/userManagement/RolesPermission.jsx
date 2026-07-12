@@ -167,7 +167,10 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-[min(96vw,1100px)] max-w-none overflow-y-auto overflow-x-hidden">
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto overflow-x-hidden"
+        style={{ width: "min(96vw, 1100px)", maxWidth: "1100px" }}
+      >
         <DialogHeader>
           <DialogTitle>{editingRole ? "Edit Role" : "Add Role"}</DialogTitle>
           <DialogDescription>
@@ -209,40 +212,52 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-hidden rounded-lg border border-slate-200">
             <div className="border-b bg-slate-50 px-4 py-3">
               <h3 className="font-semibold text-slate-900">Permission Matrix</h3>
               <p className="text-sm text-slate-500">Select the actions this role can perform.</p>
             </div>
-            <div className="divide-y">
-              {Object.keys(groupedPermissions).map((module) => (
-                <div key={module} className="grid gap-3 p-4 xl:grid-cols-[190px_1fr]">
-                  <label className="flex min-w-0 items-center gap-2 font-medium text-slate-800">
-                    <Checkbox
-                      checked={moduleCheckedState(module)}
-                      onCheckedChange={(checked) => toggleModule(module, checked === true)}
-                    />
-                    <span className="min-w-0 truncate">{moduleLabel(module)}</span>
-                  </label>
-                  <div className="grid min-w-0 gap-2 sm:grid-cols-2 2xl:grid-cols-3">
-                    {(groupedPermissions[module] || []).map((permission) => (
-                      <label
-                        key={permission.key}
-                        className="flex min-w-0 items-start gap-2 rounded-md border px-3 py-2 text-sm hover:bg-slate-50"
-                      >
+            <div className="divide-y divide-slate-200">
+              {Object.keys(groupedPermissions).map((module) => {
+                const modulePermissions = groupedPermissions[module] || [];
+                const selectedCount = modulePermissions.filter((permission) => permissionSet.has(permission.key)).length;
+
+                return (
+                  <div key={module} className="p-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex min-w-0 items-center gap-2 font-semibold text-slate-800">
                         <Checkbox
-                          checked={permissionSet.has(permission.key)}
-                          onCheckedChange={(checked) => togglePermission(permission.key, checked === true)}
+                          checked={moduleCheckedState(module)}
+                          onCheckedChange={(checked) => toggleModule(module, checked === true)}
                         />
-                        <span className="min-w-0 flex-1 leading-tight">
-                          <span className="block truncate font-medium">{actionLabel(permission.action)}</span>
-                          <span className="block break-all text-xs text-slate-500">({permission.key})</span>
-                        </span>
+                        <span className="min-w-0 truncate">{moduleLabel(module)}</span>
                       </label>
-                    ))}
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
+                        {selectedCount} / {modulePermissions.length}
+                      </span>
+                    </div>
+
+                    <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                      {modulePermissions.map((permission) => (
+                        <label
+                          key={permission.key}
+                          className="flex min-w-0 items-start gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm transition-colors hover:bg-slate-50"
+                        >
+                          <Checkbox
+                            className="mt-0.5"
+                            checked={permissionSet.has(permission.key)}
+                            onCheckedChange={(checked) => togglePermission(permission.key, checked === true)}
+                          />
+                          <span className="min-w-0 flex-1 leading-tight">
+                            <span className="block font-medium text-slate-800">{actionLabel(permission.action)}</span>
+                            <span className="block truncate text-xs text-slate-500">{permission.key}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
