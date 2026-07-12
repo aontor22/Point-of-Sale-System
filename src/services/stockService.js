@@ -59,3 +59,27 @@ export const getStockValuation = async (params = {}) => {
   const response = await api.get("/stock/valuation", { params });
   return response.data.data;
 };
+export const getStockBatches = async (params = {}) => {
+  const response = await api.get("/stock/batches", { params });
+  return response.data.data;
+};
+
+export const getExpiringStockBatches = async (params = {}) => {
+  const response = await api.get("/stock/batches/expiring", { params });
+  return response.data.data;
+};
+
+export const createStockBatch = async (payload) => {
+  const response = await api.post("/stock/batches", payload);
+  return response.data.data.batch;
+};
+
+export const updateStockBatch = async (id, payload) => {
+  const response = await api.put(`/stock/batches/${id}`, payload);
+  return response.data.data.batch;
+};
+
+export const deleteStockBatch = async (id) => {
+  const response = await api.delete(`/stock/batches/${id}`);
+  return response.data;
+};
