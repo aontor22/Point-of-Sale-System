@@ -1,7 +1,11 @@
-const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
 
 const BASE_CURRENCY_CODE = "BDT";
+const CURRENCY_SETTING = {
+  section: "system",
+  page: "currency",
+  key: "selected-currency",
+};
 
 const DEFAULT_CURRENCIES = [
   {
@@ -66,37 +70,6 @@ const DEFAULT_CURRENCIES = [
   },
 ];
 
-let tableReady = false;
-
-const ensureSettingsTable = async () => {
-  if (tableReady) return;
-
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "AppSetting" (
-      "id" TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "section" TEXT NOT NULL,
-      "page" TEXT NOT NULL,
-      "key" TEXT NOT NULL,
-      "label" TEXT,
-      "type" TEXT NOT NULL DEFAULT 'text',
-      "value" TEXT,
-      "meta" JSONB NOT NULL DEFAULT '{}'::jsonb,
-      "updatedById" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE ("companyId", "section", "page", "key")
-    );
-  `);
-
-  await prisma.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS "AppSetting_company_section_page_idx"
-    ON "AppSetting" ("companyId", "section", "page");
-  `);
-
-  tableReady = true;
-};
-
 const getCompanyScope = (req) => req.user?.companyId || "global";
 
 const safeJsonParse = (value, fallback = null) => {
@@ -146,39 +119,48 @@ const findCurrency = (currencyCode) => {
 };
 
 const readSelectedCurrencyCode = async (req) => {
-  await ensureSettingsTable();
-
   const companyId = getCompanyScope(req);
-  const rows = await prisma.$queryRawUnsafe(
-    `SELECT "value" FROM "AppSetting" WHERE "companyId"=$1 AND "section"='system' AND "page"='currency' AND "key"='selected-currency' LIMIT 1`,
-    companyId
-  );
+  const row = await prisma.appSetting.findUnique({
+    where: {
+      companyId_section_page_key: {
+        companyId,
+        ...CURRENCY_SETTING,
+      },
+    },
+    select: { value: true },
+  });
 
-  const savedCode = normalizeCurrencyCode(safeJsonParse(rows?.[0]?.value, ""));
+  const savedCode = normalizeCurrencyCode(safeJsonParse(row?.value, ""));
   return findCurrency(savedCode) ? savedCode : BASE_CURRENCY_CODE;
 };
 
 const saveSelectedCurrencyCode = async (req, currencyCode) => {
-  await ensureSettingsTable();
-
   const companyId = getCompanyScope(req);
-  const id = randomUUID();
 
-  await prisma.$executeRawUnsafe(
-    `INSERT INTO "AppSetting" ("id", "companyId", "section", "page", "key", "label", "type", "value", "meta", "updatedById", "updatedAt")
-     VALUES ($1, $2, 'system', 'currency', 'selected-currency', 'Selected Currency', 'select', $3, $4::jsonb, $5, CURRENT_TIMESTAMP)
-     ON CONFLICT ("companyId", "section", "page", "key")
-     DO UPDATE SET
-       "value" = EXCLUDED."value",
-       "meta" = EXCLUDED."meta",
-       "updatedById" = EXCLUDED."updatedById",
-       "updatedAt" = CURRENT_TIMESTAMP`,
-    id,
-    companyId,
-    JSON.stringify(currencyCode),
-    JSON.stringify({ source: "header-country-selector" }),
-    req.user?.id || null
-  );
+  await prisma.appSetting.upsert({
+    where: {
+      companyId_section_page_key: {
+        companyId,
+        ...CURRENCY_SETTING,
+      },
+    },
+    create: {
+      companyId,
+      ...CURRENCY_SETTING,
+      label: "Selected Currency",
+      type: "select",
+      value: JSON.stringify(currencyCode),
+      meta: { source: "header-country-selector" },
+      updatedById: req.user?.id || null,
+    },
+    update: {
+      label: "Selected Currency",
+      type: "select",
+      value: JSON.stringify(currencyCode),
+      meta: { source: "header-country-selector" },
+      updatedById: req.user?.id || null,
+    },
+  });
 };
 
 const makeCurrencyState = async (req, selectedCode = null) => {
