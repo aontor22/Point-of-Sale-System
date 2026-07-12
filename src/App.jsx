@@ -45,7 +45,6 @@ import BulkUpload from "./pages/inventory/BulkUpload";
 import ManageStock from "./pages/stock/ManageStock";
 import StockAdjustment from "./pages/stock/StockAdjustment";
 import StockTransfer from "./pages/stock/StockTransfer";
-import StockBatches from "./pages/stock/StockBatches";
 import StockAlertSetting from "./pages/stock/StockAlertSetting";
 import StockValuationReport from "./pages/stock/StockValuationReport";
 
@@ -91,7 +90,6 @@ import Users from "./pages/userManagement/Users";
 import RolesPermission from "./pages/userManagement/RolesPermission";
 import DeleteAccountRequest from "./pages/userManagement/DeleteAccountRequest";
 import SettingsPage from "./pages/settings/SettingsPage";
-import AuditLogSettings from "./pages/settings/AuditLog";
 
 import Purchase from "./pages/purchase/Purchases";
 import PurchaseReturn from "./pages/purchase/PurchasesReturn";
@@ -131,7 +129,7 @@ import { Toaster } from "sonner";
 
 function SimpleLayout() {
   return (
-    <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900 flex items-center justify-center">
+    <div className="min-h-[100dvh] w-full bg-[#FBFBFB] dark:bg-slate-900 flex items-center justify-center">
       <Outlet />
     </div>
   );
@@ -253,7 +251,6 @@ function App() {
             <Route path="/stock/manage" element={withPermission("stock.view", <ManageStock />)} />
             <Route path="/stock/adjustment" element={withPermission("stock.adjust", <StockAdjustment />)} />
             <Route path="/stock/transfer" element={withPermission("stock.transfer", <StockTransfer />)} />
-            <Route path="/stock/batches" element={withPermission("stock.view", <StockBatches />)} />
             <Route path="/stock/alert-settings" element={withPermission("stock.update", <StockAlertSetting />)} />
             <Route
               path="/reports/stock-valuation"
@@ -361,7 +358,6 @@ function App() {
             <Route path="/sales/pos/pos-2" element={withPermission("pos.view", <POS2 />)} />
             <Route path="/sales/pos/pos-3" element={withPermission("pos.view", <POS3 />)} />
 
-            <Route path="/settings/system/audit-log" element={withPermission("settings.view", <AuditLogSettings />)} />
             <Route path="/settings/:section" element={withPermission("settings.view", <SettingsPage />)} />
             <Route path="/settings/:section/:page" element={withPermission("settings.view", <SettingsPage />)} />
 

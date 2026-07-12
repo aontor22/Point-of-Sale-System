@@ -120,12 +120,12 @@ export default function UserLogin() {
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#f5f6f8]">
+    <div data-no-translate className="relative isolate min-h-[100dvh] w-full overflow-y-auto overflow-x-hidden bg-[#f5f6f8] sm:overflow-hidden">
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-[#e9f9ee]" />
       <div className="pointer-events-none absolute -left-20 bottom-40 h-24 w-72 -skew-x-12 bg-[#2f8dfc]" />
       <div className="pointer-events-none absolute -right-20 bottom-64 h-24 w-72 -skew-x-12 bg-[#2f8dfc]" />
 
-      <header className="relative z-10 flex items-center justify-center pt-16">
+      <header className="relative z-10 flex items-center justify-center pt-10 sm:pt-16">
         <img
           src={logo}
           alt="Zensoft Lab"
@@ -133,8 +133,8 @@ export default function UserLogin() {
         />
       </header>
 
-      <main className="relative z-10 flex items-center justify-center py-10">
-        <Card className="w-full p-0 max-w-md rounded-md shadow-[0_4px_60px_rgba(0,0,0,0.04)]">
+      <main className="relative z-10 flex items-center justify-center px-4 py-6 sm:py-10">
+        <Card className="w-full max-w-md p-0 rounded-md shadow-[0_4px_60px_rgba(0,0,0,0.04)]">
           <CardContent className="flex flex-col items-center gap-6 p-6">
             <div className="flex flex-col items-center gap-2">
               <p className="text-xs font-semibold text-muted-foreground">
@@ -218,8 +218,8 @@ export default function UserLogin() {
         </Card>
       </main>
 
-      <footer className="relative z-10 flex flex-col items-center gap-1 pb-6 text-[11px] text-slate-500">
-        <div className="flex items-center gap-5">
+      <footer className="relative z-10 flex flex-col items-center gap-1 px-4 pb-6 text-center text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <button type="button" className="hover:underline">
             Terms &amp; Condition
           </button>

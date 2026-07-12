@@ -4,7 +4,7 @@ import authAnimation from "@/assets/lottie/auth-loader.json";
 
 export default function AuthLoader() {
     return (
-        <div className="auth-loader-screen">
+        <div data-no-translate className="auth-loader-screen">
             <div className="auth-lottie-card">
                 <Lottie
                     animationData={authAnimation}
