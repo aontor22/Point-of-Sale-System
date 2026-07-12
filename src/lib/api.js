@@ -109,6 +109,21 @@ const triggerTopbarRefresh = (config = {}) => {
   }, 800);
 };
 
+
+const PUBLIC_PAGE_PATHS = ["/login", "/logout", "/coming-soon", "/maintenance", "/pos/remote-scanner"];
+const PUBLIC_401_REQUEST_PATHS = ["/auth/login", "/auth/login-preview", "/currency"];
+
+const isPublicPagePath = () => {
+  if (typeof window === "undefined") return false;
+  const pathname = window.location.pathname || "/";
+  return PUBLIC_PAGE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+};
+
+const isPublic401Request = (config = {}) => {
+  const path = getRequestPath(config);
+  return PUBLIC_401_REQUEST_PATHS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+};
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("zensoft_pos_token");
 
@@ -134,7 +149,12 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem("zensoft_pos_token");
       localStorage.removeItem("zensoft_pos_user");
-      window.location.href = "/logout";
+
+      const shouldStayOnPublicPage = isPublicPagePath() || isPublic401Request(error.config);
+
+      if (typeof window !== "undefined" && !shouldStayOnPublicPage && window.location.pathname !== "/logout") {
+        window.location.href = "/logout";
+      }
     }
 
     return Promise.reject(error);

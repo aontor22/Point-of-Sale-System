@@ -1454,6 +1454,14 @@ const getStoredLanguageCode = () => {
   if (typeof window === "undefined") return "";
   return normalizeLanguageValue(window.localStorage.getItem(STORAGE_KEY));
 };
+const PUBLIC_LANGUAGE_PATHS = ["/login", "/logout", "/coming-soon", "/maintenance", "/pos/remote-scanner"];
+
+const isPublicLanguagePath = () => {
+  if (typeof window === "undefined") return false;
+  const pathname = window.location.pathname || "/";
+  return PUBLIC_LANGUAGE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+};
+
 
 export const findLanguage = (languages = DEFAULT_LANGUAGES, value = "") => {
   const target = normalizeLanguageValue(value).toLowerCase();
@@ -1517,6 +1525,12 @@ export function LanguageProvider({ children }) {
     let isActive = true;
 
     const loadLanguageState = async () => {
+      if (isPublicLanguagePath()) {
+        applyLanguage(getStoredLanguageCode() || selectedLanguageCode || "en-BD");
+        setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
         const storedCode = getStoredLanguageCode();

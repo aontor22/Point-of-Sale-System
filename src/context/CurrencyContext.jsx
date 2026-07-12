@@ -79,6 +79,14 @@ const getStoredCurrencyCode = () => {
   if (typeof window === "undefined") return "";
   return safeCurrencyCode(window.localStorage.getItem(STORAGE_KEY), "");
 };
+const PUBLIC_CURRENCY_PATHS = ["/login", "/logout", "/coming-soon", "/maintenance", "/pos/remote-scanner"];
+
+const isPublicCurrencyPath = () => {
+  if (typeof window === "undefined") return false;
+  const pathname = window.location.pathname || "/";
+  return PUBLIC_CURRENCY_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+};
+
 
 const formatWithIntl = (amount, currency) => {
   const decimalPlaces = Number(currency.decimalPlaces ?? (currency.currencyCode === "BDT" ? 0 : 2));
@@ -137,6 +145,12 @@ export function CurrencyProvider({ children }) {
     let isActive = true;
 
     const loadCurrencyState = async () => {
+      if (isPublicCurrencyPath()) {
+        applyCurrency(getStoredCurrencyCode() || selectedCurrencyCode || "BDT", DEFAULT_CURRENCIES);
+        setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
         const data = await getCurrencyState();
