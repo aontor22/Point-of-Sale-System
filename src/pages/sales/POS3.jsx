@@ -6,6 +6,7 @@ import Footer from "@/components/ui/Footer";
 import { Input } from "@/components/ui/input";
 import PosOrderSidebar from "@/components/ui/pos/PosOrderSidebar";
 import PosScannerModal from "@/components/ui/pos/PosScannerModal";
+import PosSyncStatus from "@/components/ui/pos/PosSyncStatus";
 import CategoryCard from "@/components/ui/pos/Pos2Card";
 import ProductCard from "@/components/ui/pos/Pos3ProductCard";
 import { usePosRegister } from "./logic/usePosRegister";
@@ -22,6 +23,10 @@ export default function POS3() {
   const {
     loading,
     saving,
+    isOnline,
+    offlineQueueCount,
+    syncingOfflineOrders,
+    syncPendingOrders,
     search,
     setSearch,
     activeCategoryIndex,
@@ -72,6 +77,13 @@ export default function POS3() {
                 Welcome, {name}
               </h1>
               <span className="text-slate-500">{currentdate}</span>
+              <PosSyncStatus
+                className="mt-3 max-w-md"
+                isOnline={isOnline}
+                offlineQueueCount={offlineQueueCount}
+                syncingOfflineOrders={syncingOfflineOrders}
+                syncPendingOrders={syncPendingOrders}
+              />
             </div>
 
             <div className="relative w-auto max-w-sm">

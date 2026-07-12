@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createPosOrder,
   getPosOptions,
@@ -8,6 +8,17 @@ import { resolveAssetUrl } from "@/lib/api";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
 import { createPrintPreviewWindow, printSaleDocument } from "@/lib/printTemplates";
+import {
+  clearPosCartDraft,
+  getPosCartDraft,
+  getQueuedPosOrderCount,
+  isBrowserOnline,
+  isNetworkError,
+  makeClientOrderId,
+  queuePosOrder,
+  savePosCartDraft,
+  syncQueuedPosOrders,
+} from "@/lib/offlinePosQueue";
 
 const makeFallbackImage = (name = "Product") => {
   const label = encodeURIComponent(name.slice(0, 2).toUpperCase());
@@ -108,6 +119,9 @@ export function usePosRegister() {
   const { formatMoney } = useCurrency();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [syncingOfflineOrders, setSyncingOfflineOrders] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => isBrowserOnline());
+  const [offlineQueueCount, setOfflineQueueCount] = useState(() => getQueuedPosOrderCount());
 
   const [search, setSearch] = useState("");
   const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
@@ -130,12 +144,12 @@ export function usePosRegister() {
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [orderType, setOrderType] = useState("SALE");
 
-  const [cart, setCart] = useState({});
+  const [cart, setCart] = useState(() => getPosCartDraft());
 
   const activeCategory = categories[activeCategoryIndex];
   const activeCategoryId = activeCategory?.id || "all";
 
-  const loadOptions = async () => {
+  const loadOptions = useCallback(async () => {
     try {
       const data = await getPosOptions();
       const apiCategories = data.categories || [];
@@ -180,9 +194,9 @@ export function usePosRegister() {
     } catch (error) {
       console.error("Failed to load POS options", error);
     }
-  };
+  }, []);
 
-  const loadProducts = async () => {
+  const loadProducts = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -201,11 +215,11 @@ export function usePosRegister() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeCategoryId, storeId, warehouseId, search, formatMoney]);
 
   useEffect(() => {
     loadOptions();
-  }, []);
+  }, [loadOptions]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -213,7 +227,75 @@ export function usePosRegister() {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [search, activeCategoryId, storeId, warehouseId, formatMoney]);
+  }, [loadProducts]);
+
+  useEffect(() => {
+    if (Object.keys(cart || {}).length === 0) {
+      clearPosCartDraft();
+      return;
+    }
+
+    savePosCartDraft(cart);
+  }, [cart]);
+
+  const refreshOfflineQueueCount = useCallback(() => {
+    setOfflineQueueCount(getQueuedPosOrderCount());
+    setIsOnline(isBrowserOnline());
+  }, []);
+
+  const syncPendingOrders = useCallback(async () => {
+    if (!isBrowserOnline() || syncingOfflineOrders) {
+      refreshOfflineQueueCount();
+      return;
+    }
+
+    try {
+      setSyncingOfflineOrders(true);
+      const result = await syncQueuedPosOrders(createPosOrder, {
+        onSynced: (sale) => {
+          appToast.create(`Synced offline order: ${sale?.invoiceNo || "POS order"}`);
+        },
+      });
+
+      refreshOfflineQueueCount();
+
+      if (result.synced > 0) {
+        await loadOptions();
+        await loadProducts();
+      }
+
+      if (result.synced > 0 && result.failed === 0) {
+        appToast.success(`${result.synced} offline POS order${result.synced > 1 ? "s" : ""} synced successfully`);
+      }
+    } catch (error) {
+      console.error("Failed to sync offline POS orders", error);
+      appToast.error(error?.response?.data?.message || "Failed to sync offline POS orders");
+    } finally {
+      setSyncingOfflineOrders(false);
+      refreshOfflineQueueCount();
+    }
+  }, [loadOptions, loadProducts, refreshOfflineQueueCount, syncingOfflineOrders]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      syncPendingOrders();
+    };
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("zensoft:pos-offline-queue-change", refreshOfflineQueueCount);
+
+    refreshOfflineQueueCount();
+    if (isBrowserOnline() && getQueuedPosOrderCount() > 0) syncPendingOrders();
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("zensoft:pos-offline-queue-change", refreshOfflineQueueCount);
+    };
+  }, [refreshOfflineQueueCount, syncPendingOrders]);
 
   const cartArray = useMemo(() => getCartArray(cart), [cart]);
 
@@ -356,38 +438,52 @@ export function usePosRegister() {
   const submitOrder = async (status = "COMPLETED", options = {}) => {
     if (cartArray.length === 0) {
       alert("Please select at least one product.");
-      return;
+      return null;
     }
 
     const printWindow = options.printFormat
       ? createPrintPreviewWindow("Preparing POS receipt")
       : null;
 
+    const payload = {
+      clientOrderId: options.clientOrderId || makeClientOrderId(),
+      customerId: customerId === "walk-in" ? null : customerId,
+      storeId: storeId && storeId !== "all" ? storeId : null,
+      warehouseId: warehouseId && warehouseId !== "all" ? warehouseId : null,
+      status,
+      paymentMethod: options.paymentMethod || paymentMethod,
+      paidAmount:
+        options.paidAmount !== undefined
+          ? options.paidAmount
+          : status === "COMPLETED"
+          ? grandTotal
+          : 0,
+      splitPayments: options.splitPayments || undefined,
+      discount,
+      tax,
+      shipping,
+      items: cartArray.map((item) => ({
+        productId: item.id,
+        quantity: item.qty,
+        price: item.price,
+      })),
+    };
+
+    const saveOfflineOrder = (reason = "Offline") => {
+      if (printWindow && !printWindow.closed) printWindow.close();
+      queuePosOrder(payload, reason);
+      refreshOfflineQueueCount();
+      clearCart();
+      appToast.warning("POS order saved offline. It will sync automatically when internet is back.");
+      return { queued: true, clientOrderId: payload.clientOrderId };
+    };
+
+    if (!isBrowserOnline()) {
+      return saveOfflineOrder("Browser offline");
+    }
+
     try {
       setSaving(true);
-
-      const payload = {
-        customerId: customerId === "walk-in" ? null : customerId,
-        storeId: storeId && storeId !== "all" ? storeId : null,
-        warehouseId: warehouseId && warehouseId !== "all" ? warehouseId : null,
-        status,
-        paymentMethod: options.paymentMethod || paymentMethod,
-        paidAmount:
-          options.paidAmount !== undefined
-            ? options.paidAmount
-            : status === "COMPLETED"
-            ? grandTotal
-            : 0,
-        splitPayments: options.splitPayments || undefined,
-        discount,
-        tax,
-        shipping,
-        items: cartArray.map((item) => ({
-          productId: item.id,
-          quantity: item.qty,
-          price: item.price,
-        })),
-      };
 
       const sale = await createPosOrder(payload);
 
@@ -402,18 +498,26 @@ export function usePosRegister() {
       clearCart();
       await loadOptions();
       await loadProducts();
+      refreshOfflineQueueCount();
 
       alert(
         status === "COMPLETED"
           ? `Order completed: ${sale.invoiceNo}`
           : `Order saved: ${sale.invoiceNo}`
       );
+
+      return sale;
     } catch (error) {
+      if (isNetworkError(error)) {
+        return saveOfflineOrder(error?.message || "Network error");
+      }
+
       if (printWindow && !printWindow.closed) {
         printWindow.close();
       }
       console.error("Failed to create POS order", error);
       alert(error?.response?.data?.message || "Failed to create POS order.");
+      return null;
     } finally {
       setSaving(false);
     }
@@ -422,6 +526,10 @@ export function usePosRegister() {
   return {
     loading,
     saving,
+    isOnline,
+    offlineQueueCount,
+    syncingOfflineOrders,
+    syncPendingOrders,
     search,
     setSearch,
     activeCategoryIndex,

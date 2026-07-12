@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import Pos2CheckoutPanel from "@/components/ui/pos/Pos2CheckoutPanel";
 import PosScannerModal from "@/components/ui/pos/PosScannerModal";
+import PosSyncStatus from "@/components/ui/pos/PosSyncStatus";
 import { usePosRegister } from "./logic/usePosRegister";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -113,6 +114,10 @@ export default function POS2() {
   const {
     loading,
     saving,
+    isOnline,
+    offlineQueueCount,
+    syncingOfflineOrders,
+    syncPendingOrders,
     search,
     setSearch,
     activeCategoryIndex,
@@ -161,6 +166,13 @@ export default function POS2() {
             <span>/</span>
             <span className="font-medium text-slate-700 dark:text-slate-300">POS 2</span>
           </div>
+          <PosSyncStatus
+            className="mt-3"
+            isOnline={isOnline}
+            offlineQueueCount={offlineQueueCount}
+            syncingOfflineOrders={syncingOfflineOrders}
+            syncPendingOrders={syncPendingOrders}
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

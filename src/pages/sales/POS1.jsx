@@ -12,6 +12,7 @@ import CategoryCard from "@/components/ui/pos/PosCategoryCard";
 import ProductCard from "@/components/ui/pos/PosProductCard";
 import PosOrderSidebar from "@/components/ui/pos/PosOrderSidebar";
 import PosScannerModal from "@/components/ui/pos/PosScannerModal";
+import PosSyncStatus from "@/components/ui/pos/PosSyncStatus";
 import { usePosRegister } from "./logic/usePosRegister";
 
 export default function POS1() {
@@ -27,6 +28,10 @@ export default function POS1() {
   const {
     loading,
     saving,
+    isOnline,
+    offlineQueueCount,
+    syncingOfflineOrders,
+    syncPendingOrders,
     search,
     setSearch,
     activeCategoryIndex,
@@ -78,6 +83,13 @@ export default function POS1() {
   return (
     <div className="space-y-6">
       <ProductsDate />
+
+      <PosSyncStatus
+        isOnline={isOnline}
+        offlineQueueCount={offlineQueueCount}
+        syncingOfflineOrders={syncingOfflineOrders}
+        syncPendingOrders={syncPendingOrders}
+      />
 
       <div className="flex items-start gap-4">
         <div className="flex-1 space-y-4">
