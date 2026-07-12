@@ -13,7 +13,7 @@ const SALE_INCLUDE = {
   customer: true,
   store: true,
   warehouse: true,
-  items: { include: { product: true } },
+  items: { include: { product: true, productBatch: true } },
   payments: true,
 };
 
@@ -21,6 +21,45 @@ const toNumber = (value) => Number(value || 0);
 
 const makeInvoiceNo = () => `POS-${Date.now()}`;
 const makeTransactionNo = () => `TXN-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+
+const allocateFifoBatches = async (tx, { companyId, productId, quantity, warehouseId, storeId, requestedBatchId }) => {
+  const qty = Number(quantity || 0);
+  if (qty <= 0) return { allocations: [], remainder: 0 };
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const where = {
+    companyId,
+    productId,
+    status: true,
+    quantity: { gt: 0 },
+    OR: [{ expiryDate: null }, { expiryDate: { gte: today } }],
+    ...(warehouseId && { warehouseId }),
+    ...(storeId && { storeId }),
+    ...(requestedBatchId && { id: requestedBatchId }),
+  };
+
+  const batches = await tx.productBatch.findMany({
+    where,
+    orderBy: [{ expiryDate: "asc" }, { createdAt: "asc" }],
+  });
+
+  let remaining = qty;
+  const allocations = [];
+
+  for (const batch of batches) {
+    if (remaining <= 0) break;
+    const available = Number(batch.quantity || 0);
+    if (available <= 0) continue;
+    const take = Math.min(available, remaining);
+    allocations.push({ batch, quantity: take });
+    remaining -= take;
+  }
+
+  return { allocations, remainder: remaining };
+};
 
 const POS_SCAN_SESSION_TTL_MS = 60 * 60 * 1000;
 let posScanTableReadyPromise = null;
@@ -457,6 +496,7 @@ const createPosOrder = async (req, res, next) => {
       return {
         productId: product.id,
         batchNo: item.batchNo || null,
+        productBatchId: item.productBatchId || null,
         quantity,
         price,
         subtotal: quantity * price,
@@ -521,15 +561,6 @@ const createPosOrder = async (req, res, next) => {
           paidAmount: finalPaidAmount,
           dueAmount,
           createdById: req.user.id,
-          items: {
-            create: saleItems.map((item) => ({
-              productId: item.productId,
-              batchNo: item.batchNo,
-              quantity: item.quantity,
-              price: item.price,
-              subtotal: item.subtotal,
-            })),
-          },
           payments:
             paymentRows.length > 0
               ? {
@@ -537,14 +568,76 @@ const createPosOrder = async (req, res, next) => {
                 }
               : undefined,
         },
-        include: SALE_INCLUDE,
       });
 
-      if (status === "COMPLETED") {
-        for (const item of saleItems) {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: { quantity: { decrement: item.quantity } },
+      for (const item of saleItems) {
+        if (status !== "COMPLETED") {
+          await tx.saleItem.create({
+            data: {
+              saleId: createdSale.id,
+              productId: item.productId,
+              batchNo: item.batchNo,
+              quantity: item.quantity,
+              price: item.price,
+              subtotal: item.subtotal,
+            },
+          });
+          continue;
+        }
+
+        const { allocations, remainder } = await allocateFifoBatches(tx, {
+          companyId: req.user.companyId,
+          productId: item.productId,
+          quantity: item.quantity,
+          warehouseId: warehouseId || null,
+          storeId: storeId || null,
+          requestedBatchId: item.productBatchId || null,
+        });
+
+        for (const allocation of allocations) {
+          await tx.productBatch.update({
+            where: { id: allocation.batch.id },
+            data: { quantity: { decrement: allocation.quantity } },
+          });
+
+          await tx.saleItem.create({
+            data: {
+              saleId: createdSale.id,
+              productId: item.productId,
+              productBatchId: allocation.batch.id,
+              batchNo: allocation.batch.batchNo,
+              quantity: allocation.quantity,
+              price: item.price,
+              subtotal: allocation.quantity * item.price,
+            },
+          });
+
+          await tx.stockMovement.create({
+            data: {
+              companyId: req.user.companyId,
+              productId: item.productId,
+              productBatchId: allocation.batch.id,
+              warehouseId: warehouseId || allocation.batch.warehouseId || null,
+              storeId: storeId || allocation.batch.storeId || null,
+              type: "SALE",
+              quantity: allocation.quantity,
+              referenceNo: createdSale.invoiceNo,
+              note: `POS sale completed from batch ${allocation.batch.batchNo}`,
+              createdById: req.user.id,
+            },
+          });
+        }
+
+        if (remainder > 0) {
+          await tx.saleItem.create({
+            data: {
+              saleId: createdSale.id,
+              productId: item.productId,
+              batchNo: item.batchNo,
+              quantity: remainder,
+              price: item.price,
+              subtotal: remainder * item.price,
+            },
           });
 
           await tx.stockMovement.create({
@@ -554,16 +647,24 @@ const createPosOrder = async (req, res, next) => {
               warehouseId: warehouseId || null,
               storeId: storeId || null,
               type: "SALE",
-              quantity: item.quantity,
+              quantity: remainder,
               referenceNo: createdSale.invoiceNo,
-              note: "POS sale completed",
+              note: "POS sale completed from unbatched stock",
               createdById: req.user.id,
             },
           });
         }
+
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { quantity: { decrement: item.quantity } },
+        });
       }
 
-      return createdSale;
+      return tx.sale.findUnique({
+        where: { id: createdSale.id },
+        include: SALE_INCLUDE,
+      });
     });
 
     return res.status(201).json({
