@@ -1,6 +1,6 @@
 import React from "react";
 import { useCurrency } from "@/context/CurrencyContext";
-import { Minus, Plus, Trash2, UserPlus2, WalletCards } from "lucide-react";
+import { Minus, Plus, Printer, Trash2, UserPlus2, WalletCards } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -270,6 +270,17 @@ export default function PosOrderSidebar({
         >
           <WalletCards className="mr-2 h-4 w-4" />
           {saving ? "Processing..." : "Pay Now"}
+        </Button>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="col-span-2"
+          disabled={saving || cartArray.length === 0}
+          onClick={() => submitOrder("COMPLETED", { printFormat: "receipt" })}
+        >
+          <Printer className="mr-2 h-4 w-4" />
+          {saving ? "Processing..." : "Pay & Print Receipt"}
         </Button>
       </div>
     </aside>

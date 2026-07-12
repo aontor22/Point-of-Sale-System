@@ -274,6 +274,9 @@ export const SETTINGS_SECTIONS = [
       { key: "printer", title: "Printer Settings", description: "Default receipt printer and paper settings.", groups: [{ title: "Printer", fields: [
         { key: "defaultPrinter", label: "Default Printer", type: "text", defaultValue: "Thermal Printer" },
         { key: "paperSize", label: "Paper Size", type: "select", defaultValue: "80mm", options: ["58mm", "80mm", "A4"] },
+        { key: "defaultPrintTemplate", label: "Default Print Template", type: "select", defaultValue: "Thermal Receipt", options: ["Thermal Receipt", "A4 Invoice"] },
+        { key: "printCopies", label: "Print Copies", type: "number", defaultValue: 1 },
+        { key: "showQrOnPrint", label: "Show QR On Print", type: "switch", defaultValue: true },
         { key: "autoPrintReceipt", label: "Auto Print Receipt", type: "switch", defaultValue: false },
         { key: "printLogo", label: "Print Logo", type: "switch", defaultValue: true },
       ] }] },

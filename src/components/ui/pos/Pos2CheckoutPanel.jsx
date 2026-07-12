@@ -5,6 +5,7 @@ import {
   MoreVertical,
   Pause,
   Plus,
+  Printer,
   RotateCcw,
   Scissors,
   Trash2,
@@ -282,15 +283,28 @@ export default function Pos2CheckoutPanel({
       </div>
 
       <div className="mt-4 space-y-2">
-        <Button
-          type="button"
-          className="h-11 w-full bg-blue-600 font-semibold text-white hover:bg-blue-700"
-          disabled={saving || cartArray.length === 0}
-          onClick={() => submitOrder("COMPLETED")}
-        >
-          <CreditCard className="mr-2 h-4 w-4" />
-          {saving ? "Processing..." : "Pay Now"}
-        </Button>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Button
+            type="button"
+            className="h-11 bg-blue-600 font-semibold text-white hover:bg-blue-700"
+            disabled={saving || cartArray.length === 0}
+            onClick={() => submitOrder("COMPLETED")}
+          >
+            <CreditCard className="mr-2 h-4 w-4" />
+            {saving ? "Processing..." : "Pay Now"}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 font-semibold"
+            disabled={saving || cartArray.length === 0}
+            onClick={() => submitOrder("COMPLETED", { printFormat: "receipt" })}
+          >
+            <Printer className="mr-2 h-4 w-4" />
+            {saving ? "Processing..." : "Pay & Print"}
+          </Button>
+        </div>
 
         <div className="grid grid-cols-3 gap-2">
           <Button

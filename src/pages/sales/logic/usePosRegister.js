@@ -7,6 +7,7 @@ import {
 import { resolveAssetUrl } from "@/lib/api";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
+import { createPrintPreviewWindow, printSaleDocument } from "@/lib/printTemplates";
 
 const makeFallbackImage = (name = "Product") => {
   const label = encodeURIComponent(name.slice(0, 2).toUpperCase());
@@ -358,6 +359,10 @@ export function usePosRegister() {
       return;
     }
 
+    const printWindow = options.printFormat
+      ? createPrintPreviewWindow("Preparing POS receipt")
+      : null;
+
     try {
       setSaving(true);
 
@@ -386,6 +391,14 @@ export function usePosRegister() {
 
       const sale = await createPosOrder(payload);
 
+      if (options.printFormat) {
+        await printSaleDocument(sale, {
+          format: options.printFormat,
+          formatMoney,
+          printWindow,
+        });
+      }
+
       clearCart();
       await loadOptions();
       await loadProducts();
@@ -396,6 +409,9 @@ export function usePosRegister() {
           : `Order saved: ${sale.invoiceNo}`
       );
     } catch (error) {
+      if (printWindow && !printWindow.closed) {
+        printWindow.close();
+      }
       console.error("Failed to create POS order", error);
       alert(error?.response?.data?.message || "Failed to create POS order.");
     } finally {

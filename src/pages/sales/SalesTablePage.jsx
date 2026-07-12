@@ -32,6 +32,8 @@ import {
   Edit,
   Eye,
   RefreshCcw,
+  Printer,
+  ReceiptText,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
@@ -47,6 +49,7 @@ import {
   SALES_STATUS_FORM_FIELDS,
 } from "./logic/useSalesPage";
 import { useCurrency } from "@/context/CurrencyContext";
+import { printSaleDocument } from "@/lib/printTemplates";
 
 function SummaryCard({ label, value }) {
   return (
@@ -344,6 +347,18 @@ export default function SalesTablePage({
                           }}
                         >
                           <Edit className="h-4 w-4" /> Update Status
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="gap-2"
+                          onClick={() => printSaleDocument(r.raw || r, { format: "invoice", formatMoney })}
+                        >
+                          <Printer className="h-4 w-4" /> Print Invoice
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="gap-2"
+                          onClick={() => printSaleDocument(r.raw || r, { format: "receipt", formatMoney })}
+                        >
+                          <ReceiptText className="h-4 w-4" /> Print Receipt
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
