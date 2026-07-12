@@ -9,6 +9,14 @@ const PRODUCT_INCLUDE = {
   warehouse: true,
 };
 
+const SALE_INCLUDE = {
+  customer: true,
+  store: true,
+  warehouse: true,
+  items: { include: { product: true } },
+  payments: true,
+};
+
 const toNumber = (value) => Number(value || 0);
 
 const makeInvoiceNo = () => `POS-${Date.now()}`;
@@ -343,6 +351,7 @@ const createPosOrder = async (req, res, next) => {
       tax = 0,
       shipping = 0,
       items = [],
+      clientOrderId,
     } = req.body;
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -376,6 +385,26 @@ const createPosOrder = async (req, res, next) => {
 
     if (paymentMethod && !allowedPaymentMethods.includes(paymentMethod)) {
       return res.status(400).json({ success: false, message: "Invalid payment method" });
+    }
+
+    const normalizedClientOrderId = String(clientOrderId || "").trim();
+
+    if (normalizedClientOrderId) {
+      const existingSale = await prisma.sale.findFirst({
+        where: {
+          companyId: req.user.companyId,
+          clientOrderId: normalizedClientOrderId,
+        },
+        include: SALE_INCLUDE,
+      });
+
+      if (existingSale) {
+        return res.status(200).json({
+          success: true,
+          message: "POS order already synced",
+          data: { sale: existingSale },
+        });
+      }
     }
 
     const normalizedSplitPayments = Array.isArray(splitPayments)
@@ -482,6 +511,7 @@ const createPosOrder = async (req, res, next) => {
           customerId: customerId || null,
           invoiceNo: makeInvoiceNo(),
           transactionNo: makeTransactionNo(),
+          clientOrderId: normalizedClientOrderId || null,
           status,
           subtotal,
           tax: taxValue,
@@ -507,13 +537,7 @@ const createPosOrder = async (req, res, next) => {
                 }
               : undefined,
         },
-        include: {
-          customer: true,
-          store: true,
-          warehouse: true,
-          items: { include: { product: true } },
-          payments: true,
-        },
+        include: SALE_INCLUDE,
       });
 
       if (status === "COMPLETED") {
