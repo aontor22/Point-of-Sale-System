@@ -1,36 +1,4 @@
-const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
-
-let tableReady = false;
-
-const ensureSettingsTable = async () => {
-  if (tableReady) return;
-
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "AppSetting" (
-      "id" TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "section" TEXT NOT NULL,
-      "page" TEXT NOT NULL,
-      "key" TEXT NOT NULL,
-      "label" TEXT,
-      "type" TEXT NOT NULL DEFAULT 'text',
-      "value" TEXT,
-      "meta" JSONB NOT NULL DEFAULT '{}'::jsonb,
-      "updatedById" TEXT,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE ("companyId", "section", "page", "key")
-    );
-  `);
-
-  await prisma.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS "AppSetting_company_section_page_idx"
-    ON "AppSetting" ("companyId", "section", "page");
-  `);
-
-  tableReady = true;
-};
 
 const getCompanyScope = (req) => req.user?.companyId || "global";
 
@@ -80,27 +48,17 @@ const buildSettingsMap = (rows = []) => {
 
 const getAllSettings = async (req, res, next) => {
   try {
-    await ensureSettingsTable();
-
     const companyId = getCompanyScope(req);
     const { section = "", page = "" } = req.query;
-    const values = [companyId];
-    const conditions = [`"companyId" = $1`];
+    const where = { companyId };
 
-    if (section) {
-      values.push(normalizeSlug(section));
-      conditions.push(`"section" = $${values.length}`);
-    }
+    if (section) where.section = normalizeSlug(section);
+    if (page) where.page = normalizeSlug(page);
 
-    if (page) {
-      values.push(normalizeSlug(page));
-      conditions.push(`"page" = $${values.length}`);
-    }
-
-    const rows = await prisma.$queryRawUnsafe(
-      `SELECT * FROM "AppSetting" WHERE ${conditions.join(" AND ")} ORDER BY "section", "page", "key"`,
-      ...values
-    );
+    const rows = await prisma.appSetting.findMany({
+      where,
+      orderBy: [{ section: "asc" }, { page: "asc" }, { key: "asc" }],
+    });
 
     const grouped = rows.reduce((acc, row) => {
       const item = normalizeRow(row);
@@ -125,8 +83,6 @@ const getAllSettings = async (req, res, next) => {
 
 const getSettingsPage = async (req, res, next) => {
   try {
-    await ensureSettingsTable();
-
     const companyId = getCompanyScope(req);
     const section = normalizeSlug(req.params.section);
     const page = normalizeSlug(req.params.page);
@@ -138,12 +94,10 @@ const getSettingsPage = async (req, res, next) => {
       });
     }
 
-    const rows = await prisma.$queryRawUnsafe(
-      `SELECT * FROM "AppSetting" WHERE "companyId" = $1 AND "section" = $2 AND "page" = $3 ORDER BY "key"`,
-      companyId,
-      section,
-      page
-    );
+    const rows = await prisma.appSetting.findMany({
+      where: { companyId, section, page },
+      orderBy: { key: "asc" },
+    });
 
     const { settings, fields } = buildSettingsMap(rows);
 
@@ -164,8 +118,6 @@ const getSettingsPage = async (req, res, next) => {
 
 const updateSettingsPage = async (req, res, next) => {
   try {
-    await ensureSettingsTable();
-
     const companyId = getCompanyScope(req);
     const section = normalizeSlug(req.params.section);
     const page = normalizeSlug(req.params.page);
@@ -186,8 +138,6 @@ const updateSettingsPage = async (req, res, next) => {
       });
     }
 
-    const savedRows = [];
-
     for (const [rawKey, rawValue] of Object.entries(settings)) {
       const key = normalizeSlug(rawKey);
       if (!key) continue;
@@ -202,40 +152,43 @@ const updateSettingsPage = async (req, res, next) => {
       };
 
       const value = JSON.stringify(rawValue ?? "");
-      const id = randomUUID();
 
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO "AppSetting" ("id", "companyId", "section", "page", "key", "label", "type", "value", "meta", "updatedById", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, CURRENT_TIMESTAMP)
-         ON CONFLICT ("companyId", "section", "page", "key")
-         DO UPDATE SET
-           "label" = EXCLUDED."label",
-           "type" = EXCLUDED."type",
-           "value" = EXCLUDED."value",
-           "meta" = EXCLUDED."meta",
-           "updatedById" = EXCLUDED."updatedById",
-           "updatedAt" = CURRENT_TIMESTAMP`,
-        id,
-        companyId,
-        section,
-        page,
-        key,
-        label,
-        type,
-        value,
-        JSON.stringify(metaPayload),
-        req.user?.id || null
-      );
+      await prisma.appSetting.upsert({
+        where: {
+          companyId_section_page_key: {
+            companyId,
+            section,
+            page,
+            key,
+          },
+        },
+        create: {
+          companyId,
+          section,
+          page,
+          key,
+          label,
+          type,
+          value,
+          meta: metaPayload,
+          updatedById: req.user?.id || null,
+        },
+        update: {
+          label,
+          type,
+          value,
+          meta: metaPayload,
+          updatedById: req.user?.id || null,
+        },
+      });
     }
 
-    const rows = await prisma.$queryRawUnsafe(
-      `SELECT * FROM "AppSetting" WHERE "companyId" = $1 AND "section" = $2 AND "page" = $3 ORDER BY "key"`,
-      companyId,
-      section,
-      page
-    );
+    const rows = await prisma.appSetting.findMany({
+      where: { companyId, section, page },
+      orderBy: { key: "asc" },
+    });
 
-    rows.forEach((row) => savedRows.push(normalizeRow(row)));
+    const { settings: savedSettings, fields } = buildSettingsMap(rows);
 
     res.status(200).json({
       success: true,
@@ -243,8 +196,8 @@ const updateSettingsPage = async (req, res, next) => {
       data: {
         section,
         page,
-        settings: buildSettingsMap(rows).settings,
-        fields: savedRows,
+        settings: savedSettings,
+        fields,
       },
     });
   } catch (error) {
@@ -254,8 +207,6 @@ const updateSettingsPage = async (req, res, next) => {
 
 const resetSettingsPage = async (req, res, next) => {
   try {
-    await ensureSettingsTable();
-
     const companyId = getCompanyScope(req);
     const section = normalizeSlug(req.params.section);
     const page = normalizeSlug(req.params.page);
@@ -267,12 +218,9 @@ const resetSettingsPage = async (req, res, next) => {
       });
     }
 
-    await prisma.$executeRawUnsafe(
-      `DELETE FROM "AppSetting" WHERE "companyId" = $1 AND "section" = $2 AND "page" = $3`,
-      companyId,
-      section,
-      page
-    );
+    await prisma.appSetting.deleteMany({
+      where: { companyId, section, page },
+    });
 
     res.status(200).json({
       success: true,

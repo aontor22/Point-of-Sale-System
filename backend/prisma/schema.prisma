@@ -243,6 +243,25 @@ model RolePermission {
   @@unique([roleId, permissionId])
 }
 
+
+model AppSetting {
+  id          String   @id @default(uuid())
+  companyId   String
+  section     String
+  page        String
+  key         String
+  label       String?
+  type        String   @default("text")
+  value       String?
+  meta        Json     @default("{}")
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([companyId, section, page, key])
+  @@index([companyId, section, page])
+}
+
 model Store {
   id        String   @id @default(uuid())
   companyId String
