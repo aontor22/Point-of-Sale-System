@@ -111,6 +111,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/settings/website": "settings.view",
   "/settings/app": "settings.view",
   "/settings/system": "settings.view",
+  "/settings/system/audit-log": "settings.view",
   "/settings/financial": "settings.view",
   "/settings/other": "settings.view",
 };

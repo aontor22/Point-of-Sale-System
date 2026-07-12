@@ -29,3 +29,8 @@ export const deleteRole = async (id) => {
   const response = await api.delete(`/roles/${id}`);
   return response.data;
 };
+
+export const cloneRole = async (id, payload = {}) => {
+  const response = await api.post(`/roles/${id}/clone`, payload);
+  return response.data.data.role;
+};

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
+  Copy,
   Edit,
   Eye,
   KeyRound,
@@ -50,7 +51,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { createRole, deleteRole, getPermissions, getRoles, updateRole } from "@/services/roleService";
+import { cloneRole, createRole, deleteRole, getPermissions, getRoles, updateRole } from "@/services/roleService";
 import { can } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 
@@ -388,6 +389,20 @@ export default function RolesPermission() {
     }
   };
 
+  const handleClone = async (role) => {
+    const name = window.prompt("New role name", `${role.name} Copy`);
+    if (!name) return;
+
+    try {
+      await cloneRole(role.id, { name });
+      appToast.success("Role cloned successfully");
+      await loadData();
+    } catch (error) {
+      console.error("Failed to clone role", error);
+      appToast.error(error?.response?.data?.message || "Failed to clone role");
+    }
+  };
+
   const handleDelete = async (role) => {
     if (!window.confirm(`Delete role ${role.name}?`)) return;
     try {
@@ -505,6 +520,11 @@ export default function RolesPermission() {
                           {canManage && (
                             <DropdownMenuItem className="gap-2" onClick={() => openEdit(role)}>
                               <Edit className="h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                          )}
+                          {canManage && (
+                            <DropdownMenuItem className="gap-2" onClick={() => handleClone(role)}>
+                              <Copy className="h-4 w-4" /> Clone
                             </DropdownMenuItem>
                           )}
                           {canManage && !role.isSystem && (

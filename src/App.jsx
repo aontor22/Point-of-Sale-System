@@ -91,6 +91,7 @@ import Users from "./pages/userManagement/Users";
 import RolesPermission from "./pages/userManagement/RolesPermission";
 import DeleteAccountRequest from "./pages/userManagement/DeleteAccountRequest";
 import SettingsPage from "./pages/settings/SettingsPage";
+import AuditLogSettings from "./pages/settings/AuditLog";
 
 import Purchase from "./pages/purchase/Purchases";
 import PurchaseReturn from "./pages/purchase/PurchasesReturn";
@@ -360,6 +361,7 @@ function App() {
             <Route path="/sales/pos/pos-2" element={withPermission("pos.view", <POS2 />)} />
             <Route path="/sales/pos/pos-3" element={withPermission("pos.view", <POS3 />)} />
 
+            <Route path="/settings/system/audit-log" element={withPermission("settings.view", <AuditLogSettings />)} />
             <Route path="/settings/:section" element={withPermission("settings.view", <SettingsPage />)} />
             <Route path="/settings/:section/:page" element={withPermission("settings.view", <SettingsPage />)} />
 
