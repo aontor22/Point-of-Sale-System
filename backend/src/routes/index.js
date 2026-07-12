@@ -68,6 +68,7 @@ router.use("/delete-account-requests", require("../modules/deleteAccountRequest/
 router.use("/currency", require("../modules/currency/currency.routes"));
 router.use("/settings", require("../modules/settings/settings.routes"));
 router.use("/topbar", require("../modules/topbar/topbar.routes"));
+router.use("/audit-logs", require("../modules/auditLog/auditLog.routes"));
 router.use("/super-admin", require("../modules/superAdmin/superAdmin.routes"));
 router.use("/profile", require("../modules/profile/profile.routes"));
 

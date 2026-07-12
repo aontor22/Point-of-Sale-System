@@ -243,6 +243,32 @@ model RolePermission {
   @@unique([roleId, permissionId])
 }
 
+model AuditLog {
+  id          String   @id @default(uuid())
+  companyId   String?
+  userId      String?
+  userName    String?
+  roleName    String?
+  module      String
+  action      String
+  method      String?
+  path        String?
+  status      String   @default("SUCCESS")
+  statusCode  Int?
+  entityType  String?
+  entityId    String?
+  description String?
+  ipAddress   String?
+  userAgent   String?
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([companyId, module])
+  @@index([companyId, action])
+  @@index([userId, createdAt])
+}
+
 
 model AppSetting {
   id          String   @id @default(uuid())
