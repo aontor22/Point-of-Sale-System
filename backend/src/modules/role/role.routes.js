@@ -6,6 +6,7 @@ const {
   getPermissions,
   createRole,
   updateRole,
+  cloneRole,
   deleteRole,
 } = require("./role.controller");
 
@@ -19,6 +20,7 @@ router.get("/", auth, permission("roles.view"), getRoles);
 router.get("/:id", auth, permission("roles.view"), getRoleById);
 router.post("/", auth, permission("roles.manage"), createRole);
 router.put("/:id", auth, permission("roles.manage"), updateRole);
+router.post("/:id/clone", auth, permission("roles.manage"), cloneRole);
 router.delete("/:id", auth, permission("roles.manage"), deleteRole);
 
 module.exports = router;

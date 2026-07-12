@@ -11,6 +11,11 @@ const {
   updateStockTransfer,
   deleteStockTransfer,
   getStockValuation,
+  getStockBatches,
+  createStockBatch,
+  updateStockBatch,
+  deleteStockBatch,
+  getExpiringStockBatches,
 } = require("./stock.controller");
 
 const { auth } = require("../../middleware/auth.middleware");
@@ -31,5 +36,11 @@ router.put("/transfers/:id", auth, permission("stock.transfer"), updateStockTran
 router.delete("/transfers/:id", auth, permission("stock.delete"), deleteStockTransfer);
 
 router.get("/valuation", auth, permission("stock.view"), getStockValuation);
+
+router.get("/batches", auth, permission("stock.view"), getStockBatches);
+router.get("/batches/expiring", auth, permission("stock.view"), getExpiringStockBatches);
+router.post("/batches", auth, permission("stock.adjust"), createStockBatch);
+router.put("/batches/:id", auth, permission("stock.adjust"), updateStockBatch);
+router.delete("/batches/:id", auth, permission("stock.delete"), deleteStockBatch);
 
 module.exports = router;
