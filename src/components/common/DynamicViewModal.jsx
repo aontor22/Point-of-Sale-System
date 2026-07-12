@@ -1,5 +1,6 @@
 // src/components/common/DynamicViewModal.jsx
 import React from "react";
+import { useLanguage } from "@/context/LanguageContext";
 import { resolveAssetUrl } from "@/lib/api";
 import {
     Dialog,
@@ -19,6 +20,7 @@ export default function DynamicViewModal({
     imageSrc,
     imageAlt,
 }) {
+    const { t } = useLanguage();
     const [imageFailed, setImageFailed] = React.useState(false);
     const resolvedImageSrc = resolveAssetUrl(imageSrc);
 
@@ -32,9 +34,9 @@ export default function DynamicViewModal({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-lg max-h-[90vh] no-scrollbar dark:bg-slate-900 overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>{title}</DialogTitle>
+                    <DialogTitle>{t(title)}</DialogTitle>
                     {description && (
-                        <DialogDescription>{description}</DialogDescription>
+                        <DialogDescription>{t(description)}</DialogDescription>
                     )}
                 </DialogHeader>
 
@@ -43,7 +45,7 @@ export default function DynamicViewModal({
                         <div className="group relative z-10 flex h-40 w-40 items-center justify-center overflow-visible rounded-md bg-slate-100 ring-1 ring-slate-200 transition-all duration-300 hover:z-50 hover:bg-white hover:shadow-xl dark:bg-slate-800 dark:ring-slate-700 dark:hover:bg-slate-900">
                             <img
                                 src={resolvedImageSrc}
-                                alt={imageAlt || title}
+                                alt={imageAlt || t(title)}
                                 className="h-[152px] w-[152px] cursor-zoom-in object-contain transition-transform duration-300 ease-out group-hover:scale-150 group-hover:drop-shadow-2xl"
                                 loading="lazy"
                                 onError={() => setImageFailed(true)}
@@ -61,7 +63,7 @@ export default function DynamicViewModal({
                                 className="flex items-center justify-between gap-4"
                             >
                                 <span className="font-medium text-muted-foreground">
-                                    {field.label}
+                                    {t(field.label)}
                                 </span>
                                 <span className="text-right wrap-break-words">
                                     {field.render

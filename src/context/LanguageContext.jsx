@@ -1262,6 +1262,137 @@ const EXTRA_TRANSLATIONS = {
   }
 };
 
+const STABLE_PAGE_TRANSLATIONS = {
+  "fr-EU": {
+    "My Profile": "Mon profil",
+    "Update your account information, avatar and password.": "Mettez à jour les informations de votre compte, votre avatar et votre mot de passe.",
+    "Profile Information": "Informations du profil",
+    "Full Name": "Nom complet",
+    "Full Name *": "Nom complet *",
+    "Email *": "Email *",
+    "Phone": "Téléphone",
+    "Role": "Rôle",
+    "User ID": "ID utilisateur",
+    "Company": "Entreprise",
+    "Status": "Statut",
+    "Save Profile": "Enregistrer le profil",
+    "Change Password": "Changer le mot de passe",
+    "Current Password": "Mot de passe actuel",
+    "New Password": "Nouveau mot de passe",
+    "Confirm Password": "Confirmer le mot de passe",
+    "Update Password": "Mettre à jour le mot de passe",
+    "Cancel": "Annuler",
+    "Save": "Enregistrer",
+    "Select": "Sélectionner",
+    "Permission": "Permission",
+    "Editable": "Modifiable",
+    "Settings saved successfully": "Paramètres enregistrés avec succès",
+    "Settings reset successfully": "Paramètres réinitialisés avec succès",
+    "Failed to load settings": "Échec du chargement des paramètres",
+    "Failed to save settings": "Échec de l'enregistrement des paramètres",
+    "Failed to reset settings": "Échec de la réinitialisation des paramètres",
+    "You do not have permission to update settings": "Vous n'avez pas l'autorisation de modifier les paramètres",
+    "You do not have permission to reset settings": "Vous n'avez pas l'autorisation de réinitialiser les paramètres",
+    "Reset this settings page to default values?": "Réinitialiser cette page de paramètres aux valeurs par défaut ?"
+  },
+  "hi-IN": {
+    "My Profile": "मेरा प्रोफ़ाइल",
+    "Update your account information, avatar and password.": "अपनी अकाउंट जानकारी, अवतार और पासवर्ड अपडेट करें।",
+    "Profile Information": "प्रोफ़ाइल जानकारी",
+    "Full Name": "पूरा नाम",
+    "Full Name *": "पूरा नाम *",
+    "Email *": "ईमेल *",
+    "Phone": "फोन",
+    "Role": "भूमिका",
+    "User ID": "यूज़र ID",
+    "Company": "कंपनी",
+    "Status": "स्थिति",
+    "Save Profile": "प्रोफ़ाइल सेव करें",
+    "Change Password": "पासवर्ड बदलें",
+    "Current Password": "वर्तमान पासवर्ड",
+    "New Password": "नया पासवर्ड",
+    "Confirm Password": "पासवर्ड पुष्टि करें",
+    "Update Password": "पासवर्ड अपडेट करें",
+    "Cancel": "रद्द करें",
+    "Save": "सेव करें",
+    "Select": "चुनें",
+    "Permission": "अनुमति",
+    "Editable": "संपादन योग्य",
+    "Settings saved successfully": "सेटिंग्स सफलतापूर्वक सेव हुईं",
+    "Settings reset successfully": "सेटिंग्स सफलतापूर्वक रीसेट हुईं",
+    "Failed to load settings": "सेटिंग्स लोड करने में विफल",
+    "Failed to save settings": "सेटिंग्स सेव करने में विफल",
+    "Failed to reset settings": "सेटिंग्स रीसेट करने में विफल",
+    "You do not have permission to update settings": "आपके पास सेटिंग्स अपडेट करने की अनुमति नहीं है",
+    "You do not have permission to reset settings": "आपके पास सेटिंग्स रीसेट करने की अनुमति नहीं है",
+    "Reset this settings page to default values?": "क्या इस सेटिंग पेज को डिफ़ॉल्ट मानों पर रीसेट करना है?"
+  },
+  "ar-AE": {
+    "My Profile": "ملفي الشخصي",
+    "Update your account information, avatar and password.": "حدّث معلومات حسابك والصورة وكلمة المرور.",
+    "Profile Information": "معلومات الملف الشخصي",
+    "Full Name": "الاسم الكامل",
+    "Full Name *": "الاسم الكامل *",
+    "Email *": "البريد الإلكتروني *",
+    "Phone": "الهاتف",
+    "Role": "الدور",
+    "User ID": "معرّف المستخدم",
+    "Company": "الشركة",
+    "Status": "الحالة",
+    "Save Profile": "حفظ الملف الشخصي",
+    "Change Password": "تغيير كلمة المرور",
+    "Current Password": "كلمة المرور الحالية",
+    "New Password": "كلمة المرور الجديدة",
+    "Confirm Password": "تأكيد كلمة المرور",
+    "Update Password": "تحديث كلمة المرور",
+    "Cancel": "إلغاء",
+    "Save": "حفظ",
+    "Select": "اختر",
+    "Permission": "الصلاحية",
+    "Editable": "قابل للتعديل",
+    "Settings saved successfully": "تم حفظ الإعدادات بنجاح",
+    "Settings reset successfully": "تمت إعادة ضبط الإعدادات بنجاح",
+    "Failed to load settings": "فشل تحميل الإعدادات",
+    "Failed to save settings": "فشل حفظ الإعدادات",
+    "Failed to reset settings": "فشل إعادة ضبط الإعدادات",
+    "You do not have permission to update settings": "ليس لديك صلاحية تحديث الإعدادات",
+    "You do not have permission to reset settings": "ليس لديك صلاحية إعادة ضبط الإعدادات",
+    "Reset this settings page to default values?": "هل تريد إعادة ضبط صفحة الإعدادات إلى القيم الافتراضية؟"
+  },
+  "ru-RU": {
+    "My Profile": "Мой профиль",
+    "Update your account information, avatar and password.": "Обновите информацию аккаунта, аватар и пароль.",
+    "Profile Information": "Информация профиля",
+    "Full Name": "Полное имя",
+    "Full Name *": "Полное имя *",
+    "Email *": "Email *",
+    "Phone": "Телефон",
+    "Role": "Роль",
+    "User ID": "ID пользователя",
+    "Company": "Компания",
+    "Status": "Статус",
+    "Save Profile": "Сохранить профиль",
+    "Change Password": "Изменить пароль",
+    "Current Password": "Текущий пароль",
+    "New Password": "Новый пароль",
+    "Confirm Password": "Подтвердить пароль",
+    "Update Password": "Обновить пароль",
+    "Cancel": "Отмена",
+    "Save": "Сохранить",
+    "Select": "Выбрать",
+    "Permission": "Разрешение",
+    "Editable": "Можно редактировать",
+    "Settings saved successfully": "Настройки успешно сохранены",
+    "Settings reset successfully": "Настройки успешно сброшены",
+    "Failed to load settings": "Не удалось загрузить настройки",
+    "Failed to save settings": "Не удалось сохранить настройки",
+    "Failed to reset settings": "Не удалось сбросить настройки",
+    "You do not have permission to update settings": "У вас нет разрешения обновлять настройки",
+    "You do not have permission to reset settings": "У вас нет разрешения сбрасывать настройки",
+    "Reset this settings page to default values?": "Сбросить эту страницу настроек к значениям по умолчанию?"
+  }
+};
+
 const escapeRegExp = (value = "") => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const buildReverseTranslations = () => {
@@ -1284,7 +1415,7 @@ const buildReverseTranslations = () => {
     }
   };
 
-  [TRANSLATIONS, EXTRA_TRANSLATIONS].forEach((group) => {
+  [TRANSLATIONS, EXTRA_TRANSLATIONS, STABLE_PAGE_TRANSLATIONS].forEach((group) => {
     Object.values(group || {}).forEach((map) => {
       Object.entries(map || {}).forEach(([source, translated]) => addPair(source, translated));
     });
@@ -1473,6 +1604,7 @@ export const findLanguage = (languages = DEFAULT_LANGUAGES, value = "") => {
 const getTranslationMap = (language) => ({
   ...(TRANSLATIONS[language?.languageCode] || TRANSLATIONS[language?.locale] || {}),
   ...(EXTRA_TRANSLATIONS[language?.languageCode] || EXTRA_TRANSLATIONS[language?.locale] || {}),
+  ...(STABLE_PAGE_TRANSLATIONS[language?.languageCode] || STABLE_PAGE_TRANSLATIONS[language?.locale] || {}),
 });
 
 export const translateText = (text, language) => {
@@ -1572,51 +1704,9 @@ export function LanguageProvider({ children }) {
   }, [languages, selectedLanguage, t]);
 
 
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof document === "undefined") return undefined;
-
-    let isApplying = false;
-    let rafId = 0;
-
-    const scheduleTranslate = () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(() => {
-        if (isApplying) return;
-        isApplying = true;
-        translateElementTree(document.body, selectedLanguage);
-        isApplying = false;
-      });
-    };
-
-    scheduleTranslate();
-
-    const observer = new MutationObserver((mutations) => {
-      if (isApplying) return;
-      const shouldRun = mutations.some((mutation) => {
-        if (mutation.type === "characterData") return true;
-        if (mutation.type === "childList" && (mutation.addedNodes?.length || mutation.removedNodes?.length)) return true;
-        if (mutation.type === "attributes") return ["placeholder", "title", "aria-label"].includes(mutation.attributeName);
-        return false;
-      });
-      if (shouldRun) scheduleTranslate();
-    });
-
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ["placeholder", "title", "aria-label"],
-    });
-
-    window.addEventListener("zensoft:settings-refresh", scheduleTranslate);
-
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      observer.disconnect();
-      window.removeEventListener("zensoft:settings-refresh", scheduleTranslate);
-    };
-  }, [selectedLanguage]);
+  // Stable i18n mode: do not mutate the whole DOM.
+  // Components/pages should use t("English source text") directly.
+  // This avoids old translated text being translated again when switching languages.
 
   const value = useMemo(
     () => ({

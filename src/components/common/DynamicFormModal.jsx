@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "@/context/LanguageContext";
 
 import {
     Dialog,
@@ -28,6 +29,7 @@ export default function DynamicFormModal({
     fields = [],
     onSubmit,
 }) {
+    const { t } = useLanguage();
     const [formData, setFormData] = React.useState(initialData);
 
     React.useEffect(() => {
@@ -68,9 +70,9 @@ export default function DynamicFormModal({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-lg max-h-[90vh] dark:bg-slate-900 no-scrollbar overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>{title}</DialogTitle>
+                    <DialogTitle>{t(title)}</DialogTitle>
                     {description && (
-                        <DialogDescription>{description}</DialogDescription>
+                        <DialogDescription>{t(description)}</DialogDescription>
                     )}
                 </DialogHeader>
 
@@ -82,7 +84,7 @@ export default function DynamicFormModal({
                             return (
                                 <div key={field.name} className="space-y-1">
                                     <label className="text-sm font-medium">
-                                        {field.label}
+                                        {t(field.label)}
                                         {field.required && (
                                             <span className="text-red-500"> *</span>
                                         )}
@@ -98,7 +100,7 @@ export default function DynamicFormModal({
                         return (
                             <div key={field.name} className="space-y-1">
                                 <label className="text-sm font-medium">
-                                    {field.label}
+                                    {t(field.label)}
                                     {field.required && (
                                         <span className="text-red-500"> *</span>
                                     )}
@@ -114,8 +116,7 @@ export default function DynamicFormModal({
                                         <SelectTrigger className="w-full dark:bg-slate-950">
                                             <SelectValue
                                                 placeholder={
-                                                    field.placeholder ||
-                                                    `Select ${field.label}`
+                                                    field.placeholder ? t(field.placeholder) : `${t("Select")} ${t(field.label)}`
                                                 }
                                             />
                                         </SelectTrigger>
@@ -126,7 +127,7 @@ export default function DynamicFormModal({
                                                     key={String(option.value)}
                                                     value={String(option.value)}
                                                 >
-                                                    {option.label}
+                                                    {t(option.label)}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -144,7 +145,7 @@ export default function DynamicFormModal({
                                         type={field.type || "text"}
                                         value={value}
                                         required={field.required}
-                                        placeholder={field.placeholder || ""}
+                                        placeholder={field.placeholder ? t(field.placeholder) : ""}
                                         onChange={handleChange}
                                     />
                                 )}
@@ -155,10 +156,10 @@ export default function DynamicFormModal({
 
                 <div className="mt-4 flex justify-end gap-2">
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
-                        Cancel
+                        {t("Cancel")}
                     </Button>
 
-                    <Button onClick={handleSubmit}>Save</Button>
+                    <Button onClick={handleSubmit}>{t("Save")}</Button>
                 </div>
             </DialogContent>
         </Dialog>

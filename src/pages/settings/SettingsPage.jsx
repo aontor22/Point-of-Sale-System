@@ -110,20 +110,24 @@ const normalizeValue = (field, value) => {
   return value ?? "";
 };
 
-function SettingField({ field, value, onChange, disabled }) {
+function SettingField({ field, value, onChange, disabled, t }) {
   const update = (newValue) => onChange(field.key, normalizeValue(field, newValue));
+  const label = t(field.label);
+  const placeholder = field.placeholder ? t(field.placeholder) : label;
+  const shouldTranslateOptions = field.key !== "language" && field.key !== "currencyCode" && field.key !== "timezone" && field.key !== "dateFormat";
+
 
   if (field.type === "textarea") {
     return (
       <div>
-        <label className={labelClass}>{field.label}</label>
+        <label className={labelClass}>{label}</label>
         <textarea
           rows={4}
           value={value ?? ""}
           disabled={disabled}
           onChange={(event) => update(event.target.value)}
           className={`${inputClass} resize-none`}
-          placeholder={field.placeholder || field.label}
+          placeholder={placeholder}
         />
       </div>
     );
@@ -132,7 +136,7 @@ function SettingField({ field, value, onChange, disabled }) {
   if (field.type === "select") {
     return (
       <div>
-        <label className={labelClass}>{field.label}</label>
+        <label className={labelClass}>{label}</label>
         <div className="relative">
           <select
             value={value ?? ""}
@@ -142,7 +146,7 @@ function SettingField({ field, value, onChange, disabled }) {
           >
             {(field.options || []).map((option) => (
               <option key={option} value={option}>
-                {option}
+                {shouldTranslateOptions ? t(option) : option}
               </option>
             ))}
           </select>
@@ -158,9 +162,9 @@ function SettingField({ field, value, onChange, disabled }) {
     return (
       <div className="flex min-h-[74px] items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/60">
         <div>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{field.label}</p>
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</p>
           {field.description && (
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{field.description}</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t(field.description)}</p>
           )}
         </div>
         <button
@@ -185,7 +189,7 @@ function SettingField({ field, value, onChange, disabled }) {
   if (field.type === "color") {
     return (
       <div>
-        <label className={labelClass}>{field.label}</label>
+        <label className={labelClass}>{label}</label>
         <div className="flex items-center gap-3">
           <input
             type="color"
@@ -208,14 +212,14 @@ function SettingField({ field, value, onChange, disabled }) {
 
   return (
     <div>
-      <label className={labelClass}>{field.label}</label>
+      <label className={labelClass}>{label}</label>
       <input
         type={field.type || "text"}
         value={value ?? ""}
         disabled={disabled}
         onChange={(event) => update(event.target.value)}
         className={inputClass}
-        placeholder={field.placeholder || field.label}
+        placeholder={placeholder}
       />
     </div>
   );
@@ -229,7 +233,7 @@ export default function SettingsPage() {
   const { section, page } = getSettingsPageConfig(sectionKey, pageKey);
 
   const { currencies, selectedCurrency, setCurrency } = useCurrency();
-  const { languages, selectedLanguage, setLanguage } = useLanguage();
+  const { languages, selectedLanguage, setLanguage, t } = useLanguage();
   const [values, setValues] = useState(() => getDefaultValues(page));
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -265,7 +269,7 @@ export default function SettingsPage() {
     } catch (error) {
       console.error("Failed to load settings", error);
       setValues(getDefaultValues(page));
-      appToast.error(error?.response?.data?.message || "Failed to load settings");
+      appToast.error(error?.response?.data?.message || t("Failed to load settings"));
     } finally {
       setLoading(false);
     }
@@ -314,7 +318,7 @@ export default function SettingsPage() {
 
   const handleSave = async () => {
     if (!canUpdateSettings) {
-      appToast.error("You do not have permission to update settings");
+      appToast.error(t("You do not have permission to update settings"));
       return;
     }
 
@@ -353,10 +357,10 @@ export default function SettingsPage() {
       window.dispatchEvent(new CustomEvent("zensoft:settings-refresh", {
         detail: { section: section.key, page: page.key, settings: nextValues },
       }));
-      appToast.success("Settings saved successfully");
+      appToast.success(t("Settings saved successfully"));
     } catch (error) {
       console.error("Failed to save settings", error);
-      appToast.error(error?.response?.data?.message || "Failed to save settings");
+      appToast.error(error?.response?.data?.message || t("Failed to save settings"));
     } finally {
       setSaving(false);
     }
@@ -364,11 +368,11 @@ export default function SettingsPage() {
 
   const handleReset = async () => {
     if (!canUpdateSettings) {
-      appToast.error("You do not have permission to reset settings");
+      appToast.error(t("You do not have permission to reset settings"));
       return;
     }
 
-    if (!window.confirm("Reset this settings page to default values?")) return;
+    if (!window.confirm(t("Reset this settings page to default values?"))) return;
 
     try {
       setSaving(true);
@@ -402,10 +406,10 @@ export default function SettingsPage() {
       window.dispatchEvent(new CustomEvent("zensoft:settings-refresh", {
         detail: { section: section.key, page: page.key, settings: defaultValues },
       }));
-      appToast.success("Settings reset successfully");
+      appToast.success(t("Settings reset successfully"));
     } catch (error) {
       console.error("Failed to reset settings", error);
-      appToast.error(error?.response?.data?.message || "Failed to reset settings");
+      appToast.error(error?.response?.data?.message || t("Failed to reset settings"));
     } finally {
       setSaving(false);
     }
@@ -416,12 +420,12 @@ export default function SettingsPage() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-            <span>Settings</span>
+            <span>{t("Settings")}</span>
             <span>/</span>
-            <span>{section.title}</span>
+            <span>{t(section.title)}</span>
           </div>
-          <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">{page.title}</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{page.description}</p>
+          <h1 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">{t(page.title)}</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t(page.description)}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -432,7 +436,7 @@ export default function SettingsPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
+            {t("Refresh")}
           </button>
           {canUpdateSettings && (
             <button
@@ -442,7 +446,7 @@ export default function SettingsPage() {
               className="inline-flex items-center gap-2 rounded-lg border border-red-100 bg-white px-4 py-2 text-sm font-medium text-red-600 shadow-sm transition hover:bg-red-50 disabled:opacity-60 dark:border-red-900/40 dark:bg-slate-900"
             >
               <RotateCcw className="h-4 w-4" />
-              Reset
+              {t("Reset")}
             </button>
           )}
           {canUpdateSettings && (
@@ -453,7 +457,7 @@ export default function SettingsPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
-              {saving ? "Saving..." : "Save Settings"}
+              {saving ? t("Saving...") : t("Save Settings")}
             </button>
           )}
         </div>
@@ -466,8 +470,8 @@ export default function SettingsPage() {
               <Settings className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Current Section</p>
-              <p className="font-semibold text-slate-900 dark:text-slate-100">{section.title}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t("Current Section")}</p>
+              <p className="font-semibold text-slate-900 dark:text-slate-100">{t(section.title)}</p>
             </div>
           </div>
         </div>
@@ -477,7 +481,7 @@ export default function SettingsPage() {
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Config Fields</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t("Config Fields")}</p>
               <p className="font-semibold text-slate-900 dark:text-slate-100">{fields.length}</p>
             </div>
           </div>
@@ -488,8 +492,8 @@ export default function SettingsPage() {
               <AlertCircle className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Permission</p>
-              <p className="font-semibold text-slate-900 dark:text-slate-100">{canUpdateSettings ? "Editable" : "View Only"}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t("Permission")}</p>
+              <p className="font-semibold text-slate-900 dark:text-slate-100">{canUpdateSettings ? t("Editable") : t("View Only")}</p>
             </div>
           </div>
         </div>
@@ -497,11 +501,11 @@ export default function SettingsPage() {
 
       <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
         <aside className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Settings Menu</p>
+          <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{t("Settings Menu")}</p>
           <div className="space-y-2">
             {SETTINGS_SECTIONS.map((item) => (
               <div key={item.key} className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/60">
-                <p className="px-2 py-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{item.title}</p>
+                <p className="px-2 py-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t(item.title)}</p>
                 <div className="mt-1 space-y-1">
                   {item.pages.map((settingsPage) => {
                     const active = item.key === section.key && settingsPage.key === page.key;
@@ -516,7 +520,7 @@ export default function SettingsPage() {
                             : "text-slate-600 hover:bg-white hover:text-blue-600 dark:text-slate-300 dark:hover:bg-slate-900"
                         }`}
                       >
-                        {settingsPage.title}
+                        {t(settingsPage.title)}
                       </button>
                     );
                   })}
@@ -530,7 +534,7 @@ export default function SettingsPage() {
           {page.groups.map((group) => (
             <section key={group.title} className="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
               <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{group.title}</h2>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t(group.title)}</h2>
               </div>
               <div className="grid gap-5 p-5 md:grid-cols-2">
                 {group.fields.map((field) => (
@@ -540,6 +544,7 @@ export default function SettingsPage() {
                     value={values[field.key]}
                     onChange={handleChange}
                     disabled={!canUpdateSettings || loading || saving}
+                    t={t}
                   />
                 ))}
               </div>

@@ -3,6 +3,7 @@ import { Camera, KeyRound, Mail, Phone, Save, ShieldCheck, UserRound } from "luc
 import { appToast } from "@/components/ui/AppToast";
 import { getProfile, updateProfile, updateProfilePassword } from "@/services/profileService";
 import { resolveAssetUrl } from "@/lib/api";
+import { useLanguage } from "@/context/LanguageContext";
 
 const emptyPasswordForm = {
   currentPassword: "",
@@ -47,6 +48,7 @@ const compressImage = (file) => {
 };
 
 export default function Profile() {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState(null);
@@ -69,7 +71,7 @@ export default function Profile() {
         avatar: resolveAssetUrl(user?.avatar || user?.image || user?.photo || "", "", "users"),
       });
     } catch (error) {
-      appToast.error(error?.response?.data?.message || "Failed to load profile");
+      appToast.error(error?.response?.data?.message || t("Failed to load profile"));
     } finally {
       setLoading(false);
     }
@@ -86,19 +88,19 @@ export default function Profile() {
     try {
       const image = await compressImage(file);
       if (image?.length > 2 * 1024 * 1024) {
-        appToast.error("Image is too large. Please choose a smaller image.");
+        appToast.error(t("Image is too large. Please choose a smaller image."));
         return;
       }
       setForm((prev) => ({ ...prev, avatar: image }));
     } catch (error) {
-      appToast.error(error.message || "Failed to upload image");
+      appToast.error(error.message || t("Failed to upload image"));
     }
   };
 
   const handleProfileSave = async (event) => {
     event.preventDefault();
     if (!form.fullName || !form.email) {
-      appToast.error("Full name and email are required");
+      appToast.error(t("Full name and email are required"));
       return;
     }
 
@@ -106,9 +108,9 @@ export default function Profile() {
       setSaving(true);
       const user = await updateProfile(form);
       setProfile(user);
-      appToast.success("Profile updated successfully");
+      appToast.success(t("Profile updated successfully"));
     } catch (error) {
-      appToast.error(error?.response?.data?.message || "Failed to update profile");
+      appToast.error(error?.response?.data?.message || t("Failed to update profile"));
     } finally {
       setSaving(false);
     }
@@ -117,11 +119,11 @@ export default function Profile() {
   const handlePasswordSave = async (event) => {
     event.preventDefault();
     if (!passwordForm.currentPassword || !passwordForm.newPassword) {
-      appToast.error("Current password and new password are required");
+      appToast.error(t("Current password and new password are required"));
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      appToast.error("Confirm password does not match");
+      appToast.error(t("Confirm password does not match"));
       return;
     }
 
@@ -132,9 +134,9 @@ export default function Profile() {
         newPassword: passwordForm.newPassword,
       });
       setPasswordForm(emptyPasswordForm);
-      appToast.success("Password updated successfully");
+      appToast.success(t("Password updated successfully"));
     } catch (error) {
-      appToast.error(error?.response?.data?.message || "Failed to update password");
+      appToast.error(error?.response?.data?.message || t("Failed to update password"));
     } finally {
       setSaving(false);
     }
@@ -143,8 +145,8 @@ export default function Profile() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">My Profile</h1>
-        <p className="text-sm text-slate-500">Update your account information, avatar and password.</p>
+        <h1 className="text-2xl font-bold text-slate-900">{t("My Profile")}</h1>
+        <p className="text-sm text-slate-500">{t("Update your account information, avatar and password.")}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[360px_1fr]">
@@ -152,7 +154,7 @@ export default function Profile() {
           <div className="flex flex-col items-center text-center">
             <div className="relative">
               {form.avatar ? (
-                <img src={form.avatar} alt="Profile" className="h-28 w-28 rounded-full object-cover ring-4 ring-blue-100" />
+                <img src={form.avatar} alt={t("Profile")} className="h-28 w-28 rounded-full object-cover ring-4 ring-blue-100" />
               ) : (
                 <div className="flex h-28 w-28 items-center justify-center rounded-full bg-blue-100 text-3xl font-bold text-blue-700 ring-4 ring-blue-100">
                   {getInitials(form.fullName)}
@@ -163,19 +165,19 @@ export default function Profile() {
                 <input type="file" accept="image/*" className="hidden" onChange={handleImage} />
               </label>
             </div>
-            <h2 className="mt-4 text-lg font-semibold text-slate-900">{form.fullName || "User"}</h2>
+            <h2 className="mt-4 text-lg font-semibold text-slate-900">{form.fullName || t("User")}</h2>
             <p className="text-sm text-slate-500">{roleLabel}</p>
             <div className="mt-5 grid w-full grid-cols-1 gap-3 text-left">
               <div className="rounded-lg bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">User ID</p>
+                <p className="text-xs text-slate-500">{t("User ID")}</p>
                 <p className="text-sm font-semibold text-slate-800">{profile?.userNo || "-"}</p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Company</p>
+                <p className="text-xs text-slate-500">{t("Company")}</p>
                 <p className="text-sm font-semibold text-slate-800">{profile?.company?.name || "-"}</p>
               </div>
               <div className="rounded-lg bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Status</p>
+                <p className="text-xs text-slate-500">{t("Status")}</p>
                 <p className="text-sm font-semibold text-green-700">{profile?.status || "-"}</p>
               </div>
             </div>
@@ -186,12 +188,12 @@ export default function Profile() {
           <form onSubmit={handleProfileSave} className="rounded-xl border bg-white p-6 shadow-sm">
             <div className="mb-5 flex items-center gap-2">
               <UserRound className="text-blue-600" size={20} />
-              <h2 className="text-lg font-semibold text-slate-900">Profile Information</h2>
+              <h2 className="text-lg font-semibold text-slate-900">{t("Profile Information")}</h2>
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Full Name *</label>
+                <label className="mb-1 block text-sm font-medium text-slate-700">{t("Full Name *")}</label>
                 <input
                   value={form.fullName}
                   onChange={(event) => setForm((prev) => ({ ...prev, fullName: event.target.value }))}
@@ -199,7 +201,7 @@ export default function Profile() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Email *</label>
+                <label className="mb-1 block text-sm font-medium text-slate-700">{t("Email *")}</label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -211,7 +213,7 @@ export default function Profile() {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Phone</label>
+                <label className="mb-1 block text-sm font-medium text-slate-700">{t("Phone")}</label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -222,7 +224,7 @@ export default function Profile() {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Role</label>
+                <label className="mb-1 block text-sm font-medium text-slate-700">{t("Role")}</label>
                 <div className="flex h-[38px] items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-sm text-slate-600">
                   <ShieldCheck size={16} className="mr-2 text-blue-600" /> {roleLabel}
                 </div>
@@ -231,7 +233,7 @@ export default function Profile() {
 
             <div className="mt-6 flex justify-end">
               <button type="submit" disabled={saving || loading} className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
-                <Save size={16} /> {saving ? "Saving..." : "Save Profile"}
+                <Save size={16} /> {saving ? t("Saving...") : t("Save Profile")}
               </button>
             </div>
           </form>
@@ -239,12 +241,12 @@ export default function Profile() {
           <form onSubmit={handlePasswordSave} className="rounded-xl border bg-white p-6 shadow-sm">
             <div className="mb-5 flex items-center gap-2">
               <KeyRound className="text-blue-600" size={20} />
-              <h2 className="text-lg font-semibold text-slate-900">Change Password</h2>
+              <h2 className="text-lg font-semibold text-slate-900">{t("Change Password")}</h2>
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Current Password</label>
+                <label className="mb-1 block text-sm font-medium text-slate-700">{t("Current Password")}</label>
                 <input
                   type="password"
                   value={passwordForm.currentPassword}
@@ -253,7 +255,7 @@ export default function Profile() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">New Password</label>
+                <label className="mb-1 block text-sm font-medium text-slate-700">{t("New Password")}</label>
                 <input
                   type="password"
                   value={passwordForm.newPassword}
@@ -262,7 +264,7 @@ export default function Profile() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Confirm Password</label>
+                <label className="mb-1 block text-sm font-medium text-slate-700">{t("Confirm Password")}</label>
                 <input
                   type="password"
                   value={passwordForm.confirmPassword}
@@ -274,7 +276,7 @@ export default function Profile() {
 
             <div className="mt-6 flex justify-end">
               <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60">
-                <KeyRound size={16} /> Update Password
+                <KeyRound size={16} /> {t("Update Password")}
               </button>
             </div>
           </form>
