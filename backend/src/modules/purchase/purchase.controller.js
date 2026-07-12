@@ -435,6 +435,9 @@ const createPurchase = async (req, res, next) => {
       paymentMethod = "CASH",
       deliveryStatus = "PENDING",
       dueDate,
+      batchNo,
+      manufacturedDate,
+      expiryDate,
     } = req.body;
 
     const qty = Math.max(Number(quantity || 1), 1);
@@ -467,6 +470,9 @@ const createPurchase = async (req, res, next) => {
             ? {
                 create: {
                   productId,
+                  batchNo: batchNo || null,
+                  manufacturedDate: toDate(manufacturedDate),
+                  expiryDate: toDate(expiryDate),
                   quantity: qty,
                   costPrice: price,
                   subtotal,
@@ -495,16 +501,54 @@ const createPurchase = async (req, res, next) => {
           data: { quantity: { increment: qty } },
         });
 
+        const normalizedBatchNo = String(batchNo || `BATCH-${created.referenceNo}`).trim();
+        let productBatch = null;
+
+        if (normalizedBatchNo) {
+          const existingBatch = await tx.productBatch.findFirst({
+            where: {
+              companyId: req.user.companyId,
+              productId,
+              batchNo: normalizedBatchNo,
+              warehouseId: warehouseId || null,
+              storeId: storeId || null,
+              status: true,
+            },
+          });
+
+          productBatch = existingBatch
+            ? await tx.productBatch.update({
+                where: { id: existingBatch.id },
+                data: { quantity: { increment: qty }, costPrice: price, manufacturedDate: toDate(manufacturedDate), expiryDate: toDate(expiryDate) },
+              })
+            : await tx.productBatch.create({
+                data: {
+                  companyId: req.user.companyId,
+                  productId,
+                  warehouseId: warehouseId || null,
+                  storeId: storeId || null,
+                  batchNo: normalizedBatchNo,
+                  quantity: qty,
+                  costPrice: price,
+                  sellingPrice: product?.price || null,
+                  manufacturedDate: toDate(manufacturedDate),
+                  expiryDate: toDate(expiryDate),
+                  createdById: req.user.id,
+                },
+              });
+        }
+
         await tx.stockMovement.create({
           data: {
             companyId: req.user.companyId,
             productId,
+            productBatchId: productBatch?.id || null,
             warehouseId: warehouseId || null,
             storeId: storeId || null,
             type: "PURCHASE",
             quantity: qty,
             referenceNo: created.referenceNo,
-            note: "Purchase received",
+            note: productBatch ? `Purchase received into batch ${productBatch.batchNo}` : "Purchase received",
             createdById: req.user.id,
           },
         });

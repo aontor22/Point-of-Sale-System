@@ -1,4 +1,5 @@
 const prisma = require("../../config/prisma");
+const { createAuditLog } = require("../../utils/auditLog");
 
 const slugify = (value = "") =>
   String(value)
@@ -221,6 +222,16 @@ const createRole = async (req, res, next) => {
       });
     });
 
+    await createAuditLog({
+      req,
+      module: "Roles",
+      action: "Create",
+      entityType: "role",
+      entityId: role.id,
+      description: `Role ${role.name} created`,
+      metadata: { permissionCount: permissions.length },
+    });
+
     return res.status(201).json({
       success: true,
       message: "Role created successfully",
@@ -285,10 +296,94 @@ const updateRole = async (req, res, next) => {
       });
     });
 
+    await createAuditLog({
+      req,
+      module: "Roles",
+      action: "Update",
+      entityType: "role",
+      entityId: role.id,
+      description: `Role ${role.name} updated`,
+      metadata: { permissionCount: Array.isArray(permissions) ? permissions.length : undefined },
+    });
+
     return res.status(200).json({
       success: true,
       message: "Role updated successfully",
       data: { role: mapRole(role) },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const cloneRole = async (req, res, next) => {
+  try {
+    const source = await prisma.role.findFirst({
+      where: {
+        id: req.params.id,
+        OR: [{ companyId: req.user.companyId || null }, { companyId: null }],
+      },
+      include: roleInclude,
+    });
+
+    if (!source) {
+      return res.status(404).json({
+        success: false,
+        message: "Role not found",
+      });
+    }
+
+    const baseName = String(req.body?.name || `${source.name} Copy`).trim();
+    const baseSlug = slugify(req.body?.slug || baseName);
+    let finalSlug = baseSlug;
+    let suffix = 1;
+
+    while (
+      await prisma.role.findFirst({
+        where: { companyId: req.user.companyId || null, slug: finalSlug },
+        select: { id: true },
+      })
+    ) {
+      suffix += 1;
+      finalSlug = `${baseSlug}-${suffix}`;
+    }
+
+    const permissionKeys = (source.permissions || []).map((item) => item.permission?.key).filter(Boolean);
+
+    const cloned = await prisma.$transaction(async (tx) => {
+      const created = await tx.role.create({
+        data: {
+          companyId: req.user.companyId || null,
+          name: baseName,
+          slug: finalSlug,
+          description: req.body?.description || `Cloned from ${source.name}`,
+          status: req.body?.status !== undefined ? Boolean(req.body.status) : source.status,
+          isSystem: false,
+        },
+      });
+
+      await syncRolePermissions(tx, created.id, permissionKeys);
+
+      return tx.role.findUnique({
+        where: { id: created.id },
+        include: roleInclude,
+      });
+    });
+
+    await createAuditLog({
+      req,
+      module: "Roles",
+      action: "Clone",
+      entityType: "role",
+      entityId: cloned.id,
+      description: `Role ${source.name} cloned to ${cloned.name}`,
+      metadata: { sourceRoleId: source.id, newRoleId: cloned.id, permissionCount: permissionKeys.length },
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Role cloned successfully",
+      data: { role: mapRole(cloned) },
     });
   } catch (error) {
     next(error);
@@ -335,6 +430,15 @@ const deleteRole = async (req, res, next) => {
       await tx.role.delete({ where: { id: role.id } });
     });
 
+    await createAuditLog({
+      req,
+      module: "Roles",
+      action: "Delete",
+      entityType: "role",
+      entityId: role.id,
+      description: `Role ${role.name} deleted`,
+    });
+
     return res.status(200).json({
       success: true,
       message: "Role deleted successfully",
@@ -350,5 +454,6 @@ module.exports = {
   getPermissions,
   createRole,
   updateRole,
+  cloneRole,
   deleteRole,
 };

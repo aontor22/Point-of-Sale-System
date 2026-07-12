@@ -8,6 +8,29 @@ const getUserPermissionKeys = (user) => {
     .filter(Boolean);
 };
 
+const splitPermission = (permission = "") => {
+  const [moduleName = "", actionName = ""] = normalizePermission(permission).split(".");
+  return { moduleName, actionName };
+};
+
+const permissionMatches = (userPermissions = [], requiredPermission = "") => {
+  const permissionKey = normalizePermission(requiredPermission);
+  if (!permissionKey) return true;
+  if (userPermissions.includes(permissionKey) || userPermissions.includes("*")) return true;
+
+  const { moduleName, actionName } = splitPermission(permissionKey);
+  if (!moduleName || !actionName) return false;
+
+  // Module wildcard support: products.*, sales.*, settings.* etc.
+  if (userPermissions.includes(`${moduleName}.*`)) return true;
+
+  // Existing routes often use granular keys while role screens use manage keys.
+  // module.manage should safely imply view/create/update/delete/manage for that module.
+  if (actionName !== "manage" && userPermissions.includes(`${moduleName}.manage`)) return true;
+
+  return false;
+};
+
 const hasPermission = (user, requiredPermission) => {
   const permissionKey = normalizePermission(requiredPermission);
 
@@ -19,7 +42,7 @@ const hasPermission = (user, requiredPermission) => {
 
   const userPermissions = getUserPermissionKeys(user);
 
-  return userPermissions.includes(permissionKey);
+  return permissionMatches(userPermissions, permissionKey);
 };
 
 const permission = (requiredPermission) => {
@@ -42,6 +65,7 @@ const permission = (requiredPermission) => {
         });
       }
 
+      req.requiredPermission = permissionKey;
       next();
     } catch (error) {
       next(error);
@@ -73,6 +97,7 @@ const anyPermission = (permissions = []) => {
         });
       }
 
+      req.requiredPermissions = permissionKeys;
       next();
     } catch (error) {
       next(error);

@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const prisma = require("../../config/prisma");
 const { getUserPermissionKeys } = require("../../middleware/permission.middleware");
+const { createAuditLog } = require("../../utils/auditLog");
 
 const createToken = (user) => {
   return jwt.sign(
@@ -116,6 +117,19 @@ const login = async (req, res, next) => {
     const isPasswordMatched = await bcrypt.compare(password, user.password);
 
     if (!isPasswordMatched) {
+      await createAuditLog({
+        req,
+        user,
+        module: "Auth",
+        action: "Login Failed",
+        status: "FAILED",
+        statusCode: 401,
+        entityType: "user",
+        entityId: user.id,
+        description: "Invalid login attempt",
+        metadata: { email: user.email },
+      });
+
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
@@ -129,6 +143,18 @@ const login = async (req, res, next) => {
     });
 
     const token = createToken(updatedUser);
+
+    await createAuditLog({
+      req,
+      user: updatedUser,
+      module: "Auth",
+      action: "Login",
+      status: "SUCCESS",
+      statusCode: 200,
+      entityType: "user",
+      entityId: updatedUser.id,
+      description: `Login successful for ${updatedUser.email}`,
+    });
 
     return res.status(200).json({
       success: true,

@@ -9,6 +9,7 @@ const path = require("path");
 
 const routes = require("./routes");
 const { autoNotificationMiddleware } = require("./middleware/autoNotification.middleware");
+const { auditLogMiddleware } = require("./middleware/auditLog.middleware");
 const { errorMiddleware } = require("./middleware/error.middleware");
 
 const app = express();
@@ -30,6 +31,7 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(morgan("dev"));
 app.use(autoNotificationMiddleware);
+app.use(auditLogMiddleware);
 
 app.use(
   "/uploads",
