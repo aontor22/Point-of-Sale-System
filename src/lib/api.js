@@ -110,16 +110,26 @@ const triggerTopbarRefresh = (config = {}) => {
 };
 
 api.interceptors.request.use((config) => {
+  const path = getRequestPath(config);
+  const method = String(config.method || "get").toLowerCase();
+  const isPublicRemoteScan = method === "post" && /^\/pos\/scan-sessions\/[^/]+\/scans$/.test(path);
   const token = localStorage.getItem("zensoft_pos_token");
 
-  if (token) {
+  if (token && !isPublicRemoteScan) {
     config.headers.Authorization = `Bearer ${token}`;
+  } else if (isPublicRemoteScan) {
+    delete config.headers.Authorization;
   }
 
   if (config.data instanceof FormData) {
     delete config.headers["Content-Type"];
   } else {
     config.headers["Content-Type"] = "application/json";
+  }
+
+  if (method === "get" && /^\/pos\/scan-sessions\/[^/]+$/.test(path)) {
+    config.headers["Cache-Control"] = "no-cache";
+    config.headers.Pragma = "no-cache";
   }
 
   return config;

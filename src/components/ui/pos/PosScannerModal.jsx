@@ -30,6 +30,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
   const scannerRef = useRef(null);
   const hasScannedRef = useRef(false);
   const lastRemoteScanIdRef = useRef("");
+  const lastRemoteScanCountRef = useRef(0);
   const remoteSessionRef = useRef(null);
 
   const [mode, setMode] = useState("phone");
@@ -85,6 +86,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
     if (!open) {
       hasScannedRef.current = false;
       lastRemoteScanIdRef.current = "";
+      lastRemoteScanCountRef.current = 0;
       setManualCode("");
       setCameraError("");
       setRemoteError("");
@@ -98,6 +100,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
     setMode("phone");
     hasScannedRef.current = false;
     lastRemoteScanIdRef.current = "";
+    lastRemoteScanCountRef.current = 0;
     setManualCode("");
     setCameraError("");
     setRemoteError("");
@@ -188,6 +191,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
       setRemoteSession(null);
       remoteSessionRef.current = null;
       lastRemoteScanIdRef.current = "";
+      lastRemoteScanCountRef.current = 0;
 
       try {
         const session = await createPosScanSession();
@@ -201,25 +205,36 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
         remoteSessionRef.current = sessionWithUrl;
         setRemoteSession(sessionWithUrl);
 
-        pollTimer = window.setInterval(async () => {
+        const pollRemoteSession = async () => {
           try {
             const latestSession = await getPosScanSession(session.id);
             if (cancelled) return;
 
-            setRemoteScanCount(Number(latestSession.scanCount || 0));
-            const lastScan = latestSession.lastScan;
+            const latestCount = Number(latestSession.scanCount || 0);
+            setRemoteScanCount(latestCount);
 
-            if (lastScan?.id && lastScan.id !== lastRemoteScanIdRef.current) {
-              lastRemoteScanIdRef.current = lastScan.id;
+            const lastScan = latestSession.lastScan;
+            const scanMarker = lastScan?.id || (lastScan?.code ? `${latestCount}:${lastScan.code}:${lastScan.createdAt || ""}` : "");
+            const hasNewScan = Boolean(lastScan?.code && scanMarker && scanMarker !== lastRemoteScanIdRef.current);
+            const countIncreased = latestCount > lastRemoteScanCountRef.current;
+
+            if (hasNewScan && (countIncreased || latestCount > 0)) {
+              lastRemoteScanIdRef.current = scanMarker;
               onScanSuccess?.(lastScan.code);
             }
+
+            lastRemoteScanCountRef.current = Math.max(lastRemoteScanCountRef.current, latestCount);
+            setRemoteError("");
           } catch (error) {
             if (cancelled) return;
             setRemoteError(
               error?.response?.data?.message || "Phone scanner session expired. Reopen scanner."
             );
           }
-        }, 1000);
+        };
+
+        await pollRemoteSession();
+        if (!cancelled) pollTimer = window.setInterval(pollRemoteSession, 700);
       } catch (error) {
         console.error("Failed to create phone scanner session", error);
         if (!cancelled) {

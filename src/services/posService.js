@@ -1,4 +1,5 @@
-import api from "@/lib/api";
+import axios from "axios";
+import api, { getApiBaseUrl } from "@/lib/api";
 
 export const getPosOptions = async () => {
   const response = await api.get("/pos/options");
@@ -21,7 +22,13 @@ export const createPosScanSession = async () => {
 };
 
 export const getPosScanSession = async (sessionId) => {
-  const response = await api.get(`/pos/scan-sessions/${sessionId}`);
+  const response = await api.get(`/pos/scan-sessions/${sessionId}`, {
+    params: { _t: Date.now() },
+    headers: {
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    },
+  });
   return response.data.data.session;
 };
 
@@ -32,6 +39,16 @@ export const closePosScanSession = async (sessionId) => {
 };
 
 export const sendPosRemoteScan = async (sessionId, payload) => {
-  const response = await api.post(`/pos/scan-sessions/${sessionId}/scans`, payload);
+  // Phone scanner is a public token-based endpoint. Use a clean axios request here
+  // so stale login tokens/interceptors from the phone browser cannot block scan delivery.
+  const apiBaseUrl = getApiBaseUrl();
+  const url = `${apiBaseUrl}/pos/scan-sessions/${sessionId}/scans`;
+  const response = await axios.post(url, payload, {
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
+    },
+  });
   return response.data.data.scan;
 };
