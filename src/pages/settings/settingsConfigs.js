@@ -245,6 +245,11 @@ export const SETTINGS_SECTIONS = [
         { key: "currencySymbol", label: "Currency Symbol", type: "text", defaultValue: "৳" },
         { key: "decimalPlaces", label: "Decimal Places", type: "number", defaultValue: 2 },
         { key: "symbolPosition", label: "Symbol Position", type: "select", defaultValue: "Before", options: ["Before", "After"] },
+        { key: "usdRate", label: "USD Rate From BDT", type: "number", defaultValue: 0.0082 },
+        { key: "gbpRate", label: "GBP Rate From BDT", type: "number", defaultValue: 0.0064 },
+        { key: "eurRate", label: "EUR Rate From BDT", type: "number", defaultValue: 0.0075 },
+        { key: "inrRate", label: "INR Rate From BDT", type: "number", defaultValue: 0.68 },
+        { key: "aedRate", label: "AED Rate From BDT", type: "number", defaultValue: 0.030 },
       ] }] },
       { key: "payment-methods", title: "Payment Methods", description: "Enable or disable payment channels.", groups: [{ title: "Methods", fields: [
         { key: "cashPayment", label: "Cash", type: "switch", defaultValue: true },

@@ -23,6 +23,7 @@ import {
   updateSettingsPage,
 } from "@/services/settingsService";
 import { useCurrency } from "@/context/CurrencyContext";
+import { saveCurrencyRates, resetCurrencyRates } from "@/services/currencyService";
 import { useLanguage } from "@/context/LanguageContext";
 
 const inputClass =
@@ -61,7 +62,30 @@ const isFooterSettingsPage = (sectionKey, pageKey) => sectionKey === "website" &
 const isCurrencySettingsPage = (sectionKey, pageKey) => sectionKey === "financial" && pageKey === "currency";
 const isLocalizationSettingsPage = (sectionKey, pageKey) => sectionKey === "general" && pageKey === "localization";
 
-const applyCurrencyDefaults = (settings = {}, currency = {}) => {
+const CURRENCY_RATE_FIELD_MAP = {
+  usdRate: "USD",
+  gbpRate: "GBP",
+  eurRate: "EUR",
+  inrRate: "INR",
+  aedRate: "AED",
+};
+
+const getCurrencyRateFields = (currencies = []) => {
+  return Object.entries(CURRENCY_RATE_FIELD_MAP).reduce((acc, [fieldKey, currencyCode]) => {
+    const matchedCurrency = currencies.find((currency) => currency.currencyCode === currencyCode);
+    acc[fieldKey] = matchedCurrency?.rateFromBase ?? "";
+    return acc;
+  }, {});
+};
+
+const getCurrencyRatesPayload = (values = {}) => {
+  return Object.entries(CURRENCY_RATE_FIELD_MAP).reduce((acc, [fieldKey, currencyCode]) => {
+    acc[currencyCode] = Number(values[fieldKey] || 0);
+    return acc;
+  }, { BDT: 1 });
+};
+
+const applyCurrencyDefaults = (settings = {}, currency = {}, currencies = []) => {
   if (!currency?.currencyCode) return settings;
 
   return {
@@ -69,6 +93,7 @@ const applyCurrencyDefaults = (settings = {}, currency = {}) => {
     currencyCode: currency.currencyCode,
     currencySymbol: currency.symbol ?? settings.currencySymbol,
     decimalPlaces: currency.decimalPlaces ?? settings.decimalPlaces,
+    ...getCurrencyRateFields(currencies),
   };
 };
 
@@ -232,7 +257,7 @@ export default function SettingsPage() {
   const pageKey = params.page;
   const { section, page } = getSettingsPageConfig(sectionKey, pageKey);
 
-  const { currencies, selectedCurrency, setCurrency } = useCurrency();
+  const { currencies, selectedCurrency, setCurrency, refreshCurrencyState } = useCurrency();
   const { languages, selectedLanguage, setLanguage, t } = useLanguage();
   const [values, setValues] = useState(() => getDefaultValues(page));
   const [loading, setLoading] = useState(false);
@@ -254,7 +279,7 @@ export default function SettingsPage() {
       const response = await getSettingsPage(section.key, page.key);
       const loadedValues = normalizeSettingsForPage(fields, response?.settings || {}, defaults);
       let nextValues = isCurrencySettingsPage(section.key, page.key)
-        ? applyCurrencyDefaults(loadedValues, selectedCurrency)
+        ? applyCurrencyDefaults(loadedValues, selectedCurrency, currencies)
         : loadedValues;
 
       if (isLocalizationSettingsPage(section.key, page.key)) {
@@ -283,8 +308,8 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!isCurrencySettingsPage(section.key, page.key) || !selectedCurrency?.currencyCode) return;
 
-    setValues((previous) => applyCurrencyDefaults(previous, selectedCurrency));
-  }, [section.key, page.key, selectedCurrency]);
+    setValues((previous) => applyCurrencyDefaults(previous, selectedCurrency, currencies));
+  }, [section.key, page.key, selectedCurrency, currencies]);
 
   useEffect(() => {
     if (!isLocalizationSettingsPage(section.key, page.key) || !selectedLanguage?.settingsLabel) return;
@@ -302,6 +327,7 @@ export default function SettingsPage() {
           currencyCode: value,
           currencySymbol: matchedCurrency?.symbol ?? previous.currencySymbol,
           decimalPlaces: matchedCurrency?.decimalPlaces ?? previous.decimalPlaces,
+          ...getCurrencyRateFields(currencies),
         };
       }
 
@@ -330,7 +356,11 @@ export default function SettingsPage() {
         fields,
       });
 
+      let updatedCurrencyState = null;
+
       if (isCurrencySettingsPage(section.key, page.key) && payloadValues.currencyCode) {
+        updatedCurrencyState = await saveCurrencyRates(getCurrencyRatesPayload(payloadValues));
+        await refreshCurrencyState(payloadValues.currencyCode);
         await setCurrency(payloadValues.currencyCode);
       }
 
@@ -339,8 +369,13 @@ export default function SettingsPage() {
       }
 
       const loadedNextValues = normalizeSettingsForPage(fields, response?.settings || payloadValues, getDefaultValues(page));
+      const latestCurrencies = updatedCurrencyState?.currencies || currencies;
       let nextValues = isCurrencySettingsPage(section.key, page.key)
-        ? applyCurrencyDefaults(loadedNextValues, currencies.find((currency) => currency.currencyCode === payloadValues.currencyCode) || selectedCurrency)
+        ? applyCurrencyDefaults(
+            loadedNextValues,
+            latestCurrencies.find((currency) => currency.currencyCode === payloadValues.currencyCode) || selectedCurrency,
+            latestCurrencies
+          )
         : loadedNextValues;
 
       if (isLocalizationSettingsPage(section.key, page.key)) {
@@ -379,7 +414,11 @@ export default function SettingsPage() {
       await resetSettingsPage(section.key, page.key);
       const rawDefaultValues = getDefaultValues(page);
 
+      let resetCurrencyState = null;
+
       if (isCurrencySettingsPage(section.key, page.key) && rawDefaultValues.currencyCode) {
+        resetCurrencyState = await resetCurrencyRates();
+        await refreshCurrencyState(rawDefaultValues.currencyCode);
         await setCurrency(rawDefaultValues.currencyCode);
       }
 
@@ -387,9 +426,10 @@ export default function SettingsPage() {
         await setLanguage(rawDefaultValues.language);
       }
 
-      const defaultCurrency = currencies.find((currency) => currency.currencyCode === rawDefaultValues.currencyCode) || selectedCurrency;
+      const resetCurrencies = resetCurrencyState?.currencies || currencies;
+      const defaultCurrency = resetCurrencies.find((currency) => currency.currencyCode === rawDefaultValues.currencyCode) || selectedCurrency;
       let defaultValues = isCurrencySettingsPage(section.key, page.key)
-        ? applyCurrencyDefaults(rawDefaultValues, defaultCurrency)
+        ? applyCurrencyDefaults(rawDefaultValues, defaultCurrency, resetCurrencies)
         : rawDefaultValues;
 
       if (isLocalizationSettingsPage(section.key, page.key)) {

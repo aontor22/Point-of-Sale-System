@@ -14,3 +14,13 @@ export const convertCurrency = async ({ amount, currencyCode }) => {
   const response = await api.post("/currency/convert", { amount, currencyCode });
   return response.data.data;
 };
+
+export const saveCurrencyRates = async (rates) => {
+  const response = await api.put("/currency/rates", { rates });
+  return response.data.data;
+};
+
+export const resetCurrencyRates = async () => {
+  const response = await api.post("/currency/rates/reset");
+  return response.data.data;
+};

@@ -110,6 +110,7 @@ export function CurrencyProvider({ children }) {
   const [currencies, setCurrencies] = useState(DEFAULT_CURRENCIES);
   const [selectedCurrencyCode, setSelectedCurrencyCode] = useState(() => getStoredCurrencyCode() || "BDT");
   const [baseCurrencyCode, setBaseCurrencyCode] = useState("BDT");
+  const [rateSettings, setRateSettings] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const selectedCurrency = useMemo(
@@ -133,25 +134,34 @@ export function CurrencyProvider({ children }) {
     return currency;
   }, [currencies]);
 
+  const applyCurrencyState = useCallback((data = {}, preferredCode = "") => {
+    const nextCurrencies = Array.isArray(data?.currencies) && data.currencies.length
+      ? data.currencies
+      : DEFAULT_CURRENCIES;
+    const storedCode = getStoredCurrencyCode();
+    const backendCode = data?.selectedCurrencyCode || data?.selectedCurrency?.currencyCode;
+    const nextCode = preferredCode || storedCode || backendCode || selectedCurrencyCode || "BDT";
+
+    setCurrencies(nextCurrencies);
+    setBaseCurrencyCode(data?.baseCurrencyCode || "BDT");
+    setRateSettings(data?.rateSettings || null);
+    return applyCurrency(nextCode, nextCurrencies);
+  }, [applyCurrency, selectedCurrencyCode]);
+
+  const refreshCurrencyState = useCallback(async (preferredCode = "") => {
+    const data = await getCurrencyState();
+    applyCurrencyState(data, preferredCode);
+    return data;
+  }, [applyCurrencyState]);
+
+
   useEffect(() => {
     let isActive = true;
 
     const loadCurrencyState = async () => {
       try {
         setLoading(true);
-        const data = await getCurrencyState();
-        if (!isActive) return;
-
-        const nextCurrencies = Array.isArray(data?.currencies) && data.currencies.length
-          ? data.currencies
-          : DEFAULT_CURRENCIES;
-        const storedCode = getStoredCurrencyCode();
-        const backendCode = data?.selectedCurrencyCode || data?.selectedCurrency?.currencyCode;
-        const nextCode = storedCode || backendCode || "BDT";
-
-        setCurrencies(nextCurrencies);
-        setBaseCurrencyCode(data?.baseCurrencyCode || "BDT");
-        applyCurrency(nextCode, nextCurrencies);
+        await refreshCurrencyState();
       } catch (_error) {
         if (isActive) {
           applyCurrency(getStoredCurrencyCode() || selectedCurrencyCode || "BDT", DEFAULT_CURRENCIES);
@@ -176,11 +186,12 @@ export function CurrencyProvider({ children }) {
       const nextCurrencies = Array.isArray(data?.currencies) && data.currencies.length ? data.currencies : currencies;
       setCurrencies(nextCurrencies);
       setBaseCurrencyCode(data?.baseCurrencyCode || baseCurrencyCode || "BDT");
+      setRateSettings(data?.rateSettings || rateSettings || null);
       applyCurrency(data?.selectedCurrencyCode || currency.currencyCode, nextCurrencies);
     } catch (_error) {
       // Keep local selection even if backend preference save is temporarily unavailable.
     }
-  }, [applyCurrency, currencies, baseCurrencyCode]);
+  }, [applyCurrency, currencies, baseCurrencyCode, rateSettings]);
 
   const convertFromBase = useCallback(
     (amount) => Number(amount || 0) * Number(selectedCurrency.rateFromBase || 1),
@@ -209,8 +220,9 @@ export function CurrencyProvider({ children }) {
       selectedCurrency,
       selectedCurrencyCode: selectedCurrency.currencyCode,
       currencies,
+      rateSettings,
     };
-  }, [baseCurrencyCode, currencies, selectedCurrency, formatMoney]);
+  }, [baseCurrencyCode, currencies, rateSettings, selectedCurrency, formatMoney]);
 
   const value = useMemo(
     () => ({
@@ -218,13 +230,15 @@ export function CurrencyProvider({ children }) {
       currencies,
       selectedCurrency,
       selectedCurrencyCode: selectedCurrency.currencyCode,
+      rateSettings,
       loading,
       setCurrency,
+      refreshCurrencyState,
       convertFromBase,
       formatMoney,
       formatCompactMoney,
     }),
-    [baseCurrencyCode, currencies, selectedCurrency, loading, setCurrency, convertFromBase, formatMoney, formatCompactMoney]
+    [baseCurrencyCode, currencies, selectedCurrency, rateSettings, loading, setCurrency, refreshCurrencyState, convertFromBase, formatMoney, formatCompactMoney]
   );
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
