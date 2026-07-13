@@ -9,7 +9,10 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed.js",
+    "preflight": "node scripts/preflight.mjs",
+    "migrate:deploy": "prisma migrate deploy",
+    "safe:deploy": "node scripts/preflight.mjs && prisma migrate deploy && prisma generate"
   },
   "keywords": [],
   "author": "",
