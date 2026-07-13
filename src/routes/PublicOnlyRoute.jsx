@@ -1,25 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { getAuthToken, validateSession } from "@/services/authService";
+import { validateSession } from "@/services/authService";
 import AuthLoader from "@/components/ui/AuthLoader";
 
 export default function PublicOnlyRoute() {
   const location = useLocation();
 
-  const [checking, setChecking] = useState(() => Boolean(getAuthToken()));
+  const [checking, setChecking] = useState(true);
   const [loggedIn, setLoggedIn] = useState(false);
 
   const redirectTo = location.state?.from?.pathname || "/dashboard/admin";
 
   useEffect(() => {
-    const token = getAuthToken();
-
-    if (!token) {
-      setLoggedIn(false);
-      setChecking(false);
-      return undefined;
-    }
-
     let mounted = true;
 
     const checkAuth = async () => {
@@ -49,7 +41,7 @@ export default function PublicOnlyRoute() {
 
   if (checking) {
     return (
-      <div data-no-translate className="flex min-h-[100dvh] items-center justify-center bg-[#FBFBFB] dark:bg-slate-900">
+      <div className="flex min-h-screen items-center justify-center bg-[#FBFBFB] dark:bg-slate-900">
         <AuthLoader />
       </div>
     );

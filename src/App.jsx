@@ -129,7 +129,7 @@ import { Toaster } from "sonner";
 
 function SimpleLayout() {
   return (
-    <div className="min-h-[100dvh] w-full bg-[#FBFBFB] dark:bg-slate-900 flex items-center justify-center">
+    <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900 flex items-center justify-center">
       <Outlet />
     </div>
   );
