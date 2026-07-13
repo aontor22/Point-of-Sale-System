@@ -124,6 +124,12 @@ const getActiveScanSession = async (sessionId) => {
   return normalizeScanSessionRow(Array.isArray(rows) ? rows[0] : null);
 };
 
+const setScanNoStoreHeaders = (res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.set("Pragma", "no-cache");
+  res.set("Expires", "0");
+};
+
 const serializeScanSession = (session) => ({
   id: session.id,
   expiresAt: new Date(session.expiresAt).toISOString(),
@@ -158,6 +164,8 @@ const createPosScanSession = async (req, res, next) => {
 
     const session = normalizeScanSessionRow(rows[0]);
 
+    setScanNoStoreHeaders(res);
+
     return res.status(201).json({
       success: true,
       message: "POS phone scanner session created successfully",
@@ -185,6 +193,8 @@ const getPosScanSession = async (req, res, next) => {
       return res.status(403).json({ success: false, message: "Forbidden scanner session" });
     }
 
+    setScanNoStoreHeaders(res);
+
     return res.status(200).json({
       success: true,
       message: "POS phone scanner session fetched successfully",
@@ -206,6 +216,8 @@ const closePosScanSession = async (req, res, next) => {
     // Do not delete the session immediately. In production/SPAs the scanner modal can
     // re-render or reconnect while the phone page is still open. Let TTL cleanup handle it
     // so repeated phone scans keep working during the same POS scanner session.
+    setScanNoStoreHeaders(res);
+
     return res.status(200).json({
       success: true,
       message: "POS phone scanner session kept active until expiry",
@@ -252,6 +264,8 @@ const submitPosRemoteScan = async (req, res, next) => {
         "updatedAt" = NOW()
       WHERE "id" = ${session.id}
     `;
+
+    setScanNoStoreHeaders(res);
 
     return res.status(201).json({
       success: true,
