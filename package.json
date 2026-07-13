@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "preflight": "node scripts/preflight.mjs",
+    "build:safe": "node scripts/preflight.mjs && vite build"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

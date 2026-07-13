@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Routes,
   Route,
@@ -127,6 +127,7 @@ import Profile from "./pages/profile/Profile";
 import { logoutUser } from "@/services/authService";
 
 import { Toaster } from "sonner";
+import AppErrorBoundary from "@/components/common/AppErrorBoundary";
 
 function SimpleLayout() {
   return (
@@ -137,7 +138,10 @@ function SimpleLayout() {
 }
 
 function LogoutHandler() {
-  logoutUser();
+  useEffect(() => {
+    logoutUser();
+  }, []);
+
   return <Navigate to="/login" replace />;
 }
 
@@ -188,7 +192,8 @@ const withPermission = (permission, element) => (
 
 function App() {
   return (
-    <CurrencyProvider>
+    <AppErrorBoundary>
+      <CurrencyProvider>
       <LanguageProvider>
         <CartProvider>
           <Routes>
@@ -378,7 +383,8 @@ function App() {
 
         </CartProvider>
       </LanguageProvider>
-    </CurrencyProvider>
+      </CurrencyProvider>
+    </AppErrorBoundary>
   );
 }
 
