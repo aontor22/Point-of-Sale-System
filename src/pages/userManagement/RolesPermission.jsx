@@ -103,6 +103,7 @@ function StatCard({ title, value, sub, icon, tone = "blue" }) {
 
 function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedPermissions, onSubmit, saving }) {
   const [form, setForm] = useState(emptyForm);
+  const [permissionSearch, setPermissionSearch] = useState("");
 
   useEffect(() => {
     if (editingRole) {
@@ -116,9 +117,35 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
     } else {
       setForm(emptyForm);
     }
+
+    setPermissionSearch("");
   }, [editingRole, open]);
 
   const permissionSet = useMemo(() => new Set(form.permissions), [form.permissions]);
+
+  const filteredGroupedPermissions = useMemo(() => {
+    const searchValue = permissionSearch.trim().toLowerCase();
+    if (!searchValue) return groupedPermissions;
+
+    return Object.entries(groupedPermissions || {}).reduce((acc, [module, modulePermissions]) => {
+      const moduleMatches = moduleLabel(module).toLowerCase().includes(searchValue) || String(module).toLowerCase().includes(searchValue);
+      const filteredPermissions = (modulePermissions || []).filter((permission) => {
+        return (
+          moduleMatches ||
+          actionLabel(permission.action).toLowerCase().includes(searchValue) ||
+          String(permission.key || "").toLowerCase().includes(searchValue)
+        );
+      });
+
+      if (filteredPermissions.length) {
+        acc[module] = filteredPermissions;
+      }
+
+      return acc;
+    }, {});
+  }, [groupedPermissions, permissionSearch]);
+
+  const visibleModuleKeys = Object.keys(filteredGroupedPermissions || {});
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -169,7 +196,7 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-h-[90vh] overflow-y-auto overflow-x-hidden"
-        style={{ width: "min(96vw, 1100px)", maxWidth: "1100px" }}
+        style={{ width: "min(96vw, 1120px)", maxWidth: "1120px" }}
       >
         <DialogHeader>
           <DialogTitle>{editingRole ? "Edit Role" : "Add Role"}</DialogTitle>
@@ -213,44 +240,68 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
           </div>
 
           <div className="overflow-hidden rounded-lg border border-slate-200">
-            <div className="border-b bg-slate-50 px-4 py-3">
-              <h3 className="font-semibold text-slate-900">Permission Matrix</h3>
-              <p className="text-sm text-slate-500">Select the actions this role can perform.</p>
+            <div className="space-y-3 border-b bg-slate-50 px-4 py-3">
+              <div>
+                <h3 className="font-semibold text-slate-900">Permission Matrix</h3>
+                <p className="text-sm text-slate-500">Select the actions this role can perform.</p>
+              </div>
+
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  value={permissionSearch}
+                  onChange={(event) => setPermissionSearch(event.target.value)}
+                  placeholder="Search module, action or permission key"
+                  className="h-10 pl-9"
+                />
+              </div>
             </div>
-            <div className="divide-y divide-slate-200">
-              {Object.keys(groupedPermissions).map((module) => {
-                const modulePermissions = groupedPermissions[module] || [];
-                const selectedCount = modulePermissions.filter((permission) => permissionSet.has(permission.key)).length;
+
+            <div className="max-h-[46vh] overflow-y-auto divide-y divide-slate-200">
+              {visibleModuleKeys.length === 0 && (
+                <div className="p-6 text-center text-sm text-slate-500">
+                  No permissions matched your search.
+                </div>
+              )}
+
+              {visibleModuleKeys.map((module) => {
+                const allModulePermissions = groupedPermissions[module] || [];
+                const modulePermissions = filteredGroupedPermissions[module] || [];
+                const selectedCount = allModulePermissions.filter((permission) => permissionSet.has(permission.key)).length;
 
                 return (
-                  <div key={module} className="p-4">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <label className="flex min-w-0 items-center gap-2 font-semibold text-slate-800">
+                  <div key={module} className="grid gap-3 p-4 lg:grid-cols-[220px_1fr]">
+                    <div className="flex min-w-0 items-start justify-between gap-3 lg:block">
+                      <label className="flex min-w-0 items-start gap-2 font-semibold text-slate-800">
                         <Checkbox
+                          className="mt-0.5"
                           checked={moduleCheckedState(module)}
                           onCheckedChange={(checked) => toggleModule(module, checked === true)}
                         />
-                        <span className="min-w-0 truncate">{moduleLabel(module)}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate">{moduleLabel(module)}</span>
+                          <span className="mt-1 block text-xs font-normal text-slate-500">
+                            {selectedCount} / {allModulePermissions.length} selected
+                          </span>
+                        </span>
                       </label>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">
-                        {selectedCount} / {modulePermissions.length}
-                      </span>
                     </div>
 
-                    <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                       {modulePermissions.map((permission) => (
                         <label
                           key={permission.key}
+                          title={permission.key}
                           className="flex min-w-0 items-start gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm transition-colors hover:bg-slate-50"
                         >
                           <Checkbox
-                            className="mt-0.5"
+                            className="mt-0.5 shrink-0"
                             checked={permissionSet.has(permission.key)}
                             onCheckedChange={(checked) => togglePermission(permission.key, checked === true)}
                           />
                           <span className="min-w-0 flex-1 leading-tight">
-                            <span className="block font-medium text-slate-800">{actionLabel(permission.action)}</span>
-                            <span className="block truncate text-xs text-slate-500">{permission.key}</span>
+                            <span className="block truncate font-medium text-slate-800">{actionLabel(permission.action)}</span>
+                            <span className="block truncate text-[11px] text-slate-500">{permission.key}</span>
                           </span>
                         </label>
                       ))}
