@@ -40,6 +40,30 @@ export const importProducts = async (formData) => {
   return response.data;
 };
 
+export const previewProductImport = async (formData) => {
+  const response = await api.post("/products/import/preview", formData, {
+    timeout: 60000,
+  });
+
+  return response.data.data;
+};
+
+export const downloadProductImportTemplate = async () => {
+  const response = await api.get("/products/import/template", {
+    responseType: "blob",
+  });
+
+  return response.data;
+};
+
+export const downloadProductImportErrorReport = async (payload = {}) => {
+  const response = await api.post("/products/import/error-report", payload, {
+    responseType: "blob",
+  });
+
+  return response.data;
+};
+
 export const generateProductSku = async () => {
   const response = await api.get("/products/generate/sku");
   return response.data.data.sku;
