@@ -134,7 +134,17 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem("zensoft_pos_token");
       localStorage.removeItem("zensoft_pos_user");
-      window.location.href = "/logout";
+
+      if (typeof window !== "undefined") {
+        const path = window.location.pathname;
+        const requestPath = getRequestPath(error.config || {});
+        const isAuthCheck = requestPath === "/auth/me";
+
+        if (!isAuthCheck && path !== "/login" && path !== "/logout" && !window.__zensoftAuthRedirecting) {
+          window.__zensoftAuthRedirecting = true;
+          window.location.replace("/login");
+        }
+      }
     }
 
     return Promise.reject(error);

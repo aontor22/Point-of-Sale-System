@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { validateSession } from "@/services/authService";
+import { getAuthToken, validateSession } from "@/services/authService";
 import AuthLoader from "@/components/ui/AuthLoader";
 
 export default function ProtectedRoute() {
@@ -13,6 +13,14 @@ export default function ProtectedRoute() {
     let mounted = true;
 
     const checkAuth = async () => {
+      if (!getAuthToken()) {
+        if (mounted) {
+          setAllowed(false);
+          setChecking(false);
+        }
+        return;
+      }
+
       try {
         const valid = await validateSession();
 

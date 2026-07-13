@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   Routes,
   Route,
@@ -137,10 +137,7 @@ function SimpleLayout() {
 }
 
 function LogoutHandler() {
-  useEffect(() => {
-    logoutUser();
-  }, []);
-
+  logoutUser();
   return <Navigate to="/login" replace />;
 }
 
