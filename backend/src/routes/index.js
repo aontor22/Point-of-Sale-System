@@ -4,12 +4,7 @@ const { permission } = require("../middleware/permission.middleware");
 
 const router = express.Router();
 
-router.get("/health", (req, res) => {
-  res.json({
-    success: true,
-    message: "API health check passed",
-  });
-});
+router.use("/health", require("../modules/health/health.routes"));
 
 router.use("/auth", require("../modules/auth/auth.routes"));
 router.use("/dashboard", require("../modules/dashboard/dashboard.routes"));
