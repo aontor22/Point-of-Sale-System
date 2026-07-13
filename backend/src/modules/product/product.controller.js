@@ -892,21 +892,117 @@ const getLowStockProducts = async (req, res, next) => {
 
 const XLSX = require("xlsx");
 
+const PRODUCT_IMPORT_COLUMNS = [
+  { key: "name", label: "Product Name", required: true, sample: "Demo Product" },
+  { key: "sku", label: "SKU", required: true, sample: "SKU-001" },
+  { key: "category", label: "Category", required: true, sample: "Groceries" },
+  { key: "price", label: "Price", required: true, sample: 100 },
+  { key: "quantity", label: "Quantity", required: false, sample: 10 },
+  { key: "quantityAlert", label: "Quantity Alert", required: false, sample: 2 },
+  { key: "costPrice", label: "Cost Price", required: false, sample: 75 },
+  { key: "store", label: "Store", required: false, sample: "Main Store" },
+  { key: "warehouse", label: "Warehouse", required: false, sample: "Main Warehouse" },
+  { key: "brand", label: "Brand", required: false, sample: "Generic" },
+  { key: "unit", label: "Unit", required: false, sample: "Pc" },
+  { key: "warranty", label: "Warranty", required: false, sample: "" },
+  { key: "itemCode", label: "Item Code", required: false, sample: "ITM-001" },
+  { key: "barcodeSymbology", label: "Barcode Symbology", required: false, sample: "CODE128" },
+  { key: "sellingType", label: "Selling Type", required: false, sample: "Retail" },
+  { key: "productType", label: "Product Type", required: false, sample: "SIMPLE" },
+  { key: "taxType", label: "Tax Type", required: false, sample: "" },
+  { key: "discountType", label: "Discount Type", required: false, sample: "" },
+  { key: "discountValue", label: "Discount Value", required: false, sample: "" },
+  { key: "manufacturer", label: "Manufacturer", required: false, sample: "" },
+  { key: "manufacturedDate", label: "Manufactured Date", required: false, sample: "2026-01-01" },
+  { key: "expiryDate", label: "Expiry Date", required: false, sample: "2027-01-01" },
+  { key: "status", label: "Status", required: false, sample: "Active" },
+  { key: "description", label: "Description", required: false, sample: "Imported product sample" },
+  { key: "image", label: "Image", required: false, sample: "" },
+];
+
+const PRODUCT_IMPORT_ALIASES = {
+  name: ["name", "Name", "Product Name", "productName", "Product"],
+  sku: ["sku", "SKU", "Sku"],
+  category: ["category", "Category", "Category Name"],
+  price: ["price", "Price", "Selling Price", "Sale Price"],
+  quantity: ["quantity", "Quantity", "Qty"],
+  quantityAlert: ["quantityAlert", "Quantity Alert", "Low Stock Alert"],
+  costPrice: ["costPrice", "Cost Price", "Purchase Price"],
+  store: ["store", "Store", "Store Name"],
+  warehouse: ["warehouse", "Warehouse", "Warehouse Name"],
+  brand: ["brand", "Brand", "Brand Name"],
+  unit: ["unit", "Unit", "Unit Name"],
+  warranty: ["warranty", "Warranty", "Warranty Name"],
+  itemCode: ["itemCode", "Item Code", "Item"],
+  barcodeSymbology: ["barcodeSymbology", "Barcode Symbology", "Barcode"],
+  sellingType: ["sellingType", "Selling Type"],
+  productType: ["productType", "Product Type"],
+  taxType: ["taxType", "Tax Type"],
+  discountType: ["discountType", "Discount Type"],
+  discountValue: ["discountValue", "Discount Value"],
+  manufacturer: ["manufacturer", "Manufacturer"],
+  manufacturedDate: ["manufacturedDate", "Manufactured Date", "MFG Date"],
+  expiryDate: ["expiryDate", "Expiry Date", "EXP Date"],
+  status: ["status", "Status"],
+  description: ["description", "Description"],
+  image: ["image", "Image"],
+  slug: ["slug", "Slug"],
+};
+
+const normalizeCell = (value) => {
+  if (value === undefined || value === null) return "";
+  return String(value).trim();
+};
+
+const getRowValue = (row = {}, key) => {
+  const aliases = PRODUCT_IMPORT_ALIASES[key] || [key];
+
+  for (const alias of aliases) {
+    if (Object.prototype.hasOwnProperty.call(row, alias)) {
+      return row[alias];
+    }
+  }
+
+  const normalizedAliases = aliases.map((alias) => String(alias).toLowerCase().replace(/[^a-z0-9]/g, ""));
+  const matchedKey = Object.keys(row).find((rowKey) =>
+    normalizedAliases.includes(String(rowKey).toLowerCase().replace(/[^a-z0-9]/g, ""))
+  );
+
+  return matchedKey ? row[matchedKey] : "";
+};
+
 const parseBoolean = (value) => {
   if (value === undefined || value === null || value === "") return true;
-  return value === true || value === "true" || value === "ACTIVE" || value === "Active";
+  const normalized = String(value).trim().toLowerCase();
+  return ["true", "1", "yes", "active", "enabled"].includes(normalized);
 };
 
 const parseNumber = (value, fallback = 0) => {
   if (value === undefined || value === null || value === "") return fallback;
-  const number = Number(value);
+  const number = Number(String(value).replace(/,/g, ""));
   return Number.isNaN(number) ? fallback : number;
+};
+
+const isValidNumber = (value) => {
+  if (value === undefined || value === null || value === "") return true;
+  return !Number.isNaN(Number(String(value).replace(/,/g, "")));
 };
 
 const parseDate = (value) => {
   if (!value) return null;
+
+  if (typeof value === "number") {
+    const parsed = XLSX.SSF.parse_date_code(value);
+    if (parsed) return new Date(Date.UTC(parsed.y, parsed.m - 1, parsed.d));
+  }
+
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const isValidDateValue = (value) => {
+  if (!value) return true;
+  return Boolean(parseDate(value));
 };
 
 const findByName = async (model, companyId, name) => {
@@ -923,6 +1019,278 @@ const findByName = async (model, companyId, name) => {
   });
 };
 
+const parseImportWorkbook = (file) => {
+  const workbook = XLSX.read(file.buffer, { type: "buffer" });
+  const sheetName = workbook.SheetNames[0];
+  return XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {
+    defval: "",
+    raw: false,
+  });
+};
+
+const buildLookup = async (model, companyId) => {
+  const items = await prisma[model].findMany({
+    where: { companyId },
+    select: { id: true, name: true },
+  });
+
+  return new Map(items.map((item) => [String(item.name || "").trim().toLowerCase(), item]));
+};
+
+const validateProductImportRows = async (rows = [], companyId) => {
+  const skuValues = rows
+    .map((row) => normalizeCell(getRowValue(row, "sku")))
+    .filter(Boolean);
+
+  const existingProducts = skuValues.length
+    ? await prisma.product.findMany({
+        where: {
+          companyId,
+          sku: { in: skuValues },
+        },
+        select: { sku: true },
+      })
+    : [];
+
+  const existingSkuSet = new Set(existingProducts.map((product) => String(product.sku || "").trim().toLowerCase()));
+  const fileSkuSet = new Set();
+  const lookups = {
+    category: await buildLookup("category", companyId),
+    store: await buildLookup("store", companyId),
+    warehouse: await buildLookup("warehouse", companyId),
+    brand: await buildLookup("brand", companyId),
+    unit: await buildLookup("unit", companyId),
+    warranty: await buildLookup("warranty", companyId),
+  };
+
+  return rows.map((row, index) => {
+    const rowNumber = index + 2;
+    const name = normalizeCell(getRowValue(row, "name"));
+    const sku = normalizeCell(getRowValue(row, "sku"));
+    const categoryName = normalizeCell(getRowValue(row, "category"));
+    const priceRaw = getRowValue(row, "price");
+    const quantityRaw = getRowValue(row, "quantity");
+    const quantityAlertRaw = getRowValue(row, "quantityAlert");
+    const costPriceRaw = getRowValue(row, "costPrice");
+    const discountValueRaw = getRowValue(row, "discountValue");
+    const manufacturedDateRaw = getRowValue(row, "manufacturedDate");
+    const expiryDateRaw = getRowValue(row, "expiryDate");
+
+    const errors = [];
+    const warnings = [];
+    const refs = {};
+
+    if (!name) errors.push("Product name is required");
+    if (!sku) errors.push("SKU is required");
+    if (!categoryName) errors.push("Category is required");
+    if (priceRaw === undefined || priceRaw === null || priceRaw === "") errors.push("Price is required");
+
+    if (sku) {
+      const normalizedSku = sku.toLowerCase();
+      if (fileSkuSet.has(normalizedSku)) errors.push("Duplicate SKU inside uploaded file");
+      fileSkuSet.add(normalizedSku);
+      if (existingSkuSet.has(normalizedSku)) errors.push("SKU already exists in database");
+    }
+
+    ["price", "quantity", "quantityAlert", "costPrice", "discountValue"].forEach((field) => {
+      const rawValue = {
+        price: priceRaw,
+        quantity: quantityRaw,
+        quantityAlert: quantityAlertRaw,
+        costPrice: costPriceRaw,
+        discountValue: discountValueRaw,
+      }[field];
+
+      if (!isValidNumber(rawValue)) {
+        errors.push(`${PRODUCT_IMPORT_COLUMNS.find((column) => column.key === field)?.label || field} must be a valid number`);
+      } else if (rawValue !== undefined && rawValue !== null && rawValue !== "" && Number(String(rawValue).replace(/,/g, "")) < 0) {
+        errors.push(`${PRODUCT_IMPORT_COLUMNS.find((column) => column.key === field)?.label || field} cannot be negative`);
+      }
+    });
+
+    [
+      ["manufacturedDate", manufacturedDateRaw],
+      ["expiryDate", expiryDateRaw],
+    ].forEach(([field, rawValue]) => {
+      if (!isValidDateValue(rawValue)) {
+        errors.push(`${PRODUCT_IMPORT_COLUMNS.find((column) => column.key === field)?.label || field} is not a valid date`);
+      }
+    });
+
+    const refFields = [
+      ["category", categoryName, true],
+      ["store", normalizeCell(getRowValue(row, "store")), false],
+      ["warehouse", normalizeCell(getRowValue(row, "warehouse")), false],
+      ["brand", normalizeCell(getRowValue(row, "brand")), false],
+      ["unit", normalizeCell(getRowValue(row, "unit")), false],
+      ["warranty", normalizeCell(getRowValue(row, "warranty")), false],
+    ];
+
+    refFields.forEach(([field, value, required]) => {
+      if (!value) return;
+      const match = lookups[field]?.get(String(value).trim().toLowerCase());
+      if (!match && required) errors.push(`${PRODUCT_IMPORT_COLUMNS.find((column) => column.key === field)?.label || field} not found: ${value}`);
+      if (!match && !required) warnings.push(`${PRODUCT_IMPORT_COLUMNS.find((column) => column.key === field)?.label || field} not found and will be skipped: ${value}`);
+      refs[field] = match || null;
+    });
+
+    const productType = normalizeCell(getRowValue(row, "productType"));
+    if (productType && !["SIMPLE", "VARIABLE"].includes(productType.toUpperCase())) {
+      warnings.push("Product Type should be SIMPLE or VARIABLE. It will default to SIMPLE.");
+    }
+
+    return {
+      row: rowNumber,
+      valid: errors.length === 0,
+      errors,
+      warnings,
+      productName: name,
+      sku,
+      category: categoryName,
+      price: isValidNumber(priceRaw) ? parseNumber(priceRaw, 0) : priceRaw,
+      quantity: isValidNumber(quantityRaw) ? parseNumber(quantityRaw, 0) : quantityRaw,
+      raw: row,
+      refs,
+    };
+  });
+};
+
+const productDataFromImportRow = (validatedRow, req) => {
+  const row = validatedRow.raw || {};
+  const refs = validatedRow.refs || {};
+  const name = validatedRow.productName;
+  const sku = validatedRow.sku;
+  const price = getRowValue(row, "price");
+
+  return {
+    companyId: req.user.companyId,
+    storeId: refs.store?.id || null,
+    warehouseId: refs.warehouse?.id || null,
+    name,
+    slug: generateSlug(getRowValue(row, "slug") || name),
+    sku,
+    sellingType: normalizeNullable(getRowValue(row, "sellingType")),
+    categoryId: refs.category.id,
+    brandId: refs.brand?.id || null,
+    unitId: refs.unit?.id || null,
+    itemCode: normalizeNullable(getRowValue(row, "itemCode")),
+    barcodeSymbology: normalizeNullable(getRowValue(row, "barcodeSymbology")),
+    description: normalizeNullable(getRowValue(row, "description")),
+    productType: normalizeProductType(getRowValue(row, "productType")),
+    quantity: parseNumber(getRowValue(row, "quantity"), 0),
+    quantityAlert: parseNumber(getRowValue(row, "quantityAlert"), 0),
+    costPrice: parseNumber(getRowValue(row, "costPrice"), 0),
+    price: parseNumber(price, 0),
+    taxType: normalizeNullable(getRowValue(row, "taxType")),
+    discountType: normalizeNullable(getRowValue(row, "discountType")),
+    discountValue:
+      getRowValue(row, "discountValue") === undefined ||
+      getRowValue(row, "discountValue") === null ||
+      getRowValue(row, "discountValue") === ""
+        ? null
+        : parseNumber(getRowValue(row, "discountValue"), 0),
+    image: normalizeNullable(getRowValue(row, "image")),
+    warrantyId: refs.warranty?.id || null,
+    manufacturer: normalizeNullable(getRowValue(row, "manufacturer")),
+    manufacturedDate: parseDate(getRowValue(row, "manufacturedDate")),
+    expiryDate: parseDate(getRowValue(row, "expiryDate")),
+    status: parseBoolean(getRowValue(row, "status")),
+    createdById: req.user.id,
+  };
+};
+
+const sendWorkbook = (res, workbook, fileName) => {
+  const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+  return res.status(200).send(buffer);
+};
+
+const getProductImportTemplate = async (_req, res, next) => {
+  try {
+    const headers = PRODUCT_IMPORT_COLUMNS.map((column) => column.label);
+    const sample = PRODUCT_IMPORT_COLUMNS.map((column) => column.sample);
+    const required = PRODUCT_IMPORT_COLUMNS.map((column) => (column.required ? "Required" : "Optional"));
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([headers, sample]), "Products");
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([headers, required]), "Column Guide");
+
+    return sendWorkbook(res, workbook, "product-import-template.xlsx");
+  } catch (error) {
+    next(error);
+  }
+};
+
+const previewProductImport = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Excel or CSV file is required",
+      });
+    }
+
+    const rows = parseImportWorkbook(req.file);
+
+    if (!rows.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Uploaded file is empty",
+      });
+    }
+
+    const validatedRows = await validateProductImportRows(rows, req.user.companyId);
+    const validRows = validatedRows.filter((row) => row.valid);
+    const invalidRows = validatedRows.filter((row) => !row.valid);
+    const warningRows = validatedRows.filter((row) => row.warnings?.length);
+
+    return res.status(200).json({
+      success: true,
+      message: "Import preview generated successfully",
+      data: {
+        totalRows: validatedRows.length,
+        validRows: validRows.length,
+        invalidRows: invalidRows.length,
+        warningRows: warningRows.length,
+        rows: validatedRows.map(({ refs: _refs, raw: _raw, ...row }) => row),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const downloadProductImportErrors = async (req, res, next) => {
+  try {
+    const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
+    const failedRows = Array.isArray(req.body?.failedRows) ? req.body.failedRows : [];
+    const source = rows.length ? rows : failedRows;
+
+    if (!source.length) {
+      return res.status(400).json({
+        success: false,
+        message: "No failed rows found for error report",
+      });
+    }
+
+    const reportRows = source.map((item) => ({
+      Row: item.row || "",
+      SKU: item.sku || "",
+      "Product Name": item.productName || item.name || "",
+      Status: item.valid === false || item.reason ? "Failed" : "Warning",
+      Reason: item.reason || [...(item.errors || []), ...(item.warnings || [])].join("; "),
+    }));
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(reportRows), "Import Errors");
+
+    return sendWorkbook(res, workbook, "product-import-error-report.xlsx");
+  } catch (error) {
+    next(error);
+  }
+};
+
 const importProducts = async (req, res, next) => {
   try {
     if (!req.file) {
@@ -932,11 +1300,7 @@ const importProducts = async (req, res, next) => {
       });
     }
 
-    const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
-    const sheetName = workbook.SheetNames[0];
-    const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {
-      defval: "",
-    });
+    const rows = parseImportWorkbook(req.file);
 
     if (!rows.length) {
       return res.status(400).json({
@@ -945,106 +1309,29 @@ const importProducts = async (req, res, next) => {
       });
     }
 
+    const validatedRows = await validateProductImportRows(rows, req.user.companyId);
     const created = [];
-    const failed = [];
+    const failed = validatedRows
+      .filter((row) => !row.valid)
+      .map((row) => ({
+        row: row.row,
+        sku: row.sku,
+        productName: row.productName,
+        reason: row.errors.join("; "),
+      }));
 
-    for (let index = 0; index < rows.length; index += 1) {
-      const row = rows[index];
-
+    for (const row of validatedRows.filter((item) => item.valid)) {
       try {
-        const name = row.name || row.Name || row["Product Name"];
-        const sku = row.sku || row.SKU;
-        const price = row.price || row.Price;
-
-        if (!name || !sku || price === "") {
-          failed.push({
-            row: index + 2,
-            reason: "Product name, SKU and price are required",
-          });
-          continue;
-        }
-
-        const existingProduct = await prisma.product.findFirst({
-          where: {
-            companyId: req.user.companyId,
-            sku: String(sku).trim(),
-          },
-        });
-
-        if (existingProduct) {
-          failed.push({
-            row: index + 2,
-            reason: "SKU already exists",
-          });
-          continue;
-        }
-
-        const categoryName = row.category || row.Category;
-        const storeName = row.store || row.Store;
-        const warehouseName = row.warehouse || row.Warehouse;
-        const brandName = row.brand || row.Brand;
-        const unitName = row.unit || row.Unit;
-        const warrantyName = row.warranty || row.Warranty;
-
-        const category = await findByName("category", req.user.companyId, categoryName);
-
-        if (!category) {
-          failed.push({
-            row: index + 2,
-            reason: `Category not found: ${categoryName || "empty"}`,
-          });
-          continue;
-        }
-
-        const store = await findByName("store", req.user.companyId, storeName);
-        const warehouse = await findByName("warehouse", req.user.companyId, warehouseName);
-        const brand = await findByName("brand", req.user.companyId, brandName);
-        const unit = await findByName("unit", req.user.companyId, unitName);
-        const warranty = await findByName("warranty", req.user.companyId, warrantyName);
-
         const product = await prisma.product.create({
-          data: {
-            companyId: req.user.companyId,
-            storeId: store?.id || null,
-            warehouseId: warehouse?.id || null,
-            name: String(name).trim(),
-            slug: generateSlug(row.slug || row.Slug || name),
-            sku: String(sku).trim(),
-            sellingType: row.sellingType || row["Selling Type"] || null,
-            categoryId: category.id,
-            brandId: brand?.id || null,
-            unitId: unit?.id || null,
-            itemCode: row.itemCode || row["Item Code"] || null,
-            barcodeSymbology: row.barcodeSymbology || row["Barcode Symbology"] || null,
-            description: row.description || row.Description || null,
-            productType:
-              row.productType === "VARIABLE" || row["Product Type"] === "VARIABLE"
-                ? "VARIABLE"
-                : "SIMPLE",
-            quantity: parseNumber(row.quantity || row.Quantity, 0),
-            quantityAlert: parseNumber(row.quantityAlert || row["Quantity Alert"], 0),
-            costPrice: parseNumber(row.costPrice || row["Cost Price"], 0),
-            price: parseNumber(price, 0),
-            taxType: row.taxType || row["Tax Type"] || null,
-            discountType: row.discountType || row["Discount Type"] || null,
-            discountValue:
-              row.discountValue || row["Discount Value"]
-                ? parseNumber(row.discountValue || row["Discount Value"], 0)
-                : null,
-            image: row.image || row.Image || null,
-            warrantyId: warranty?.id || null,
-            manufacturer: row.manufacturer || row.Manufacturer || null,
-            manufacturedDate: parseDate(row.manufacturedDate || row["Manufactured Date"]),
-            expiryDate: parseDate(row.expiryDate || row["Expiry Date"]),
-            status: parseBoolean(row.status || row.Status),
-            createdById: req.user.id,
-          },
+          data: productDataFromImportRow(row, req),
         });
 
         created.push(product);
       } catch (error) {
         failed.push({
-          row: index + 2,
+          row: row.row,
+          sku: row.sku,
+          productName: row.productName,
           reason: error.message,
         });
       }
@@ -1054,8 +1341,10 @@ const importProducts = async (req, res, next) => {
       success: true,
       message: "Bulk upload processed successfully",
       data: {
+        totalRows: validatedRows.length,
         imported: created.length,
         failed: failed.length,
+        skipped: failed.length,
         failedRows: failed,
       },
     });
@@ -1063,6 +1352,7 @@ const importProducts = async (req, res, next) => {
     next(error);
   }
 };
+
 
 module.exports = {
   getProducts,
@@ -1076,5 +1366,8 @@ module.exports = {
   generateItemCode,
   getExpiredProducts,
   getLowStockProducts,
+  getProductImportTemplate,
+  previewProductImport,
+  downloadProductImportErrors,
   importProducts,
 };
