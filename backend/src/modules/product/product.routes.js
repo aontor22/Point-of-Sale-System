@@ -26,6 +26,9 @@ const {
   generateItemCode,
   getExpiredProducts,
   getLowStockProducts,
+  getProductImportTemplate,
+  previewProductImport,
+  downloadProductImportErrors,
   importProducts,
 } = require("./product.controller");
 
@@ -71,6 +74,28 @@ router.get(
   auth,
   permission("products.view"),
   getLowStockProducts
+);
+
+router.get(
+  "/import/template",
+  auth,
+  permission("products.create"),
+  getProductImportTemplate
+);
+
+router.post(
+  "/import/preview",
+  auth,
+  permission("products.create"),
+  upload.single("file"),
+  previewProductImport
+);
+
+router.post(
+  "/import/error-report",
+  auth,
+  permission("products.create"),
+  downloadProductImportErrors
 );
 
 router.post(
