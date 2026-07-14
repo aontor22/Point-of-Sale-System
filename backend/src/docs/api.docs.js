@@ -1,68 +1,96 @@
 module.exports = {
   "tags": [
     {
-      "name": "Health",
-      "description": "API health check"
+      "name": "Audit Logs",
+      "description": "Company-scoped audit trail search, deletion and retention APIs"
     },
     {
       "name": "Auth",
       "description": "Authentication APIs"
     },
     {
-      "name": "Stores",
-      "description": "Store management APIs"
-    },
-    {
-      "name": "Warehouses",
-      "description": "Warehouse management APIs"
-    },
-    {
-      "name": "Categories",
-      "description": "Category management APIs"
-    },
-    {
-      "name": "Sub Categories",
-      "description": "Sub category management APIs"
-    },
-    {
-      "name": "Brands",
-      "description": "Brand management APIs"
-    },
-    {
-      "name": "Units",
-      "description": "Unit management APIs"
-    },
-    {
-      "name": "Warranties",
-      "description": "Warranty management APIs"
-    },
-    {
-      "name": "Products",
-      "description": "Product management APIs"
-    },
-    {
-      "name": "Customers",
-      "description": "Customer management APIs"
-    },
-    {
-      "name": "Suppliers",
-      "description": "Supplier management APIs"
+      "name": "Backup & Restore",
+      "description": "Company-scoped backup export, history, integrity verification and safe restore preview APIs"
     },
     {
       "name": "Billers",
       "description": "Biller management APIs"
     },
     {
-      "name": "Sales",
-      "description": "Sales management APIs"
+      "name": "Brands",
+      "description": "Brand management APIs"
+    },
+    {
+      "name": "Categories",
+      "description": "Category management APIs"
+    },
+    {
+      "name": "Currency",
+      "description": "Country-based currency preference and conversion APIs"
+    },
+    {
+      "name": "Customers",
+      "description": "Customer management APIs"
+    },
+    {
+      "name": "Dashboard",
+      "description": "Dashboard analytics APIs"
+    },
+    {
+      "name": "Delete Account Requests",
+      "description": "Delete account request workflow APIs"
+    },
+    {
+      "name": "Finance & Accounts",
+      "description": "Finance and accounts APIs"
+    },
+    {
+      "name": "Health",
+      "description": "API health check"
+    },
+    {
+      "name": "HRM",
+      "description": "Human resource management APIs"
+    },
+    {
+      "name": "POS",
+      "description": "Point of sale APIs"
+    },
+    {
+      "name": "POS Scanner",
+      "description": "Remote phone barcode and QR scanner APIs for POS cart"
+    },
+    {
+      "name": "Products",
+      "description": "Product management APIs"
+    },
+    {
+      "name": "Profile",
+      "description": "Logged-in user profile APIs"
+    },
+    {
+      "name": "Promo",
+      "description": "Coupon, gift card and discount APIs"
     },
     {
       "name": "Purchases",
       "description": "Purchase management APIs"
     },
     {
-      "name": "POS",
-      "description": "Point of sale APIs"
+      "name": "Reports",
+      "description": "Reporting APIs"
+    },
+    {
+      "name": "Roles & Permissions",
+      "description": "Role and permission management APIs"
+    },
+    {
+      "name": "Sales",
+      "description": "Sales management APIs"
+    },
+    {
+      "name": "Settings",
+      "description": "Application settings APIs"
     },
     {
       "name": "Stock",
@@ -73,68 +101,61 @@ module.exports = {
       "description": "Stock alert settings APIs"
     },
     {
-      "name": "Reports",
-      "description": "Reporting APIs"
+      "name": "Stores",
+      "description": "Store management APIs"
     },
     {
-      "name": "Dashboard",
-      "description": "Dashboard analytics APIs"
-    },
-    {
-      "name": "Promo",
-      "description": "Coupon, gift card and discount APIs"
-    },
-    {
-      "name": "Finance & Accounts",
-      "description": "Finance and accounts APIs"
-    },
-    {
-      "name": "HRM",
-      "description": "Human resource management APIs"
-    },
-    {
-      "name": "Users",
-      "description": "User management and role assignment APIs"
-    },
-    {
-      "name": "Roles & Permissions",
-      "description": "Role and permission management APIs"
-    },
-    {
-      "name": "Delete Account Requests",
-      "description": "Delete account request workflow APIs"
-    },
-    {
-      "name": "Topbar Notifications",
-      "description": "Header notification APIs"
-    },
-    {
-      "name": "Topbar Messages",
-      "description": "Header message APIs"
-    },
-    {
-      "name": "Profile",
-      "description": "Logged-in user profile APIs"
-    },
-    {
-      "name": "Currency",
-      "description": "Country-based currency preference and conversion APIs"
-    },
-    {
-      "name": "Settings",
-      "description": "Application settings APIs"
+      "name": "Sub Categories",
+      "description": "Sub category management APIs"
     },
     {
       "name": "Super Admin",
       "description": "Super admin SaaS, company, package, domain, transaction, system overview and activity log APIs"
     },
     {
-      "name": "POS Scanner",
-      "description": "Remote phone barcode and QR scanner APIs for POS cart"
+      "name": "Suppliers",
+      "description": "Supplier management APIs"
+    },
+    {
+      "name": "Topbar Messages",
+      "description": "Header message APIs"
+    },
+    {
+      "name": "Topbar Notifications",
+      "description": "Header notification APIs"
+    },
+    {
+      "name": "Units",
+      "description": "Unit management APIs"
+    },
+    {
+      "name": "Users",
+      "description": "User management and role assignment APIs"
+    },
+    {
+      "name": "Warehouses",
+      "description": "Warehouse management APIs"
+    },
+    {
+      "name": "Warranties",
+      "description": "Warranty management APIs"
     }
   ],
   "components": {
     "schemas": {
+      "ApiErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "message": {
+            "type": "string",
+            "example": "Something went wrong"
+          }
+        }
+      },
       "ApiSuccessResponse": {
         "type": "object",
         "properties": {
@@ -152,42 +173,219 @@ module.exports = {
           }
         }
       },
-      "ApiErrorResponse": {
+      "AuditLogPrunePayload": {
         "type": "object",
         "properties": {
-          "success": {
-            "type": "boolean",
-            "example": false
-          },
-          "message": {
-            "type": "string",
-            "example": "Something went wrong"
+          "olderThanDays": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 90,
+            "example": 90,
+            "description": "Delete audit records older than this number of days."
           }
         }
       },
-      "GenericPayload": {
+      "AuthUserWithPermissions": {
         "type": "object",
-        "additionalProperties": true
-      },
-      "LoginRequest": {
-        "type": "object",
-        "required": [
-          "email",
-          "password"
-        ],
         "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserItem"
+          },
+          "token": {
+            "type": "string",
+            "example": "jwt-token"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "dashboard.view",
+              "products.view",
+              "users.view"
+            ]
+          }
+        }
+      },
+      "BackupCompanyItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "company-uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Demo Retail Ltd."
+          },
           "email": {
             "type": "string",
             "format": "email",
-            "example": "admin@zensoftlab.com"
+            "nullable": true
           },
-          "password": {
+          "phone": {
             "type": "string",
-            "example": "Admin@12345"
+            "nullable": true
+          },
+          "domain": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
-      "StorePayload": {
+      "BackupRestorePreviewData": {
+        "type": "object",
+        "properties": {
+          "canRestore": {
+            "type": "boolean",
+            "example": true
+          },
+          "file": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "example": "demo-retail-pos-backup-2026-07-14.json"
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "example": 524288
+              }
+            }
+          },
+          "format": {
+            "type": "string",
+            "example": "zensoft-pos-company-backup"
+          },
+          "version": {
+            "type": "integer",
+            "example": 1
+          },
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "exportedBy": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "targetCompany": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "integrity": {
+            "type": "object",
+            "properties": {
+              "algorithm": {
+                "type": "string",
+                "example": "SHA-256"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "valid",
+                  "invalid",
+                  "missing"
+                ]
+              },
+              "expectedChecksum": {
+                "type": "string"
+              },
+              "actualChecksum": {
+                "type": "string"
+              }
+            }
+          },
+          "security": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "recordCounts": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BackupRestorePreviewRequest": {
+        "type": "object",
+        "required": [
+          "backup"
+        ],
+        "properties": {
+          "backup": {
+            "type": "string",
+            "format": "binary",
+            "description": "Zensoft POS JSON backup file. Maximum size: 25 MB."
+          }
+        }
+      },
+      "BankAccountPayload": {
+        "type": "object",
+        "required": [
+          "accountName",
+          "bankName",
+          "accountNo"
+        ],
+        "properties": {
+          "accountName": {
+            "type": "string",
+            "example": "Main Business Account"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Dutch-Bangla Bank"
+          },
+          "accountNo": {
+            "type": "string",
+            "example": "1234567890"
+          },
+          "branch": {
+            "type": "string",
+            "example": "Uttara"
+          },
+          "accountType": {
+            "type": "string",
+            "example": "CURRENT"
+          },
+          "openingBalance": {
+            "type": "number",
+            "example": 100000
+          },
+          "currentBalance": {
+            "type": "number",
+            "example": 125000
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "BillerPayload": {
         "type": "object",
         "required": [
           "name"
@@ -195,117 +393,32 @@ module.exports = {
         "properties": {
           "name": {
             "type": "string",
-            "example": "Main Store"
+            "example": "Main Biller"
           },
-          "userName": {
+          "companyName": {
             "type": "string",
-            "example": "mainstore"
+            "example": "Zensoft"
           },
           "email": {
             "type": "string",
             "format": "email",
-            "example": "store@example.com"
+            "example": "biller@example.com"
           },
           "phone": {
             "type": "string",
             "example": "+8801712345678"
           },
-          "address": {
+          "country": {
             "type": "string",
-            "example": "Dhaka"
-          },
-          "status": {
-            "type": "boolean",
-            "example": true
-          }
-        }
-      },
-      "WarehousePayload": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Main Warehouse"
-          },
-          "contactPerson": {
-            "type": "string",
-            "example": "John Doe"
-          },
-          "phone": {
-            "type": "string",
-            "example": "+8801712345678"
-          },
-          "address": {
-            "type": "string",
-            "example": "Dhaka"
-          },
-          "totalProducts": {
-            "type": "number",
-            "example": 100
-          },
-          "stock": {
-            "type": "number",
-            "example": 500
-          },
-          "qty": {
-            "type": "number",
-            "example": 50
-          },
-          "status": {
-            "type": "boolean",
-            "example": true
-          }
-        }
-      },
-      "CategoryPayload": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Computers"
-          },
-          "slug": {
-            "type": "string",
-            "example": "computers"
-          },
-          "status": {
-            "type": "boolean",
-            "example": true
-          }
-        }
-      },
-      "SubCategoryPayload": {
-        "type": "object",
-        "required": [
-          "name",
-          "categoryId"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Laptop"
-          },
-          "categoryId": {
-            "type": "string",
-            "example": "category-id"
-          },
-          "code": {
-            "type": "string",
-            "example": "SUB-001"
-          },
-          "description": {
-            "type": "string",
-            "example": "Laptop items"
+            "example": "Bangladesh"
           },
           "image": {
             "type": "string",
-            "example": "https://example.com/image.png"
+            "example": "https://example.com/biller.png"
+          },
+          "address": {
+            "type": "string",
+            "example": "Dhaka"
           },
           "status": {
             "type": "boolean",
@@ -337,28 +450,7 @@ module.exports = {
           }
         }
       },
-      "UnitPayload": {
-        "type": "object",
-        "required": [
-          "name",
-          "shortName"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Kilogram"
-          },
-          "shortName": {
-            "type": "string",
-            "example": "kg"
-          },
-          "status": {
-            "type": "boolean",
-            "example": true
-          }
-        }
-      },
-      "WarrantyPayload": {
+      "CategoryPayload": {
         "type": "object",
         "required": [
           "name"
@@ -366,15 +458,1258 @@ module.exports = {
         "properties": {
           "name": {
             "type": "string",
-            "example": "1 Year Warranty"
+            "example": "Computers"
+          },
+          "slug": {
+            "type": "string",
+            "example": "computers"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "CouponPayload": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "EID30"
+          },
+          "couponName": {
+            "type": "string",
+            "example": "Eid Festival Discount"
+          },
+          "discountType": {
+            "type": "string",
+            "example": "PERCENTAGE"
+          },
+          "discountValue": {
+            "type": "number",
+            "example": 30
+          },
+          "minimumPurchase": {
+            "type": "number",
+            "example": 5000
+          },
+          "maximumDiscount": {
+            "type": "number",
+            "example": 1500
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-01"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-08-01"
+          },
+          "usageLimit": {
+            "type": "number",
+            "example": 200
+          },
+          "usedCount": {
+            "type": "number",
+            "example": 92
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "CreateUserPayload": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Role Test User"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "role-test@zensoftlab.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Test@123456"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801700000000"
+          },
+          "roleId": {
+            "type": "string",
+            "example": "role-tester"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "CurrencyConvertData": {
+        "type": "object",
+        "properties": {
+          "baseCurrencyCode": {
+            "type": "string",
+            "example": "BDT"
+          },
+          "amount": {
+            "type": "number",
+            "example": 7900
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "rateFromBase": {
+            "type": "number",
+            "example": 0.0082
+          },
+          "convertedAmount": {
+            "type": "number",
+            "example": 64.78
+          }
+        }
+      },
+      "CurrencyConvertPayload": {
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Amount stored in the base currency BDT.",
+            "example": 7900
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "Target currency code. If omitted, backend uses the saved selected currency.",
+            "enum": [
+              "BDT",
+              "USD",
+              "GBP",
+              "EUR",
+              "INR",
+              "AED"
+            ],
+            "example": "USD"
+          }
+        }
+      },
+      "CurrencyOption": {
+        "type": "object",
+        "properties": {
+          "countryCode": {
+            "type": "string",
+            "example": "BD"
+          },
+          "countryName": {
+            "type": "string",
+            "example": "Bangladesh"
+          },
+          "currencyCode": {
+            "type": "string",
+            "example": "BDT"
+          },
+          "currencyName": {
+            "type": "string",
+            "example": "Bangladeshi Taka"
+          },
+          "symbol": {
+            "type": "string",
+            "example": "৳"
+          },
+          "locale": {
+            "type": "string",
+            "example": "en-BD"
+          },
+          "rateFromBase": {
+            "type": "number",
+            "example": 1
+          },
+          "decimalPlaces": {
+            "type": "integer",
+            "example": 0
+          }
+        }
+      },
+      "CurrencyPreferencePayload": {
+        "type": "object",
+        "required": [
+          "currencyCode"
+        ],
+        "properties": {
+          "currencyCode": {
+            "type": "string",
+            "description": "Selected currency code. selectedCurrencyCode is also accepted by the backend for compatibility.",
+            "enum": [
+              "BDT",
+              "USD",
+              "GBP",
+              "EUR",
+              "INR",
+              "AED"
+            ],
+            "example": "USD"
+          }
+        }
+      },
+      "CurrencyRatesPayload": {
+        "type": "object",
+        "description": "Manual exchange rates relative to the BDT base currency. The API accepts either this object directly or under a rates property.",
+        "required": [
+          "USD",
+          "GBP",
+          "EUR",
+          "INR",
+          "AED"
+        ],
+        "properties": {
+          "BDT": {
+            "type": "number",
+            "example": 1,
+            "readOnly": true
+          },
+          "USD": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "example": 0.0082
+          },
+          "GBP": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "example": 0.0064
+          },
+          "EUR": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "example": 0.0075
+          },
+          "INR": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "example": 0.7
+          },
+          "AED": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "example": 0.0301
+          }
+        },
+        "additionalProperties": false
+      },
+      "CurrencyStateData": {
+        "type": "object",
+        "properties": {
+          "baseCurrencyCode": {
+            "type": "string",
+            "example": "BDT"
+          },
+          "selectedCurrencyCode": {
+            "type": "string",
+            "example": "USD"
+          },
+          "selectedCurrency": {
+            "$ref": "#/components/schemas/CurrencyOption"
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencyOption"
+            }
+          }
+        }
+      },
+      "CustomerPayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CUS-001"
+          },
+          "name": {
+            "type": "string",
+            "example": "John Customer"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "customer@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801712345678"
+          },
+          "country": {
+            "type": "string",
+            "example": "Bangladesh"
+          },
+          "address": {
+            "type": "string",
+            "example": "Dhaka"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "DeleteAccountRequestPayload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "example": "user_123"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Duplicate account created by mistake"
+          },
+          "notes": {
+            "type": "string",
+            "example": "Please verify before completing the request"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "example": "PENDING"
+          }
+        }
+      },
+      "DeleteAccountRequestStatusPayload": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED",
+              "COMPLETED"
+            ],
+            "example": "APPROVED"
+          },
+          "adminNote": {
+            "type": "string",
+            "example": "Approved after review"
+          }
+        }
+      },
+      "DiscountPayload": {
+        "type": "object",
+        "properties": {
+          "discountName": {
+            "type": "string",
+            "example": "Electronics 15% Discount"
+          },
+          "code": {
+            "type": "string",
+            "example": "DISC-ELECTRO15"
+          },
+          "discountType": {
+            "type": "string",
+            "example": "PERCENTAGE"
+          },
+          "discountValue": {
+            "type": "number",
+            "example": 15
+          },
+          "appliesTo": {
+            "type": "string",
+            "example": "CATEGORY"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-01"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "FinanceExpensePayload": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "example": "expense-category-id"
+          },
+          "categoryName": {
+            "type": "string",
+            "example": "Office Supplies"
           },
           "description": {
             "type": "string",
-            "example": "One year service warranty"
+            "example": "Printer paper purchase"
           },
-          "duration": {
+          "vendor": {
             "type": "string",
-            "example": "12 Months"
+            "example": "Stationery World"
+          },
+          "amount": {
+            "type": "number",
+            "example": 2500
+          },
+          "expenseDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-23"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "example": "CASH"
+          },
+          "status": {
+            "type": "string",
+            "example": "PAID"
+          },
+          "note": {
+            "type": "string",
+            "example": "Monthly office expense"
+          }
+        }
+      },
+      "FinanceIncomePayload": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "example": "income-category-id"
+          },
+          "categoryName": {
+            "type": "string",
+            "example": "Product Sales"
+          },
+          "description": {
+            "type": "string",
+            "example": "Cash sale income"
+          },
+          "source": {
+            "type": "string",
+            "example": "POS Counter"
+          },
+          "amount": {
+            "type": "number",
+            "example": 5000
+          },
+          "incomeDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-23"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "example": "CASH"
+          },
+          "status": {
+            "type": "string",
+            "example": "RECEIVED"
+          },
+          "note": {
+            "type": "string",
+            "example": "Daily collection"
+          }
+        }
+      },
+      "GenericPayload": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "GiftCardPayload": {
+        "type": "object",
+        "properties": {
+          "cardNo": {
+            "type": "string",
+            "example": "GC-2026-1001"
+          },
+          "holderName": {
+            "type": "string",
+            "example": "Carl Evans"
+          },
+          "initialBalance": {
+            "type": "number",
+            "example": 5000
+          },
+          "currentBalance": {
+            "type": "number",
+            "example": 4200
+          },
+          "issueDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-01"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "HrmAttendancePayload": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "example": "employee-id"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-06-24"
+          },
+          "checkIn": {
+            "type": "string",
+            "example": "2026-06-24T08:18:00.000Z"
+          },
+          "checkOut": {
+            "type": "string",
+            "example": "2026-06-24T18:20:00.000Z"
+          },
+          "workMinutes": {
+            "type": "number",
+            "example": 602
+          },
+          "location": {
+            "type": "string",
+            "example": "23.8103,90.4125"
+          },
+          "status": {
+            "type": "string",
+            "example": "PRESENT"
+          }
+        }
+      },
+      "HrmDepartmentPayload": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "R&D Innovation"
+          },
+          "code": {
+            "type": "string",
+            "example": "RND"
+          },
+          "description": {
+            "type": "string",
+            "example": "Research and development team"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "HrmDesignationPayload": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "HR Head"
+          },
+          "code": {
+            "type": "string",
+            "example": "HRH"
+          },
+          "departmentId": {
+            "type": "string",
+            "example": "department-id"
+          },
+          "description": {
+            "type": "string",
+            "example": "Human resource head"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "HrmEmployeePayload": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Udoy Chowdhury"
+          },
+          "employeeId": {
+            "type": "string",
+            "example": "EMP-314837"
+          },
+          "email": {
+            "type": "string",
+            "example": "employee@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801700978285"
+          },
+          "departmentId": {
+            "type": "string",
+            "example": "department-id"
+          },
+          "positionId": {
+            "type": "string",
+            "example": "position-id"
+          },
+          "designationId": {
+            "type": "string",
+            "example": "designation-id"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          },
+          "joiningDate": {
+            "type": "string",
+            "example": "2026-06-24"
+          },
+          "address": {
+            "type": "string",
+            "example": "Netrokona, Bangladesh"
+          },
+          "emergencyContactName": {
+            "type": "string",
+            "example": "Emergency Contact"
+          },
+          "emergencyContactPhone": {
+            "type": "string",
+            "example": "+8801700000000"
+          },
+          "notes": {
+            "type": "string",
+            "example": "Employee notes"
+          },
+          "photo": {
+            "type": "string",
+            "example": "data:image/jpeg;base64,..."
+          }
+        }
+      },
+      "HrmHolidayPayload": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Eid Holiday"
+          },
+          "date": {
+            "type": "string",
+            "example": "2026-06-17"
+          },
+          "type": {
+            "type": "string",
+            "example": "PUBLIC"
+          },
+          "description": {
+            "type": "string",
+            "example": "Public holiday"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "HrmLeavePayload": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "example": "employee-id"
+          },
+          "leaveType": {
+            "type": "string",
+            "example": "CASUAL"
+          },
+          "startDate": {
+            "type": "string",
+            "example": "2026-06-25"
+          },
+          "endDate": {
+            "type": "string",
+            "example": "2026-06-26"
+          },
+          "days": {
+            "type": "number",
+            "example": 2
+          },
+          "reason": {
+            "type": "string",
+            "example": "Personal work"
+          },
+          "status": {
+            "type": "string",
+            "example": "PENDING"
+          }
+        }
+      },
+      "HrmPayrollPayload": {
+        "type": "object",
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "example": "employee-id"
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-06"
+          },
+          "basicSalary": {
+            "type": "number",
+            "example": 50000
+          },
+          "allowances": {
+            "type": "number",
+            "example": 5000
+          },
+          "deductions": {
+            "type": "number",
+            "example": 1000
+          },
+          "netSalary": {
+            "type": "number",
+            "example": 54000
+          },
+          "paymentStatus": {
+            "type": "string",
+            "example": "PAID"
+          }
+        }
+      },
+      "HrmShiftPayload": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Morning Shift"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "09:00"
+          },
+          "endTime": {
+            "type": "string",
+            "example": "18:00"
+          },
+          "breakMinutes": {
+            "type": "number",
+            "example": 60
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@zensoftlab.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Admin@12345"
+          }
+        }
+      },
+      "MessagePayload": {
+        "type": "object",
+        "required": [
+          "subject",
+          "message"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "example": "New support message"
+          },
+          "message": {
+            "type": "string",
+            "example": "A new message has been received."
+          },
+          "senderName": {
+            "type": "string",
+            "example": "Admin"
+          },
+          "senderEmail": {
+            "type": "string",
+            "example": "admin@zensoftlab.com"
+          },
+          "targetUserId": {
+            "type": "string",
+            "example": "user_123"
+          },
+          "link": {
+            "type": "string",
+            "example": "/messages"
+          }
+        }
+      },
+      "MoneyTransferPayload": {
+        "type": "object",
+        "properties": {
+          "transferNo": {
+            "type": "string",
+            "example": "MT-2026-001"
+          },
+          "fromAccountId": {
+            "type": "string",
+            "example": "from-bank-account-id"
+          },
+          "toAccountId": {
+            "type": "string",
+            "example": "to-bank-account-id"
+          },
+          "fromAccount": {
+            "type": "string",
+            "example": "Cash Counter"
+          },
+          "toAccount": {
+            "type": "string",
+            "example": "Main Bank Account"
+          },
+          "amount": {
+            "type": "number",
+            "example": 10000
+          },
+          "transferDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-23"
+          },
+          "status": {
+            "type": "string",
+            "example": "COMPLETED"
+          },
+          "note": {
+            "type": "string",
+            "example": "Daily cash deposit"
+          }
+        }
+      },
+      "NotificationPayload": {
+        "type": "object",
+        "required": [
+          "title",
+          "message"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Low Stock Alert"
+          },
+          "message": {
+            "type": "string",
+            "example": "Product stock is below alert quantity."
+          },
+          "type": {
+            "type": "string",
+            "example": "stock"
+          },
+          "link": {
+            "type": "string",
+            "example": "/stock/manage"
+          },
+          "targetUserId": {
+            "type": "string",
+            "example": "user_123"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "PermissionItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "perm-products-view"
+          },
+          "module": {
+            "type": "string",
+            "example": "products"
+          },
+          "action": {
+            "type": "string",
+            "example": "view"
+          },
+          "key": {
+            "type": "string",
+            "example": "products.view"
+          },
+          "description": {
+            "type": "string",
+            "example": "View products"
+          }
+        }
+      },
+      "PosOrderPayload": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "example": "customer-id"
+          },
+          "storeId": {
+            "type": "string",
+            "example": "store-id"
+          },
+          "warehouseId": {
+            "type": "string",
+            "example": "warehouse-id"
+          },
+          "status": {
+            "type": "string",
+            "example": "COMPLETED"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "example": "CASH"
+          },
+          "paidAmount": {
+            "type": "number",
+            "example": 500
+          },
+          "discount": {
+            "type": "number",
+            "example": 0
+          },
+          "tax": {
+            "type": "number",
+            "example": 0
+          },
+          "shipping": {
+            "type": "number",
+            "example": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "productId": {
+                  "type": "string",
+                  "example": "product-id"
+                },
+                "quantity": {
+                  "type": "number",
+                  "example": 1
+                },
+                "price": {
+                  "type": "number",
+                  "example": 500
+                },
+                "batchNo": {
+                  "type": "string",
+                  "example": "BATCH-001"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PosRemoteScanPayload": {
+        "type": "object",
+        "required": [
+          "token",
+          "code"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "5e77f7a9a99deedbb4c745f62f5c0ba769d0389d3cd1c7dd"
+          },
+          "code": {
+            "type": "string",
+            "example": "ITM-50020",
+            "description": "Scanned SKU, item code, barcode value, QR value, or JSON QR payload value."
+          }
+        }
+      },
+      "PosRemoteScanResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "8f4a7d9c012abc345def6789"
+          },
+          "code": {
+            "type": "string",
+            "example": "ITM-50020"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-07-07T09:12:30.000Z"
+          }
+        }
+      },
+      "PosScanSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "150ca7b8f874b8a3e336ff1b"
+          },
+          "token": {
+            "type": "string",
+            "example": "5e77f7a9a99deedbb4c745f62f5c0ba769d0389d3cd1c7dd"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-07-07T09:30:00.000Z"
+          },
+          "scanCount": {
+            "type": "integer",
+            "example": 0
+          },
+          "lastScan": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "example": "8f4a7d9c012abc345def6789"
+                  },
+                  "code": {
+                    "type": "string",
+                    "example": "ITM-50020"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2026-07-07T09:12:30.000Z"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "ProductImportErrorReportPayload": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "description": "Validated preview rows containing errors or warnings.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "failedRows": {
+            "type": "array",
+            "description": "Failed import rows returned by the import endpoint.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "ProductImportPreviewRequest": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "Excel or CSV file. Supported columns are listed in the downloadable template."
+          }
+        }
+      },
+      "ProductImportRequest": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "Excel or CSV file"
+          }
+        }
+      },
+      "ProductMultipartPayload": {
+        "type": "object",
+        "required": [
+          "name",
+          "sku",
+          "categoryId",
+          "price"
+        ],
+        "properties": {
+          "storeId": {
+            "type": "string",
+            "example": "store-id"
+          },
+          "warehouseId": {
+            "type": "string",
+            "example": "warehouse-id"
+          },
+          "name": {
+            "type": "string",
+            "example": "Dell PC"
+          },
+          "productName": {
+            "type": "string",
+            "example": "Dell PC"
+          },
+          "slug": {
+            "type": "string",
+            "example": "dell-pc"
+          },
+          "sku": {
+            "type": "string",
+            "example": "PT0011"
+          },
+          "sellingType": {
+            "type": "string",
+            "example": "Variant"
+          },
+          "categoryId": {
+            "type": "string",
+            "example": "category-id"
+          },
+          "subCategoryId": {
+            "type": "string",
+            "example": "subcategory-id"
+          },
+          "brandId": {
+            "type": "string",
+            "example": "brand-id"
+          },
+          "unitId": {
+            "type": "string",
+            "example": "unit-id"
+          },
+          "itemCode": {
+            "type": "string",
+            "example": "ITM-3689421-995"
+          },
+          "barcodeSymbology": {
+            "type": "string",
+            "example": "EAN-13"
+          },
+          "description": {
+            "type": "string",
+            "example": "Product description"
+          },
+          "productType": {
+            "type": "string",
+            "enum": [
+              "SIMPLE",
+              "VARIABLE"
+            ],
+            "example": "SIMPLE"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 50
+          },
+          "quantityAlert": {
+            "type": "number",
+            "example": 10
+          },
+          "costPrice": {
+            "type": "number",
+            "example": 700
+          },
+          "price": {
+            "type": "number",
+            "example": 1259
+          },
+          "taxType": {
+            "type": "string",
+            "example": "Exclusive"
+          },
+          "discountType": {
+            "type": "string",
+            "example": "Fixed"
+          },
+          "discountValue": {
+            "type": "number",
+            "example": 0
+          },
+          "image": {
+            "type": "string",
+            "format": "binary",
+            "description": "Product image file. Max 5MB. Only image/* MIME types are allowed."
+          },
+          "warrantyId": {
+            "type": "string",
+            "example": "warranty-id"
+          },
+          "manufacturer": {
+            "type": "string",
+            "example": "Dell"
+          },
+          "manufacturedDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-01-01"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-01"
           },
           "status": {
             "type": "boolean",
@@ -511,131 +1846,83 @@ module.exports = {
           }
         }
       },
-      "ProductImportRequest": {
+      "ProfilePasswordPayload": {
         "type": "object",
         "required": [
-          "file"
+          "currentPassword",
+          "newPassword"
         ],
         "properties": {
-          "file": {
+          "currentPassword": {
             "type": "string",
-            "format": "binary",
-            "description": "Excel or CSV file"
+            "format": "password",
+            "example": "Admin@12345"
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "example": "NewAdmin@12345"
           }
         }
       },
-      "CustomerPayload": {
+      "ProfilePayload": {
         "type": "object",
-        "required": [
-          "name"
-        ],
         "properties": {
-          "code": {
+          "fullName": {
             "type": "string",
-            "example": "CUS-001"
-          },
-          "name": {
-            "type": "string",
-            "example": "John Customer"
+            "example": "Udoy Chowdhury"
           },
           "email": {
             "type": "string",
             "format": "email",
-            "example": "customer@example.com"
+            "example": "admin@zensoftlab.com"
           },
           "phone": {
             "type": "string",
-            "example": "+8801712345678"
+            "example": "+8801700000000"
           },
-          "country": {
+          "avatar": {
             "type": "string",
-            "example": "Bangladesh"
-          },
-          "address": {
-            "type": "string",
-            "example": "Dhaka"
-          },
-          "status": {
-            "type": "boolean",
-            "example": true
+            "description": "Image URL or compressed base64 data URL"
           }
         }
       },
-      "SupplierPayload": {
+      "PurchaseOrderPayload": {
         "type": "object",
-        "required": [
-          "name"
-        ],
         "properties": {
-          "code": {
+          "orderNo": {
             "type": "string",
-            "example": "SUP-001"
+            "example": "PO-001"
           },
-          "name": {
+          "supplierId": {
             "type": "string",
-            "example": "ABC Supplier"
+            "example": "supplier-id"
           },
-          "email": {
+          "orderDate": {
             "type": "string",
-            "format": "email",
-            "example": "supplier@example.com"
+            "format": "date",
+            "example": "2026-01-01"
           },
-          "phone": {
+          "expectedDelivery": {
             "type": "string",
-            "example": "+8801712345678"
+            "format": "date",
+            "example": "2026-01-10"
           },
-          "country": {
-            "type": "string",
-            "example": "Bangladesh"
+          "totalItems": {
+            "type": "number",
+            "example": 5
           },
-          "image": {
+          "totalAmount": {
+            "type": "number",
+            "example": 1000
+          },
+          "priority": {
             "type": "string",
-            "example": "https://example.com/supplier.png"
+            "example": "MEDIUM"
           },
           "status": {
-            "type": "boolean",
-            "example": true
-          }
-        }
-      },
-      "BillerPayload": {
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "properties": {
-          "name": {
             "type": "string",
-            "example": "Main Biller"
-          },
-          "companyName": {
-            "type": "string",
-            "example": "Zensoft"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "biller@example.com"
-          },
-          "phone": {
-            "type": "string",
-            "example": "+8801712345678"
-          },
-          "country": {
-            "type": "string",
-            "example": "Bangladesh"
-          },
-          "image": {
-            "type": "string",
-            "example": "https://example.com/biller.png"
-          },
-          "address": {
-            "type": "string",
-            "example": "Dhaka"
-          },
-          "status": {
-            "type": "boolean",
-            "example": true
+            "example": "DRAFT"
           }
         }
       },
@@ -693,45 +1980,6 @@ module.exports = {
           }
         }
       },
-      "PurchaseOrderPayload": {
-        "type": "object",
-        "properties": {
-          "orderNo": {
-            "type": "string",
-            "example": "PO-001"
-          },
-          "supplierId": {
-            "type": "string",
-            "example": "supplier-id"
-          },
-          "orderDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-01-01"
-          },
-          "expectedDelivery": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-01-10"
-          },
-          "totalItems": {
-            "type": "number",
-            "example": 5
-          },
-          "totalAmount": {
-            "type": "number",
-            "example": 1000
-          },
-          "priority": {
-            "type": "string",
-            "example": "MEDIUM"
-          },
-          "status": {
-            "type": "string",
-            "example": "DRAFT"
-          }
-        }
-      },
       "PurchaseReturnPayload": {
         "type": "object",
         "properties": {
@@ -774,728 +2022,24 @@ module.exports = {
           }
         }
       },
-      "PosOrderPayload": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "properties": {
-          "customerId": {
-            "type": "string",
-            "example": "customer-id"
-          },
-          "storeId": {
-            "type": "string",
-            "example": "store-id"
-          },
-          "warehouseId": {
-            "type": "string",
-            "example": "warehouse-id"
-          },
-          "status": {
-            "type": "string",
-            "example": "COMPLETED"
-          },
-          "paymentMethod": {
-            "type": "string",
-            "example": "CASH"
-          },
-          "paidAmount": {
-            "type": "number",
-            "example": 500
-          },
-          "discount": {
-            "type": "number",
-            "example": 0
-          },
-          "tax": {
-            "type": "number",
-            "example": 0
-          },
-          "shipping": {
-            "type": "number",
-            "example": 0
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "productId": {
-                  "type": "string",
-                  "example": "product-id"
-                },
-                "quantity": {
-                  "type": "number",
-                  "example": 1
-                },
-                "price": {
-                  "type": "number",
-                  "example": 500
-                },
-                "batchNo": {
-                  "type": "string",
-                  "example": "BATCH-001"
-                }
-              }
-            }
-          }
-        }
-      },
-      "StockAdjustmentPayload": {
-        "type": "object",
-        "required": [
-          "productId",
-          "quantity"
-        ],
-        "properties": {
-          "productId": {
-            "type": "string",
-            "example": "product-id"
-          },
-          "quantity": {
-            "type": "number",
-            "example": 10
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "increase",
-              "decrease"
-            ],
-            "example": "increase"
-          },
-          "reason": {
-            "type": "string",
-            "example": "Manual correction"
-          },
-          "warehouseId": {
-            "type": "string",
-            "example": "warehouse-id"
-          },
-          "storeId": {
-            "type": "string",
-            "example": "store-id"
-          }
-        }
-      },
-      "StockTransferPayload": {
-        "type": "object",
-        "required": [
-          "productId",
-          "toWarehouseId",
-          "quantity"
-        ],
-        "properties": {
-          "productId": {
-            "type": "string",
-            "example": "product-id"
-          },
-          "toWarehouseId": {
-            "type": "string",
-            "example": "warehouse-id"
-          },
-          "quantity": {
-            "type": "number",
-            "example": 5
-          }
-        }
-      },
-      "StockAlertSettingPayload": {
-        "type": "object",
-        "required": [
-          "quantityAlert"
-        ],
-        "properties": {
-          "quantityAlert": {
-            "type": "number",
-            "example": 5
-          }
-        }
-      },
-      "SaleStatusPayload": {
-        "type": "object",
-        "required": [
-          "status"
-        ],
-        "properties": {
-          "status": {
-            "type": "string",
-            "example": "COMPLETED"
-          }
-        }
-      },
-      "FinanceExpensePayload": {
+      "RoleClonePayload": {
         "type": "object",
         "properties": {
-          "categoryId": {
+          "name": {
             "type": "string",
-            "example": "expense-category-id"
+            "example": "Branch Manager Copy"
           },
-          "categoryName": {
+          "slug": {
             "type": "string",
-            "example": "Office Supplies"
+            "example": "branch-manager-copy"
           },
           "description": {
             "type": "string",
-            "example": "Printer paper purchase"
-          },
-          "vendor": {
-            "type": "string",
-            "example": "Stationery World"
-          },
-          "amount": {
-            "type": "number",
-            "example": 2500
-          },
-          "expenseDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-06-23"
-          },
-          "paymentMethod": {
-            "type": "string",
-            "example": "CASH"
-          },
-          "status": {
-            "type": "string",
-            "example": "PAID"
-          },
-          "note": {
-            "type": "string",
-            "example": "Monthly office expense"
-          }
-        }
-      },
-      "FinanceIncomePayload": {
-        "type": "object",
-        "properties": {
-          "categoryId": {
-            "type": "string",
-            "example": "income-category-id"
-          },
-          "categoryName": {
-            "type": "string",
-            "example": "Product Sales"
-          },
-          "description": {
-            "type": "string",
-            "example": "Cash sale income"
-          },
-          "source": {
-            "type": "string",
-            "example": "POS Counter"
-          },
-          "amount": {
-            "type": "number",
-            "example": 5000
-          },
-          "incomeDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-06-23"
-          },
-          "paymentMethod": {
-            "type": "string",
-            "example": "CASH"
-          },
-          "status": {
-            "type": "string",
-            "example": "RECEIVED"
-          },
-          "note": {
-            "type": "string",
-            "example": "Daily collection"
-          }
-        }
-      },
-      "BankAccountPayload": {
-        "type": "object",
-        "required": [
-          "accountName",
-          "bankName",
-          "accountNo"
-        ],
-        "properties": {
-          "accountName": {
-            "type": "string",
-            "example": "Main Business Account"
-          },
-          "bankName": {
-            "type": "string",
-            "example": "Dutch-Bangla Bank"
-          },
-          "accountNo": {
-            "type": "string",
-            "example": "1234567890"
-          },
-          "branch": {
-            "type": "string",
-            "example": "Uttara"
-          },
-          "accountType": {
-            "type": "string",
-            "example": "CURRENT"
-          },
-          "openingBalance": {
-            "type": "number",
-            "example": 100000
-          },
-          "currentBalance": {
-            "type": "number",
-            "example": 125000
+            "example": "Cloned role for the new branch"
           },
           "status": {
             "type": "boolean",
             "example": true
-          }
-        }
-      },
-      "MoneyTransferPayload": {
-        "type": "object",
-        "properties": {
-          "transferNo": {
-            "type": "string",
-            "example": "MT-2026-001"
-          },
-          "fromAccountId": {
-            "type": "string",
-            "example": "from-bank-account-id"
-          },
-          "toAccountId": {
-            "type": "string",
-            "example": "to-bank-account-id"
-          },
-          "fromAccount": {
-            "type": "string",
-            "example": "Cash Counter"
-          },
-          "toAccount": {
-            "type": "string",
-            "example": "Main Bank Account"
-          },
-          "amount": {
-            "type": "number",
-            "example": 10000
-          },
-          "transferDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-06-23"
-          },
-          "status": {
-            "type": "string",
-            "example": "COMPLETED"
-          },
-          "note": {
-            "type": "string",
-            "example": "Daily cash deposit"
-          }
-        }
-      },
-      "CouponPayload": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "example": "EID30"
-          },
-          "couponName": {
-            "type": "string",
-            "example": "Eid Festival Discount"
-          },
-          "discountType": {
-            "type": "string",
-            "example": "PERCENTAGE"
-          },
-          "discountValue": {
-            "type": "number",
-            "example": 30
-          },
-          "minimumPurchase": {
-            "type": "number",
-            "example": 5000
-          },
-          "maximumDiscount": {
-            "type": "number",
-            "example": 1500
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-06-01"
-          },
-          "expiryDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-08-01"
-          },
-          "usageLimit": {
-            "type": "number",
-            "example": 200
-          },
-          "usedCount": {
-            "type": "number",
-            "example": 92
-          },
-          "status": {
-            "type": "string",
-            "example": "ACTIVE"
-          }
-        }
-      },
-      "GiftCardPayload": {
-        "type": "object",
-        "properties": {
-          "cardNo": {
-            "type": "string",
-            "example": "GC-2026-1001"
-          },
-          "holderName": {
-            "type": "string",
-            "example": "Carl Evans"
-          },
-          "initialBalance": {
-            "type": "number",
-            "example": 5000
-          },
-          "currentBalance": {
-            "type": "number",
-            "example": 4200
-          },
-          "issueDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-01-01"
-          },
-          "expiryDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2027-01-01"
-          },
-          "status": {
-            "type": "string",
-            "example": "ACTIVE"
-          }
-        }
-      },
-      "DiscountPayload": {
-        "type": "object",
-        "properties": {
-          "discountName": {
-            "type": "string",
-            "example": "Electronics 15% Discount"
-          },
-          "code": {
-            "type": "string",
-            "example": "DISC-ELECTRO15"
-          },
-          "discountType": {
-            "type": "string",
-            "example": "PERCENTAGE"
-          },
-          "discountValue": {
-            "type": "number",
-            "example": 15
-          },
-          "appliesTo": {
-            "type": "string",
-            "example": "CATEGORY"
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-06-01"
-          },
-          "expiryDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2027-01-01"
-          },
-          "status": {
-            "type": "string",
-            "example": "ACTIVE"
-          }
-        }
-      },
-      "HrmEmployeePayload": {
-        "type": "object",
-        "properties": {
-          "fullName": {
-            "type": "string",
-            "example": "Udoy Chowdhury"
-          },
-          "employeeId": {
-            "type": "string",
-            "example": "EMP-314837"
-          },
-          "email": {
-            "type": "string",
-            "example": "employee@example.com"
-          },
-          "phone": {
-            "type": "string",
-            "example": "+8801700978285"
-          },
-          "departmentId": {
-            "type": "string",
-            "example": "department-id"
-          },
-          "positionId": {
-            "type": "string",
-            "example": "position-id"
-          },
-          "designationId": {
-            "type": "string",
-            "example": "designation-id"
-          },
-          "status": {
-            "type": "string",
-            "example": "ACTIVE"
-          },
-          "joiningDate": {
-            "type": "string",
-            "example": "2026-06-24"
-          },
-          "address": {
-            "type": "string",
-            "example": "Netrokona, Bangladesh"
-          },
-          "emergencyContactName": {
-            "type": "string",
-            "example": "Emergency Contact"
-          },
-          "emergencyContactPhone": {
-            "type": "string",
-            "example": "+8801700000000"
-          },
-          "notes": {
-            "type": "string",
-            "example": "Employee notes"
-          },
-          "photo": {
-            "type": "string",
-            "example": "data:image/jpeg;base64,..."
-          }
-        }
-      },
-      "HrmAttendancePayload": {
-        "type": "object",
-        "properties": {
-          "employeeId": {
-            "type": "string",
-            "example": "employee-id"
-          },
-          "date": {
-            "type": "string",
-            "example": "2026-06-24"
-          },
-          "checkIn": {
-            "type": "string",
-            "example": "2026-06-24T08:18:00.000Z"
-          },
-          "checkOut": {
-            "type": "string",
-            "example": "2026-06-24T18:20:00.000Z"
-          },
-          "workMinutes": {
-            "type": "number",
-            "example": 602
-          },
-          "location": {
-            "type": "string",
-            "example": "23.8103,90.4125"
-          },
-          "status": {
-            "type": "string",
-            "example": "PRESENT"
-          }
-        }
-      },
-      "HrmDepartmentPayload": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "R&D Innovation"
-          },
-          "code": {
-            "type": "string",
-            "example": "RND"
-          },
-          "description": {
-            "type": "string",
-            "example": "Research and development team"
-          },
-          "status": {
-            "type": "boolean",
-            "example": true
-          }
-        }
-      },
-      "HrmDesignationPayload": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "HR Head"
-          },
-          "code": {
-            "type": "string",
-            "example": "HRH"
-          },
-          "departmentId": {
-            "type": "string",
-            "example": "department-id"
-          },
-          "description": {
-            "type": "string",
-            "example": "Human resource head"
-          },
-          "status": {
-            "type": "boolean",
-            "example": true
-          }
-        }
-      },
-      "HrmShiftPayload": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Morning Shift"
-          },
-          "startTime": {
-            "type": "string",
-            "example": "09:00"
-          },
-          "endTime": {
-            "type": "string",
-            "example": "18:00"
-          },
-          "breakMinutes": {
-            "type": "number",
-            "example": 60
-          },
-          "status": {
-            "type": "string",
-            "example": "ACTIVE"
-          }
-        }
-      },
-      "HrmLeavePayload": {
-        "type": "object",
-        "properties": {
-          "employeeId": {
-            "type": "string",
-            "example": "employee-id"
-          },
-          "leaveType": {
-            "type": "string",
-            "example": "CASUAL"
-          },
-          "startDate": {
-            "type": "string",
-            "example": "2026-06-25"
-          },
-          "endDate": {
-            "type": "string",
-            "example": "2026-06-26"
-          },
-          "days": {
-            "type": "number",
-            "example": 2
-          },
-          "reason": {
-            "type": "string",
-            "example": "Personal work"
-          },
-          "status": {
-            "type": "string",
-            "example": "PENDING"
-          }
-        }
-      },
-      "HrmHolidayPayload": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Eid Holiday"
-          },
-          "date": {
-            "type": "string",
-            "example": "2026-06-17"
-          },
-          "type": {
-            "type": "string",
-            "example": "PUBLIC"
-          },
-          "description": {
-            "type": "string",
-            "example": "Public holiday"
-          },
-          "status": {
-            "type": "string",
-            "example": "ACTIVE"
-          }
-        }
-      },
-      "HrmPayrollPayload": {
-        "type": "object",
-        "properties": {
-          "employeeId": {
-            "type": "string",
-            "example": "employee-id"
-          },
-          "month": {
-            "type": "string",
-            "example": "2026-06"
-          },
-          "basicSalary": {
-            "type": "number",
-            "example": 50000
-          },
-          "allowances": {
-            "type": "number",
-            "example": 5000
-          },
-          "deductions": {
-            "type": "number",
-            "example": 1000
-          },
-          "netSalary": {
-            "type": "number",
-            "example": 54000
-          },
-          "paymentStatus": {
-            "type": "string",
-            "example": "PAID"
-          }
-        }
-      },
-      "PermissionItem": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "perm-products-view"
-          },
-          "module": {
-            "type": "string",
-            "example": "products"
-          },
-          "action": {
-            "type": "string",
-            "example": "view"
-          },
-          "key": {
-            "type": "string",
-            "example": "products.view"
-          },
-          "description": {
-            "type": "string",
-            "example": "View products"
           }
         }
       },
@@ -1575,6 +2119,561 @@ module.exports = {
           }
         }
       },
+      "SaleStatusPayload": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "COMPLETED"
+          }
+        }
+      },
+      "SettingsPagePayload": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Settings key/value object for the selected settings page.",
+            "additionalProperties": true,
+            "example": {
+              "companyName": "Zensoft POS",
+              "timezone": "Asia/Dhaka",
+              "currency": "BDT"
+            }
+          }
+        }
+      },
+      "StockAdjustmentPayload": {
+        "type": "object",
+        "required": [
+          "productId",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "example": "product-id"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 10
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "increase",
+              "decrease"
+            ],
+            "example": "increase"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Manual correction"
+          },
+          "warehouseId": {
+            "type": "string",
+            "example": "warehouse-id"
+          },
+          "storeId": {
+            "type": "string",
+            "example": "store-id"
+          }
+        }
+      },
+      "StockAlertSettingPayload": {
+        "type": "object",
+        "required": [
+          "quantityAlert"
+        ],
+        "properties": {
+          "quantityAlert": {
+            "type": "number",
+            "example": 5
+          }
+        }
+      },
+      "StockBatchPayload": {
+        "type": "object",
+        "required": [
+          "productId"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "example": "product-uuid"
+          },
+          "warehouseId": {
+            "type": "string",
+            "nullable": true,
+            "example": "warehouse-uuid"
+          },
+          "storeId": {
+            "type": "string",
+            "nullable": true,
+            "example": "store-uuid"
+          },
+          "batchNo": {
+            "type": "string",
+            "example": "BATCH-2026-001",
+            "description": "Generated automatically when omitted."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 50
+          },
+          "costPrice": {
+            "type": "number",
+            "minimum": 0,
+            "example": 75
+          },
+          "sellingPrice": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "example": 100
+          },
+          "manufacturedDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2026-07-01"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2027-07-01"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "StockNotificationGenerationData": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "integer",
+            "example": 4
+          },
+          "skipped": {
+            "type": "integer",
+            "example": 2
+          },
+          "lowStockProducts": {
+            "type": "integer",
+            "example": 3
+          },
+          "expiredBatches": {
+            "type": "integer",
+            "example": 1
+          },
+          "expiringSoonBatches": {
+            "type": "integer",
+            "example": 2
+          }
+        }
+      },
+      "StockTransferPayload": {
+        "type": "object",
+        "required": [
+          "productId",
+          "toWarehouseId",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "example": "product-id"
+          },
+          "toWarehouseId": {
+            "type": "string",
+            "example": "warehouse-id"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 5
+          }
+        }
+      },
+      "StorePayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Main Store"
+          },
+          "userName": {
+            "type": "string",
+            "example": "mainstore"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "store@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801712345678"
+          },
+          "address": {
+            "type": "string",
+            "example": "Dhaka"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "SubCategoryPayload": {
+        "type": "object",
+        "required": [
+          "name",
+          "categoryId"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Laptop"
+          },
+          "categoryId": {
+            "type": "string",
+            "example": "category-id"
+          },
+          "code": {
+            "type": "string",
+            "example": "SUB-001"
+          },
+          "description": {
+            "type": "string",
+            "example": "Laptop items"
+          },
+          "image": {
+            "type": "string",
+            "example": "https://example.com/image.png"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "SuperAdminCompanyPayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Zensoft Lab"
+          },
+          "company": {
+            "type": "string",
+            "example": "Zensoft Lab"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@zensoftlab.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801000000000"
+          },
+          "domain": {
+            "type": "string",
+            "example": "zensoftlab.com"
+          },
+          "address": {
+            "type": "string",
+            "example": "Dhaka, Bangladesh"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "example": "Active"
+          }
+        }
+      },
+      "SuperAdminDomainPayload": {
+        "type": "object",
+        "required": [
+          "companyName",
+          "domain"
+        ],
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "example": "Zensoft Lab"
+          },
+          "domain": {
+            "type": "string",
+            "example": "zensoftlab.com"
+          },
+          "provider": {
+            "type": "string",
+            "example": "Cloudflare"
+          },
+          "plan": {
+            "type": "string",
+            "example": "Business"
+          },
+          "sslStatus": {
+            "type": "string",
+            "example": "Active"
+          },
+          "renewalDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-05-23"
+          },
+          "status": {
+            "type": "string",
+            "example": "Connected"
+          },
+          "note": {
+            "type": "string",
+            "example": "Primary client domain"
+          }
+        }
+      },
+      "SuperAdminPackagePayload": {
+        "type": "object",
+        "required": [
+          "packageName"
+        ],
+        "properties": {
+          "packageName": {
+            "type": "string",
+            "example": "Business"
+          },
+          "packageCode": {
+            "type": "string",
+            "example": "BUSINESS"
+          },
+          "price": {
+            "type": "number",
+            "example": 79
+          },
+          "billingCycle": {
+            "type": "string",
+            "example": "Monthly"
+          },
+          "maxUsers": {
+            "type": "integer",
+            "example": 25
+          },
+          "maxStores": {
+            "type": "integer",
+            "example": 5
+          },
+          "features": {
+            "type": "string",
+            "example": "POS, Inventory, Reports, HRM"
+          },
+          "description": {
+            "type": "string",
+            "example": "Growing business package"
+          },
+          "status": {
+            "type": "string",
+            "example": "Active"
+          }
+        }
+      },
+      "SuperAdminResourceListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "example": 25
+              },
+              "page": {
+                "type": "integer",
+                "example": 1
+              },
+              "limit": {
+                "type": "integer",
+                "example": 10
+              },
+              "totalPages": {
+                "type": "integer",
+                "example": 3
+              }
+            }
+          }
+        }
+      },
+      "SuperAdminTransactionPayload": {
+        "type": "object",
+        "required": [
+          "companyName",
+          "packageName",
+          "amount"
+        ],
+        "properties": {
+          "transactionNo": {
+            "type": "string",
+            "example": "TXN-12345678"
+          },
+          "companyName": {
+            "type": "string",
+            "example": "Zensoft Lab"
+          },
+          "packageName": {
+            "type": "string",
+            "example": "Business"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "example": "Card"
+          },
+          "amount": {
+            "type": "number",
+            "example": 79
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "status": {
+            "type": "string",
+            "example": "Paid"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-06-29"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-06-29"
+          },
+          "note": {
+            "type": "string",
+            "example": "Subscription payment"
+          }
+        }
+      },
+      "SupplierPayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "SUP-001"
+          },
+          "name": {
+            "type": "string",
+            "example": "ABC Supplier"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "supplier@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801712345678"
+          },
+          "country": {
+            "type": "string",
+            "example": "Bangladesh"
+          },
+          "image": {
+            "type": "string",
+            "example": "https://example.com/supplier.png"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "UnitPayload": {
+        "type": "object",
+        "required": [
+          "name",
+          "shortName"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Kilogram"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "kg"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "UpdateUserPayload": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Updated User"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "updated@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "NewPass@123456"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801700000000"
+          },
+          "roleId": {
+            "type": "string",
+            "example": "role-manager"
+          },
+          "status": {
+            "type": "string",
+            "example": "ACTIVE"
+          }
+        }
+      },
       "UserItem": {
         "type": "object",
         "properties": {
@@ -1631,398 +2730,7 @@ module.exports = {
           }
         }
       },
-      "CreateUserPayload": {
-        "type": "object",
-        "required": [
-          "fullName",
-          "email",
-          "password"
-        ],
-        "properties": {
-          "fullName": {
-            "type": "string",
-            "example": "Role Test User"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "role-test@zensoftlab.com"
-          },
-          "password": {
-            "type": "string",
-            "example": "Test@123456"
-          },
-          "phone": {
-            "type": "string",
-            "example": "+8801700000000"
-          },
-          "roleId": {
-            "type": "string",
-            "example": "role-tester"
-          },
-          "status": {
-            "type": "string",
-            "example": "ACTIVE"
-          }
-        }
-      },
-      "UpdateUserPayload": {
-        "type": "object",
-        "properties": {
-          "fullName": {
-            "type": "string",
-            "example": "Updated User"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "updated@example.com"
-          },
-          "password": {
-            "type": "string",
-            "example": "NewPass@123456"
-          },
-          "phone": {
-            "type": "string",
-            "example": "+8801700000000"
-          },
-          "roleId": {
-            "type": "string",
-            "example": "role-manager"
-          },
-          "status": {
-            "type": "string",
-            "example": "ACTIVE"
-          }
-        }
-      },
-      "AuthUserWithPermissions": {
-        "type": "object",
-        "properties": {
-          "user": {
-            "$ref": "#/components/schemas/UserItem"
-          },
-          "token": {
-            "type": "string",
-            "example": "jwt-token"
-          },
-          "permissions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "example": [
-              "dashboard.view",
-              "products.view",
-              "users.view"
-            ]
-          }
-        }
-      },
-      "DeleteAccountRequestPayload": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string",
-            "example": "user_123"
-          },
-          "reason": {
-            "type": "string",
-            "example": "Duplicate account created by mistake"
-          },
-          "notes": {
-            "type": "string",
-            "example": "Please verify before completing the request"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "APPROVED",
-              "REJECTED",
-              "CANCELLED",
-              "COMPLETED"
-            ],
-            "example": "PENDING"
-          }
-        }
-      },
-      "DeleteAccountRequestStatusPayload": {
-        "type": "object",
-        "required": [
-          "status"
-        ],
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "APPROVED",
-              "REJECTED",
-              "CANCELLED",
-              "COMPLETED"
-            ],
-            "example": "APPROVED"
-          },
-          "adminNote": {
-            "type": "string",
-            "example": "Approved after review"
-          }
-        }
-      },
-      "NotificationPayload": {
-        "type": "object",
-        "required": [
-          "title",
-          "message"
-        ],
-        "properties": {
-          "title": {
-            "type": "string",
-            "example": "Low Stock Alert"
-          },
-          "message": {
-            "type": "string",
-            "example": "Product stock is below alert quantity."
-          },
-          "type": {
-            "type": "string",
-            "example": "stock"
-          },
-          "link": {
-            "type": "string",
-            "example": "/stock/manage"
-          },
-          "targetUserId": {
-            "type": "string",
-            "example": "user_123"
-          },
-          "metadata": {
-            "type": "object",
-            "additionalProperties": true
-          }
-        }
-      },
-      "MessagePayload": {
-        "type": "object",
-        "required": [
-          "subject",
-          "message"
-        ],
-        "properties": {
-          "subject": {
-            "type": "string",
-            "example": "New support message"
-          },
-          "message": {
-            "type": "string",
-            "example": "A new message has been received."
-          },
-          "senderName": {
-            "type": "string",
-            "example": "Admin"
-          },
-          "senderEmail": {
-            "type": "string",
-            "example": "admin@zensoftlab.com"
-          },
-          "targetUserId": {
-            "type": "string",
-            "example": "user_123"
-          },
-          "link": {
-            "type": "string",
-            "example": "/messages"
-          }
-        }
-      },
-      "ProfilePayload": {
-        "type": "object",
-        "properties": {
-          "fullName": {
-            "type": "string",
-            "example": "Udoy Chowdhury"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "admin@zensoftlab.com"
-          },
-          "phone": {
-            "type": "string",
-            "example": "+8801700000000"
-          },
-          "avatar": {
-            "type": "string",
-            "description": "Image URL or compressed base64 data URL"
-          }
-        }
-      },
-      "ProfilePasswordPayload": {
-        "type": "object",
-        "required": [
-          "currentPassword",
-          "newPassword"
-        ],
-        "properties": {
-          "currentPassword": {
-            "type": "string",
-            "format": "password",
-            "example": "Admin@12345"
-          },
-          "newPassword": {
-            "type": "string",
-            "format": "password",
-            "example": "NewAdmin@12345"
-          }
-        }
-      },
-      "SettingsPagePayload": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "object",
-            "description": "Settings key/value object for the selected settings page.",
-            "additionalProperties": true,
-            "example": {
-              "companyName": "Zensoft POS",
-              "timezone": "Asia/Dhaka",
-              "currency": "BDT"
-            }
-          }
-        }
-      },
-      "ProductMultipartPayload": {
-        "type": "object",
-        "required": [
-          "name",
-          "sku",
-          "categoryId",
-          "price"
-        ],
-        "properties": {
-          "storeId": {
-            "type": "string",
-            "example": "store-id"
-          },
-          "warehouseId": {
-            "type": "string",
-            "example": "warehouse-id"
-          },
-          "name": {
-            "type": "string",
-            "example": "Dell PC"
-          },
-          "productName": {
-            "type": "string",
-            "example": "Dell PC"
-          },
-          "slug": {
-            "type": "string",
-            "example": "dell-pc"
-          },
-          "sku": {
-            "type": "string",
-            "example": "PT0011"
-          },
-          "sellingType": {
-            "type": "string",
-            "example": "Variant"
-          },
-          "categoryId": {
-            "type": "string",
-            "example": "category-id"
-          },
-          "subCategoryId": {
-            "type": "string",
-            "example": "subcategory-id"
-          },
-          "brandId": {
-            "type": "string",
-            "example": "brand-id"
-          },
-          "unitId": {
-            "type": "string",
-            "example": "unit-id"
-          },
-          "itemCode": {
-            "type": "string",
-            "example": "ITM-3689421-995"
-          },
-          "barcodeSymbology": {
-            "type": "string",
-            "example": "EAN-13"
-          },
-          "description": {
-            "type": "string",
-            "example": "Product description"
-          },
-          "productType": {
-            "type": "string",
-            "enum": [
-              "SIMPLE",
-              "VARIABLE"
-            ],
-            "example": "SIMPLE"
-          },
-          "quantity": {
-            "type": "number",
-            "example": 50
-          },
-          "quantityAlert": {
-            "type": "number",
-            "example": 10
-          },
-          "costPrice": {
-            "type": "number",
-            "example": 700
-          },
-          "price": {
-            "type": "number",
-            "example": 1259
-          },
-          "taxType": {
-            "type": "string",
-            "example": "Exclusive"
-          },
-          "discountType": {
-            "type": "string",
-            "example": "Fixed"
-          },
-          "discountValue": {
-            "type": "number",
-            "example": 0
-          },
-          "image": {
-            "type": "string",
-            "format": "binary",
-            "description": "Product image file. Max 5MB. Only image/* MIME types are allowed."
-          },
-          "warrantyId": {
-            "type": "string",
-            "example": "warranty-id"
-          },
-          "manufacturer": {
-            "type": "string",
-            "example": "Dell"
-          },
-          "manufacturedDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-01-01"
-          },
-          "expiryDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2027-01-01"
-          },
-          "status": {
-            "type": "boolean",
-            "example": true
-          }
-        }
-      },
-      "SuperAdminCompanyPayload": {
+      "WarehousePayload": {
         "type": "object",
         "required": [
           "name"
@@ -2030,465 +2738,156 @@ module.exports = {
         "properties": {
           "name": {
             "type": "string",
-            "example": "Zensoft Lab"
+            "example": "Main Warehouse"
           },
-          "company": {
+          "contactPerson": {
             "type": "string",
-            "example": "Zensoft Lab"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "example": "admin@zensoftlab.com"
+            "example": "John Doe"
           },
           "phone": {
             "type": "string",
-            "example": "+8801000000000"
-          },
-          "domain": {
-            "type": "string",
-            "example": "zensoftlab.com"
+            "example": "+8801712345678"
           },
           "address": {
             "type": "string",
-            "example": "Dhaka, Bangladesh"
+            "example": "Dhaka"
+          },
+          "totalProducts": {
+            "type": "number",
+            "example": 100
+          },
+          "stock": {
+            "type": "number",
+            "example": 500
+          },
+          "qty": {
+            "type": "number",
+            "example": 50
           },
           "status": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "example": "Active"
+            "type": "boolean",
+            "example": true
           }
         }
       },
-      "SuperAdminPackagePayload": {
+      "WarrantyPayload": {
         "type": "object",
         "required": [
-          "packageName"
+          "name"
         ],
         "properties": {
-          "packageName": {
+          "name": {
             "type": "string",
-            "example": "Business"
-          },
-          "packageCode": {
-            "type": "string",
-            "example": "BUSINESS"
-          },
-          "price": {
-            "type": "number",
-            "example": 79
-          },
-          "billingCycle": {
-            "type": "string",
-            "example": "Monthly"
-          },
-          "maxUsers": {
-            "type": "integer",
-            "example": 25
-          },
-          "maxStores": {
-            "type": "integer",
-            "example": 5
-          },
-          "features": {
-            "type": "string",
-            "example": "POS, Inventory, Reports, HRM"
+            "example": "1 Year Warranty"
           },
           "description": {
             "type": "string",
-            "example": "Growing business package"
+            "example": "One year service warranty"
+          },
+          "duration": {
+            "type": "string",
+            "example": "12 Months"
           },
           "status": {
-            "type": "string",
-            "example": "Active"
-          }
-        }
-      },
-      "SuperAdminDomainPayload": {
-        "type": "object",
-        "required": [
-          "companyName",
-          "domain"
-        ],
-        "properties": {
-          "companyName": {
-            "type": "string",
-            "example": "Zensoft Lab"
-          },
-          "domain": {
-            "type": "string",
-            "example": "zensoftlab.com"
-          },
-          "provider": {
-            "type": "string",
-            "example": "Cloudflare"
-          },
-          "plan": {
-            "type": "string",
-            "example": "Business"
-          },
-          "sslStatus": {
-            "type": "string",
-            "example": "Active"
-          },
-          "renewalDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2027-05-23"
-          },
-          "status": {
-            "type": "string",
-            "example": "Connected"
-          },
-          "note": {
-            "type": "string",
-            "example": "Primary client domain"
-          }
-        }
-      },
-      "SuperAdminTransactionPayload": {
-        "type": "object",
-        "required": [
-          "companyName",
-          "packageName",
-          "amount"
-        ],
-        "properties": {
-          "transactionNo": {
-            "type": "string",
-            "example": "TXN-12345678"
-          },
-          "companyName": {
-            "type": "string",
-            "example": "Zensoft Lab"
-          },
-          "packageName": {
-            "type": "string",
-            "example": "Business"
-          },
-          "paymentMethod": {
-            "type": "string",
-            "example": "Card"
-          },
-          "amount": {
-            "type": "number",
-            "example": 79
-          },
-          "currency": {
-            "type": "string",
-            "example": "USD"
-          },
-          "status": {
-            "type": "string",
-            "example": "Paid"
-          },
-          "purchaseDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-06-29"
-          },
-          "expiryDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2027-06-29"
-          },
-          "note": {
-            "type": "string",
-            "example": "Subscription payment"
-          }
-        }
-      },
-      "SuperAdminResourceListResponse": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
-          },
-          "summary": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "pagination": {
-            "type": "object",
-            "properties": {
-              "total": {
-                "type": "integer",
-                "example": 25
-              },
-              "page": {
-                "type": "integer",
-                "example": 1
-              },
-              "limit": {
-                "type": "integer",
-                "example": 10
-              },
-              "totalPages": {
-                "type": "integer",
-                "example": 3
-              }
-            }
-          }
-        }
-      },
-      "PosScanSession": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "150ca7b8f874b8a3e336ff1b"
-          },
-          "token": {
-            "type": "string",
-            "example": "5e77f7a9a99deedbb4c745f62f5c0ba769d0389d3cd1c7dd"
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-07-07T09:30:00.000Z"
-          },
-          "scanCount": {
-            "type": "integer",
-            "example": 0
-          },
-          "lastScan": {
-            "nullable": true,
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "example": "8f4a7d9c012abc345def6789"
-                  },
-                  "code": {
-                    "type": "string",
-                    "example": "ITM-50020"
-                  },
-                  "createdAt": {
-                    "type": "string",
-                    "format": "date-time",
-                    "example": "2026-07-07T09:12:30.000Z"
-                  }
-                }
-              }
-            ]
-          }
-        }
-      },
-      "PosRemoteScanPayload": {
-        "type": "object",
-        "required": [
-          "token",
-          "code"
-        ],
-        "properties": {
-          "token": {
-            "type": "string",
-            "example": "5e77f7a9a99deedbb4c745f62f5c0ba769d0389d3cd1c7dd"
-          },
-          "code": {
-            "type": "string",
-            "example": "ITM-50020",
-            "description": "Scanned SKU, item code, barcode value, QR value, or JSON QR payload value."
-          }
-        }
-      },
-      "PosRemoteScanResult": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "8f4a7d9c012abc345def6789"
-          },
-          "code": {
-            "type": "string",
-            "example": "ITM-50020"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-07-07T09:12:30.000Z"
-          }
-        }
-      },
-      "CurrencyOption": {
-        "type": "object",
-        "properties": {
-          "countryCode": {
-            "type": "string",
-            "example": "BD"
-          },
-          "countryName": {
-            "type": "string",
-            "example": "Bangladesh"
-          },
-          "currencyCode": {
-            "type": "string",
-            "example": "BDT"
-          },
-          "currencyName": {
-            "type": "string",
-            "example": "Bangladeshi Taka"
-          },
-          "symbol": {
-            "type": "string",
-            "example": "৳"
-          },
-          "locale": {
-            "type": "string",
-            "example": "en-BD"
-          },
-          "rateFromBase": {
-            "type": "number",
-            "example": 1
-          },
-          "decimalPlaces": {
-            "type": "integer",
-            "example": 0
-          }
-        }
-      },
-      "CurrencyStateData": {
-        "type": "object",
-        "properties": {
-          "baseCurrencyCode": {
-            "type": "string",
-            "example": "BDT"
-          },
-          "selectedCurrencyCode": {
-            "type": "string",
-            "example": "USD"
-          },
-          "selectedCurrency": {
-            "$ref": "#/components/schemas/CurrencyOption"
-          },
-          "currencies": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CurrencyOption"
-            }
-          }
-        }
-      },
-      "CurrencyPreferencePayload": {
-        "type": "object",
-        "required": [
-          "currencyCode"
-        ],
-        "properties": {
-          "currencyCode": {
-            "type": "string",
-            "description": "Selected currency code. selectedCurrencyCode is also accepted by the backend for compatibility.",
-            "enum": [
-              "BDT",
-              "USD",
-              "GBP",
-              "EUR",
-              "INR",
-              "AED"
-            ],
-            "example": "USD"
-          }
-        }
-      },
-      "CurrencyConvertPayload": {
-        "type": "object",
-        "required": [
-          "amount"
-        ],
-        "properties": {
-          "amount": {
-            "type": "number",
-            "description": "Amount stored in the base currency BDT.",
-            "example": 7900
-          },
-          "currencyCode": {
-            "type": "string",
-            "description": "Target currency code. If omitted, backend uses the saved selected currency.",
-            "enum": [
-              "BDT",
-              "USD",
-              "GBP",
-              "EUR",
-              "INR",
-              "AED"
-            ],
-            "example": "USD"
-          }
-        }
-      },
-      "CurrencyConvertData": {
-        "type": "object",
-        "properties": {
-          "baseCurrencyCode": {
-            "type": "string",
-            "example": "BDT"
-          },
-          "amount": {
-            "type": "number",
-            "example": 7900
-          },
-          "currencyCode": {
-            "type": "string",
-            "example": "USD"
-          },
-          "rateFromBase": {
-            "type": "number",
-            "example": 0.0082
-          },
-          "convertedAmount": {
-            "type": "number",
-            "example": 64.78
+            "type": "boolean",
+            "example": true
           }
         }
       }
     }
   },
   "paths": {
-    "/health": {
+    "/audit-logs": {
       "get": {
-        "summary": "API health check",
         "tags": [
-          "Health"
+          "Audit Logs"
         ],
-        "responses": {
-          "200": {
-            "description": "API health check successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
+        "summary": "List and filter audit logs",
+        "description": "Requires any of auditLogs.view, settings.view or superadmin.view. Normal users are automatically restricted to their own company; Super Admin may optionally filter by companyId.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "module",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "SUCCESS"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "in": "query",
+            "name": "userId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "companyId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Super Admin only."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
             }
           }
-        },
-        "security": []
-      }
-    },
-    "/protected-test": {
-      "get": {
-        "summary": "Test protected route",
-        "tags": [
-          "Auth"
         ],
         "responses": {
           "200": {
-            "description": "Test protected route successful",
+            "description": "Audit logs fetched successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -2506,15 +2905,85 @@ module.exports = {
         }
       }
     },
-    "/permission-test": {
-      "get": {
-        "summary": "Test permission route",
+    "/audit-logs/{id}": {
+      "delete": {
         "tags": [
-          "Auth"
+          "Audit Logs"
+        ],
+        "summary": "Delete one audit log",
+        "description": "Requires any of auditLogs.delete, settings.manage or superadmin.manage. Company scoping is enforced for non-Super Admin users.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Resource ID"
+          }
         ],
         "responses": {
           "200": {
-            "description": "Test permission route successful",
+            "description": "Audit log deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Audit log not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit-logs/prune": {
+      "post": {
+        "tags": [
+          "Audit Logs"
+        ],
+        "summary": "Delete old audit logs by retention age",
+        "description": "Requires any of auditLogs.delete, settings.manage or superadmin.manage. olderThanDays may be sent in the JSON body or query string. The minimum is one day and the default is 90 days.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "olderThanDays",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 90
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditLogPrunePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Old audit logs deleted successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -2573,6 +3042,39 @@ module.exports = {
         }
       }
     },
+    "/auth/login-preview": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Preview user identity before login",
+        "description": "Public endpoint used by the login screen to display the matching user name/avatar/status. It never returns password data.",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "email",
+            "schema": {
+              "type": "string",
+              "format": "email"
+            },
+            "description": "Email to preview. An empty email returns user: null."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Login user preview fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/me": {
       "get": {
         "summary": "Get current authenticated user with role and permissions",
@@ -2599,15 +3101,262 @@ module.exports = {
         }
       }
     },
-    "/stores": {
+    "/backup/companies": {
       "get": {
-        "summary": "Get all stores",
         "tags": [
-          "Stores"
+          "Backup & Restore"
+        ],
+        "summary": "List companies available for backup",
+        "description": "Requires settings.update. Super Admin receives all companies and may select one. A normal company user receives only their own company.",
+        "responses": {
+          "200": {
+            "description": "Backup companies fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "companies": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BackupCompanyItem"
+                          }
+                        },
+                        "selectedCompanyId": {
+                          "type": "string"
+                        },
+                        "canSelectCompany": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A company-scoped account is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.update"
+          }
+        }
+      }
+    },
+    "/backup/export": {
+      "get": {
+        "tags": [
+          "Backup & Restore"
+        ],
+        "summary": "Download a company-scoped JSON backup",
+        "description": "Requires settings.update. Normal users can export only their own company. Super Admin may supply companyId. Passwords are excluded, sensitive settings are redacted, SHA-256 integrity metadata is included and a successful export is written to AuditLog.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "companyId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Target company. Required for a company-less Super Admin; normal users may only use their own company ID."
+          }
         ],
         "responses": {
           "200": {
-            "description": "Get all stores successful",
+            "description": "JSON backup file",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Attachment filename."
+              },
+              "X-Backup-Checksum": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "SHA-256 checksum of the backup data section."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Select a company before creating the backup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not authorized to back up another company",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Company not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/backup/history": {
+      "get": {
+        "tags": [
+          "Backup & Restore"
+        ],
+        "summary": "Get recent company backup download history",
+        "description": "Requires settings.update. Returns the latest 20 successful backup exports stored in AuditLog. Non-Super Admin users cannot request another company.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "companyId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Required for a company-less Super Admin; ignored unless authorized."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backup history fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "You cannot view backup history for another company",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/backup/restore/preview": {
+      "post": {
+        "tags": [
+          "Backup & Restore"
+        ],
+        "summary": "Validate a backup file before restore",
+        "description": "Requires settings.update. Performs a read-only compatibility preview. No database record is inserted, updated or deleted. Validates JSON format, backup version, company ownership, SHA-256 integrity, record counts and unexpected password fields. Maximum file size: 25 MB.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupRestorePreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Backup preview completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BackupRestorePreviewData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing file, invalid JSON or unsupported upload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.update"
+          },
+          "413": {
+            "description": "Backup file exceeds 25 MB"
+          }
+        }
+      }
+    },
+    "/billers": {
+      "get": {
+        "summary": "Get all billers",
+        "tags": [
+          "Billers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get all billers successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -2657,13 +3406,13 @@ module.exports = {
         ]
       },
       "post": {
-        "summary": "Create store",
+        "summary": "Create biller",
         "tags": [
-          "Stores"
+          "Billers"
         ],
         "responses": {
           "201": {
-            "description": "Create store successful",
+            "description": "Create biller successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -2694,22 +3443,22 @@ module.exports = {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StorePayload"
+                "$ref": "#/components/schemas/BillerPayload"
               }
             }
           }
         }
       }
     },
-    "/stores/{id}": {
+    "/billers/{id}": {
       "get": {
-        "summary": "Get store by ID",
+        "summary": "Get biller by ID",
         "tags": [
-          "Stores"
+          "Billers"
         ],
         "responses": {
           "200": {
-            "description": "Get store by ID successful",
+            "description": "Get biller by ID successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -2748,13 +3497,13 @@ module.exports = {
         ]
       },
       "put": {
-        "summary": "Update store",
+        "summary": "Update biller",
         "tags": [
-          "Stores"
+          "Billers"
         ],
         "responses": {
           "200": {
-            "description": "Update store successful",
+            "description": "Update biller successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -2806,813 +3555,20 @@ module.exports = {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StorePayload"
+                "$ref": "#/components/schemas/BillerPayload"
               }
             }
           }
         }
       },
       "delete": {
-        "summary": "Delete store",
+        "summary": "Delete biller",
         "tags": [
-          "Stores"
+          "Billers"
         ],
         "responses": {
           "200": {
-            "description": "Delete store successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/warehouses": {
-      "get": {
-        "summary": "Get all warehouses",
-        "tags": [
-          "Warehouses"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get all warehouses successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create warehouse",
-        "tags": [
-          "Warehouses"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create warehouse successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WarehousePayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/warehouses/{id}": {
-      "get": {
-        "summary": "Get warehouse by ID",
-        "tags": [
-          "Warehouses"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get warehouse by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      },
-      "put": {
-        "summary": "Update warehouse",
-        "tags": [
-          "Warehouses"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update warehouse successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WarehousePayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete warehouse",
-        "tags": [
-          "Warehouses"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete warehouse successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/categories": {
-      "get": {
-        "summary": "Get all categories",
-        "tags": [
-          "Categories"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get all categories successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create category",
-        "tags": [
-          "Categories"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create category successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CategoryPayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/categories/{id}": {
-      "get": {
-        "summary": "Get category by ID",
-        "tags": [
-          "Categories"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get category by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      },
-      "put": {
-        "summary": "Update category",
-        "tags": [
-          "Categories"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update category successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CategoryPayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete category",
-        "tags": [
-          "Categories"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete category successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/sub-categories": {
-      "get": {
-        "summary": "Get all sub categories",
-        "tags": [
-          "Sub Categories"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get all sub categories successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "categoryId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create sub category",
-        "tags": [
-          "Sub Categories"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create sub category successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubCategoryPayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/sub-categories/{id}": {
-      "get": {
-        "summary": "Get sub category by ID",
-        "tags": [
-          "Sub Categories"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get sub category by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      },
-      "put": {
-        "summary": "Update sub category",
-        "tags": [
-          "Sub Categories"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update sub category successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubCategoryPayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete sub category",
-        "tags": [
-          "Sub Categories"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete sub category successful",
+            "description": "Delete biller successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -3916,15 +3872,15 @@ module.exports = {
         ]
       }
     },
-    "/units": {
+    "/categories": {
       "get": {
-        "summary": "Get all units",
+        "summary": "Get all categories",
         "tags": [
-          "Units"
+          "Categories"
         ],
         "responses": {
           "200": {
-            "description": "Get all units successful",
+            "description": "Get all categories successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -3974,13 +3930,13 @@ module.exports = {
         ]
       },
       "post": {
-        "summary": "Create unit",
+        "summary": "Create category",
         "tags": [
-          "Units"
+          "Categories"
         ],
         "responses": {
           "201": {
-            "description": "Create unit successful",
+            "description": "Create category successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -4011,22 +3967,22 @@ module.exports = {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UnitPayload"
+                "$ref": "#/components/schemas/CategoryPayload"
               }
             }
           }
         }
       }
     },
-    "/units/{id}": {
+    "/categories/{id}": {
       "get": {
-        "summary": "Get unit by ID",
+        "summary": "Get category by ID",
         "tags": [
-          "Units"
+          "Categories"
         ],
         "responses": {
           "200": {
-            "description": "Get unit by ID successful",
+            "description": "Get category by ID successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -4065,13 +4021,13 @@ module.exports = {
         ]
       },
       "put": {
-        "summary": "Update unit",
+        "summary": "Update category",
         "tags": [
-          "Units"
+          "Categories"
         ],
         "responses": {
           "200": {
-            "description": "Update unit successful",
+            "description": "Update category successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -4123,20 +4079,20 @@ module.exports = {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UnitPayload"
+                "$ref": "#/components/schemas/CategoryPayload"
               }
             }
           }
         }
       },
       "delete": {
-        "summary": "Delete unit",
+        "summary": "Delete category",
         "tags": [
-          "Units"
+          "Categories"
         ],
         "responses": {
           "200": {
-            "description": "Delete unit successful",
+            "description": "Delete category successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -4178,2826 +4134,178 @@ module.exports = {
         ]
       }
     },
-    "/warranties": {
+    "/currency": {
       "get": {
-        "summary": "Get all warranties",
         "tags": [
-          "Warranties"
+          "Currency"
         ],
+        "summary": "Get currency options and selected preference",
+        "description": "Returns the base currency, selected currency and supported country/currency list. Currency rates are calculated from the base currency BDT. The frontend header country selector and settings currency page use this endpoint to stay synced.",
         "responses": {
           "200": {
-            "description": "Get all warranties successful",
+            "description": "Currency options fetched successfully",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Currency options fetched successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CurrencyStateData"
+                    }
+                  }
                 }
               }
             }
           },
           "401": {
             "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create warranty",
-        "tags": [
-          "Warranties"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create warranty successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WarrantyPayload"
-              }
-            }
           }
         }
       }
     },
-    "/warranties/{id}": {
-      "get": {
-        "summary": "Get warranty by ID",
-        "tags": [
-          "Warranties"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get warranty by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      },
-      "put": {
-        "summary": "Update warranty",
-        "tags": [
-          "Warranties"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update warranty successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WarrantyPayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete warranty",
-        "tags": [
-          "Warranties"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete warranty successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/products": {
-      "get": {
-        "summary": "Get all products",
-        "tags": [
-          "Products"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get all products successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "categoryId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "subCategoryId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "brandId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "storeId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "warehouseId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
+    "/currency/convert": {
       "post": {
-        "summary": "Create product",
         "tags": [
-          "Products"
+          "Currency"
         ],
-        "responses": {
-          "201": {
-            "description": "Create product successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
+        "summary": "Convert BDT amount to selected currency",
+        "description": "Converts a numeric amount stored in base currency BDT to the requested currency. This endpoint is useful when the frontend needs backend-verified conversion for a single amount.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProductPayload"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductMultipartPayload"
+                "$ref": "#/components/schemas/CurrencyConvertPayload"
               }
             }
           }
         },
-        "description": "Requires products.create permission. Supports JSON payload or multipart/form-data with image file field named image."
-      }
-    },
-    "/products/generate/sku": {
-      "get": {
-        "summary": "Generate product SKU",
-        "tags": [
-          "Products"
-        ],
         "responses": {
           "200": {
-            "description": "Generate product SKU successful",
+            "description": "Currency converted successfully",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/products/generate/item-code": {
-      "get": {
-        "summary": "Generate product item code",
-        "tags": [
-          "Products"
-        ],
-        "responses": {
-          "200": {
-            "description": "Generate product item code successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/products/barcode-qr/options": {
-      "get": {
-        "summary": "Get barcode and QR print options",
-        "tags": [
-          "Products"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get barcode and QR print options successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/products/barcode-qr/products": {
-      "get": {
-        "summary": "Search products for barcode and QR print",
-        "tags": [
-          "Products"
-        ],
-        "responses": {
-          "200": {
-            "description": "Search products for barcode and QR print successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "storeId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "warehouseId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/products/reports/expired": {
-      "get": {
-        "summary": "Get expired products report",
-        "tags": [
-          "Products"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get expired products report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/products/reports/low-stock": {
-      "get": {
-        "summary": "Get low stock products report",
-        "tags": [
-          "Products"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get low stock products report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "categoryId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "storeId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "warehouseId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/products/import": {
-      "post": {
-        "summary": "Import products from Excel or CSV",
-        "tags": [
-          "Products"
-        ],
-        "responses": {
-          "201": {
-            "description": "Import products from Excel or CSV successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Currency converted successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CurrencyConvertData"
+                    }
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
+            "description": "Unsupported currency selected"
           },
           "401": {
             "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductImportRequest"
-              }
-            }
-          }
-        },
-        "description": "Requires products.create permission. Upload a single Excel/CSV file using form field file."
+        }
       }
     },
-    "/products/{id}": {
-      "get": {
-        "summary": "Get product by ID",
-        "tags": [
-          "Products"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get product by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      },
+    "/currency/preference": {
       "put": {
-        "summary": "Update product",
         "tags": [
-          "Products"
+          "Currency"
         ],
-        "responses": {
-          "200": {
-            "description": "Update product successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductPayload"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductMultipartPayload"
-              }
-            }
-          }
-        },
-        "description": "Requires products.update permission. Supports JSON payload or multipart/form-data with image file field named image."
-      },
-      "delete": {
-        "summary": "Delete product",
-        "tags": [
-          "Products"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete product successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/sales/dashboard": {
-      "get": {
-        "summary": "Get sales dashboard",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get sales dashboard successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "countryRange",
-            "schema": {
-              "type": "string",
-              "example": "this_week"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/sales/online-orders": {
-      "get": {
-        "summary": "Get online orders",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get online orders successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "countryRange",
-            "schema": {
-              "type": "string",
-              "example": "this_week"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/sales/pos-orders": {
-      "get": {
-        "summary": "Get POS orders",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get POS orders successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "countryRange",
-            "schema": {
-              "type": "string",
-              "example": "this_week"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/sales/invoices": {
-      "get": {
-        "summary": "Get invoices",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get invoices successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "countryRange",
-            "schema": {
-              "type": "string",
-              "example": "this_week"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/sales/returns": {
-      "get": {
-        "summary": "Get sales returns",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get sales returns successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "countryRange",
-            "schema": {
-              "type": "string",
-              "example": "this_week"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/sales/quotations": {
-      "get": {
-        "summary": "Get quotations",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get quotations successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "countryRange",
-            "schema": {
-              "type": "string",
-              "example": "this_week"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/sales/pos/split-hold-bills": {
-      "get": {
-        "summary": "Get POS split and hold bills",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get POS split and hold bills successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "countryRange",
-            "schema": {
-              "type": "string",
-              "example": "this_week"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/sales/pos/return-exchange": {
-      "get": {
-        "summary": "Get POS return exchange data",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get POS return exchange data successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "countryRange",
-            "schema": {
-              "type": "string",
-              "example": "this_week"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/sales/pos/multi-payment-support": {
-      "get": {
-        "summary": "Get POS multi-payment support data",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get POS multi-payment support data successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "countryRange",
-            "schema": {
-              "type": "string",
-              "example": "this_week"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/sales/{id}": {
-      "get": {
-        "summary": "Get /sales/:id",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get /sales/:id successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/sales/{id}/status": {
-      "patch": {
-        "summary": "Update sale status",
-        "tags": [
-          "Sales"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update sale status successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SaleStatusPayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/purchases/options": {
-      "get": {
-        "summary": "Get purchase options",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get purchase options successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/purchases/orders": {
-      "get": {
-        "summary": "Get purchase orders",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get purchase orders successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "supplierId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "productId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "paymentStatus",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "deliveryStatus",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "priority",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "reason",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create purchase order",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create purchase order successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PurchaseOrderPayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/purchases/orders/{id}": {
-      "put": {
-        "summary": "Update purchase order",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update purchase order successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PurchaseOrderPayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete purchase order",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete purchase order successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/purchases/returns": {
-      "get": {
-        "summary": "Get purchase returns",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get purchase returns successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "supplierId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "productId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "paymentStatus",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "deliveryStatus",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "priority",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "reason",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create purchase return",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create purchase return successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PurchaseReturnPayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/purchases/returns/{id}": {
-      "put": {
-        "summary": "Update purchase return",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update purchase return successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PurchaseReturnPayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete purchase return",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete purchase return successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/purchases": {
-      "get": {
-        "summary": "Get /purchases",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get /purchases successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "supplierId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "productId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "paymentStatus",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "deliveryStatus",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "priority",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "reason",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Post /purchases",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "201": {
-            "description": "Post /purchases successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PurchasePayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/purchases/{id}": {
-      "put": {
-        "summary": "Put /purchases/:id",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Put /purchases/:id successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PurchasePayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete /purchases/:id",
-        "tags": [
-          "Purchases"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete /purchases/:id successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/pos/options": {
-      "get": {
-        "summary": "Get POS options",
-        "tags": [
-          "POS"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get POS options successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/pos/products": {
-      "get": {
-        "summary": "Get POS products",
-        "tags": [
-          "POS"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get POS products successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "categoryId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "storeId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "warehouseId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 100
-            }
-          }
-        ]
-      }
-    },
-    "/pos/orders": {
-      "post": {
-        "summary": "Create POS order",
-        "tags": [
-          "POS"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create POS order successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
+        "summary": "Save selected currency preference",
+        "description": "Saves the selected currency for the current company scope. Product, sales, purchase, stock valuation, reports, finance, HRM, POS and promo money values can then be displayed using this selected currency on the frontend.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PosOrderPayload"
+                "$ref": "#/components/schemas/CurrencyPreferencePayload"
               }
             }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Currency preference saved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Currency preference saved successfully"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CurrencyStateData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported currency selected"
+          },
+          "401": {
+            "description": "Unauthorized"
           }
         }
       }
     },
-    "/stock/manage": {
-      "get": {
-        "summary": "Get manage stock list",
+    "/currency/rates": {
+      "put": {
         "tags": [
-          "Stock"
+          "Currency"
         ],
+        "summary": "Save manual exchange rates",
+        "description": "Authenticated endpoint. Stores company currency-rate overrides in AppSetting. The current route does not apply an additional permission middleware. Rates must be positive and all supported non-BDT currencies must be supplied.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CurrencyRatesPayload"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "rates"
+                    ],
+                    "properties": {
+                      "rates": {
+                        "$ref": "#/components/schemas/CurrencyRatesPayload"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Get manage stock list successful",
+            "description": "Currency rates saved successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -7006,112 +4314,32 @@ module.exports = {
               }
             }
           },
+          "400": {
+            "description": "Missing or invalid currency rate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "storeId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "warehouseId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
+        }
       }
     },
-    "/stock/adjustments": {
-      "get": {
-        "summary": "Get stock adjustments",
-        "tags": [
-          "Stock"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get stock adjustments successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
+    "/currency/rates/reset": {
       "post": {
-        "summary": "Create stock adjustment",
         "tags": [
-          "Stock"
+          "Currency"
         ],
+        "summary": "Reset manual exchange-rate overrides",
+        "description": "Authenticated endpoint. Removes company-stored rate overrides and returns the current default/environment currency state. The current route does not apply an additional permission middleware.",
         "responses": {
-          "201": {
-            "description": "Create stock adjustment successful",
+          "200": {
+            "description": "Currency rates reset successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -7120,1467 +4348,10 @@ module.exports = {
               }
             }
           },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StockAdjustmentPayload"
-              }
-            }
           }
         }
-      }
-    },
-    "/stock/adjustments/{id}": {
-      "put": {
-        "summary": "Update stock adjustment",
-        "tags": [
-          "Stock"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update stock adjustment successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StockAdjustmentPayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete stock adjustment",
-        "tags": [
-          "Stock"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete stock adjustment successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/stock/transfers": {
-      "get": {
-        "summary": "Get stock transfers",
-        "tags": [
-          "Stock"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get stock transfers successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create stock transfer",
-        "tags": [
-          "Stock"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create stock transfer successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StockTransferPayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/stock/transfers/{id}": {
-      "put": {
-        "summary": "Update stock transfer",
-        "tags": [
-          "Stock"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update stock transfer successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StockTransferPayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete stock transfer",
-        "tags": [
-          "Stock"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete stock transfer successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/stock/valuation": {
-      "get": {
-        "summary": "Get stock valuation",
-        "tags": [
-          "Stock"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get stock valuation successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "categoryId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/stock-alert-settings": {
-      "get": {
-        "summary": "Get stock alert settings",
-        "tags": [
-          "Stock Alert Settings"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get stock alert settings successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/stock-alert-settings/{id}": {
-      "put": {
-        "summary": "Update stock alert setting",
-        "tags": [
-          "Stock Alert Settings"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update stock alert setting successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StockAlertSettingPayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/reports/options": {
-      "get": {
-        "summary": "Get report options",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get report options successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/reports/sales": {
-      "get": {
-        "summary": "Get sales report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get sales report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/purchases": {
-      "get": {
-        "summary": "Get purchase report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get purchase report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/inventory": {
-      "get": {
-        "summary": "Get inventory report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get inventory report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/invoices": {
-      "get": {
-        "summary": "Get invoice report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get invoice report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/suppliers": {
-      "get": {
-        "summary": "Get supplier report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get supplier report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/customers": {
-      "get": {
-        "summary": "Get customer report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get customer report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/products": {
-      "get": {
-        "summary": "Get product report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get product report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/expenses": {
-      "get": {
-        "summary": "Get expense report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get expense report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/incomes": {
-      "get": {
-        "summary": "Get income report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get income report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/taxes": {
-      "get": {
-        "summary": "Get tax report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get tax report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/profit-loss": {
-      "get": {
-        "summary": "Get profit loss report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get profit loss report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      }
-    },
-    "/reports/annual": {
-      "get": {
-        "summary": "Get annual report",
-        "tags": [
-          "Reports"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get annual report successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-01"
-            }
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-01-31"
-            }
-          },
-          {
-            "in": "query",
-            "name": "year",
-            "schema": {
-              "type": "integer",
-              "example": 2026
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
       }
     },
     "/customers": {
@@ -8845,530 +4616,6 @@ module.exports = {
         ]
       }
     },
-    "/suppliers": {
-      "get": {
-        "summary": "Get all suppliers",
-        "tags": [
-          "Suppliers"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get all suppliers successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create supplier",
-        "tags": [
-          "Suppliers"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create supplier successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SupplierPayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/suppliers/{id}": {
-      "get": {
-        "summary": "Get supplier by ID",
-        "tags": [
-          "Suppliers"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get supplier by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      },
-      "put": {
-        "summary": "Update supplier",
-        "tags": [
-          "Suppliers"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update supplier successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SupplierPayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete supplier",
-        "tags": [
-          "Suppliers"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete supplier successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
-    "/billers": {
-      "get": {
-        "summary": "Get all billers",
-        "tags": [
-          "Billers"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get all billers successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            }
-          }
-        ]
-      },
-      "post": {
-        "summary": "Create biller",
-        "tags": [
-          "Billers"
-        ],
-        "responses": {
-          "201": {
-            "description": "Create biller successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BillerPayload"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/billers/{id}": {
-      "get": {
-        "summary": "Get biller by ID",
-        "tags": [
-          "Billers"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get biller by ID successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      },
-      "put": {
-        "summary": "Update biller",
-        "tags": [
-          "Billers"
-        ],
-        "responses": {
-          "200": {
-            "description": "Update biller successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BillerPayload"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete biller",
-        "tags": [
-          "Billers"
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete biller successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Delete blocked because related data exists"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ]
-      }
-    },
     "/dashboard/admin": {
       "get": {
         "summary": "Get admin dashboard analytics",
@@ -9529,11 +4776,12 @@ module.exports = {
         }
       }
     },
-    "/promo/coupons": {
+    "/delete-account-requests": {
       "get": {
-        "summary": "Get coupons",
+        "summary": "List delete account requests",
+        "description": "Requires users.view permission. Supports search/status/date filters from the UI.",
         "tags": [
-          "Promo"
+          "Delete Account Requests"
         ],
         "parameters": [
           {
@@ -9542,7 +4790,23 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "Search keyword"
+            "description": "Search by user name/email/reason"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ALL",
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "CANCELLED",
+                "COMPLETED"
+              ]
+            },
+            "description": "Filter by request status"
           },
           {
             "in": "query",
@@ -9561,29 +4825,11 @@ module.exports = {
               "format": "date"
             },
             "description": "End date filter"
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            },
-            "description": "Page number"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            },
-            "description": "Items per page"
           }
         ],
         "responses": {
           "200": {
-            "description": "coupons fetched successfully",
+            "description": "Delete account requests fetched successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -9592,42 +4838,33 @@ module.exports = {
               }
             }
           },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - requires users.view permission"
           }
         }
       },
       "post": {
-        "summary": "Create coupon",
+        "summary": "Create delete account request",
+        "description": "Requires users.delete permission. Used by User Management > Delete Account Request page.",
         "tags": [
-          "Promo"
+          "Delete Account Requests"
         ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CouponPayload"
+                "$ref": "#/components/schemas/DeleteAccountRequestPayload"
               }
             }
           }
         },
         "responses": {
-          "201": {
-            "description": "coupon created successfully",
+          "200": {
+            "description": "Delete account request created successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -9636,30 +4873,21 @@ module.exports = {
               }
             }
           },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - requires users.delete permission"
           }
         }
       }
     },
-    "/promo/coupons/{id}": {
-      "put": {
-        "summary": "Update coupon",
+    "/delete-account-requests/{id}": {
+      "get": {
+        "summary": "Get delete account request by ID",
+        "description": "Requires users.view permission.",
         "tags": [
-          "Promo"
+          "Delete Account Requests"
         ],
         "parameters": [
           {
@@ -9669,22 +4897,12 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "Record ID"
+            "description": "Delete account request ID"
           }
         ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CouponPayload"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "coupon updated successfully",
+            "description": "Delete account request fetched successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -9693,38 +4911,19 @@ module.exports = {
               }
             }
           },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
+            "description": "Forbidden - requires users.view permission"
           }
         }
       },
       "delete": {
-        "summary": "Delete coupon",
+        "summary": "Delete account request",
+        "description": "Requires users.delete permission.",
         "tags": [
-          "Promo"
+          "Delete Account Requests"
         ],
         "parameters": [
           {
@@ -9734,12 +4933,12 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "Record ID"
+            "description": "Delete account request ID"
           }
         ],
         "responses": {
           "200": {
-            "description": "coupon deleted successfully",
+            "description": "Delete account request deleted successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -9748,166 +4947,21 @@ module.exports = {
               }
             }
           },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
+            "description": "Forbidden - requires users.delete permission"
           }
         }
       }
     },
-    "/promo/gift-cards": {
-      "get": {
-        "summary": "Get gift cards",
-        "tags": [
-          "Promo"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Start date filter"
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "End date filter"
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            },
-            "description": "Page number"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            },
-            "description": "Items per page"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "gift cards fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create gift card",
-        "tags": [
-          "Promo"
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GiftCardPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "gift card created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/promo/gift-cards/{id}": {
+    "/delete-account-requests/{id}/status": {
       "put": {
-        "summary": "Update gift card",
+        "summary": "Update delete account request status",
+        "description": "Requires users.delete permission. Supports approve, reject, cancel and complete workflow.",
         "tags": [
-          "Promo"
+          "Delete Account Requests"
         ],
         "parameters": [
           {
@@ -9917,22 +4971,22 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "Record ID"
+            "description": "Delete account request ID"
           }
         ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GiftCardPayload"
+                "$ref": "#/components/schemas/DeleteAccountRequestStatusPayload"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "gift card updated successfully",
+            "description": "Delete account request status updated successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -9941,347 +4995,436 @@ module.exports = {
               }
             }
           },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete gift card",
-        "tags": [
-          "Promo"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "gift card deleted successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
+            "description": "Forbidden - requires users.delete permission"
           }
         }
       }
     },
-    "/promo/discounts": {
+    "/finance/account-statement": {
       "get": {
-        "summary": "Get discounts",
-        "tags": [
-          "Promo"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Start date filter"
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "End date filter"
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            },
-            "description": "Page number"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            },
-            "description": "Items per page"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "discounts fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create discount",
-        "tags": [
-          "Promo"
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DiscountPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "discount created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/promo/discounts/{id}": {
-      "put": {
-        "summary": "Update discount",
-        "tags": [
-          "Promo"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DiscountPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "discount updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete discount",
-        "tags": [
-          "Promo"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "discount deleted successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/finance/options": {
-      "get": {
-        "summary": "Get finance form options",
+        "summary": "Get Account Statement",
         "tags": [
           "Finance & Accounts"
         ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bank account ID where applicable"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Finance options fetched successfully",
+            "description": "Account Statement fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/balance-sheet": {
+      "get": {
+        "summary": "Get Balance Sheet",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bank account ID where applicable"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Balance Sheet fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/bank-accounts": {
+      "get": {
+        "summary": "Get bank accounts",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Account status"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "bank accounts fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create bank account",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "bank account created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/finance/bank-accounts/{id}": {
+      "put": {
+        "summary": "Update bank account",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "bank account updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete bank account",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "bank account deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance/cash-flow": {
+      "get": {
+        "summary": "Get Cash Flow",
+        "tags": [
+          "Finance & Accounts"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "accountId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bank account ID where applicable"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cash Flow fetched successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -10853,262 +5996,6 @@ module.exports = {
         }
       }
     },
-    "/finance/bank-accounts": {
-      "get": {
-        "summary": "Get bank accounts",
-        "tags": [
-          "Finance & Accounts"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Start date filter"
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "End date filter"
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            },
-            "description": "Page number"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            },
-            "description": "Items per page"
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Account status"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "bank accounts fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create bank account",
-        "tags": [
-          "Finance & Accounts"
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BankAccountPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "bank account created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/finance/bank-accounts/{id}": {
-      "put": {
-        "summary": "Update bank account",
-        "tags": [
-          "Finance & Accounts"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BankAccountPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "bank account updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete bank account",
-        "tags": [
-          "Finance & Accounts"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "bank account deleted successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/finance/money-transfer": {
       "get": {
         "summary": "Get money transfers",
@@ -11365,43 +6252,15 @@ module.exports = {
         }
       }
     },
-    "/finance/balance-sheet": {
+    "/finance/options": {
       "get": {
-        "summary": "Get Balance Sheet",
+        "summary": "Get finance form options",
         "tags": [
           "Finance & Accounts"
         ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Start date filter"
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "End date filter"
-          },
-          {
-            "in": "query",
-            "name": "accountId",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Bank account ID where applicable"
-          }
-        ],
         "responses": {
           "200": {
-            "description": "Balance Sheet fetched successfully",
+            "description": "Finance options fetched successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -11493,367 +6352,37 @@ module.exports = {
         }
       }
     },
-    "/finance/cash-flow": {
+    "/health": {
       "get": {
-        "summary": "Get Cash Flow",
+        "summary": "API health check",
         "tags": [
-          "Finance & Accounts"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Start date filter"
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "End date filter"
-          },
-          {
-            "in": "query",
-            "name": "accountId",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Bank account ID where applicable"
-          }
+          "Health"
         ],
         "responses": {
           "200": {
-            "description": "Cash Flow fetched successfully",
+            "description": "API health check successful",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiSuccessResponse"
                 }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/finance/account-statement": {
-      "get": {
-        "summary": "Get Account Statement",
-        "tags": [
-          "Finance & Accounts"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Start date filter"
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "End date filter"
-          },
-          {
-            "in": "query",
-            "name": "accountId",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Bank account ID where applicable"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Account Statement fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/hrm/options": {
-      "get": {
-        "summary": "Get HRM options",
-        "tags": [
-          "HRM"
-        ],
-        "responses": {
-          "200": {
-            "description": "Get HRM options successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/hrm/employees": {
-      "get": {
-        "summary": "Get employees",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            },
-            "description": "Page number"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            },
-            "description": "Items per page"
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by status"
-          },
-          {
-            "in": "query",
-            "name": "departmentId",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by department ID"
-          },
-          {
-            "in": "query",
-            "name": "positionId",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by position/designation ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Get employees successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create employee",
-        "tags": [
-          "HRM"
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HrmEmployeePayload"
               }
             }
           }
         },
-        "responses": {
-          "201": {
-            "description": "Create employee successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
+        "security": []
       }
     },
-    "/hrm/employees/{id}": {
-      "put": {
-        "summary": "Update employee",
+    "/health/details": {
+      "get": {
         "tags": [
-          "HRM"
+          "Health"
         ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HrmEmployeePayload"
-              }
-            }
-          }
-        },
+        "summary": "Get detailed API and database health status",
+        "description": "Requires settings.view permission. Checks API uptime, database connectivity/latency and the presence of key environment variables without exposing secret values.",
         "responses": {
           "200": {
-            "description": "Update employee successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete employee",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete employee successful",
+            "description": "System health check passed",
             "content": {
               "application/json": {
                 "schema": {
@@ -11866,10 +6395,10 @@ module.exports = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - requires settings.view"
           },
-          "404": {
-            "description": "Record not found",
+          "503": {
+            "description": "System is degraded or the database health check failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -12578,9 +7107,9 @@ module.exports = {
         }
       }
     },
-    "/hrm/shifts": {
+    "/hrm/employees": {
       "get": {
-        "summary": "Get shifts",
+        "summary": "Get employees",
         "tags": [
           "HRM"
         ],
@@ -12618,11 +7147,27 @@ module.exports = {
               "type": "string"
             },
             "description": "Filter by status"
+          },
+          {
+            "in": "query",
+            "name": "departmentId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by department ID"
+          },
+          {
+            "in": "query",
+            "name": "positionId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by position/designation ID"
           }
         ],
         "responses": {
           "200": {
-            "description": "Get shifts successful",
+            "description": "Get employees successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -12640,7 +7185,7 @@ module.exports = {
         }
       },
       "post": {
-        "summary": "Create shift",
+        "summary": "Create employee",
         "tags": [
           "HRM"
         ],
@@ -12649,14 +7194,14 @@ module.exports = {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HrmShiftPayload"
+                "$ref": "#/components/schemas/HrmEmployeePayload"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Create shift successful",
+            "description": "Create employee successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -12684,9 +7229,9 @@ module.exports = {
         }
       }
     },
-    "/hrm/shifts/{id}": {
+    "/hrm/employees/{id}": {
       "put": {
-        "summary": "Update shift",
+        "summary": "Update employee",
         "tags": [
           "HRM"
         ],
@@ -12706,14 +7251,14 @@ module.exports = {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HrmShiftPayload"
+                "$ref": "#/components/schemas/HrmEmployeePayload"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Update shift successful",
+            "description": "Update employee successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -12751,7 +7296,7 @@ module.exports = {
         }
       },
       "delete": {
-        "summary": "Delete shift",
+        "summary": "Delete employee",
         "tags": [
           "HRM"
         ],
@@ -12768,7 +7313,252 @@ module.exports = {
         ],
         "responses": {
           "200": {
-            "description": "Delete shift successful",
+            "description": "Delete employee successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hrm/holidays": {
+      "get": {
+        "summary": "Get holidays",
+        "tags": [
+          "HRM"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by status"
+          },
+          {
+            "in": "query",
+            "name": "date",
+            "schema": {
+              "type": "string",
+              "example": "2026-06-24"
+            },
+            "description": "Filter by single date"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-06-01"
+            },
+            "description": "Start date"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-06-30"
+            },
+            "description": "End date"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get holidays successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create holiday",
+        "tags": [
+          "HRM"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HrmHolidayPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Create holiday successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/hrm/holidays/{id}": {
+      "put": {
+        "summary": "Update holiday",
+        "tags": [
+          "HRM"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HrmHolidayPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Update holiday successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete holiday",
+        "tags": [
+          "HRM"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete holiday successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -13049,78 +7839,15 @@ module.exports = {
         }
       }
     },
-    "/hrm/holidays": {
+    "/hrm/options": {
       "get": {
-        "summary": "Get holidays",
+        "summary": "Get HRM options",
         "tags": [
           "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "example": 1
-            },
-            "description": "Page number"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "example": 10
-            },
-            "description": "Items per page"
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by status"
-          },
-          {
-            "in": "query",
-            "name": "date",
-            "schema": {
-              "type": "string",
-              "example": "2026-06-24"
-            },
-            "description": "Filter by single date"
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-06-01"
-            },
-            "description": "Start date"
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "example": "2026-06-30"
-            },
-            "description": "End date"
-          }
         ],
         "responses": {
           "200": {
-            "description": "Get holidays successful",
+            "description": "Get HRM options successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -13134,162 +7861,6 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create holiday",
-        "tags": [
-          "HRM"
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HrmHolidayPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Create holiday successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/hrm/holidays/{id}": {
-      "put": {
-        "summary": "Update holiday",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HrmHolidayPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Update holiday successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete holiday",
-        "tags": [
-          "HRM"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete holiday successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -13529,12 +8100,11 @@ module.exports = {
         }
       }
     },
-    "/users": {
+    "/hrm/shifts": {
       "get": {
-        "summary": "List users",
-        "description": "Requires users.view permission.",
+        "summary": "Get shifts",
         "tags": [
-          "Users"
+          "HRM"
         ],
         "parameters": [
           {
@@ -13543,7 +8113,25 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "Search by name, email or phone"
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
           },
           {
             "in": "query",
@@ -13552,19 +8140,361 @@ module.exports = {
               "type": "string"
             },
             "description": "Filter by status"
-          },
-          {
-            "in": "query",
-            "name": "roleId",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filter by role ID"
           }
         ],
         "responses": {
           "200": {
-            "description": "Users fetched successfully",
+            "description": "Get shifts successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create shift",
+        "tags": [
+          "HRM"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HrmShiftPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Create shift successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/hrm/shifts/{id}": {
+      "put": {
+        "summary": "Update shift",
+        "tags": [
+          "HRM"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HrmShiftPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Update shift successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete shift",
+        "tags": [
+          "HRM"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete shift successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/permission-test": {
+      "get": {
+        "summary": "Test permission route",
+        "tags": [
+          "Auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Test permission route successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/pos/options": {
+      "get": {
+        "summary": "Get POS options",
+        "tags": [
+          "POS"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get POS options successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/pos/orders": {
+      "post": {
+        "summary": "Create POS order",
+        "tags": [
+          "POS"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create POS order successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosOrderPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pos/products": {
+      "get": {
+        "summary": "Get POS products",
+        "tags": [
+          "POS"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get POS products successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "storeId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 100
+            }
+          }
+        ]
+      }
+    },
+    "/pos/scan-sessions": {
+      "post": {
+        "tags": [
+          "POS Scanner"
+        ],
+        "summary": "Create POS phone scanner session",
+        "description": "Creates a DB-backed scanner session for pairing a desktop POS screen with a phone camera scanner. Session remains active for the configured TTL and can receive multiple scans while the desktop POS page polls the session.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Scanner session created successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -13574,14 +8504,15 @@ module.exports = {
                       "type": "boolean",
                       "example": true
                     },
+                    "message": {
+                      "type": "string",
+                      "example": "POS phone scanner session created successfully"
+                    },
                     "data": {
                       "type": "object",
                       "properties": {
-                        "users": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/UserItem"
-                          }
+                        "session": {
+                          "$ref": "#/components/schemas/PosScanSession"
                         }
                       }
                     }
@@ -13594,29 +8525,299 @@ module.exports = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires users.view"
+            "description": "Forbidden / missing pos.view permission"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/pos/scan-sessions/{sessionId}": {
+      "get": {
+        "tags": [
+          "POS Scanner"
+        ],
+        "summary": "Get POS phone scanner session status",
+        "description": "Desktop POS uses this endpoint to poll scan count and latest scanned code from the active phone scanner session.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "150ca7b8f874b8a3e336ff1b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scanner session fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "POS phone scanner session fetched successfully"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "session": {
+                          "$ref": "#/components/schemas/PosScanSession"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden scanner session"
+          },
+          "404": {
+            "description": "Scanner session expired or not found"
           }
         }
       },
-      "post": {
-        "summary": "Create user",
-        "description": "Requires users.create permission.",
+      "delete": {
         "tags": [
-          "Users"
+          "POS Scanner"
+        ],
+        "summary": "Close POS phone scanner session",
+        "description": "Called when desktop user closes the scanner. The current implementation keeps the session active until TTL cleanup so phone scanner does not break during quick reconnects; frontend should treat it as closed from UI side.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "150ca7b8f874b8a3e336ff1b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scanner session kept active until expiry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "POS phone scanner session kept active until expiry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden scanner session"
+          }
+        }
+      }
+    },
+    "/pos/scan-sessions/{sessionId}/scans": {
+      "post": {
+        "tags": [
+          "POS Scanner"
+        ],
+        "summary": "Submit phone scanner result to POS session",
+        "description": "Phone scanner page uses this endpoint to send a scanned barcode/QR/manual code to the paired desktop POS session. This endpoint is intentionally public but protected by the one-time session token in the request body.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "150ca7b8f874b8a3e336ff1b"
+          }
         ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateUserPayload"
+                "$ref": "#/components/schemas/PosRemoteScanPayload"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "User created successfully",
+            "description": "Scan sent to POS successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Scan sent to POS successfully"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "scan": {
+                          "$ref": "#/components/schemas/PosRemoteScanResult"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Scanned code is required"
+          },
+          "403": {
+            "description": "Invalid scanner token"
+          },
+          "404": {
+            "description": "Scanner session expired or not found"
+          }
+        }
+      }
+    },
+    "/products": {
+      "get": {
+        "summary": "Get all products",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get all products successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subCategoryId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "brandId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "storeId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create product",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create product successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -13626,38 +8827,49 @@ module.exports = {
             }
           },
           "400": {
-            "description": "Validation error"
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires users.create"
+            "description": "Forbidden"
           }
-        }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductPayload"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductMultipartPayload"
+              }
+            }
+          }
+        },
+        "description": "Requires products.create permission. Supports JSON payload or multipart/form-data with image file field named image."
       }
     },
-    "/users/{id}": {
+    "/products/{id}": {
       "get": {
-        "summary": "Get user by ID",
-        "description": "Requires users.view permission.",
+        "summary": "Get product by ID",
         "tags": [
-          "Users"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "User ID"
-          }
+          "Products"
         ],
         "responses": {
           "200": {
-            "description": "User fetched successfully",
+            "description": "Get product by ID successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -13670,16 +8882,19 @@ module.exports = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - missing required permission"
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
-        }
-      },
-      "put": {
-        "summary": "Update user and assign role/status",
-        "description": "Requires users.update permission.",
-        "tags": [
-          "Users"
-        ],
+        },
         "parameters": [
           {
             "in": "path",
@@ -13688,22 +8903,452 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "User ID"
+            "description": "Record ID"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update product",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update product successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductPayload"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductMultipartPayload"
+              }
+            }
+          }
+        },
+        "description": "Requires products.update permission. Supports JSON payload or multipart/form-data with image file field named image."
+      },
+      "delete": {
+        "summary": "Delete product",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete product successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/products/barcode-qr/options": {
+      "get": {
+        "summary": "Get barcode and QR print options",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get barcode and QR print options successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/products/barcode-qr/products": {
+      "get": {
+        "summary": "Search products for barcode and QR print",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "200": {
+            "description": "Search products for barcode and QR print successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "storeId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/products/generate/item-code": {
+      "get": {
+        "summary": "Generate product item code",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "200": {
+            "description": "Generate product item code successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/products/generate/sku": {
+      "get": {
+        "summary": "Generate product SKU",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "200": {
+            "description": "Generate product SKU successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/products/import": {
+      "post": {
+        "summary": "Import products from Excel or CSV",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "201": {
+            "description": "Import products from Excel or CSV successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductImportRequest"
+              }
+            }
+          }
+        },
+        "description": "Requires products.create permission. Upload a single Excel/CSV file using form field file."
+      }
+    },
+    "/products/import/error-report": {
+      "post": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Download product import error report",
+        "description": "Requires products.create. Converts failed or warning preview rows into product-import-error-report.xlsx.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateUserPayload"
+                "$ref": "#/components/schemas/ProductImportErrorReportPayload"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "User updated successfully",
+            "description": "Excel error report",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No failed rows found for error report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires products.create"
+          }
+        }
+      }
+    },
+    "/products/import/preview": {
+      "post": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Validate an Excel/CSV product import without saving",
+        "description": "Requires products.create. Checks required columns, duplicate/existing SKU values, numeric/date values and referenced category/store/warehouse/brand/unit/warranty names. Returns row-level errors and warnings; no product is created.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductImportPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Import preview generated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "File missing, empty or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires products.create"
+          }
+        }
+      }
+    },
+    "/products/import/template": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Download product import Excel template",
+        "description": "Requires products.create. Returns product-import-template.xlsx with a sample Products sheet and a Column Guide sheet.",
+        "responses": {
+          "200": {
+            "description": "Excel import template",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires products.create"
+          }
+        }
+      }
+    },
+    "/products/reports/expired": {
+      "get": {
+        "summary": "Get expired products report",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get expired products report successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -13716,15 +9361,345 @@ module.exports = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - missing required permission"
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/products/reports/low-stock": {
+      "get": {
+        "summary": "Get low stock products report",
+        "tags": [
+          "Products"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get low stock products report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "storeId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/profile": {
+      "get": {
+        "summary": "Get logged-in profile",
+        "description": "Returns the logged-in user profile with role and permission details.",
+        "tags": [
+          "Profile"
+        ],
+        "responses": {
+          "200": {
+            "description": "Profile fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
           }
         }
       },
-      "delete": {
-        "summary": "Delete or deactivate user",
-        "description": "Requires users.delete permission.",
+      "put": {
+        "summary": "Update logged-in profile",
+        "description": "Updates profile name, phone and optional avatar image.",
         "tags": [
-          "Users"
+          "Profile"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/profile/password": {
+      "put": {
+        "summary": "Change profile password",
+        "description": "Changes password for the logged-in user.",
+        "tags": [
+          "Profile"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePasswordPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/promo/coupons": {
+      "get": {
+        "summary": "Get coupons",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "coupons fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create coupon",
+        "tags": [
+          "Promo"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CouponPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "coupon created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/promo/coupons/{id}": {
+      "put": {
+        "summary": "Update coupon",
+        "tags": [
+          "Promo"
         ],
         "parameters": [
           {
@@ -13734,12 +9709,619 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "User ID"
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CouponPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "coupon updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete coupon",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
           }
         ],
         "responses": {
           "200": {
-            "description": "User deleted successfully",
+            "description": "coupon deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/promo/discounts": {
+      "get": {
+        "summary": "Get discounts",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "discounts fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create discount",
+        "tags": [
+          "Promo"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "discount created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/promo/discounts/{id}": {
+      "put": {
+        "summary": "Update discount",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "discount updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete discount",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "discount deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/promo/gift-cards": {
+      "get": {
+        "summary": "Get gift cards",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Start date filter"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "End date filter"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "gift cards fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create gift card",
+        "tags": [
+          "Promo"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftCardPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "gift card created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/promo/gift-cards/{id}": {
+      "put": {
+        "summary": "Update gift card",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiftCardPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "gift card updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete gift card",
+        "tags": [
+          "Promo"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "gift card deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/protected-test": {
+      "get": {
+        "summary": "Test protected route",
+        "tags": [
+          "Auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "Test protected route successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -13752,9 +10334,1786 @@ module.exports = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - missing required permission"
+            "description": "Forbidden"
           }
         }
+      }
+    },
+    "/purchases": {
+      "get": {
+        "summary": "Get /purchases",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get /purchases successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "supplierId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "productId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paymentStatus",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deliveryStatus",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "priority",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Post /purchases",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "201": {
+            "description": "Post /purchases successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchasePayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/purchases/{id}": {
+      "put": {
+        "summary": "Put /purchases/:id",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Put /purchases/:id successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchasePayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete /purchases/:id",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete /purchases/:id successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/purchases/options": {
+      "get": {
+        "summary": "Get purchase options",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get purchase options successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/purchases/orders": {
+      "get": {
+        "summary": "Get purchase orders",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get purchase orders successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "supplierId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "productId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paymentStatus",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deliveryStatus",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "priority",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create purchase order",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create purchase order successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/purchases/orders/{id}": {
+      "put": {
+        "summary": "Update purchase order",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update purchase order successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderPayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete purchase order",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete purchase order successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/purchases/returns": {
+      "get": {
+        "summary": "Get purchase returns",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get purchase returns successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "supplierId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "productId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paymentStatus",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deliveryStatus",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "priority",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create purchase return",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create purchase return successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReturnPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/purchases/returns/{id}": {
+      "put": {
+        "summary": "Update purchase return",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update purchase return successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReturnPayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete purchase return",
+        "tags": [
+          "Purchases"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete purchase return successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/reports/annual": {
+      "get": {
+        "summary": "Get annual report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get annual report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/customers": {
+      "get": {
+        "summary": "Get customer report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get customer report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/expenses": {
+      "get": {
+        "summary": "Get expense report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get expense report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/incomes": {
+      "get": {
+        "summary": "Get income report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get income report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/inventory": {
+      "get": {
+        "summary": "Get inventory report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get inventory report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/invoices": {
+      "get": {
+        "summary": "Get invoice report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get invoice report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/options": {
+      "get": {
+        "summary": "Get report options",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get report options successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/reports/products": {
+      "get": {
+        "summary": "Get product report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get product report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/profit-loss": {
+      "get": {
+        "summary": "Get profit loss report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get profit loss report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/purchases": {
+      "get": {
+        "summary": "Get purchase report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get purchase report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/sales": {
+      "get": {
+        "summary": "Get sales report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get sales report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/suppliers": {
+      "get": {
+        "summary": "Get supplier report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get supplier report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/reports/taxes": {
+      "get": {
+        "summary": "Get tax report",
+        "tags": [
+          "Reports"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get tax report successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
       }
     },
     "/roles": {
@@ -13835,50 +12194,6 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden - requires roles.manage"
-          }
-        }
-      }
-    },
-    "/roles/permissions": {
-      "get": {
-        "summary": "List all available permissions grouped by module",
-        "description": "Requires roles.view permission. Used by Roles & Permissions UI checkbox matrix.",
-        "tags": [
-          "Roles & Permissions"
-        ],
-        "responses": {
-          "200": {
-            "description": "Permissions fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "permissions": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/PermissionItem"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - requires roles.view"
           }
         }
       }
@@ -14003,255 +12318,321 @@ module.exports = {
         }
       }
     },
-    "/delete-account-requests": {
-      "get": {
-        "summary": "List delete account requests",
-        "description": "Requires users.view permission. Supports search/status/date filters from the UI.",
+    "/roles/{id}/clone": {
+      "post": {
         "tags": [
-          "Delete Account Requests"
+          "Roles & Permissions"
         ],
+        "summary": "Clone a role with all assigned permissions",
+        "description": "Requires roles.manage. Copies permissions from the source role, generates a unique slug when needed and always creates a non-system role for the current company.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Source role ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleClonePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Role cloned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires roles.manage"
+          },
+          "404": {
+            "description": "Role not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/roles/permissions": {
+      "get": {
+        "summary": "List all available permissions grouped by module",
+        "description": "Requires roles.view permission. Used by Roles & Permissions UI checkbox matrix.",
+        "tags": [
+          "Roles & Permissions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Permissions fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "permissions": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PermissionItem"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires roles.view"
+          }
+        }
+      }
+    },
+    "/sales/{id}": {
+      "get": {
+        "summary": "Get /sales/:id",
+        "tags": [
+          "Sales"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get /sales/:id successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/sales/{id}/status": {
+      "patch": {
+        "summary": "Update sale status",
+        "tags": [
+          "Sales"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update sale status successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleStatusPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sales/dashboard": {
+      "get": {
+        "summary": "Get sales dashboard",
+        "tags": [
+          "Sales"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get sales dashboard successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
         "parameters": [
           {
             "in": "query",
             "name": "search",
             "schema": {
               "type": "string"
-            },
-            "description": "Search by user name/email/reason"
+            }
           },
           {
             "in": "query",
             "name": "status",
             "schema": {
-              "type": "string",
-              "enum": [
-                "ALL",
-                "PENDING",
-                "APPROVED",
-                "REJECTED",
-                "CANCELLED",
-                "COMPLETED"
-              ]
-            },
-            "description": "Filter by request status"
+              "type": "string"
+            }
           },
           {
             "in": "query",
             "name": "startDate",
             "schema": {
               "type": "string",
-              "format": "date"
-            },
-            "description": "Start date filter"
+              "example": "2026-01-01"
+            }
           },
           {
             "in": "query",
             "name": "endDate",
             "schema": {
               "type": "string",
-              "format": "date"
-            },
-            "description": "End date filter"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete account requests fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
+              "example": "2026-01-31"
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - requires users.view permission"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create delete account request",
-        "description": "Requires users.delete permission. Used by User Management > Delete Account Request page.",
-        "tags": [
-          "Delete Account Requests"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeleteAccountRequestPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Delete account request created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - requires users.delete permission"
-          }
-        }
-      }
-    },
-    "/delete-account-requests/{id}": {
-      "get": {
-        "summary": "Get delete account request by ID",
-        "description": "Requires users.view permission.",
-        "tags": [
-          "Delete Account Requests"
-        ],
-        "parameters": [
           {
-            "in": "path",
-            "name": "id",
-            "required": true,
+            "in": "query",
+            "name": "year",
             "schema": {
-              "type": "string"
-            },
-            "description": "Delete account request ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete account request fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
+              "type": "integer",
+              "example": 2026
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - requires users.view permission"
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete account request",
-        "description": "Requires users.delete permission.",
-        "tags": [
-          "Delete Account Requests"
-        ],
-        "parameters": [
           {
-            "in": "path",
-            "name": "id",
-            "required": true,
+            "in": "query",
+            "name": "countryRange",
             "schema": {
-              "type": "string"
-            },
-            "description": "Delete account request ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Delete account request deleted successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
+              "type": "string",
+              "example": "this_week"
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - requires users.delete permission"
-          }
-        }
-      }
-    },
-    "/delete-account-requests/{id}/status": {
-      "put": {
-        "summary": "Update delete account request status",
-        "description": "Requires users.delete permission. Supports approve, reject, cancel and complete workflow.",
-        "tags": [
-          "Delete Account Requests"
-        ],
-        "parameters": [
           {
-            "in": "path",
-            "name": "id",
-            "required": true,
+            "in": "query",
+            "name": "page",
             "schema": {
-              "type": "string"
-            },
-            "description": "Delete account request ID"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeleteAccountRequestStatusPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Delete account request status updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
+              "type": "integer",
+              "example": 1
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - requires users.delete permission"
-          }
-        }
-      }
-    },
-    "/topbar/notifications": {
-      "get": {
-        "summary": "List topbar notifications",
-        "description": "Returns notifications and unread count for the logged-in user.",
-        "tags": [
-          "Topbar Notifications"
-        ],
-        "parameters": [
           {
             "in": "query",
             "name": "limit",
             "schema": {
               "type": "integer",
               "example": 10
-            },
-            "description": "Maximum items to return"
+            }
           }
+        ]
+      }
+    },
+    "/sales/invoices": {
+      "get": {
+        "summary": "Get invoices",
+        "tags": [
+          "Sales"
         ],
         "responses": {
           "200": {
-            "description": "Notifications fetched successfully",
+            "description": "Get invoices successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -14262,224 +12643,176 @@ module.exports = {
           },
           "401": {
             "description": "Unauthorized"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create topbar notification",
-        "description": "Creates a notification. Auto triggers also create notifications internally when important module actions happen.",
-        "tags": [
-          "Topbar Notifications"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NotificationPayload"
-              }
-            }
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
-        "responses": {
-          "200": {
-            "description": "Notification created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        }
-      }
-    },
-    "/topbar/notifications/read-all": {
-      "put": {
-        "summary": "Mark all notifications as read",
-        "description": "Marks all notifications for the logged-in user as read.",
-        "tags": [
-          "Topbar Notifications"
-        ],
-        "responses": {
-          "200": {
-            "description": "All notifications marked as read",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        }
-      }
-    },
-    "/topbar/notifications/{id}/read": {
-      "put": {
-        "summary": "Mark notification as read",
-        "description": "Marks a single notification as read.",
-        "tags": [
-          "Topbar Notifications"
-        ],
         "parameters": [
           {
-            "in": "path",
-            "name": "id",
-            "required": true,
+            "in": "query",
+            "name": "search",
             "schema": {
               "type": "string"
-            },
-            "description": "Notification ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Notification marked as read",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          }
-        }
-      }
-    },
-    "/topbar/notifications/{id}": {
-      "delete": {
-        "summary": "Delete notification",
-        "description": "Deletes a notification for the logged-in user.",
-        "tags": [
-          "Topbar Notifications"
-        ],
-        "parameters": [
           {
-            "in": "path",
-            "name": "id",
-            "required": true,
+            "in": "query",
+            "name": "status",
             "schema": {
               "type": "string"
-            },
-            "description": "Notification ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Notification deleted successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          }
-        }
-      }
-    },
-    "/topbar/messages": {
-      "get": {
-        "summary": "List topbar messages",
-        "description": "Returns messages and unread count for the logged-in user.",
-        "tags": [
-          "Topbar Messages"
-        ],
-        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "countryRange",
+            "schema": {
+              "type": "string",
+              "example": "this_week"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
           {
             "in": "query",
             "name": "limit",
             "schema": {
               "type": "integer",
               "example": 10
-            },
-            "description": "Maximum items to return"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Messages fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create topbar message",
-        "description": "Creates a message for the logged-in user or a target user.",
-        "tags": [
-          "Topbar Messages"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MessagePayload"
-              }
             }
           }
-        },
-        "responses": {
-          "200": {
-            "description": "Message created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        }
+        ]
       }
     },
-    "/topbar/messages/{id}/read": {
-      "put": {
-        "summary": "Mark message as read",
-        "description": "Marks a single message as read.",
+    "/sales/online-orders": {
+      "get": {
+        "summary": "Get online orders",
         "tags": [
-          "Topbar Messages"
+          "Sales"
         ],
+        "responses": {
+          "200": {
+            "description": "Get online orders successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
         "parameters": [
           {
-            "in": "path",
-            "name": "id",
-            "required": true,
+            "in": "query",
+            "name": "search",
             "schema": {
               "type": "string"
-            },
-            "description": "Message ID"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "countryRange",
+            "schema": {
+              "type": "string",
+              "example": "this_week"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
           }
+        ]
+      }
+    },
+    "/sales/pos-orders": {
+      "get": {
+        "summary": "Get POS orders",
+        "tags": [
+          "Sales"
         ],
         "responses": {
           "200": {
-            "description": "Message marked as read",
+            "description": "Get POS orders successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -14490,55 +12823,86 @@ module.exports = {
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
-        }
-      }
-    },
-    "/topbar/messages/{id}": {
-      "delete": {
-        "summary": "Delete message",
-        "description": "Deletes a message for the logged-in user.",
-        "tags": [
-          "Topbar Messages"
-        ],
+        },
         "parameters": [
           {
-            "in": "path",
-            "name": "id",
-            "required": true,
+            "in": "query",
+            "name": "search",
             "schema": {
               "type": "string"
-            },
-            "description": "Message ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Message deleted successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
             }
           },
-          "401": {
-            "description": "Unauthorized"
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "countryRange",
+            "schema": {
+              "type": "string",
+              "example": "this_week"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
           }
-        }
+        ]
       }
     },
-    "/profile": {
+    "/sales/pos/multi-payment-support": {
       "get": {
-        "summary": "Get logged-in profile",
-        "description": "Returns the logged-in user profile with role and permission details.",
+        "summary": "Get POS multi-payment support data",
         "tags": [
-          "Profile"
+          "Sales"
         ],
         "responses": {
           "200": {
-            "description": "Profile fetched successfully",
+            "description": "Get POS multi-payment support data successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -14549,211 +12913,435 @@ module.exports = {
           },
           "401": {
             "description": "Unauthorized"
-          }
-        }
-      },
-      "put": {
-        "summary": "Update logged-in profile",
-        "description": "Updates profile name, phone and optional avatar image.",
-        "tags": [
-          "Profile"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProfilePayload"
-              }
-            }
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
-        "responses": {
-          "200": {
-            "description": "Profile updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
             }
           },
-          "401": {
-            "description": "Unauthorized"
-          }
-        }
-      }
-    },
-    "/profile/password": {
-      "put": {
-        "summary": "Change profile password",
-        "description": "Changes password for the logged-in user.",
-        "tags": [
-          "Profile"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProfilePasswordPayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Password changed successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
             }
           },
-          "401": {
-            "description": "Unauthorized"
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "countryRange",
+            "schema": {
+              "type": "string",
+              "example": "this_week"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
           }
-        }
+        ]
       }
     },
-    "/currency": {
+    "/sales/pos/return-exchange": {
       "get": {
+        "summary": "Get POS return exchange data",
         "tags": [
-          "Currency"
+          "Sales"
         ],
-        "summary": "Get currency options and selected preference",
-        "description": "Returns the base currency, selected currency and supported country/currency list. Currency rates are calculated from the base currency BDT. The frontend header country selector and settings currency page use this endpoint to stay synced.",
         "responses": {
           "200": {
-            "description": "Currency options fetched successfully",
+            "description": "Get POS return exchange data successful",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Currency options fetched successfully"
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CurrencyStateData"
-                    }
-                  }
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
                 }
               }
             }
           },
           "401": {
             "description": "Unauthorized"
-          }
-        }
-      }
-    },
-    "/currency/preference": {
-      "put": {
-        "tags": [
-          "Currency"
-        ],
-        "summary": "Save selected currency preference",
-        "description": "Saves the selected currency for the current company scope. Product, sales, purchase, stock valuation, reports, finance, HRM, POS and promo money values can then be displayed using this selected currency on the frontend.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CurrencyPreferencePayload"
-              }
-            }
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
-        "responses": {
-          "200": {
-            "description": "Currency preference saved successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Currency preference saved successfully"
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CurrencyStateData"
-                    }
-                  }
-                }
-              }
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
             }
           },
-          "400": {
-            "description": "Unsupported currency selected"
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
           },
-          "401": {
-            "description": "Unauthorized"
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "countryRange",
+            "schema": {
+              "type": "string",
+              "example": "this_week"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
           }
-        }
+        ]
       }
     },
-    "/currency/convert": {
-      "post": {
+    "/sales/pos/split-hold-bills": {
+      "get": {
+        "summary": "Get POS split and hold bills",
         "tags": [
-          "Currency"
+          "Sales"
         ],
-        "summary": "Convert BDT amount to selected currency",
-        "description": "Converts a numeric amount stored in base currency BDT to the requested currency. This endpoint is useful when the frontend needs backend-verified conversion for a single amount.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CurrencyConvertPayload"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Currency converted successfully",
+            "description": "Get POS split and hold bills successful",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Currency converted successfully"
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/CurrencyConvertData"
-                    }
-                  }
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
                 }
               }
             }
           },
-          "400": {
-            "description": "Unsupported currency selected"
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "countryRange",
+            "schema": {
+              "type": "string",
+              "example": "this_week"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/sales/quotations": {
+      "get": {
+        "summary": "Get quotations",
+        "tags": [
+          "Sales"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get quotations successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
-        }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "countryRange",
+            "schema": {
+              "type": "string",
+              "example": "this_week"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/sales/returns": {
+      "get": {
+        "summary": "Get sales returns",
+        "tags": [
+          "Sales"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get sales returns successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-31"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "in": "query",
+            "name": "countryRange",
+            "schema": {
+              "type": "string",
+              "example": "this_week"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
       }
     },
     "/settings": {
@@ -14936,16 +13524,66 @@ module.exports = {
         }
       }
     },
-    "/super-admin/dashboard": {
+    "/stock-alert-settings": {
       "get": {
-        "summary": "Get super admin dashboard",
-        "description": "Requires superadmin.view permission. Returns live SaaS summary cards, revenue overview, subscription plan distribution, transaction trends, growth metrics, recent activity and system status.",
+        "summary": "Get stock alert settings",
         "tags": [
-          "Super Admin"
+          "Stock Alert Settings"
         ],
         "responses": {
           "200": {
-            "description": "Super admin dashboard fetched successfully",
+            "description": "Get stock alert settings successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/stock-alert-settings/{id}": {
+      "put": {
+        "summary": "Update stock alert setting",
+        "tags": [
+          "Stock Alert Settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update stock alert setting successful",
             "content": {
               "application/json": {
                 "schema": {
@@ -14969,6 +13607,1624 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAlertSettingPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock-alert-settings/generate-notifications": {
+      "post": {
+        "tags": [
+          "Stock Alert Settings"
+        ],
+        "summary": "Generate low-stock and expiry notifications",
+        "description": "Requires stock.view. Creates user notifications for low-stock products, expired batches and batches expiring within 30 days. Duplicate notifications with the same title/link are skipped for 24 hours.",
+        "responses": {
+          "200": {
+            "description": "Stock notifications generated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StockNotificationGenerationData"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.view"
+          }
+        }
+      }
+    },
+    "/stock/adjustments": {
+      "get": {
+        "summary": "Get stock adjustments",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get stock adjustments successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create stock adjustment",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create stock adjustment successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAdjustmentPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/adjustments/{id}": {
+      "put": {
+        "summary": "Update stock adjustment",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update stock adjustment successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAdjustmentPayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete stock adjustment",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete stock adjustment successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/stock/batches": {
+      "get": {
+        "tags": [
+          "Stock"
+        ],
+        "summary": "List product stock batches",
+        "description": "Requires stock.view. Returns batch records with product/location details, expiry summary and pagination.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search batch number, product name, SKU or item code."
+          },
+          {
+            "in": "query",
+            "name": "productId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "storeId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "true"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expiryStatus",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "expired",
+                "expiring",
+                "ok",
+                "no_expiry"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock batches fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.view"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Stock"
+        ],
+        "summary": "Create or increment a stock batch",
+        "description": "Requires stock.adjust. Creates a new batch or increments an existing active batch with the same product, batch number and location. Product quantity and stock movement are updated transactionally.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockBatchPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stock batch saved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Product is required or quantity is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.adjust"
+          },
+          "404": {
+            "description": "Product not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/batches/{id}": {
+      "put": {
+        "tags": [
+          "Stock"
+        ],
+        "summary": "Update a stock batch",
+        "description": "Requires stock.adjust. Quantity changes update product stock and create an adjustment movement within one transaction.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Stock batch ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StockBatchPayload"
+                  }
+                ],
+                "description": "All fields are optional for update; productId is not changed."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stock batch updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Quantity cannot be negative",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.adjust"
+          },
+          "404": {
+            "description": "Stock batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Stock"
+        ],
+        "summary": "Archive a stock batch",
+        "description": "Requires stock.delete. Soft-archives the batch, sets its quantity to zero, decrements product quantity and records an ADJUSTMENT_OUT movement.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Stock batch ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock batch archived successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.delete"
+          },
+          "404": {
+            "description": "Stock batch not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/batches/expiring": {
+      "get": {
+        "tags": [
+          "Stock"
+        ],
+        "summary": "List batches expiring within a date window",
+        "description": "Requires stock.view. Returns active batches with positive quantity whose expiry date is between today and the requested number of days.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expiring stock batches fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.view"
+          }
+        }
+      }
+    },
+    "/stock/manage": {
+      "get": {
+        "summary": "Get manage stock list",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get manage stock list successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "storeId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/stock/transfers": {
+      "get": {
+        "summary": "Get stock transfers",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get stock transfers successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create stock transfer",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create stock transfer successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockTransferPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/transfers/{id}": {
+      "put": {
+        "summary": "Update stock transfer",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update stock transfer successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockTransferPayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete stock transfer",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete stock transfer successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/stock/valuation": {
+      "get": {
+        "summary": "Get stock valuation",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get stock valuation successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      }
+    },
+    "/stores": {
+      "get": {
+        "summary": "Get all stores",
+        "tags": [
+          "Stores"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get all stores successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create store",
+        "tags": [
+          "Stores"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create store successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorePayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stores/{id}": {
+      "get": {
+        "summary": "Get store by ID",
+        "tags": [
+          "Stores"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get store by ID successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update store",
+        "tags": [
+          "Stores"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update store successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorePayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete store",
+        "tags": [
+          "Stores"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete store successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/sub-categories": {
+      "get": {
+        "summary": "Get all sub categories",
+        "tags": [
+          "Sub Categories"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get all sub categories successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create sub category",
+        "tags": [
+          "Sub Categories"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create sub category successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubCategoryPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sub-categories/{id}": {
+      "get": {
+        "summary": "Get sub category by ID",
+        "tags": [
+          "Sub Categories"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get sub category by ID successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update sub category",
+        "tags": [
+          "Sub Categories"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update sub category successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubCategoryPayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete sub category",
+        "tags": [
+          "Sub Categories"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete sub category successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/super-admin/activity-log": {
+      "get": {
+        "summary": "Get super admin activity log",
+        "description": "Requires superadmin.view permission. Supports search, module, status and date filters.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            },
+            "description": "Rows per page"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "Active"
+            },
+            "description": "Filter by status. Use all to disable status filter."
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter from date"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter to date"
+          },
+          {
+            "in": "query",
+            "name": "module",
+            "schema": {
+              "type": "string",
+              "example": "Super Admin Package"
+            },
+            "description": "Filter by module name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Activity log fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/activity-log/{id}": {
+      "delete": {
+        "summary": "Delete super admin activity log entry",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Activity log deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -15263,72 +15519,16 @@ module.exports = {
         }
       }
     },
-    "/super-admin/subscriptions": {
+    "/super-admin/dashboard": {
       "get": {
-        "summary": "Get subscriptions dashboard data",
-        "description": "Requires superadmin.manage permission. Returns subscription rows, summary cards, plan distribution, subscription trends and revenue growth chart data.",
-        "tags": [
-          "Super Admin"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search company or subscription on UI side"
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string",
-              "example": "Paid"
-            },
-            "description": "Filter by status on UI side"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Subscriptions fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/super-admin/overview": {
-      "get": {
-        "summary": "Get super admin system overview",
-        "description": "Requires superadmin.view permission. Returns system cards, module status list and platform summary including payment gateway and email service status labels.",
+        "summary": "Get super admin dashboard",
+        "description": "Requires superadmin.view permission. Returns live SaaS summary cards, revenue overview, subscription plan distribution, transaction trends, growth metrics, recent activity and system status.",
         "tags": [
           "Super Admin"
         ],
         "responses": {
           "200": {
-            "description": "System overview fetched successfully",
+            "description": "Super admin dashboard fetched successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -15352,482 +15552,6 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/super-admin/activity-log": {
-      "get": {
-        "summary": "Get super admin activity log",
-        "description": "Requires superadmin.view permission. Supports search, module, status and date filters.",
-        "tags": [
-          "Super Admin"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            },
-            "description": "Page number"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 10
-            },
-            "description": "Rows per page"
-          },
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string",
-              "example": "Active"
-            },
-            "description": "Filter by status. Use all to disable status filter."
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter from date"
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter to date"
-          },
-          {
-            "in": "query",
-            "name": "module",
-            "schema": {
-              "type": "string",
-              "example": "Super Admin Package"
-            },
-            "description": "Filter by module name"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Activity log fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/super-admin/activity-log/{id}": {
-      "delete": {
-        "summary": "Delete super admin activity log entry",
-        "description": "Requires superadmin.manage permission.",
-        "tags": [
-          "Super Admin"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Activity log deleted successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/super-admin/packages": {
-      "get": {
-        "summary": "Get package list",
-        "description": "Requires superadmin.manage permission. Supports search, status and date filters.",
-        "tags": [
-          "Super Admin"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            },
-            "description": "Page number"
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 10
-            },
-            "description": "Rows per page"
-          },
-          {
-            "in": "query",
-            "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string",
-              "example": "Active"
-            },
-            "description": "Filter by status. Use all to disable status filter."
-          },
-          {
-            "in": "query",
-            "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter from date"
-          },
-          {
-            "in": "query",
-            "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter to date"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "package list fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      },
-      "post": {
-        "summary": "Create package",
-        "description": "Requires superadmin.manage permission.",
-        "tags": [
-          "Super Admin"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SuperAdminPackagePayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "package created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
-    "/super-admin/packages/{id}": {
-      "get": {
-        "summary": "Get package by ID",
-        "description": "Requires superadmin.manage permission.",
-        "tags": [
-          "Super Admin"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "package fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "summary": "Update package",
-        "description": "Requires superadmin.manage permission.",
-        "tags": [
-          "Super Admin"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SuperAdminPackagePayload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "package updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Delete package",
-        "description": "Requires superadmin.manage permission.",
-        "tags": [
-          "Super Admin"
-        ],
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Record ID"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "package deleted successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -16149,6 +15873,416 @@ module.exports = {
         }
       }
     },
+    "/super-admin/overview": {
+      "get": {
+        "summary": "Get super admin system overview",
+        "description": "Requires superadmin.view permission. Returns system cards, module status list and platform summary including payment gateway and email service status labels.",
+        "tags": [
+          "Super Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "System overview fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/packages": {
+      "get": {
+        "summary": "Get package list",
+        "description": "Requires superadmin.manage permission. Supports search, status and date filters.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            },
+            "description": "Rows per page"
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search keyword"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "Active"
+            },
+            "description": "Filter by status. Use all to disable status filter."
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter from date"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Filter to date"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "package list fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create package",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminPackagePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "package created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/packages/{id}": {
+      "get": {
+        "summary": "Get package by ID",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "package fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update package",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminPackagePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "package updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete package",
+        "description": "Requires superadmin.manage permission.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "package deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/super-admin/subscriptions": {
+      "get": {
+        "summary": "Get subscriptions dashboard data",
+        "description": "Requires superadmin.manage permission. Returns subscription rows, summary cards, plan distribution, subscription trends and revenue growth chart data.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search company or subscription on UI side"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "example": "Paid"
+            },
+            "description": "Filter by status on UI side"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subscriptions fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
     "/super-admin/transactions": {
       "get": {
         "summary": "Get purchase transaction list",
@@ -16466,43 +16600,19 @@ module.exports = {
         }
       }
     },
-    "/pos/scan-sessions": {
-      "post": {
+    "/suppliers": {
+      "get": {
+        "summary": "Get all suppliers",
         "tags": [
-          "POS Scanner"
-        ],
-        "summary": "Create POS phone scanner session",
-        "description": "Creates a DB-backed scanner session for pairing a desktop POS screen with a phone camera scanner. Session remains active for the configured TTL and can receive multiple scans while the desktop POS page polls the session.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
+          "Suppliers"
         ],
         "responses": {
-          "201": {
-            "description": "Scanner session created successfully",
+          "200": {
+            "description": "Get all suppliers successful",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "POS phone scanner session created successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "session": {
-                          "$ref": "#/components/schemas/PosScanSession"
-                        }
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
                 }
               }
             }
@@ -16511,62 +16621,100 @@ module.exports = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden / missing pos.view permission"
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
           },
-          "500": {
-            "description": "Server error"
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create supplier",
+        "tags": [
+          "Suppliers"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create supplier successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierPayload"
+              }
+            }
           }
         }
       }
     },
-    "/pos/scan-sessions/{sessionId}": {
+    "/suppliers/{id}": {
       "get": {
+        "summary": "Get supplier by ID",
         "tags": [
-          "POS Scanner"
-        ],
-        "summary": "Get POS phone scanner session status",
-        "description": "Desktop POS uses this endpoint to poll scan count and latest scanned code from the active phone scanner session.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "sessionId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "example": "150ca7b8f874b8a3e336ff1b"
-          }
+          "Suppliers"
         ],
         "responses": {
           "200": {
-            "description": "Scanner session fetched successfully",
+            "description": "Get supplier by ID successful",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "POS phone scanner session fetched successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "session": {
-                          "$ref": "#/components/schemas/PosScanSession"
-                        }
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
                 }
               }
             }
@@ -16575,38 +16723,785 @@ module.exports = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden scanner session"
+            "description": "Forbidden"
           },
           "404": {
-            "description": "Scanner session expired or not found"
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update supplier",
+        "tags": [
+          "Suppliers"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update supplier successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierPayload"
+              }
+            }
           }
         }
       },
       "delete": {
+        "summary": "Delete supplier",
         "tags": [
-          "POS Scanner"
+          "Suppliers"
         ],
-        "summary": "Close POS phone scanner session",
-        "description": "Called when desktop user closes the scanner. The current implementation keeps the session active until TTL cleanup so phone scanner does not break during quick reconnects; frontend should treat it as closed from UI side.",
-        "security": [
-          {
-            "bearerAuth": []
+        "responses": {
+          "200": {
+            "description": "Delete supplier successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
-        ],
+        },
         "parameters": [
           {
-            "name": "sessionId",
             "in": "path",
+            "name": "id",
             "required": true,
             "schema": {
               "type": "string"
             },
-            "example": "150ca7b8f874b8a3e336ff1b"
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/topbar/message-recipients": {
+      "get": {
+        "tags": [
+          "Topbar Messages"
+        ],
+        "summary": "Search company users who can receive messages",
+        "description": "Authenticated endpoint. Returns users from the logged-in user company with an email address.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search by full name, email, phone or user number."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Scanner session kept active until expiry",
+            "description": "Message recipients fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/messages": {
+      "get": {
+        "summary": "List topbar messages",
+        "description": "Returns messages and unread count for the logged-in user.",
+        "tags": [
+          "Topbar Messages"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Maximum items to return"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create topbar message",
+        "description": "Creates a message for the logged-in user or a target user.",
+        "tags": [
+          "Topbar Messages"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessagePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Message created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/messages/{id}": {
+      "delete": {
+        "summary": "Delete message",
+        "description": "Deletes a message for the logged-in user.",
+        "tags": [
+          "Topbar Messages"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Message ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Message deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/messages/{id}/read": {
+      "put": {
+        "summary": "Mark message as read",
+        "description": "Marks a single message as read.",
+        "tags": [
+          "Topbar Messages"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Message ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Message marked as read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/notifications": {
+      "get": {
+        "summary": "List topbar notifications",
+        "description": "Returns notifications and unread count for the logged-in user.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            },
+            "description": "Maximum items to return"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create topbar notification",
+        "description": "Creates a notification. Auto triggers also create notifications internally when important module actions happen.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Notification created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/notifications/{id}": {
+      "delete": {
+        "summary": "Delete notification",
+        "description": "Deletes a notification for the logged-in user.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Notification ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/notifications/{id}/read": {
+      "put": {
+        "summary": "Mark notification as read",
+        "description": "Marks a single notification as read.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Notification ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification marked as read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/topbar/notifications/read-all": {
+      "put": {
+        "summary": "Mark all notifications as read",
+        "description": "Marks all notifications for the logged-in user as read.",
+        "tags": [
+          "Topbar Notifications"
+        ],
+        "responses": {
+          "200": {
+            "description": "All notifications marked as read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/units": {
+      "get": {
+        "summary": "Get all units",
+        "tags": [
+          "Units"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get all units successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create unit",
+        "tags": [
+          "Units"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create unit successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/units/{id}": {
+      "get": {
+        "summary": "Get unit by ID",
+        "tags": [
+          "Units"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get unit by ID successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update unit",
+        "tags": [
+          "Units"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update unit successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitPayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete unit",
+        "tags": [
+          "Units"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete unit successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/users": {
+      "get": {
+        "summary": "List users",
+        "description": "Requires users.view permission.",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search by name, email or phone"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by status"
+          },
+          {
+            "in": "query",
+            "name": "roleId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by role ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Users fetched successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -16616,9 +17511,16 @@ module.exports = {
                       "type": "boolean",
                       "example": true
                     },
-                    "message": {
-                      "type": "string",
-                      "example": "POS phone scanner session kept active until expiry"
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "users": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/UserItem"
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -16629,28 +17531,101 @@ module.exports = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden scanner session"
+            "description": "Forbidden - requires users.view"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create user",
+        "description": "Requires users.create permission.",
+        "tags": [
+          "Users"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires users.create"
           }
         }
       }
     },
-    "/pos/scan-sessions/{sessionId}/scans": {
-      "post": {
+    "/users/{id}": {
+      "get": {
+        "summary": "Get user by ID",
+        "description": "Requires users.view permission.",
         "tags": [
-          "POS Scanner"
+          "Users"
         ],
-        "summary": "Submit phone scanner result to POS session",
-        "description": "Phone scanner page uses this endpoint to send a scanned barcode/QR/manual code to the paired desktop POS session. This endpoint is intentionally public but protected by the one-time session token in the request body.",
-        "security": [],
         "parameters": [
           {
-            "name": "sessionId",
             "in": "path",
+            "name": "id",
             "required": true,
             "schema": {
               "type": "string"
             },
-            "example": "150ca7b8f874b8a3e336ff1b"
+            "description": "User ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update user and assign role/status",
+        "description": "Requires users.update permission.",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
           }
         ],
         "requestBody": {
@@ -16658,50 +17633,589 @@ module.exports = {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PosRemoteScanPayload"
+                "$ref": "#/components/schemas/UpdateUserPayload"
               }
             }
           }
         },
         "responses": {
-          "201": {
-            "description": "Scan sent to POS successfully",
+          "200": {
+            "description": "User updated successfully",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Scan sent to POS successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "scan": {
-                          "$ref": "#/components/schemas/PosRemoteScanResult"
-                        }
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete or deactivate user",
+        "description": "Requires users.delete permission.",
+        "tags": [
+          "Users"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "User ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - missing required permission"
+          }
+        }
+      }
+    },
+    "/warehouses": {
+      "get": {
+        "summary": "Get all warehouses",
+        "tags": [
+          "Warehouses"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get all warehouses successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create warehouse",
+        "tags": [
+          "Warehouses"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create warehouse successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Scanned code is required"
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "403": {
-            "description": "Invalid scanner token"
-          },
-          "404": {
-            "description": "Scanner session expired or not found"
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehousePayload"
+              }
+            }
           }
         }
+      }
+    },
+    "/warehouses/{id}": {
+      "get": {
+        "summary": "Get warehouse by ID",
+        "tags": [
+          "Warehouses"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get warehouse by ID successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update warehouse",
+        "tags": [
+          "Warehouses"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update warehouse successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehousePayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete warehouse",
+        "tags": [
+          "Warehouses"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete warehouse successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      }
+    },
+    "/warranties": {
+      "get": {
+        "summary": "Get all warranties",
+        "tags": [
+          "Warranties"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get all warranties successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create warranty",
+        "tags": [
+          "Warranties"
+        ],
+        "responses": {
+          "201": {
+            "description": "Create warranty successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarrantyPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/warranties/{id}": {
+      "get": {
+        "summary": "Get warranty by ID",
+        "tags": [
+          "Warranties"
+        ],
+        "responses": {
+          "200": {
+            "description": "Get warranty by ID successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
+      },
+      "put": {
+        "summary": "Update warranty",
+        "tags": [
+          "Warranties"
+        ],
+        "responses": {
+          "200": {
+            "description": "Update warranty successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarrantyPayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete warranty",
+        "tags": [
+          "Warranties"
+        ],
+        "responses": {
+          "200": {
+            "description": "Delete warranty successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Record ID"
+          }
+        ]
       }
     }
   }
