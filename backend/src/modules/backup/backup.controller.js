@@ -20,14 +20,85 @@ const jsonReplacer = (_key, value) => {
   return value;
 };
 
+const isSuperAdminUser = (user = {}) =>
+  String(user.roleType || "").toUpperCase() === "SUPER_ADMIN";
+
+const resolveBackupCompanyId = (req) => {
+  const ownCompanyId = req.user?.companyId || "";
+  const requestedCompanyId = String(req.query?.companyId || "").trim();
+
+  if (isSuperAdminUser(req.user)) {
+    return requestedCompanyId || ownCompanyId;
+  }
+
+  if (requestedCompanyId && requestedCompanyId !== ownCompanyId) {
+    return null;
+  }
+
+  return ownCompanyId;
+};
+
+const getBackupCompanies = async (req, res, next) => {
+  try {
+    const superAdmin = isSuperAdminUser(req.user);
+
+    if (!superAdmin && !req.user?.companyId) {
+      return res.status(400).json({
+        success: false,
+        message: "A company-scoped account is required",
+      });
+    }
+
+    const companies = await prisma.company.findMany({
+      where: superAdmin
+        ? {}
+        : {
+            id: req.user.companyId,
+          },
+      orderBy: [{ status: "desc" }, { name: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        domain: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Backup companies fetched successfully",
+      data: {
+        companies,
+        selectedCompanyId: req.user?.companyId || "",
+        canSelectCompany: superAdmin,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const exportCompanyBackup = async (req, res, next) => {
   try {
-    const companyId = req.user?.companyId;
+    const requestedCompanyId = String(req.query?.companyId || "").trim();
+    const companyId = resolveBackupCompanyId(req);
+
+    if (requestedCompanyId && !isSuperAdminUser(req.user) && requestedCompanyId !== req.user?.companyId) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot create a backup for another company",
+      });
+    }
 
     if (!companyId) {
       return res.status(400).json({
         success: false,
-        message: "A company-scoped account is required to create a backup",
+        message: isSuperAdminUser(req.user)
+          ? "Select a company before creating the backup"
+          : "A company-scoped account is required to create a backup",
       });
     }
 
@@ -228,6 +299,11 @@ const exportCompanyBackup = async (req, res, next) => {
         id: req.user.id,
         fullName: req.user.fullName,
         email: req.user.email,
+        roleType: req.user.roleType,
+      },
+      targetCompany: {
+        id: company.id,
+        name: company.name,
       },
       security: {
         userPasswordsExcluded: true,
@@ -251,5 +327,6 @@ const exportCompanyBackup = async (req, res, next) => {
 };
 
 module.exports = {
+  getBackupCompanies,
   exportCompanyBackup,
 };
