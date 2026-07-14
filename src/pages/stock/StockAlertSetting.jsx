@@ -32,6 +32,7 @@ import {
   Edit,
   Eye,
   RefreshCcw,
+  BellRing,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
@@ -63,6 +64,7 @@ export default function StockAlertSetting() {
     setAlertStatus,
 
     loading,
+    generatingAlerts,
     filtered,
     summary,
 
@@ -90,6 +92,7 @@ export default function StockAlertSetting() {
     viewFields,
     formFields,
     handleEditSave,
+    handleGenerateAlerts,
     handleRefresh,
   } = useStockAlertSetting();
 
@@ -129,6 +132,20 @@ export default function StockAlertSetting() {
         />
 
         <div className="flex gap-2">
+          <Button
+            type="button"
+            onClick={handleGenerateAlerts}
+            disabled={generatingAlerts}
+            className="mt-2.5 h-10 cursor-pointer gap-2 bg-blue-600 text-white hover:bg-blue-700"
+          >
+            {generatingAlerts ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <BellRing className="h-4 w-4" />
+            )}
+            Generate Alerts
+          </Button>
+
           <Button
             type="button"
             variant="outline"

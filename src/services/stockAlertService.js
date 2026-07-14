@@ -9,3 +9,7 @@ export const updateStockAlertSetting = async (id, payload) => {
   const response = await api.put(`/stock-alert-settings/${id}`, payload);
   return response.data.data.setting;
 };
+export const generateStockNotifications = async () => {
+  const response = await api.post("/stock-alert-settings/generate-notifications");
+  return response.data.data;
+};

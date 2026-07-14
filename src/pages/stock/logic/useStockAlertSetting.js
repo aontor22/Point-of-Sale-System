@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
+  generateStockNotifications,
   getStockAlertSettings,
   updateStockAlertSetting,
 } from "@/services/stockAlertService";
@@ -60,6 +61,7 @@ export function useStockAlertSetting() {
   const [alertStatus, setAlertStatus] = useState("all");
 
   const [loading, setLoading] = useState(false);
+  const [generatingAlerts, setGeneratingAlerts] = useState(false);
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({
     totalProducts: 0,
@@ -206,6 +208,27 @@ export function useStockAlertSetting() {
     }
   };
 
+  const handleGenerateAlerts = async () => {
+    try {
+      setGeneratingAlerts(true);
+      const result = await generateStockNotifications();
+
+      window.dispatchEvent(new CustomEvent("zensoft:topbar-refresh"));
+
+      appToast.success(
+        `${result.created} notification(s) created. ${result.skipped} duplicate notification(s) skipped.`
+      );
+
+      return result;
+    } catch (error) {
+      console.error("Failed to generate stock notifications", error);
+      appToast.error(error?.response?.data?.message || "Failed to generate stock notifications");
+      return null;
+    } finally {
+      setGeneratingAlerts(false);
+    }
+  };
+
   const handleRefresh = () => {
     setSearch("");
     setWarehouse("all");
@@ -226,6 +249,7 @@ export function useStockAlertSetting() {
     setAlertStatus,
 
     loading,
+    generatingAlerts,
     filtered,
     summary,
 
@@ -254,6 +278,7 @@ export function useStockAlertSetting() {
     viewFields,
     formFields,
     handleEditSave,
+    handleGenerateAlerts,
     handleRefresh,
   };
 }
