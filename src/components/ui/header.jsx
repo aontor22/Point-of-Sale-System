@@ -1,6 +1,7 @@
 import {
     Bell,
     CirclePlus,
+    Download,
     LogOut,
     Mail,
     Maximize,
@@ -34,6 +35,7 @@ import {
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
 
 const getInitials = (name = "") => {
     const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
@@ -141,6 +143,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
     const [messageUnread, setMessageUnread] = useState(0);
 
     const navigate = useNavigate();
+    const { canInstall, installApp } = usePwaInstall();
     const {
         currencies,
         selectedCurrency,
@@ -323,6 +326,17 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
                             <span className="text-sm font-medium">{t("Add New")}</span>
                         </button>
                     </div>
+
+                    {canInstall && (
+                        <button
+                            type="button"
+                            onClick={installApp}
+                            title={t("Install POS app")}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                            <Download className="h-5 w-5" />
+                        </button>
+                    )}
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
