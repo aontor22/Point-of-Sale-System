@@ -87,6 +87,162 @@ const getBackupCompanies = async (req, res, next) => {
   }
 };
 
+const getBackupTargetCompany = (backup = {}) => ({
+  id: backup?.targetCompany?.id || backup?.data?.company?.id || "",
+  name: backup?.targetCompany?.name || backup?.data?.company?.name || "",
+});
+
+const getActualRecordCounts = (data = {}) => ({
+  users: Array.isArray(data?.access?.users) ? data.access.users.length : 0,
+  products: Array.isArray(data?.inventory?.products) ? data.inventory.products.length : 0,
+  productBatches: Array.isArray(data?.inventory?.productBatches) ? data.inventory.productBatches.length : 0,
+  customers: Array.isArray(data?.people?.customers) ? data.people.customers.length : 0,
+  suppliers: Array.isArray(data?.people?.suppliers) ? data.people.suppliers.length : 0,
+  sales: Array.isArray(data?.sales) ? data.sales.length : 0,
+  purchases: Array.isArray(data?.purchases?.purchases) ? data.purchases.purchases.length : 0,
+  stockMovements: Array.isArray(data?.stock?.stockMovements) ? data.stock.stockMovements.length : 0,
+  employees: Array.isArray(data?.hrm?.employees) ? data.hrm.employees.length : 0,
+  settings: Array.isArray(data?.settings) ? data.settings.length : 0,
+  auditLogs: Array.isArray(data?.auditLogs) ? data.auditLogs.length : 0,
+});
+
+const getRecordCountMismatches = (declared = {}, actual = {}) =>
+  Object.keys(actual).reduce((items, key) => {
+    if (declared?.[key] === undefined || declared?.[key] === null) return items;
+
+    if (Number(declared[key]) !== Number(actual[key])) {
+      items.push({
+        key,
+        declared: Number(declared[key] || 0),
+        actual: Number(actual[key] || 0),
+      });
+    }
+
+    return items;
+  }, []);
+
+const hasPasswordFields = (backup = {}) => {
+  const users = backup?.data?.access?.users;
+  if (!Array.isArray(users)) return false;
+
+  return users.some((user) =>
+    Object.keys(user || {}).some((key) => /password|passwordHash/i.test(key))
+  );
+};
+
+const previewBackupRestore = async (req, res, next) => {
+  try {
+    if (!req.file?.buffer) {
+      return res.status(400).json({
+        success: false,
+        message: "Select a JSON backup file",
+      });
+    }
+
+    let backup;
+
+    try {
+      backup = JSON.parse(req.file.buffer.toString("utf8"));
+    } catch (_error) {
+      return res.status(400).json({
+        success: false,
+        message: "Backup file contains invalid JSON",
+      });
+    }
+
+    const formatValid = backup?.format === "zensoft-pos-company-backup";
+    const version = Number(backup?.version || 0);
+    const versionSupported = version === 1;
+    const hasData = Boolean(backup?.data && typeof backup.data === "object");
+    const targetCompany = getBackupTargetCompany(backup);
+    const superAdmin = isSuperAdminUser(req.user);
+    const companyMatch =
+      superAdmin ||
+      !req.user?.companyId ||
+      (targetCompany.id && targetCompany.id === req.user.companyId);
+
+    const expectedChecksum = String(backup?.integrity?.sha256 || "").trim().toLowerCase();
+    const actualChecksum = hasData ? createDataChecksum(backup.data) : "";
+    const checksumStatus = !expectedChecksum
+      ? "missing"
+      : expectedChecksum === actualChecksum
+        ? "valid"
+        : "invalid";
+
+    const actualRecordCounts = getActualRecordCounts(backup?.data || {});
+    const declaredRecordCounts = backup?.recordCounts || {};
+    const recordCountMismatches = getRecordCountMismatches(
+      declaredRecordCounts,
+      actualRecordCounts
+    );
+    const passwordFieldsFound = hasPasswordFields(backup);
+
+    const warnings = [];
+
+    if (!formatValid) warnings.push("Unsupported backup format");
+    if (!versionSupported) warnings.push(`Unsupported backup version: ${version || "unknown"}`);
+    if (!hasData) warnings.push("Backup data section is missing");
+    if (!targetCompany.id) warnings.push("Target company ID is missing");
+    if (!companyMatch) warnings.push("This backup belongs to a different company");
+    if (checksumStatus === "missing") warnings.push("Integrity checksum is missing; create a fresh backup before restoring");
+    if (checksumStatus === "invalid") warnings.push("Integrity checksum does not match; the file may be changed or damaged");
+    if (recordCountMismatches.length) warnings.push("Declared record counts do not match the backup data");
+    if (passwordFieldsFound) warnings.push("Unexpected password fields were found in the backup");
+
+    const canRestore =
+      formatValid &&
+      versionSupported &&
+      hasData &&
+      Boolean(targetCompany.id) &&
+      companyMatch &&
+      checksumStatus === "valid" &&
+      recordCountMismatches.length === 0 &&
+      !passwordFieldsFound;
+
+    return res.status(200).json({
+      success: true,
+      message: canRestore
+        ? "Backup passed restore compatibility checks"
+        : "Backup preview completed with warnings",
+      data: {
+        canRestore,
+        file: {
+          name: req.file.originalname,
+          sizeBytes: req.file.size,
+        },
+        format: backup?.format || "",
+        version,
+        exportedAt: backup?.exportedAt || null,
+        exportedBy: backup?.exportedBy || null,
+        targetCompany,
+        integrity: {
+          algorithm: backup?.integrity?.algorithm || "SHA-256",
+          status: checksumStatus,
+          expectedChecksum,
+          actualChecksum,
+        },
+        security: {
+          userPasswordsExcluded: backup?.security?.userPasswordsExcluded === true,
+          sensitiveSettingsRedacted: backup?.security?.sensitiveSettingsRedacted === true,
+          passwordFieldsFound,
+        },
+        recordCounts: {
+          declared: declaredRecordCounts,
+          actual: actualRecordCounts,
+          mismatches: recordCountMismatches,
+          total: Object.values(actualRecordCounts).reduce(
+            (sum, value) => sum + Number(value || 0),
+            0
+          ),
+        },
+        warnings,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getBackupHistory = async (req, res, next) => {
   try {
     const requestedCompanyId = String(req.query?.companyId || "").trim();
@@ -428,5 +584,6 @@ const exportCompanyBackup = async (req, res, next) => {
 module.exports = {
   getBackupCompanies,
   getBackupHistory,
+  previewBackupRestore,
   exportCompanyBackup,
 };
