@@ -6,6 +6,8 @@ import {
   ChevronDown,
   Download,
   DatabaseBackup,
+  FileCheck2,
+  History,
   RefreshCw,
   RotateCcw,
   Save,
@@ -26,7 +28,7 @@ import {
 } from "@/services/settingsService";
 import { useCurrency } from "@/context/CurrencyContext";
 import { saveCurrencyRates, resetCurrencyRates } from "@/services/currencyService";
-import { downloadCompanyBackup, getBackupCompanies } from "@/services/backupService";
+import { downloadCompanyBackup, getBackupCompanies, getBackupHistory } from "@/services/backupService";
 import { useLanguage } from "@/context/LanguageContext";
 
 const inputClass =
@@ -65,6 +67,22 @@ const isFooterSettingsPage = (sectionKey, pageKey) => sectionKey === "website" &
 const isCurrencySettingsPage = (sectionKey, pageKey) => sectionKey === "financial" && pageKey === "currency";
 const isLocalizationSettingsPage = (sectionKey, pageKey) => sectionKey === "general" && pageKey === "localization";
 const isBackupSettingsPage = (sectionKey, pageKey) => sectionKey === "system" && pageKey === "backup";
+
+const sha256Hex = async (value) => {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+};
+
+const formatBackupDate = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return date.toLocaleString();
+};
 
 const CURRENCY_RATE_FIELD_MAP = {
   usdRate: "USD",
@@ -270,6 +288,9 @@ export default function SettingsPage() {
   const [backupCompanies, setBackupCompanies] = useState([]);
   const [selectedBackupCompanyId, setSelectedBackupCompanyId] = useState("");
   const [loadingBackupCompanies, setLoadingBackupCompanies] = useState(false);
+  const [backupHistory, setBackupHistory] = useState([]);
+  const [loadingBackupHistory, setLoadingBackupHistory] = useState(false);
+  const [verifyingBackup, setVerifyingBackup] = useState(false);
 
   const canUpdateSettings = can("settings.update");
   const superAdminAccount = isSuperAdmin();
@@ -386,6 +407,70 @@ export default function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key, page.key]);
 
+  const loadBackupHistory = async () => {
+    if (!isBackupSettingsPage(section.key, page.key) || !canUpdateSettings) return;
+
+    if (superAdminAccount && !selectedBackupCompanyId) {
+      setBackupHistory([]);
+      return;
+    }
+
+    try {
+      setLoadingBackupHistory(true);
+      const data = await getBackupHistory(selectedBackupCompanyId);
+      setBackupHistory(Array.isArray(data?.history) ? data.history : []);
+    } catch (error) {
+      console.error("Failed to load backup history", error);
+      setBackupHistory([]);
+    } finally {
+      setLoadingBackupHistory(false);
+    }
+  };
+
+  useEffect(() => {
+    loadBackupHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section.key, page.key, selectedBackupCompanyId]);
+
+  const handleVerifyBackup = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) return;
+
+    try {
+      setVerifyingBackup(true);
+      const text = await file.text();
+      const backup = JSON.parse(text);
+
+      if (backup?.format !== "zensoft-pos-company-backup" || !backup?.data) {
+        throw new Error("This is not a valid Zensoft POS backup file");
+      }
+
+      const expectedChecksum = String(backup?.integrity?.sha256 || "").trim().toLowerCase();
+
+      if (!expectedChecksum) {
+        appToast.warning(t("Backup file is valid, but it was created before integrity verification was added"));
+        return;
+      }
+
+      const actualChecksum = await sha256Hex(JSON.stringify(backup.data));
+
+      if (actualChecksum !== expectedChecksum) {
+        throw new Error("Backup integrity check failed. The file may have been changed or damaged");
+      }
+
+      appToast.success(
+        `${t("Backup verified successfully")}: ${backup?.targetCompany?.name || backup?.data?.company?.name || file.name}`
+      );
+    } catch (error) {
+      console.error("Failed to verify backup file", error);
+      appToast.error(error?.message || t("Failed to verify backup file"));
+    } finally {
+      setVerifyingBackup(false);
+    }
+  };
+
   const handleDownloadBackup = async () => {
     if (!canUpdateSettings) {
       appToast.error(t("You do not have permission to create backups"));
@@ -408,6 +493,7 @@ export default function SettingsPage() {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+      await loadBackupHistory();
       appToast.success(t("Company backup downloaded successfully"));
     } catch (error) {
       console.error("Failed to download company backup", error);
@@ -544,6 +630,20 @@ export default function SettingsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-slate-900">
+              <FileCheck2 className="h-4 w-4" />
+              {verifyingBackup ? t("Verifying...") : t("Verify Backup")}
+              <input
+                type="file"
+                accept=".json,application/json"
+                disabled={verifyingBackup}
+                onChange={handleVerifyBackup}
+                className="hidden"
+              />
+            </label>
+          )}
+
           {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
             <button
               type="button"
@@ -708,6 +808,67 @@ export default function SettingsPage() {
                       : t("Only your own company's data will be included.")}
                   </p>
                 </div>
+              </div>
+            </section>
+          )}
+
+          {isBackupSettingsPage(section.key, page.key) && (
+            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <History className="h-5 w-5 text-blue-600" />
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("Recent Backup History")}</h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{t("Latest successful downloads for the selected company.")}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadBackupHistory}
+                  disabled={loadingBackupHistory || (superAdminAccount && !selectedBackupCompanyId)}
+                  className="rounded-lg border px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  {loadingBackupHistory ? t("Loading...") : t("Refresh History")}
+                </button>
+              </div>
+
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {loadingBackupHistory && (
+                  <div className="flex items-center justify-center gap-2 px-5 py-8 text-sm text-slate-500">
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    {t("Loading backup history...")}
+                  </div>
+                )}
+
+                {!loadingBackupHistory && backupHistory.length === 0 && (
+                  <div className="px-5 py-8 text-center text-sm text-slate-500">
+                    {superAdminAccount && !selectedBackupCompanyId
+                      ? t("Select a company to view backup history.")
+                      : t("No backup history found yet.")}
+                  </div>
+                )}
+
+                {!loadingBackupHistory &&
+                  backupHistory.slice(0, 10).map((item) => (
+                    <div key={item.id} className="grid gap-2 px-5 py-4 md:grid-cols-[1fr_auto] md:items-center">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">
+                          {item?.metadata?.fileName || item.description || t("Company backup")}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          {item.userName || t("User")} · {formatBackupDate(item.createdAt)}
+                        </p>
+                      </div>
+                      <div className="text-left md:text-right">
+                        <p className="text-xs font-medium text-emerald-600">{t("Verified export")}</p>
+                        {item?.metadata?.checksum && (
+                          <p className="mt-1 font-mono text-[10px] text-slate-400">
+                            {String(item.metadata.checksum).slice(0, 12)}…
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
               </div>
             </section>
           )}

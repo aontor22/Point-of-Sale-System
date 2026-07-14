@@ -5,6 +5,14 @@ export const getBackupCompanies = async () => {
   return response.data.data;
 };
 
+export const getBackupHistory = async (companyId = "") => {
+  const response = await api.get("/backup/history", {
+    params: companyId ? { companyId } : {},
+  });
+
+  return response.data.data;
+};
+
 export const downloadCompanyBackup = async (companyId = "") => {
   const response = await api.get("/backup/export", {
     params: companyId ? { companyId } : {},
