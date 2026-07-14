@@ -6,6 +6,11 @@ const CURRENCY_SETTING = {
   page: "currency",
   key: "selected-currency",
 };
+const CURRENCY_RATES_SETTING = {
+  section: "system",
+  page: "currency",
+  key: "currency-rates",
+};
 
 const DEFAULT_CURRENCIES = [
   {
@@ -83,7 +88,7 @@ const safeJsonParse = (value, fallback = null) => {
 
 const normalizeCurrencyCode = (value = "") => String(value || "").trim().toUpperCase();
 
-const getRateOverrides = () => {
+const getEnvRateOverrides = () => {
   try {
     const raw = process.env.CURRENCY_RATES_JSON;
     if (!raw) return {};
@@ -97,28 +102,92 @@ const getRateOverrides = () => {
   }
 };
 
-const getCurrencies = () => {
-  const overrides = getRateOverrides();
-
-  return DEFAULT_CURRENCIES.map((currency) => {
-    const override = overrides[currency.currencyCode];
-    const nextRate = typeof override === "object" ? override.rateFromBase : override;
-    const rateFromBase = Number(nextRate);
-
-    return {
-      ...currency,
-      ...(typeof override === "object" && override ? override : {}),
-      rateFromBase: Number.isFinite(rateFromBase) && rateFromBase > 0 ? rateFromBase : currency.rateFromBase,
-    };
+const readStoredRateOverrides = async (req) => {
+  const companyId = getCompanyScope(req);
+  const row = await prisma.appSetting.findUnique({
+    where: {
+      companyId_section_page_key: {
+        companyId,
+        ...CURRENCY_RATES_SETTING,
+      },
+    },
+    select: { value: true, updatedAt: true, updatedById: true },
   });
+
+  const parsed = safeJsonParse(row?.value, {});
+  const rates = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+
+  return {
+    rates,
+    updatedAt: row?.updatedAt || null,
+    updatedById: row?.updatedById || null,
+  };
 };
 
-const findCurrency = (currencyCode) => {
+const normalizeRateMap = (rawRates = {}) => {
+  const result = {};
+
+  DEFAULT_CURRENCIES.forEach((currency) => {
+    const code = currency.currencyCode;
+    if (code === BASE_CURRENCY_CODE) {
+      result[code] = 1;
+      return;
+    }
+
+    const rawValue = rawRates[code] ?? rawRates[code.toLowerCase()];
+    const nextRate = typeof rawValue === "object" && rawValue ? rawValue.rateFromBase : rawValue;
+    const numericValue = Number(nextRate);
+
+    if (Number.isFinite(numericValue) && numericValue > 0) {
+      result[code] = numericValue;
+    }
+  });
+
+  return result;
+};
+
+const applyRateOverrides = (currency, overrides = {}) => {
+  const override = overrides[currency.currencyCode];
+  const nextRate = typeof override === "object" ? override.rateFromBase : override;
+  const rateFromBase = Number(nextRate);
+
+  return {
+    ...currency,
+    ...(typeof override === "object" && override ? override : {}),
+    rateFromBase: Number.isFinite(rateFromBase) && rateFromBase > 0 ? rateFromBase : currency.rateFromBase,
+  };
+};
+
+const buildCurrencies = (overrides = {}) => DEFAULT_CURRENCIES.map((currency) => applyRateOverrides(currency, overrides));
+
+const getCurrencies = async (req) => {
+  const envOverrides = getEnvRateOverrides();
+  const stored = await readStoredRateOverrides(req);
+  const storedOverrides = normalizeRateMap(stored.rates);
+
+  return {
+    currencies: buildCurrencies({ ...envOverrides, ...storedOverrides }),
+    rateSettings: {
+      baseCurrencyCode: BASE_CURRENCY_CODE,
+      rates: {
+        ...normalizeRateMap(
+          Object.fromEntries(DEFAULT_CURRENCIES.map((currency) => [currency.currencyCode, currency.rateFromBase]))
+        ),
+        ...normalizeRateMap(envOverrides),
+        ...storedOverrides,
+      },
+      updatedAt: stored.updatedAt,
+      updatedById: stored.updatedById,
+    },
+  };
+};
+
+const findCurrency = (currencies = [], currencyCode) => {
   const code = normalizeCurrencyCode(currencyCode);
-  return getCurrencies().find((currency) => currency.currencyCode === code);
+  return currencies.find((currency) => currency.currencyCode === code);
 };
 
-const readSelectedCurrencyCode = async (req) => {
+const readSelectedCurrencyCode = async (req, currencies = []) => {
   const companyId = getCompanyScope(req);
   const row = await prisma.appSetting.findUnique({
     where: {
@@ -131,7 +200,7 @@ const readSelectedCurrencyCode = async (req) => {
   });
 
   const savedCode = normalizeCurrencyCode(safeJsonParse(row?.value, ""));
-  return findCurrency(savedCode) ? savedCode : BASE_CURRENCY_CODE;
+  return findCurrency(currencies, savedCode) ? savedCode : BASE_CURRENCY_CODE;
 };
 
 const saveSelectedCurrencyCode = async (req, currencyCode) => {
@@ -163,16 +232,62 @@ const saveSelectedCurrencyCode = async (req, currencyCode) => {
   });
 };
 
+const saveRateOverrides = async (req, rates) => {
+  const companyId = getCompanyScope(req);
+  const normalizedRates = normalizeRateMap(rates);
+
+  await prisma.appSetting.upsert({
+    where: {
+      companyId_section_page_key: {
+        companyId,
+        ...CURRENCY_RATES_SETTING,
+      },
+    },
+    create: {
+      companyId,
+      ...CURRENCY_RATES_SETTING,
+      label: "Currency Rates",
+      type: "json",
+      value: JSON.stringify(normalizedRates),
+      meta: { source: "manual-rate-control", baseCurrencyCode: BASE_CURRENCY_CODE },
+      updatedById: req.user?.id || null,
+    },
+    update: {
+      label: "Currency Rates",
+      type: "json",
+      value: JSON.stringify(normalizedRates),
+      meta: { source: "manual-rate-control", baseCurrencyCode: BASE_CURRENCY_CODE },
+      updatedById: req.user?.id || null,
+    },
+  });
+
+  return normalizedRates;
+};
+
+const resetRateOverrides = async (req) => {
+  const companyId = getCompanyScope(req);
+
+  await prisma.appSetting.deleteMany({
+    where: {
+      companyId,
+      section: CURRENCY_RATES_SETTING.section,
+      page: CURRENCY_RATES_SETTING.page,
+      key: CURRENCY_RATES_SETTING.key,
+    },
+  });
+};
+
 const makeCurrencyState = async (req, selectedCode = null) => {
-  const currencies = getCurrencies();
-  const selectedCurrencyCode = selectedCode || (await readSelectedCurrencyCode(req));
-  const selectedCurrency = findCurrency(selectedCurrencyCode) || currencies[0];
+  const { currencies, rateSettings } = await getCurrencies(req);
+  const selectedCurrencyCode = selectedCode || (await readSelectedCurrencyCode(req, currencies));
+  const selectedCurrency = findCurrency(currencies, selectedCurrencyCode) || currencies[0];
 
   return {
     baseCurrencyCode: BASE_CURRENCY_CODE,
     selectedCurrencyCode: selectedCurrency.currencyCode,
     selectedCurrency,
     currencies,
+    rateSettings,
   };
 };
 
@@ -193,7 +308,8 @@ const getCurrencyState = async (req, res, next) => {
 const updateCurrencyPreference = async (req, res, next) => {
   try {
     const currencyCode = normalizeCurrencyCode(req.body?.currencyCode || req.body?.selectedCurrencyCode);
-    const selectedCurrency = findCurrency(currencyCode);
+    const { currencies } = await getCurrencies(req);
+    const selectedCurrency = findCurrency(currencies, currencyCode);
 
     if (!selectedCurrency) {
       return res.status(400).json({
@@ -215,11 +331,57 @@ const updateCurrencyPreference = async (req, res, next) => {
   }
 };
 
+const updateCurrencyRates = async (req, res, next) => {
+  try {
+    const rates = req.body?.rates || req.body || {};
+    const normalizedRates = normalizeRateMap(rates);
+
+    const missingRates = DEFAULT_CURRENCIES
+      .filter((currency) => currency.currencyCode !== BASE_CURRENCY_CODE)
+      .filter((currency) => !normalizedRates[currency.currencyCode])
+      .map((currency) => currency.currencyCode);
+
+    if (missingRates.length) {
+      return res.status(400).json({
+        success: false,
+        message: `Missing or invalid currency rate: ${missingRates.join(", ")}`,
+      });
+    }
+
+    await saveRateOverrides(req, normalizedRates);
+    const data = await makeCurrencyState(req);
+
+    res.status(200).json({
+      success: true,
+      message: "Currency rates saved successfully",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const resetCurrencyRates = async (req, res, next) => {
+  try {
+    await resetRateOverrides(req);
+    const data = await makeCurrencyState(req);
+
+    res.status(200).json({
+      success: true,
+      message: "Currency rates reset successfully",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const convertCurrency = async (req, res, next) => {
   try {
     const amount = Number(req.body?.amount || 0);
-    const currencyCode = normalizeCurrencyCode(req.body?.currencyCode || (await readSelectedCurrencyCode(req)));
-    const target = findCurrency(currencyCode);
+    const { currencies } = await getCurrencies(req);
+    const currencyCode = normalizeCurrencyCode(req.body?.currencyCode || (await readSelectedCurrencyCode(req, currencies)));
+    const target = findCurrency(currencies, currencyCode);
 
     if (!target) {
       return res.status(400).json({
@@ -249,5 +411,7 @@ const convertCurrency = async (req, res, next) => {
 module.exports = {
   getCurrencyState,
   updateCurrencyPreference,
+  updateCurrencyRates,
+  resetCurrencyRates,
   convertCurrency,
 };
