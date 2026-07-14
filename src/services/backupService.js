@@ -1,7 +1,13 @@
 import api from "@/lib/api";
 
-export const downloadCompanyBackup = async () => {
+export const getBackupCompanies = async () => {
+  const response = await api.get("/backup/companies");
+  return response.data.data;
+};
+
+export const downloadCompanyBackup = async (companyId = "") => {
   const response = await api.get("/backup/export", {
+    params: companyId ? { companyId } : {},
     responseType: "blob",
     timeout: 120000,
   });

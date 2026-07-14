@@ -12,7 +12,7 @@ import {
   Settings,
 } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
-import { can } from "@/utils/permissions";
+import { can, isSuperAdmin } from "@/utils/permissions";
 import {
   flattenFields,
   getDefaultValues,
@@ -26,7 +26,7 @@ import {
 } from "@/services/settingsService";
 import { useCurrency } from "@/context/CurrencyContext";
 import { saveCurrencyRates, resetCurrencyRates } from "@/services/currencyService";
-import { downloadCompanyBackup } from "@/services/backupService";
+import { downloadCompanyBackup, getBackupCompanies } from "@/services/backupService";
 import { useLanguage } from "@/context/LanguageContext";
 
 const inputClass =
@@ -267,8 +267,12 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
+  const [backupCompanies, setBackupCompanies] = useState([]);
+  const [selectedBackupCompanyId, setSelectedBackupCompanyId] = useState("");
+  const [loadingBackupCompanies, setLoadingBackupCompanies] = useState(false);
 
   const canUpdateSettings = can("settings.update");
+  const superAdminAccount = isSuperAdmin();
   const fields = useMemo(() => flattenFields(page), [page]);
 
   useEffect(() => {
@@ -347,15 +351,55 @@ export default function SettingsPage() {
     });
   };
 
+  const loadBackupCompanies = async () => {
+    if (!isBackupSettingsPage(section.key, page.key) || !canUpdateSettings) return;
+
+    try {
+      setLoadingBackupCompanies(true);
+      const data = await getBackupCompanies();
+      const companies = Array.isArray(data?.companies) ? data.companies : [];
+      const backendSelectedCompanyId = data?.selectedCompanyId || "";
+      setBackupCompanies(companies);
+      setSelectedBackupCompanyId((previous) => {
+        if (previous && companies.some((company) => company.id === previous)) {
+          return previous;
+        }
+
+        if (backendSelectedCompanyId && companies.some((company) => company.id === backendSelectedCompanyId)) {
+          return backendSelectedCompanyId;
+        }
+
+        return companies.length === 1 ? companies[0].id : "";
+      });
+    } catch (error) {
+      console.error("Failed to load backup companies", error);
+      setBackupCompanies([]);
+      setSelectedBackupCompanyId("");
+      appToast.error(error?.response?.data?.message || t("Failed to load companies"));
+    } finally {
+      setLoadingBackupCompanies(false);
+    }
+  };
+
+  useEffect(() => {
+    loadBackupCompanies();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section.key, page.key]);
+
   const handleDownloadBackup = async () => {
     if (!canUpdateSettings) {
       appToast.error(t("You do not have permission to create backups"));
       return;
     }
 
+    if (superAdminAccount && !selectedBackupCompanyId) {
+      appToast.warning(t("Select a company before creating the backup"));
+      return;
+    }
+
     try {
       setBackingUp(true);
-      const { blob, fileName } = await downloadCompanyBackup();
+      const { blob, fileName } = await downloadCompanyBackup(selectedBackupCompanyId);
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -504,7 +548,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={handleDownloadBackup}
-              disabled={loading || saving || backingUp}
+              disabled={loading || saving || backingUp || loadingBackupCompanies || (superAdminAccount && !selectedBackupCompanyId)}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
             >
               {backingUp ? (
@@ -620,17 +664,48 @@ export default function SettingsPage() {
         <div className="space-y-5">
           {isBackupSettingsPage(section.key, page.key) && (
             <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-600 shadow-sm dark:bg-slate-900">
-                  <DatabaseBackup className="h-5 w-5" />
+              <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-600 shadow-sm dark:bg-slate-900">
+                    <DatabaseBackup className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Manual Company Backup")}</h2>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                      {t("Download a JSON backup of company settings, inventory, sales, purchases, stock, finance and HRM data.")}
+                    </p>
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                      {t("User passwords are excluded and sensitive setting values are redacted for safety.")}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Manual Company Backup")}</h2>
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                    {t("Download a JSON backup of company settings, inventory, sales, purchases, stock, finance and HRM data.")}
-                  </p>
+
+                <div className="w-full xl:max-w-sm">
+                  <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                    {superAdminAccount ? t("Select Company") : t("Backup Company")}
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={selectedBackupCompanyId}
+                      onChange={(event) => setSelectedBackupCompanyId(event.target.value)}
+                      disabled={!superAdminAccount || loadingBackupCompanies || backingUp}
+                      className={`${inputClass} appearance-none pr-9`}
+                    >
+                      {superAdminAccount && (
+                        <option value="">{t("Select a company")}</option>
+                      )}
+                      {backupCompanies.map((company) => (
+                        <option key={company.id} value={company.id}>
+                          {company.name}{company.status ? "" : " (Inactive)"}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  </div>
                   <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    {t("User passwords are excluded and sensitive setting values are redacted for safety.")}
+                    {superAdminAccount
+                      ? t("Only the selected company's data will be included.")
+                      : t("Only your own company's data will be included.")}
                   </p>
                 </div>
               </div>
