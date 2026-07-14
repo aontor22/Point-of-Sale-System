@@ -1,3 +1,4 @@
+const { createHash } = require("crypto");
 const prisma = require("../../config/prisma");
 
 const SENSITIVE_KEY_PATTERN = /(password|secret|token|api[-_ ]?key|private[-_ ]?key|credential)/i;
@@ -19,6 +20,11 @@ const jsonReplacer = (_key, value) => {
   if (typeof value === "bigint") return value.toString();
   return value;
 };
+
+const createDataChecksum = (data) =>
+  createHash("sha256")
+    .update(JSON.stringify(data, jsonReplacer))
+    .digest("hex");
 
 const isSuperAdminUser = (user = {}) =>
   String(user.roleType || "").toUpperCase() === "SUPER_ADMIN";
@@ -74,6 +80,62 @@ const getBackupCompanies = async (req, res, next) => {
         companies,
         selectedCompanyId: req.user?.companyId || "",
         canSelectCompany: superAdmin,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getBackupHistory = async (req, res, next) => {
+  try {
+    const requestedCompanyId = String(req.query?.companyId || "").trim();
+    const companyId = resolveBackupCompanyId(req);
+
+    if (requestedCompanyId && !isSuperAdminUser(req.user) && requestedCompanyId !== req.user?.companyId) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot view backup history for another company",
+      });
+    }
+
+    if (!companyId) {
+      return res.status(200).json({
+        success: true,
+        message: "Select a company to view backup history",
+        data: {
+          history: [],
+        },
+      });
+    }
+
+    const history = await prisma.auditLog.findMany({
+      where: {
+        companyId,
+        module: "backup",
+        action: "export",
+        status: "SUCCESS",
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 20,
+      select: {
+        id: true,
+        userId: true,
+        userName: true,
+        roleName: true,
+        description: true,
+        metadata: true,
+        createdAt: true,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Backup history fetched successfully",
+      data: {
+        history,
       },
     });
   } catch (error) {
@@ -309,6 +371,11 @@ const exportCompanyBackup = async (req, res, next) => {
         userPasswordsExcluded: true,
         sensitiveSettingsRedacted: true,
       },
+      integrity: {
+        algorithm: "SHA-256",
+        scope: "data",
+        sha256: createDataChecksum(data),
+      },
       recordCounts,
       data,
     };
@@ -317,9 +384,41 @@ const exportCompanyBackup = async (req, res, next) => {
     const fileName = `${sanitizeFileName(company.name)}-pos-backup-${date}.json`;
     const payload = JSON.stringify(backup, jsonReplacer, 2);
 
+    try {
+      await prisma.auditLog.create({
+        data: {
+          companyId,
+          userId: req.user.id,
+          userName: req.user.fullName || req.user.email || "User",
+          roleName: req.user.role?.name || req.user.roleType || null,
+          module: "backup",
+          action: "export",
+          method: req.method,
+          path: req.originalUrl,
+          status: "SUCCESS",
+          statusCode: 200,
+          entityType: "Company",
+          entityId: company.id,
+          description: `Company backup downloaded for ${company.name}`,
+          ipAddress: req.ip || req.socket?.remoteAddress || null,
+          userAgent: req.get("user-agent") || null,
+          metadata: {
+            fileName,
+            checksum: backup.integrity.sha256,
+            targetCompanyId: company.id,
+            targetCompanyName: company.name,
+            recordCounts,
+          },
+        },
+      });
+    } catch (auditError) {
+      console.error("Failed to write backup audit history", auditError);
+    }
+
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
     res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Backup-Checksum", backup.integrity.sha256);
     return res.status(200).send(payload);
   } catch (error) {
     next(error);
@@ -328,5 +427,6 @@ const exportCompanyBackup = async (req, res, next) => {
 
 module.exports = {
   getBackupCompanies,
+  getBackupHistory,
   exportCompanyBackup,
 };
