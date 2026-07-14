@@ -4,6 +4,8 @@ import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
+  Download,
+  DatabaseBackup,
   RefreshCw,
   RotateCcw,
   Save,
@@ -24,6 +26,7 @@ import {
 } from "@/services/settingsService";
 import { useCurrency } from "@/context/CurrencyContext";
 import { saveCurrencyRates, resetCurrencyRates } from "@/services/currencyService";
+import { downloadCompanyBackup } from "@/services/backupService";
 import { useLanguage } from "@/context/LanguageContext";
 
 const inputClass =
@@ -61,6 +64,7 @@ const cacheFooterSettings = (settings = {}) => {
 const isFooterSettingsPage = (sectionKey, pageKey) => sectionKey === "website" && pageKey === "footer";
 const isCurrencySettingsPage = (sectionKey, pageKey) => sectionKey === "financial" && pageKey === "currency";
 const isLocalizationSettingsPage = (sectionKey, pageKey) => sectionKey === "general" && pageKey === "localization";
+const isBackupSettingsPage = (sectionKey, pageKey) => sectionKey === "system" && pageKey === "backup";
 
 const CURRENCY_RATE_FIELD_MAP = {
   usdRate: "USD",
@@ -262,6 +266,7 @@ export default function SettingsPage() {
   const [values, setValues] = useState(() => getDefaultValues(page));
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
 
   const canUpdateSettings = can("settings.update");
   const fields = useMemo(() => flattenFields(page), [page]);
@@ -340,6 +345,32 @@ export default function SettingsPage() {
 
       return { ...previous, [key]: value };
     });
+  };
+
+  const handleDownloadBackup = async () => {
+    if (!canUpdateSettings) {
+      appToast.error(t("You do not have permission to create backups"));
+      return;
+    }
+
+    try {
+      setBackingUp(true);
+      const { blob, fileName } = await downloadCompanyBackup();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      appToast.success(t("Company backup downloaded successfully"));
+    } catch (error) {
+      console.error("Failed to download company backup", error);
+      appToast.error(error?.response?.data?.message || t("Failed to download company backup"));
+    } finally {
+      setBackingUp(false);
+    }
   };
 
   const handleSave = async () => {
@@ -469,6 +500,22 @@ export default function SettingsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
+            <button
+              type="button"
+              onClick={handleDownloadBackup}
+              disabled={loading || saving || backingUp}
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {backingUp ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              {backingUp ? t("Creating Backup...") : t("Download Backup")}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={loadSettings}
@@ -571,6 +618,25 @@ export default function SettingsPage() {
         </aside>
 
         <div className="space-y-5">
+          {isBackupSettingsPage(section.key, page.key) && (
+            <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-600 shadow-sm dark:bg-slate-900">
+                  <DatabaseBackup className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Manual Company Backup")}</h2>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                    {t("Download a JSON backup of company settings, inventory, sales, purchases, stock, finance and HRM data.")}
+                  </p>
+                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    {t("User passwords are excluded and sensitive setting values are redacted for safety.")}
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
+
           {page.groups.map((group) => (
             <section key={group.title} className="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
               <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
