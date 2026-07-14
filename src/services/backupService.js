@@ -28,3 +28,17 @@ export const downloadCompanyBackup = async (companyId = "") => {
     fileName: match?.[1] || `zensoft-pos-backup-${new Date().toISOString().slice(0, 10)}.json`,
   };
 };
+
+export const previewBackupRestore = async (file) => {
+  const formData = new FormData();
+  formData.append("backup", file);
+
+  const response = await api.post("/backup/restore/preview", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+    timeout: 120000,
+  });
+
+  return response.data.data;
+};

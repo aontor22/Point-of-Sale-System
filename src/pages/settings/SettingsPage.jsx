@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Save,
   Settings,
+  Upload,
 } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
 import { can, isSuperAdmin } from "@/utils/permissions";
@@ -28,7 +29,7 @@ import {
 } from "@/services/settingsService";
 import { useCurrency } from "@/context/CurrencyContext";
 import { saveCurrencyRates, resetCurrencyRates } from "@/services/currencyService";
-import { downloadCompanyBackup, getBackupCompanies, getBackupHistory } from "@/services/backupService";
+import { downloadCompanyBackup, getBackupCompanies, getBackupHistory, previewBackupRestore } from "@/services/backupService";
 import { useLanguage } from "@/context/LanguageContext";
 
 const inputClass =
@@ -291,6 +292,8 @@ export default function SettingsPage() {
   const [backupHistory, setBackupHistory] = useState([]);
   const [loadingBackupHistory, setLoadingBackupHistory] = useState(false);
   const [verifyingBackup, setVerifyingBackup] = useState(false);
+  const [previewingRestore, setPreviewingRestore] = useState(false);
+  const [restorePreview, setRestorePreview] = useState(null);
 
   const canUpdateSettings = can("settings.update");
   const superAdminAccount = isSuperAdmin();
@@ -432,6 +435,10 @@ export default function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key, page.key, selectedBackupCompanyId]);
 
+  useEffect(() => {
+    setRestorePreview(null);
+  }, [selectedBackupCompanyId]);
+
   const handleVerifyBackup = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -468,6 +475,31 @@ export default function SettingsPage() {
       appToast.error(error?.message || t("Failed to verify backup file"));
     } finally {
       setVerifyingBackup(false);
+    }
+  };
+
+  const handlePreviewRestore = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) return;
+
+    try {
+      setPreviewingRestore(true);
+      const preview = await previewBackupRestore(file);
+      setRestorePreview(preview);
+
+      if (preview?.canRestore) {
+        appToast.success(t("Backup passed restore compatibility checks"));
+      } else {
+        appToast.warning(t("Backup preview completed with warnings"));
+      }
+    } catch (error) {
+      console.error("Failed to preview backup restore", error);
+      setRestorePreview(null);
+      appToast.error(error?.response?.data?.message || t("Failed to preview backup restore"));
+    } finally {
+      setPreviewingRestore(false);
     }
   };
 
@@ -630,6 +662,20 @@ export default function SettingsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-medium text-blue-700 shadow-sm transition hover:bg-blue-50 dark:border-blue-900/60 dark:bg-slate-900">
+              <Upload className="h-4 w-4" />
+              {previewingRestore ? t("Checking...") : t("Preview Restore")}
+              <input
+                type="file"
+                accept=".json,application/json"
+                disabled={previewingRestore}
+                onChange={handlePreviewRestore}
+                className="hidden"
+              />
+            </label>
+          )}
+
           {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-slate-900">
               <FileCheck2 className="h-4 w-4" />
@@ -869,6 +915,110 @@ export default function SettingsPage() {
                       </div>
                     </div>
                   ))}
+              </div>
+            </section>
+          )}
+
+          {isBackupSettingsPage(section.key, page.key) && restorePreview && (
+            <section className={`overflow-hidden rounded-xl border bg-white shadow-sm dark:bg-slate-900 ${
+              restorePreview.canRestore
+                ? "border-emerald-200 dark:border-emerald-900/60"
+                : "border-amber-200 dark:border-amber-900/60"
+            }`}>
+              <div className={`flex flex-col gap-3 border-b px-5 py-4 md:flex-row md:items-center md:justify-between ${
+                restorePreview.canRestore
+                  ? "border-emerald-100 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/20"
+                  : "border-amber-100 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/20"
+              }`}>
+                <div className="flex items-start gap-3">
+                  {restorePreview.canRestore ? (
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  ) : (
+                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                  )}
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                      {restorePreview.canRestore
+                        ? t("Restore Compatibility Passed")
+                        : t("Restore Preview Has Warnings")}
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      {restorePreview?.file?.name || t("Backup file")}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setRestorePreview(null)}
+                  className="self-start rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-white dark:border-slate-700 dark:text-slate-300"
+                >
+                  {t("Clear Preview")}
+                </button>
+              </div>
+
+              <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                  <p className="text-xs uppercase tracking-wide text-slate-400">{t("Company")}</p>
+                  <p className="mt-2 truncate text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    {restorePreview?.targetCompany?.name || "-"}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                  <p className="text-xs uppercase tracking-wide text-slate-400">{t("Exported At")}</p>
+                  <p className="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    {formatBackupDate(restorePreview?.exportedAt)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                  <p className="text-xs uppercase tracking-wide text-slate-400">{t("Checksum")}</p>
+                  <p className={`mt-2 text-sm font-semibold ${
+                    restorePreview?.integrity?.status === "valid"
+                      ? "text-emerald-600"
+                      : "text-amber-600"
+                  }`}>
+                    {restorePreview?.integrity?.status || "-"}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                  <p className="text-xs uppercase tracking-wide text-slate-400">{t("Checked Records")}</p>
+                  <p className="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    {restorePreview?.recordCounts?.total || 0}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-5 border-t border-slate-100 p-5 dark:border-slate-800 lg:grid-cols-[1fr_1.25fr]">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t("Record Summary")}</h3>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {Object.entries(restorePreview?.recordCounts?.actual || {}).map(([key, value]) => (
+                      <div key={key} className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2 text-xs dark:bg-slate-800/70">
+                        <span className="truncate text-slate-500 dark:text-slate-400">{key}</span>
+                        <span className="ml-2 font-semibold text-slate-800 dark:text-slate-200">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t("Compatibility Warnings")}</h3>
+                  {restorePreview?.warnings?.length ? (
+                    <div className="mt-3 space-y-2">
+                      {restorePreview.warnings.map((warning) => (
+                        <div key={warning} className="flex items-start gap-2 rounded-md border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300">
+                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>{warning}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex items-start gap-2 rounded-md border border-emerald-100 bg-emerald-50 px-3 py-3 text-xs text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{t("No compatibility problems were found. No data has been changed.")}</span>
+                    </div>
+                  )}
+                </div>
               </div>
             </section>
           )}
