@@ -67,5 +67,6 @@ router.use("/audit-logs", require("../modules/auditLog/auditLog.routes"));
 router.use("/super-admin", require("../modules/superAdmin/superAdmin.routes"));
 router.use("/profile", require("../modules/profile/profile.routes"));
 
+router.use("/backup", require("../modules/backup/backup.routes"));
 
 module.exports = router;

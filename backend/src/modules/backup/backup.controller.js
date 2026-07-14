@@ -1,0 +1,255 @@
+const prisma = require("../../config/prisma");
+
+const SENSITIVE_KEY_PATTERN = /(password|secret|token|api[-_ ]?key|private[-_ ]?key|credential)/i;
+
+const sanitizeFileName = (value = "company") =>
+  String(value || "company")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "company";
+
+const redactSettings = (settings = []) =>
+  settings.map((item) => ({
+    ...item,
+    value: SENSITIVE_KEY_PATTERN.test(String(item.key || "")) ? "[REDACTED]" : item.value,
+  }));
+
+const jsonReplacer = (_key, value) => {
+  if (typeof value === "bigint") return value.toString();
+  return value;
+};
+
+const exportCompanyBackup = async (req, res, next) => {
+  try {
+    const companyId = req.user?.companyId;
+
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        message: "A company-scoped account is required to create a backup",
+      });
+    }
+
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: "Company not found",
+      });
+    }
+
+    const [
+      users,
+      roles,
+      settings,
+      stores,
+      warehouses,
+      categories,
+      subCategories,
+      brands,
+      units,
+      warranties,
+      variants,
+      products,
+      productBatches,
+      customers,
+      billers,
+      suppliers,
+      sales,
+      purchases,
+      purchaseOrders,
+      purchaseReturns,
+      stockMovements,
+      stockAdjustments,
+      stockTransfers,
+      expenseCategories,
+      expenses,
+      incomeCategories,
+      incomes,
+      departments,
+      positions,
+      employees,
+      attendance,
+      auditLogs,
+    ] = await Promise.all([
+      prisma.user.findMany({
+        where: { companyId },
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          companyId: true,
+          userNo: true,
+          employeeId: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          avatar: true,
+          roleId: true,
+          roleType: true,
+          departmentId: true,
+          status: true,
+          lastLoginAt: true,
+          joinedAt: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      }),
+      prisma.role.findMany({
+        where: { companyId },
+        orderBy: { createdAt: "asc" },
+        include: {
+          permissions: {
+            include: {
+              permission: true,
+            },
+          },
+        },
+      }),
+      prisma.appSetting.findMany({
+        where: { companyId },
+        orderBy: [{ section: "asc" }, { page: "asc" }, { key: "asc" }],
+      }),
+      prisma.store.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.warehouse.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.category.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.subCategory.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.brand.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.unit.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.warranty.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.variant.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.product.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.productBatch.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.customer.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.biller.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.supplier.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.sale.findMany({
+        where: { companyId },
+        orderBy: { createdAt: "asc" },
+        include: { items: true, payments: true },
+      }),
+      prisma.purchase.findMany({
+        where: { companyId },
+        orderBy: { createdAt: "asc" },
+        include: { items: true, payments: true },
+      }),
+      prisma.purchaseOrder.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.purchaseReturn.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.stockMovement.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.stockAdjustment.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.stockTransfer.findMany({
+        where: { companyId },
+        orderBy: { createdAt: "asc" },
+        include: { items: true },
+      }),
+      prisma.expenseCategory.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.expense.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.incomeCategory.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.income.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.department.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.position.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.employee.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.attendance.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.auditLog.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+    ]);
+
+    const data = {
+      company,
+      access: {
+        users,
+        roles,
+      },
+      settings: redactSettings(settings),
+      inventory: {
+        stores,
+        warehouses,
+        categories,
+        subCategories,
+        brands,
+        units,
+        warranties,
+        variants,
+        products,
+        productBatches,
+      },
+      people: {
+        customers,
+        billers,
+        suppliers,
+      },
+      sales,
+      purchases: {
+        purchases,
+        purchaseOrders,
+        purchaseReturns,
+      },
+      stock: {
+        stockMovements,
+        stockAdjustments,
+        stockTransfers,
+      },
+      finance: {
+        expenseCategories,
+        expenses,
+        incomeCategories,
+        incomes,
+      },
+      hrm: {
+        departments,
+        positions,
+        employees,
+        attendance,
+      },
+      auditLogs,
+    };
+
+    const recordCounts = {
+      users: users.length,
+      products: products.length,
+      productBatches: productBatches.length,
+      customers: customers.length,
+      suppliers: suppliers.length,
+      sales: sales.length,
+      purchases: purchases.length,
+      stockMovements: stockMovements.length,
+      employees: employees.length,
+      settings: settings.length,
+      auditLogs: auditLogs.length,
+    };
+
+    const backup = {
+      format: "zensoft-pos-company-backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      exportedBy: {
+        id: req.user.id,
+        fullName: req.user.fullName,
+        email: req.user.email,
+      },
+      security: {
+        userPasswordsExcluded: true,
+        sensitiveSettingsRedacted: true,
+      },
+      recordCounts,
+      data,
+    };
+
+    const date = new Date().toISOString().slice(0, 10);
+    const fileName = `${sanitizeFileName(company.name)}-pos-backup-${date}.json`;
+    const payload = JSON.stringify(backup, jsonReplacer, 2);
+
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).send(payload);
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  exportCompanyBackup,
+};
