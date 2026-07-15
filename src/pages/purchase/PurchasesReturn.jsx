@@ -141,8 +141,22 @@ export default function PurchasesReturn() {
 
     const formFields = useMemo(
         () => [
-            { name: "returnCode", label: "Return ID", type: "text", required: true },
-            { name: "purchaseOrderCode", label: "Purchase Order Code", type: "text", required: true },
+            {
+                name: "returnCode",
+                label: "Return ID",
+                type: "text",
+                placeholder: "Auto-generated when empty",
+            },
+            {
+                name: "purchaseOrderCode",
+                label: "Purchase Order",
+                type: "select",
+                required: true,
+                options: options.purchaseOrders.map((item) => ({
+                    label: item.orderNo,
+                    value: item.orderNo,
+                })),
+            },
             {
                 name: "supplierId",
                 label: "Supplier",
@@ -193,7 +207,7 @@ export default function PurchasesReturn() {
                 ],
             },
         ],
-        [options.suppliers, options.products]
+        [options.suppliers, options.products, options.purchaseOrders]
     );
 
     return (
@@ -512,7 +526,17 @@ export default function PurchasesReturn() {
                 onOpenChange={setAddOpen}
                 title="Create purchase return"
                 description="Create a new purchase return."
-                initialData={{ status: "Pending" }}
+                initialData={{
+                    returnCode: "",
+                    purchaseOrderCode: "",
+                    supplierId: "",
+                    returnDateRaw: new Date().toISOString().slice(0, 10),
+                    productId: "",
+                    qtyReturned: 1,
+                    refundAmount: 0,
+                    reason: "",
+                    status: "Pending",
+                }}
                 fields={formFields}
                 onSubmit={handleAddSave}
             />
