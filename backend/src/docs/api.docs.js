@@ -3623,7 +3623,7 @@ module.exports = {
             }
           },
           "400": {
-            "description": "Delete blocked because related data exists"
+            "description": "Delete blocked for a received purchase to preserve stock history"
           },
           "401": {
             "description": "Unauthorized"
@@ -10392,7 +10392,8 @@ module.exports = {
     },
     "/purchases": {
       "get": {
-        "summary": "Get /purchases",
+        "summary": "Get company-scoped purchases",
+        "description": "Returns server-filtered and paginated purchases for the authenticated company. Page size is capped at 100 and summary totals cover the full filtered dataset rather than only the current page.",
         "tags": [
           "Purchases"
         ],
@@ -10506,7 +10507,8 @@ module.exports = {
         ]
       },
       "post": {
-        "summary": "Post /purchases",
+        "summary": "Create a validated company-scoped purchase",
+        "description": "Supplier, product, store and warehouse references are verified against the authenticated company. Quantity, price and date fields are validated. Received purchases create product stock, batch stock and stock-movement records inside one transaction.",
         "tags": [
           "Purchases"
         ],
@@ -10552,7 +10554,8 @@ module.exports = {
     },
     "/purchases/{id}": {
       "put": {
-        "summary": "Put /purchases/:id",
+        "summary": "Update a company-scoped purchase safely",
+        "description": "Purchase reference, supplier and stock locations are validated. Payment changes are transactional. Moving a pending or ordered purchase to received records stock exactly once; received purchases cannot be moved back or reassigned to another stock location.",
         "tags": [
           "Purchases"
         ],
@@ -10617,7 +10620,8 @@ module.exports = {
         }
       },
       "delete": {
-        "summary": "Delete /purchases/:id",
+        "summary": "Delete a non-received company-scoped purchase",
+        "description": "Received purchases cannot be deleted because that would corrupt stock history. Use a purchase return or stock adjustment instead.",
         "tags": [
           "Purchases"
         ],
