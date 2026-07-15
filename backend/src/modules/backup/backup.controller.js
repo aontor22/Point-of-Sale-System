@@ -94,14 +94,49 @@ const getBackupTargetCompany = (backup = {}) => ({
 
 const getActualRecordCounts = (data = {}) => ({
   users: Array.isArray(data?.access?.users) ? data.access.users.length : 0,
+  roles: Array.isArray(data?.access?.roles) ? data.access.roles.length : 0,
+  stores: Array.isArray(data?.inventory?.stores) ? data.inventory.stores.length : 0,
+  warehouses: Array.isArray(data?.inventory?.warehouses) ? data.inventory.warehouses.length : 0,
+  categories: Array.isArray(data?.inventory?.categories) ? data.inventory.categories.length : 0,
+  subCategories: Array.isArray(data?.inventory?.subCategories) ? data.inventory.subCategories.length : 0,
+  brands: Array.isArray(data?.inventory?.brands) ? data.inventory.brands.length : 0,
+  units: Array.isArray(data?.inventory?.units) ? data.inventory.units.length : 0,
+  warranties: Array.isArray(data?.inventory?.warranties) ? data.inventory.warranties.length : 0,
+  variants: Array.isArray(data?.inventory?.variants) ? data.inventory.variants.length : 0,
   products: Array.isArray(data?.inventory?.products) ? data.inventory.products.length : 0,
   productBatches: Array.isArray(data?.inventory?.productBatches) ? data.inventory.productBatches.length : 0,
   customers: Array.isArray(data?.people?.customers) ? data.people.customers.length : 0,
+  billers: Array.isArray(data?.people?.billers) ? data.people.billers.length : 0,
   suppliers: Array.isArray(data?.people?.suppliers) ? data.people.suppliers.length : 0,
   sales: Array.isArray(data?.sales) ? data.sales.length : 0,
   purchases: Array.isArray(data?.purchases?.purchases) ? data.purchases.purchases.length : 0,
+  purchaseOrders: Array.isArray(data?.purchases?.purchaseOrders) ? data.purchases.purchaseOrders.length : 0,
+  purchaseReturns: Array.isArray(data?.purchases?.purchaseReturns) ? data.purchases.purchaseReturns.length : 0,
   stockMovements: Array.isArray(data?.stock?.stockMovements) ? data.stock.stockMovements.length : 0,
+  stockAdjustments: Array.isArray(data?.stock?.stockAdjustments) ? data.stock.stockAdjustments.length : 0,
+  stockTransfers: Array.isArray(data?.stock?.stockTransfers) ? data.stock.stockTransfers.length : 0,
+  expenseCategories: Array.isArray(data?.finance?.expenseCategories) ? data.finance.expenseCategories.length : 0,
+  expenses: Array.isArray(data?.finance?.expenses) ? data.finance.expenses.length : 0,
+  incomeCategories: Array.isArray(data?.finance?.incomeCategories) ? data.finance.incomeCategories.length : 0,
+  incomes: Array.isArray(data?.finance?.incomes) ? data.finance.incomes.length : 0,
+  bankAccounts: Array.isArray(data?.finance?.bankAccounts) ? data.finance.bankAccounts.length : 0,
+  moneyTransfers: Array.isArray(data?.finance?.moneyTransfers) ? data.finance.moneyTransfers.length : 0,
+  departments: Array.isArray(data?.hrm?.departments) ? data.hrm.departments.length : 0,
+  positions: Array.isArray(data?.hrm?.positions) ? data.hrm.positions.length : 0,
   employees: Array.isArray(data?.hrm?.employees) ? data.hrm.employees.length : 0,
+  attendance: Array.isArray(data?.hrm?.attendance) ? data.hrm.attendance.length : 0,
+  shifts: Array.isArray(data?.hrm?.shifts) ? data.hrm.shifts.length : 0,
+  leaveRequests: Array.isArray(data?.hrm?.leaveRequests) ? data.hrm.leaveRequests.length : 0,
+  holidays: Array.isArray(data?.hrm?.holidays) ? data.hrm.holidays.length : 0,
+  payroll: Array.isArray(data?.hrm?.payroll) ? data.hrm.payroll.length : 0,
+  coupons: Array.isArray(data?.promo?.coupons) ? data.promo.coupons.length : 0,
+  giftCards: Array.isArray(data?.promo?.giftCards) ? data.promo.giftCards.length : 0,
+  discounts: Array.isArray(data?.promo?.discounts) ? data.promo.discounts.length : 0,
+  notifications: Array.isArray(data?.communication?.notifications) ? data.communication.notifications.length : 0,
+  messages: Array.isArray(data?.communication?.messages) ? data.communication.messages.length : 0,
+  deleteAccountRequests: Array.isArray(data?.account?.deleteAccountRequests)
+    ? data.account.deleteAccountRequests.length
+    : 0,
   settings: Array.isArray(data?.settings) ? data.settings.length : 0,
   auditLogs: Array.isArray(data?.auditLogs) ? data.auditLogs.length : 0,
 });
@@ -152,7 +187,7 @@ const previewBackupRestore = async (req, res, next) => {
 
     const formatValid = backup?.format === "zensoft-pos-company-backup";
     const version = Number(backup?.version || 0);
-    const versionSupported = version === 1;
+    const versionSupported = [1, 2].includes(version);
     const hasData = Boolean(backup?.data && typeof backup.data === "object");
     const targetCompany = getBackupTargetCompany(backup);
     const superAdmin = isSuperAdminUser(req.user);
@@ -359,10 +394,22 @@ const exportCompanyBackup = async (req, res, next) => {
       expenses,
       incomeCategories,
       incomes,
+      bankAccounts,
+      moneyTransfers,
       departments,
       positions,
       employees,
       attendance,
+      shifts,
+      leaveRequests,
+      holidays,
+      payroll,
+      coupons,
+      giftCards,
+      discounts,
+      deleteAccountRequests,
+      notifications,
+      messages,
       auditLogs,
     ] = await Promise.all([
       prisma.user.findMany({
@@ -438,10 +485,37 @@ const exportCompanyBackup = async (req, res, next) => {
       prisma.expense.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.incomeCategory.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.income.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.bankAccount.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.moneyTransfer.findMany({
+        where: { companyId },
+        orderBy: [{ transferDate: "asc" }, { createdAt: "asc" }],
+      }),
       prisma.department.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.position.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.employee.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.attendance.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.shift.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.leaveRequest.findMany({
+        where: { companyId },
+        orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
+      }),
+      prisma.holiday.findMany({
+        where: { companyId },
+        orderBy: [{ holidayDate: "asc" }, { createdAt: "asc" }],
+      }),
+      prisma.payroll.findMany({
+        where: { companyId },
+        orderBy: [{ payrollMonth: "asc" }, { createdAt: "asc" }],
+      }),
+      prisma.coupon.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.giftCard.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.discount.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.deleteAccountRequest.findMany({
+        where: { companyId },
+        orderBy: [{ requestedAt: "asc" }, { createdAt: "asc" }],
+      }),
+      prisma.userNotification.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.userMessage.findMany({ where: { companyId }, orderBy: { sentAt: "asc" } }),
       prisma.auditLog.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
     ]);
 
@@ -485,33 +559,39 @@ const exportCompanyBackup = async (req, res, next) => {
         expenses,
         incomeCategories,
         incomes,
+        bankAccounts,
+        moneyTransfers,
       },
       hrm: {
         departments,
         positions,
         employees,
         attendance,
+        shifts,
+        leaveRequests,
+        holidays,
+        payroll,
+      },
+      promo: {
+        coupons,
+        giftCards,
+        discounts,
+      },
+      communication: {
+        notifications,
+        messages,
+      },
+      account: {
+        deleteAccountRequests,
       },
       auditLogs,
     };
 
-    const recordCounts = {
-      users: users.length,
-      products: products.length,
-      productBatches: productBatches.length,
-      customers: customers.length,
-      suppliers: suppliers.length,
-      sales: sales.length,
-      purchases: purchases.length,
-      stockMovements: stockMovements.length,
-      employees: employees.length,
-      settings: settings.length,
-      auditLogs: auditLogs.length,
-    };
+    const recordCounts = getActualRecordCounts(data);
 
     const backup = {
       format: "zensoft-pos-company-backup",
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       exportedBy: {
         id: req.user.id,
