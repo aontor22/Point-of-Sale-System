@@ -928,3 +928,348 @@ model Attendance {
 
   @@unique([companyId, employeeId, date])
 }
+
+// Runtime-backed tables normalized into Prisma in Next 20.
+// Existing controllers may keep their CREATE TABLE guards as a deployment fallback,
+// while Prisma migrations are now the primary schema source.
+
+model BankAccount {
+  id             String   @id
+  companyId      String
+  accountName    String
+  bankName       String
+  accountNo      String
+  branch         String?
+  accountType    String   @default("CURRENT")
+  openingBalance Decimal  @default(0) @db.Decimal(12, 2)
+  currentBalance Decimal  @default(0) @db.Decimal(12, 2)
+  status         Boolean  @default(true)
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([companyId, accountNo])
+  @@index([companyId, status])
+}
+
+model MoneyTransfer {
+  id            String   @id
+  companyId     String
+  transferNo    String
+  fromAccountId String?
+  toAccountId   String?
+  fromAccount   String?
+  toAccount     String?
+  amount        Decimal  @default(0) @db.Decimal(12, 2)
+  transferDate  DateTime @default(now())
+  status        String   @default("COMPLETED")
+  note          String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([companyId, transferNo])
+  @@index([companyId, transferDate])
+  @@index([companyId, status])
+}
+
+model Shift {
+  id            String   @id
+  companyId     String
+  name          String
+  startTime     String   @default("09:00")
+  endTime       String   @default("18:00")
+  breakMinutes  Int      @default(60)
+  workingHours  Decimal  @default(8) @db.Decimal(12, 2)
+  status        Boolean  @default(true)
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([companyId, name])
+  @@index([companyId, status])
+}
+
+model LeaveRequest {
+  id           String   @id
+  companyId    String
+  employeeId   String
+  leaveType    String   @default("CASUAL")
+  startDate    DateTime
+  endDate      DateTime
+  totalDays    Decimal  @default(1) @db.Decimal(12, 2)
+  reason       String?
+  status       String   @default("PENDING")
+  approvedById String?
+  createdById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([companyId, employeeId])
+  @@index([companyId, status])
+  @@index([companyId, startDate])
+}
+
+model Holiday {
+  id          String   @id
+  companyId   String
+  title       String
+  holidayDate DateTime
+  type        String   @default("PUBLIC")
+  note        String?
+  status      Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([companyId, title, holidayDate])
+  @@index([companyId, holidayDate])
+  @@index([companyId, status])
+}
+
+model Payroll {
+  id            String   @id
+  companyId     String
+  employeeId    String
+  payrollMonth  String
+  basicSalary   Decimal  @default(0) @db.Decimal(12, 2)
+  allowances    Decimal  @default(0) @db.Decimal(12, 2)
+  deductions    Decimal  @default(0) @db.Decimal(12, 2)
+  netSalary     Decimal  @default(0) @db.Decimal(12, 2)
+  paymentStatus String   @default("PENDING")
+  paymentDate   DateTime?
+  note          String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([companyId, employeeId, payrollMonth])
+  @@index([companyId, paymentStatus])
+  @@index([companyId, payrollMonth])
+}
+
+model Coupon {
+  id              String   @id
+  companyId       String
+  code            String
+  name            String
+  discountType    String   @default("PERCENTAGE")
+  discountValue   Decimal  @default(0) @db.Decimal(12, 2)
+  minimumPurchase Decimal  @default(0) @db.Decimal(12, 2)
+  maxDiscount     Decimal  @default(0) @db.Decimal(12, 2)
+  startDate       DateTime?
+  expiryDate      DateTime?
+  usageLimit      Int      @default(0)
+  usedCount       Int      @default(0)
+  status          Boolean  @default(true)
+  createdById     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([companyId, code])
+  @@index([companyId, status])
+  @@index([companyId, expiryDate])
+}
+
+model GiftCard {
+  id             String   @id
+  companyId      String
+  cardNo         String
+  holderName     String
+  initialBalance Decimal  @default(0) @db.Decimal(12, 2)
+  balance        Decimal  @default(0) @db.Decimal(12, 2)
+  expiryDate     DateTime?
+  status         Boolean  @default(true)
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([companyId, cardNo])
+  @@index([companyId, status])
+  @@index([companyId, expiryDate])
+}
+
+model Discount {
+  id            String   @id
+  companyId     String
+  code          String?
+  name          String
+  discountType  String   @default("PERCENTAGE")
+  discountValue Decimal  @default(0) @db.Decimal(12, 2)
+  appliesTo     String   @default("ALL_PRODUCTS")
+  startDate     DateTime?
+  expiryDate    DateTime?
+  status        Boolean  @default(true)
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([companyId, code])
+  @@index([companyId, status])
+  @@index([companyId, expiryDate])
+}
+
+model DeleteAccountRequest {
+  id           String   @id
+  companyId    String?
+  userId       String?
+  userName     String   @default("")
+  userEmail    String   @default("")
+  roleName     String?
+  reason       String?
+  status       String   @default("PENDING")
+  reviewNote   String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  requestedAt  DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([companyId, status])
+  @@index([userId, requestedAt])
+}
+
+model UserNotification {
+  id          String   @id
+  companyId   String?
+  userId      String?
+  title       String   @default("")
+  message     String?
+  type        String   @default("INFO")
+  link        String?
+  isRead      Boolean  @default(false)
+  createdById String?
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([companyId, userId])
+  @@index([companyId, isRead])
+  @@index([userId, createdAt])
+}
+
+model UserMessage {
+  id         String   @id
+  companyId  String?
+  fromUserId String?
+  fromName   String?
+  fromEmail  String?
+  toUserId   String?
+  toName     String?
+  toEmail    String?
+  subject    String   @default("")
+  message    String?
+  isRead     Boolean  @default(false)
+  readAt     DateTime?
+  sentAt     DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([companyId, toUserId])
+  @@index([companyId, fromUserId])
+  @@index([toUserId, isRead])
+  @@index([sentAt])
+}
+
+model PosScanSession {
+  id                String   @id
+  token             String
+  companyId         String?
+  createdById       String?
+  scanCount         Int      @default(0)
+  lastScanId        String?
+  lastScanCode      String?
+  lastScanCreatedAt DateTime? @db.Timestamptz(6)
+  expiresAt         DateTime  @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@index([token])
+  @@index([companyId, createdById])
+  @@index([expiresAt])
+}
+
+model SuperAdminPackage {
+  id           String   @id
+  packageName  String
+  packageCode  String?
+  price        Decimal  @default(0) @db.Decimal(12, 2)
+  billingCycle String   @default("Monthly")
+  maxUsers     Int      @default(1)
+  maxStores    Int      @default(1)
+  features     String?
+  description  String?
+  status       String   @default("Active")
+  updatedById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status])
+  @@index([packageCode])
+}
+
+model SuperAdminDomain {
+  id          String   @id
+  companyName String
+  domain      String
+  provider    String?
+  plan        String?
+  sslStatus   String   @default("Active")
+  renewalDate DateTime?
+  status      String   @default("Connected")
+  note        String?
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([domain])
+  @@index([renewalDate])
+}
+
+model SuperAdminPurchaseTransaction {
+  id            String   @id
+  transactionNo String
+  companyName   String
+  packageName   String
+  paymentMethod String?
+  amount        Decimal  @default(0) @db.Decimal(12, 2)
+  currency      String   @default("USD")
+  status        String   @default("Paid")
+  purchaseDate  DateTime @default(now())
+  expiryDate    DateTime?
+  note          String?
+  updatedById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status])
+  @@index([transactionNo])
+  @@index([purchaseDate])
+}
+
+model SuperAdminActivityLog {
+  id          String   @id
+  module      String
+  action      String
+  title       String
+  description String?
+  status      String   @default("Success")
+  actorName   String?
+  actorRole   String?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([module, action])
+  @@index([status])
+}
+
+model SuperAdminDeletedCompany {
+  companyId   String   @id
+  deletedById String?
+  deletedAt   DateTime @default(now())
+
+  @@index([deletedAt])
+}
+

@@ -268,7 +268,8 @@ module.exports = {
           },
           "version": {
             "type": "integer",
-            "example": 1
+            "example": 2,
+            "description": "Backup format version. Restore preview supports versions 1 and 2."
           },
           "exportedAt": {
             "type": "string",
@@ -3169,7 +3170,7 @@ module.exports = {
           "Backup & Restore"
         ],
         "summary": "Download a company-scoped JSON backup",
-        "description": "Requires settings.update. Normal users can export only their own company. Super Admin may supply companyId. Passwords are excluded, sensitive settings are redacted, SHA-256 integrity metadata is included and a successful export is written to AuditLog.",
+        "description": "Requires settings.update. Normal users can export only their own company. Super Admin may supply companyId. Version 2 includes inventory, sales, purchases, stock, bank accounts, money transfers, HRM shifts/leaves/holidays/payroll, promotions, notifications, messages and delete-account requests. Passwords are excluded, sensitive settings are redacted, SHA-256 integrity metadata is included and a successful export is written to AuditLog.",
         "parameters": [
           {
             "in": "query",
@@ -3292,7 +3293,7 @@ module.exports = {
           "Backup & Restore"
         ],
         "summary": "Validate a backup file before restore",
-        "description": "Requires settings.update. Performs a read-only compatibility preview. No database record is inserted, updated or deleted. Validates JSON format, backup version, company ownership, SHA-256 integrity, record counts and unexpected password fields. Maximum file size: 25 MB.",
+        "description": "Requires settings.update. Performs a read-only compatibility preview for backup versions 1 and 2. No database record is inserted, updated or deleted. Validates JSON format, backup version, company ownership, SHA-256 integrity, complete record counts and unexpected password fields. Maximum file size: 25 MB.",
         "requestBody": {
           "required": true,
           "content": {
