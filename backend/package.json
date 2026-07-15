@@ -12,7 +12,9 @@
     "seed": "node prisma/seed.js",
     "preflight": "node scripts/preflight.mjs",
     "migrate:deploy": "prisma migrate deploy",
-    "safe:deploy": "node scripts/preflight.mjs && prisma migrate deploy && prisma generate"
+    "safe:deploy": "node scripts/preflight.mjs && prisma migrate deploy && prisma generate",
+    "test": "node --test",
+    "test:critical": "node --test"
   },
   "keywords": [],
   "author": "",

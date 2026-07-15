@@ -4278,7 +4278,7 @@ module.exports = {
           "Currency"
         ],
         "summary": "Save manual exchange rates",
-        "description": "Authenticated endpoint. Stores company currency-rate overrides in AppSetting. The current route does not apply an additional permission middleware. Rates must be positive and all supported non-BDT currencies must be supplied.",
+        "description": "Requires settings.update. Stores company-scoped currency-rate overrides in AppSetting. Rates must be positive and all supported non-BDT currencies must be supplied.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4327,6 +4327,9 @@ module.exports = {
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.update"
           }
         }
       }
@@ -4337,7 +4340,7 @@ module.exports = {
           "Currency"
         ],
         "summary": "Reset manual exchange-rate overrides",
-        "description": "Authenticated endpoint. Removes company-stored rate overrides and returns the current default/environment currency state. The current route does not apply an additional permission middleware.",
+        "description": "Requires settings.update. Removes company-scoped rate overrides and returns the current default/environment currency state.",
         "responses": {
           "200": {
             "description": "Currency rates reset successfully",
@@ -4351,6 +4354,9 @@ module.exports = {
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.update"
           }
         }
       }

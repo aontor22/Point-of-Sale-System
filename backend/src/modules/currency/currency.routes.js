@@ -1,5 +1,6 @@
 const express = require("express");
 const { auth } = require("../../middleware/auth.middleware");
+const { permission } = require("../../middleware/permission.middleware");
 const {
   getCurrencyState,
   updateCurrencyPreference,
@@ -12,8 +13,8 @@ const router = express.Router();
 
 router.get("/", auth, getCurrencyState);
 router.put("/preference", auth, updateCurrencyPreference);
-router.put("/rates", auth, updateCurrencyRates);
-router.post("/rates/reset", auth, resetCurrencyRates);
+router.put("/rates", auth, permission("settings.update"), updateCurrencyRates);
+router.post("/rates/reset", auth, permission("settings.update"), resetCurrencyRates);
 router.post("/convert", auth, convertCurrency);
 
 module.exports = router;
