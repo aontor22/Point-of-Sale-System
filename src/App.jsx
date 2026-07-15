@@ -10,124 +10,124 @@ import {
 import Header from "./components/ui/header";
 import Sidebar from "./components/view/SidebarView";
 
-import Dashboard from "./pages/Dashboard";
-import SaleDashboard from "./pages/SaleDashboard";
-import Dashboard2 from "./pages/Dashboard-2";
-
-import DashBoard from "./pages/superadmin/DashBoard";
-import Companies from "./pages/superadmin/Companies";
-import Subscriptions from "./pages/superadmin/Subscriptions";
-import Packages from "./pages/superadmin/Packages";
-import Domain from "./pages/superadmin/Domain";
-import PurchaseTransactions from "./pages/superadmin/PurchaseTransactions";
-import SystemOverview from "./pages/superadmin/SystemOverview";
-import ActivityLog from "./pages/superadmin/ActivityLog";
-
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
 import PermissionRoute from "@/routes/PermissionRoute";
 
-import LandingPage from "./pages/LandingPage";
-
-import Product from "./pages/inventory/Product";
-import CreateProduct from "./pages/inventory/CreateProduct";
-import ExpiredProducts from "./pages/inventory/ExpiredProducts";
-import LowStocks from "./pages/inventory/LowStocks";
-import Category from "./pages/inventory/Category";
-import SubCategory from "./pages/inventory/SubCategory";
-import Brand from "./pages/inventory/Brand";
-import Units from "./pages/inventory/Units";
-import Warranties from "./pages/inventory/Warranties";
-import PrintBarcode from "./pages/inventory/PrintBarcode";
-import PrintQR from "./pages/inventory/PrintQR";
-import BulkUpload from "./pages/inventory/BulkUpload";
-
-import ManageStock from "./pages/stock/ManageStock";
-import StockBatches from "./pages/stock/StockBatches";
-import StockAdjustment from "./pages/stock/StockAdjustment";
-import StockTransfer from "./pages/stock/StockTransfer";
-import StockAlertSetting from "./pages/stock/StockAlertSetting";
-import StockValuationReport from "./pages/stock/StockValuationReport";
-
-import SaleReports from "./pages/reports/SaleReports";
-import PurchaseReports from "./pages/reports/PurchaseReports";
-import InventoryReports from "./pages/reports/InventoryReports";
-import InvoiceReports from "./pages/reports/InvoiceReports";
-import SupplierReports from "./pages/reports/SupplierReports";
-import CustomerReports from "./pages/reports/CustomerReports";
-import ProductReports from "./pages/reports/ProductReports";
-import ExpenseReports from "./pages/reports/ExpenseReports";
-import IncomeReports from "./pages/reports/IncomeReports";
-import TaxReports from "./pages/reports/TaxReports";
-import ProfitLossReports from "./pages/reports/ProfitLossReports";
-import AnnualReports from "./pages/reports/AnnualReports";
-
-import Customer from "./pages/people/Customer";
-import Billers from "./pages/people/Billers";
-import Suppliers from "./pages/people/Supplier";
-import Stores from "./pages/people/Store";
-import WareHouses from "./pages/people/WareHouse";
-
-import Expense from "./pages/finance&accounts/Expense";
-import Income from "./pages/finance&accounts/Income";
-import BankAccounts from "./pages/finance&accounts/BankAccounts";
-import MoneyTransfer from "./pages/finance&accounts/MoneyTransfer";
-import BalanceSheet from "./pages/finance&accounts/BalanceSheet";
-import TrialBalance from "./pages/finance&accounts/TrialBalance";
-import CashFlow from "./pages/finance&accounts/CashFlow";
-import AccountStatement from "./pages/finance&accounts/AccountStatement";
-
-import Employee from "./pages/hrm/Employee";
-import Attendance from "./pages/hrm/Attendance";
-import AddEmployee from "./pages/hrm/AddEmployee";
-import Departments from "./pages/hrm/Departments";
-import Designation from "./pages/hrm/Designation";
-import Shifts from "./pages/hrm/Shifts";
-import Leaves from "./pages/hrm/Leaves";
-import Holidays from "./pages/hrm/Holidays";
-import Payroll from "./pages/hrm/Payroll";
-
-import Users from "./pages/userManagement/Users";
-import RolesPermission from "./pages/userManagement/RolesPermission";
-import DeleteAccountRequest from "./pages/userManagement/DeleteAccountRequest";
-import SettingsPage from "./pages/settings/SettingsPage";
-
-import Purchase from "./pages/purchase/Purchases";
-import PurchaseReturn from "./pages/purchase/PurchasesReturn";
-import PurchaseOrder from "./pages/purchase/PurchasesOrder";
-
-import Coupons from "./pages/promo/Coupons";
-import GiftCard from "./pages/promo/GiftCard";
-import Discount from "./pages/promo/Discount";
-
-import OnlineOrders from "./pages/sales/OnlineOrders";
-import POSOrders from "./pages/sales/POSOrders";
-import Invoice from "./pages/sales/Invoice";
-import SalesReturn from "./pages/sales/SalesReturn";
-import Quotation from "./pages/sales/Quotation";
-import SplitHoldBill from "./pages/sales/SplitHoldBill";
-import ReturnExchange from "./pages/sales/ReturnExchange";
-import MultiPaymentSupport from "./pages/sales/MultiPaymentSupport";
-import POS1 from "./pages/sales/POS1";
-import POS2 from "./pages/sales/POS2";
-import POS3 from "./pages/sales/POS3";
-import RemoteScanner from "./pages/sales/RemoteScanner";
-
 import { CartProvider } from "@/context/CartContext1";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { LanguageProvider } from "@/context/LanguageContext";
-import UserLogin from "./pages/UserLogin";
-import ComingSoon from "./pages/ComingSoon";
-import MaintenancePage from "./pages/Maintenance";
-
-import Messages from "./pages/topbar/Messages";
-import Notifications from "./pages/topbar/Notifications";
-import Profile from "./pages/profile/Profile";
 
 import { logoutUser } from "@/services/authService";
 
 import { Toaster } from "sonner";
 import AppErrorBoundary from "@/components/common/AppErrorBoundary";
+
+const lazyPage = (loader) => React.lazy(loader);
+
+const Dashboard = lazyPage(() => import("./pages/Dashboard"));
+const SaleDashboard = lazyPage(() => import("./pages/SaleDashboard"));
+const Dashboard2 = lazyPage(() => import("./pages/Dashboard-2"));
+const DashBoard = lazyPage(() => import("./pages/superadmin/DashBoard"));
+const Companies = lazyPage(() => import("./pages/superadmin/Companies"));
+const Subscriptions = lazyPage(() => import("./pages/superadmin/Subscriptions"));
+const Packages = lazyPage(() => import("./pages/superadmin/Packages"));
+const Domain = lazyPage(() => import("./pages/superadmin/Domain"));
+const PurchaseTransactions = lazyPage(() => import("./pages/superadmin/PurchaseTransactions"));
+const SystemOverview = lazyPage(() => import("./pages/superadmin/SystemOverview"));
+const ActivityLog = lazyPage(() => import("./pages/superadmin/ActivityLog"));
+const LandingPage = lazyPage(() => import("./pages/LandingPage"));
+const Product = lazyPage(() => import("./pages/inventory/Product"));
+const CreateProduct = lazyPage(() => import("./pages/inventory/CreateProduct"));
+const ExpiredProducts = lazyPage(() => import("./pages/inventory/ExpiredProducts"));
+const LowStocks = lazyPage(() => import("./pages/inventory/LowStocks"));
+const Category = lazyPage(() => import("./pages/inventory/Category"));
+const SubCategory = lazyPage(() => import("./pages/inventory/SubCategory"));
+const Brand = lazyPage(() => import("./pages/inventory/Brand"));
+const Units = lazyPage(() => import("./pages/inventory/Units"));
+const Warranties = lazyPage(() => import("./pages/inventory/Warranties"));
+const PrintBarcode = lazyPage(() => import("./pages/inventory/PrintBarcode"));
+const PrintQR = lazyPage(() => import("./pages/inventory/PrintQR"));
+const BulkUpload = lazyPage(() => import("./pages/inventory/BulkUpload"));
+const ManageStock = lazyPage(() => import("./pages/stock/ManageStock"));
+const StockBatches = lazyPage(() => import("./pages/stock/StockBatches"));
+const StockAdjustment = lazyPage(() => import("./pages/stock/StockAdjustment"));
+const StockTransfer = lazyPage(() => import("./pages/stock/StockTransfer"));
+const StockAlertSetting = lazyPage(() => import("./pages/stock/StockAlertSetting"));
+const StockValuationReport = lazyPage(() => import("./pages/stock/StockValuationReport"));
+const SaleReports = lazyPage(() => import("./pages/reports/SaleReports"));
+const PurchaseReports = lazyPage(() => import("./pages/reports/PurchaseReports"));
+const InventoryReports = lazyPage(() => import("./pages/reports/InventoryReports"));
+const InvoiceReports = lazyPage(() => import("./pages/reports/InvoiceReports"));
+const SupplierReports = lazyPage(() => import("./pages/reports/SupplierReports"));
+const CustomerReports = lazyPage(() => import("./pages/reports/CustomerReports"));
+const ProductReports = lazyPage(() => import("./pages/reports/ProductReports"));
+const ExpenseReports = lazyPage(() => import("./pages/reports/ExpenseReports"));
+const IncomeReports = lazyPage(() => import("./pages/reports/IncomeReports"));
+const TaxReports = lazyPage(() => import("./pages/reports/TaxReports"));
+const ProfitLossReports = lazyPage(() => import("./pages/reports/ProfitLossReports"));
+const AnnualReports = lazyPage(() => import("./pages/reports/AnnualReports"));
+const Customer = lazyPage(() => import("./pages/people/Customer"));
+const Billers = lazyPage(() => import("./pages/people/Billers"));
+const Suppliers = lazyPage(() => import("./pages/people/Supplier"));
+const Stores = lazyPage(() => import("./pages/people/Store"));
+const WareHouses = lazyPage(() => import("./pages/people/WareHouse"));
+const Expense = lazyPage(() => import("./pages/finance&accounts/Expense"));
+const Income = lazyPage(() => import("./pages/finance&accounts/Income"));
+const BankAccounts = lazyPage(() => import("./pages/finance&accounts/BankAccounts"));
+const MoneyTransfer = lazyPage(() => import("./pages/finance&accounts/MoneyTransfer"));
+const BalanceSheet = lazyPage(() => import("./pages/finance&accounts/BalanceSheet"));
+const TrialBalance = lazyPage(() => import("./pages/finance&accounts/TrialBalance"));
+const CashFlow = lazyPage(() => import("./pages/finance&accounts/CashFlow"));
+const AccountStatement = lazyPage(() => import("./pages/finance&accounts/AccountStatement"));
+const Employee = lazyPage(() => import("./pages/hrm/Employee"));
+const Attendance = lazyPage(() => import("./pages/hrm/Attendance"));
+const AddEmployee = lazyPage(() => import("./pages/hrm/AddEmployee"));
+const Departments = lazyPage(() => import("./pages/hrm/Departments"));
+const Designation = lazyPage(() => import("./pages/hrm/Designation"));
+const Shifts = lazyPage(() => import("./pages/hrm/Shifts"));
+const Leaves = lazyPage(() => import("./pages/hrm/Leaves"));
+const Holidays = lazyPage(() => import("./pages/hrm/Holidays"));
+const Payroll = lazyPage(() => import("./pages/hrm/Payroll"));
+const Users = lazyPage(() => import("./pages/userManagement/Users"));
+const RolesPermission = lazyPage(() => import("./pages/userManagement/RolesPermission"));
+const DeleteAccountRequest = lazyPage(() => import("./pages/userManagement/DeleteAccountRequest"));
+const SettingsPage = lazyPage(() => import("./pages/settings/SettingsPage"));
+const Purchase = lazyPage(() => import("./pages/purchase/Purchases"));
+const PurchaseReturn = lazyPage(() => import("./pages/purchase/PurchasesReturn"));
+const PurchaseOrder = lazyPage(() => import("./pages/purchase/PurchasesOrder"));
+const Coupons = lazyPage(() => import("./pages/promo/Coupons"));
+const GiftCard = lazyPage(() => import("./pages/promo/GiftCard"));
+const Discount = lazyPage(() => import("./pages/promo/Discount"));
+const OnlineOrders = lazyPage(() => import("./pages/sales/OnlineOrders"));
+const POSOrders = lazyPage(() => import("./pages/sales/POSOrders"));
+const Invoice = lazyPage(() => import("./pages/sales/Invoice"));
+const SalesReturn = lazyPage(() => import("./pages/sales/SalesReturn"));
+const Quotation = lazyPage(() => import("./pages/sales/Quotation"));
+const SplitHoldBill = lazyPage(() => import("./pages/sales/SplitHoldBill"));
+const ReturnExchange = lazyPage(() => import("./pages/sales/ReturnExchange"));
+const MultiPaymentSupport = lazyPage(() => import("./pages/sales/MultiPaymentSupport"));
+const POS1 = lazyPage(() => import("./pages/sales/POS1"));
+const POS2 = lazyPage(() => import("./pages/sales/POS2"));
+const POS3 = lazyPage(() => import("./pages/sales/POS3"));
+const RemoteScanner = lazyPage(() => import("./pages/sales/RemoteScanner"));
+const UserLogin = lazyPage(() => import("./pages/UserLogin"));
+const ComingSoon = lazyPage(() => import("./pages/ComingSoon"));
+const MaintenancePage = lazyPage(() => import("./pages/Maintenance"));
+const Messages = lazyPage(() => import("./pages/topbar/Messages"));
+const Notifications = lazyPage(() => import("./pages/topbar/Notifications"));
+const Profile = lazyPage(() => import("./pages/profile/Profile"));
+
+function RouteLoading() {
+  return (
+    <div className="flex min-h-[240px] w-full items-center justify-center">
+      <div className="flex flex-col items-center gap-3 text-sm text-slate-500 dark:text-slate-300">
+        <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600 dark:border-slate-700 dark:border-t-blue-400" />
+        <span>Loading page...</span>
+      </div>
+    </div>
+  );
+}
 
 function SimpleLayout() {
   return (
@@ -196,6 +196,7 @@ function App() {
       <CurrencyProvider>
       <LanguageProvider>
         <CartProvider>
+          <React.Suspense fallback={<RouteLoading />}>
           <Routes>
         {/* Public landing page */}
         <Route path="/" element={<LandingPage />} />
@@ -369,6 +370,7 @@ function App() {
         {/* Final fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+        </React.Suspense>
 
       <Toaster
         position="top-right"
