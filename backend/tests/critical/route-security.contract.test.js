@@ -93,3 +93,22 @@ test("currency rate mutations require settings.update", () => {
     assert.match(operation.args, /permission\(["']settings\.update["']\)/);
   }
 });
+
+
+test("public authentication endpoints are rate limited", () => {
+  const operations = getRouteOperations().filter(
+    (operation) =>
+      operation.relativeFile === "auth/auth.routes.js" &&
+      ["/login", "/login-preview"].includes(operation.routePath)
+  );
+
+  assert.equal(operations.length, 2);
+
+  const login = operations.find((operation) => operation.routePath === "/login");
+  const preview = operations.find(
+    (operation) => operation.routePath === "/login-preview"
+  );
+
+  assert.match(login.args, /\bloginRateLimit\b/);
+  assert.match(preview.args, /\bloginPreviewRateLimit\b/);
+});
