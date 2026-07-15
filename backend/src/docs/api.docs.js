@@ -1176,6 +1176,13 @@ module.exports = {
           },
           "status": {
             "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "PROCESSING",
+              "COMPLETED",
+              "REJECTED"
+            ],
             "example": "PENDING"
           }
         }
@@ -1951,7 +1958,8 @@ module.exports = {
             "example": "product-id"
           },
           "quantity": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 1,
             "example": 1
           },
           "costPrice": {
@@ -1983,6 +1991,14 @@ module.exports = {
       },
       "PurchaseReturnPayload": {
         "type": "object",
+        "required": [
+          "purchaseOrderNo",
+          "supplierId",
+          "productId",
+          "returnDate",
+          "quantity",
+          "refundAmount"
+        ],
         "properties": {
           "returnNo": {
             "type": "string",
@@ -2011,6 +2027,7 @@ module.exports = {
           },
           "refundAmount": {
             "type": "number",
+            "minimum": 0,
             "example": 100
           },
           "reason": {
@@ -10954,7 +10971,8 @@ module.exports = {
     },
     "/purchases/returns": {
       "get": {
-        "summary": "Get purchase returns",
+        "summary": "Get company-scoped purchase returns",
+        "description": "Returns server-filtered and paginated purchase returns for the authenticated company. Page size is capped at 100.",
         "tags": [
           "Purchases"
         ],
@@ -11068,7 +11086,8 @@ module.exports = {
         ]
       },
       "post": {
-        "summary": "Create purchase return",
+        "summary": "Create a validated company-scoped purchase return",
+        "description": "The purchase order, supplier and product must belong to the authenticated company. The supplier must match the selected purchase order, quantity must be a positive integer, refund cannot be negative and return date cannot precede the order date.",
         "tags": [
           "Purchases"
         ],
@@ -11101,7 +11120,7 @@ module.exports = {
           }
         },
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -11114,7 +11133,8 @@ module.exports = {
     },
     "/purchases/returns/{id}": {
       "put": {
-        "summary": "Update purchase return",
+        "summary": "Update a validated company-scoped purchase return",
+        "description": "The return is updated only inside the authenticated company and the same purchase-order, supplier, product, date, quantity, refund and duplicate Return ID checks are applied.",
         "tags": [
           "Purchases"
         ],

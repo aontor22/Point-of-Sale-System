@@ -358,7 +358,13 @@ const getPurchaseOptions = async (req, res, next) => {
       prisma.purchaseOrder.findMany({
         where: { companyId },
         orderBy: { createdAt: "desc" },
-        select: { id: true, orderNo: true, supplierId: true },
+        select: {
+          id: true,
+          orderNo: true,
+          supplierId: true,
+          orderDate: true,
+          status: true,
+        },
       }),
     ]);
 
@@ -962,18 +968,194 @@ const deletePurchaseOrder = async (req, res, next) => {
   }
 };
 
+const validatePurchaseReturnPayload = async ({
+  companyId,
+  returnNo,
+  purchaseOrderNo,
+  supplierId,
+  productId,
+  returnDate,
+  quantity,
+  refundAmount,
+  excludeId = null,
+}) => {
+  const normalizedReturnNo = String(returnNo || "").trim();
+  const normalizedPurchaseOrderNo = String(
+    purchaseOrderNo || ""
+  ).trim();
+  const normalizedSupplierId = String(supplierId || "").trim();
+  const normalizedProductId = String(productId || "").trim();
+  const normalizedReturnDate = toDate(returnDate);
+  const normalizedQuantity = Number(quantity);
+  const normalizedRefundAmount = Number(refundAmount);
+
+  if (!normalizedPurchaseOrderNo) {
+    return { message: "Purchase order is required" };
+  }
+
+  if (!normalizedSupplierId) {
+    return { message: "Supplier is required" };
+  }
+
+  if (!normalizedProductId) {
+    return { message: "Product is required" };
+  }
+
+  if (!normalizedReturnDate) {
+    return { message: "Return date is invalid" };
+  }
+
+  if (
+    !Number.isInteger(normalizedQuantity) ||
+    normalizedQuantity <= 0
+  ) {
+    return {
+      message: "Returned quantity must be a positive whole number",
+    };
+  }
+
+  if (
+    !Number.isFinite(normalizedRefundAmount) ||
+    normalizedRefundAmount < 0
+  ) {
+    return { message: "Refund amount cannot be negative" };
+  }
+
+  const [purchaseOrder, supplier, product, duplicateReturn] =
+    await Promise.all([
+      prisma.purchaseOrder.findFirst({
+        where: {
+          companyId,
+          orderNo: normalizedPurchaseOrderNo,
+        },
+        select: {
+          id: true,
+          orderNo: true,
+          supplierId: true,
+          orderDate: true,
+        },
+      }),
+      prisma.supplier.findFirst({
+        where: {
+          id: normalizedSupplierId,
+          companyId,
+        },
+        select: {
+          id: true,
+        },
+      }),
+      prisma.product.findFirst({
+        where: {
+          id: normalizedProductId,
+          companyId,
+        },
+        select: {
+          id: true,
+        },
+      }),
+      normalizedReturnNo
+        ? prisma.purchaseReturn.findFirst({
+            where: {
+              companyId,
+              returnNo: normalizedReturnNo,
+              ...(excludeId && {
+                id: {
+                  not: excludeId,
+                },
+              }),
+            },
+            select: {
+              id: true,
+            },
+          })
+        : null,
+    ]);
+
+  if (!purchaseOrder) {
+    return {
+      message: "Purchase order was not found in your company",
+    };
+  }
+
+  if (!supplier) {
+    return { message: "Supplier was not found in your company" };
+  }
+
+  if (!product) {
+    return { message: "Product was not found in your company" };
+  }
+
+  if (
+    purchaseOrder.supplierId &&
+    purchaseOrder.supplierId !== normalizedSupplierId
+  ) {
+    return {
+      message: "Selected supplier does not match the purchase order",
+    };
+  }
+
+  if (
+    purchaseOrder.orderDate &&
+    normalizedReturnDate < new Date(purchaseOrder.orderDate)
+  ) {
+    return {
+      message: "Return date cannot be before the purchase order date",
+    };
+  }
+
+  if (duplicateReturn) {
+    return {
+      message: "Return ID already exists in your company",
+    };
+  }
+
+  return {
+    message: "",
+    values: {
+      returnNo: normalizedReturnNo,
+      purchaseOrderNo: normalizedPurchaseOrderNo,
+      supplierId: normalizedSupplierId,
+      productId: normalizedProductId,
+      returnDate: normalizedReturnDate,
+      quantity: normalizedQuantity,
+      refundAmount: normalizedRefundAmount,
+    },
+  };
+};
+
 const getPurchaseReturns = async (req, res, next) => {
   try {
     const where = buildPurchaseReturnWhere(req);
     const { page = 1, limit = 10 } = req.query;
-    const skip = (Number(page) - 1) * Number(limit);
+    const normalizedPage = Math.max(1, Number(page) || 1);
+    const normalizedLimit = Math.min(
+      100,
+      Math.max(1, Number(limit) || 10)
+    );
+    const skip = (normalizedPage - 1) * normalizedLimit;
 
-    const [returns, total, aggregate, allForSummary] = await Promise.all([
-      prisma.purchaseReturn.findMany({ where, skip, take: Number(limit), orderBy: { createdAt: "desc" }, include: PURCHASE_RETURN_INCLUDE }),
-      prisma.purchaseReturn.count({ where }),
-      prisma.purchaseReturn.aggregate({ where, _sum: { refundAmount: true, quantity: true } }),
-      prisma.purchaseReturn.findMany({ where, select: { status: true } }),
-    ]);
+    const [returns, total, aggregate, allForSummary] =
+      await Promise.all([
+        prisma.purchaseReturn.findMany({
+          where,
+          skip,
+          take: normalizedLimit,
+          orderBy: { createdAt: "desc" },
+          include: PURCHASE_RETURN_INCLUDE,
+        }),
+        prisma.purchaseReturn.count({ where }),
+        prisma.purchaseReturn.aggregate({
+          where,
+          _sum: {
+            refundAmount: true,
+            quantity: true,
+          },
+        }),
+        prisma.purchaseReturn.findMany({
+          where,
+          select: { status: true },
+        }),
+      ]);
 
     return res.status(200).json({
       success: true,
@@ -983,12 +1165,28 @@ const getPurchaseReturns = async (req, res, next) => {
         rows: returns.map(mapPurchaseReturnRow),
         summary: {
           totalReturns: total,
-          totalItemsReturned: toNumber(aggregate._sum.quantity),
-          pendingReturns: allForSummary.filter((r) => r.status === "PENDING").length,
-          completedReturns: allForSummary.filter((r) => r.status === "COMPLETED").length,
-          totalRefund: toNumber(aggregate._sum.refundAmount),
+          totalItemsReturned: toNumber(
+            aggregate._sum.quantity
+          ),
+          pendingReturns: allForSummary.filter(
+            (row) => row.status === "PENDING"
+          ).length,
+          completedReturns: allForSummary.filter(
+            (row) => row.status === "COMPLETED"
+          ).length,
+          totalRefund: toNumber(
+            aggregate._sum.refundAmount
+          ),
         },
-        pagination: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
+        pagination: {
+          total,
+          page: normalizedPage,
+          limit: normalizedLimit,
+          totalPages: Math.max(
+            1,
+            Math.ceil(total / normalizedLimit)
+          ),
+        },
       },
     });
   } catch (error) {
@@ -998,26 +1196,64 @@ const getPurchaseReturns = async (req, res, next) => {
 
 const createPurchaseReturn = async (req, res, next) => {
   try {
-    const { returnNo, purchaseOrderNo, supplierId, productId, returnDate, quantity = 1, refundAmount = 0, reason, status = "PENDING" } = req.body;
+    const {
+      returnNo,
+      purchaseOrderNo,
+      supplierId,
+      productId,
+      returnDate,
+      quantity = 1,
+      refundAmount = 0,
+      reason,
+      status = "PENDING",
+    } = req.body;
+
+    const validation = await validatePurchaseReturnPayload({
+      companyId: req.user.companyId,
+      returnNo,
+      purchaseOrderNo,
+      supplierId,
+      productId,
+      returnDate,
+      quantity,
+      refundAmount,
+    });
+
+    if (validation.message) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+      });
+    }
 
     const purchaseReturn = await prisma.purchaseReturn.create({
       data: {
         companyId: req.user.companyId,
-        returnNo: returnNo || generateReference("PR"),
-        purchaseOrderNo: purchaseOrderNo || null,
-        supplierId: supplierId || null,
-        productId: productId || null,
-        returnDate: toDate(returnDate) || new Date(),
-        quantity: Number(quantity || 1),
-        refundAmount: Number(refundAmount || 0),
-        reason: reason || null,
+        returnNo:
+          validation.values.returnNo ||
+          generateReference("PR"),
+        purchaseOrderNo:
+          validation.values.purchaseOrderNo,
+        supplierId: validation.values.supplierId,
+        productId: validation.values.productId,
+        returnDate: validation.values.returnDate,
+        quantity: validation.values.quantity,
+        refundAmount: validation.values.refundAmount,
+        reason: String(reason || "").trim() || null,
         status: normalizePurchaseReturnStatus(status),
         createdById: req.user.id,
       },
       include: PURCHASE_RETURN_INCLUDE,
     });
 
-    return res.status(201).json({ success: true, message: "Purchase return created successfully", data: { return: purchaseReturn, row: mapPurchaseReturnRow(purchaseReturn) } });
+    return res.status(201).json({
+      success: true,
+      message: "Purchase return created successfully",
+      data: {
+        return: purchaseReturn,
+        row: mapPurchaseReturnRow(purchaseReturn),
+      },
+    });
   } catch (error) {
     next(error);
   }
@@ -1026,28 +1262,100 @@ const createPurchaseReturn = async (req, res, next) => {
 const updatePurchaseReturn = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const existing = await prisma.purchaseReturn.findFirst({ where: { id, companyId: req.user.companyId } });
-    if (!existing) return res.status(404).json({ success: false, message: "Purchase return not found" });
+    const existing = await prisma.purchaseReturn.findFirst({
+      where: {
+        id,
+        companyId: req.user.companyId,
+      },
+    });
 
-    const { returnNo, purchaseOrderNo, supplierId, productId, returnDate, quantity, refundAmount, reason, status } = req.body;
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Purchase return not found",
+      });
+    }
+
+    const {
+      returnNo,
+      purchaseOrderNo,
+      supplierId,
+      productId,
+      returnDate,
+      quantity,
+      refundAmount,
+      reason,
+      status,
+    } = req.body;
+
+    const validation = await validatePurchaseReturnPayload({
+      companyId: req.user.companyId,
+      returnNo:
+        returnNo !== undefined ? returnNo : existing.returnNo,
+      purchaseOrderNo:
+        purchaseOrderNo !== undefined
+          ? purchaseOrderNo
+          : existing.purchaseOrderNo,
+      supplierId:
+        supplierId !== undefined
+          ? supplierId
+          : existing.supplierId,
+      productId:
+        productId !== undefined
+          ? productId
+          : existing.productId,
+      returnDate:
+        returnDate !== undefined
+          ? returnDate
+          : existing.returnDate,
+      quantity:
+        quantity !== undefined
+          ? quantity
+          : existing.quantity,
+      refundAmount:
+        refundAmount !== undefined
+          ? refundAmount
+          : existing.refundAmount,
+      excludeId: id,
+    });
+
+    if (validation.message) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+      });
+    }
 
     const purchaseReturn = await prisma.purchaseReturn.update({
       where: { id },
       data: {
-        ...(returnNo && { returnNo }),
-        ...(purchaseOrderNo !== undefined && { purchaseOrderNo: purchaseOrderNo || null }),
-        ...(supplierId !== undefined && { supplierId: supplierId || null }),
-        ...(productId !== undefined && { productId: productId || null }),
-        ...(returnDate !== undefined && { returnDate: toDate(returnDate) || existing.returnDate }),
-        ...(quantity !== undefined && { quantity: Number(quantity || 1) }),
-        ...(refundAmount !== undefined && { refundAmount: Number(refundAmount || 0) }),
-        ...(reason !== undefined && { reason: reason || null }),
-        ...(status && { status: normalizePurchaseReturnStatus(status) }),
+        returnNo:
+          validation.values.returnNo || existing.returnNo,
+        purchaseOrderNo:
+          validation.values.purchaseOrderNo,
+        supplierId: validation.values.supplierId,
+        productId: validation.values.productId,
+        returnDate: validation.values.returnDate,
+        quantity: validation.values.quantity,
+        refundAmount: validation.values.refundAmount,
+        ...(reason !== undefined && {
+          reason: String(reason || "").trim() || null,
+        }),
+        ...(status && {
+          status: normalizePurchaseReturnStatus(status),
+        }),
       },
       include: PURCHASE_RETURN_INCLUDE,
     });
 
-    return res.status(200).json({ success: true, message: "Purchase return updated successfully", data: { return: purchaseReturn, row: mapPurchaseReturnRow(purchaseReturn) } });
+    return res.status(200).json({
+      success: true,
+      message: "Purchase return updated successfully",
+      data: {
+        return: purchaseReturn,
+        row: mapPurchaseReturnRow(purchaseReturn),
+      },
+    });
   } catch (error) {
     next(error);
   }
