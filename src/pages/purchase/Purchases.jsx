@@ -71,9 +71,12 @@ export default function Purchases() {
         status,
         setStatus,
         loading,
+        optionsLoading,
+        saving,
         dateRange,
         setDateRange,
         options,
+        pagination,
         filtered,
         totalPurchasesAmount,
         paidAmount,
@@ -151,7 +154,7 @@ export default function Purchases() {
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
-                            placeholder="Search product, SKU, brand"
+                            placeholder="Search purchase, supplier, product or SKU"
                             className="pl-8 dark:bg-slate-900"
                             value={search}
                             onChange={(e) => {
@@ -164,6 +167,7 @@ export default function Purchases() {
                     <div className="ml-auto gap-3 flex">
                         <Select
                             value={category}
+                            disabled={optionsLoading}
                             onValueChange={(value) => {
                                 setCategory(value);
                                 setPage(1);
@@ -293,7 +297,7 @@ export default function Purchases() {
                                                 aria-label={`Select ${r.poCode}`}
                                                 checked={selectedIds.includes(r.poID)}
                                                 onCheckedChange={(checked) =>
-                                                    handleToggleRow(r.poID, checked)
+                                                    handleToggleRow(r.poID, Boolean(checked))
                                                 }
                                             />
                                         </TableCell>
@@ -392,11 +396,20 @@ export default function Purchases() {
                         </Select>
                     </div>
 
+                    <div className="text-sm text-muted-foreground">
+                        {pagination.total
+                            ? `${(currentPage - 1) * rowsPerPage + 1}-${Math.min(
+                                  currentPage * rowsPerPage,
+                                  pagination.total
+                              )} of ${pagination.total}`
+                            : "0 results"}
+                    </div>
+
                     <div className="flex items-center gap-1">
                         <Button
                             variant="ghost"
                             size="sm"
-                            disabled={currentPage === 1}
+                            disabled={currentPage === 1 || loading}
                             onClick={() => setPage((p) => Math.max(1, p - 1))}
                         >
                             Prev
@@ -413,6 +426,7 @@ export default function Purchases() {
                                     }
                                     size="sm"
                                     onClick={() => setPage(item)}
+                                    disabled={loading}
                                 >
                                     {item}
                                 </Button>
@@ -426,7 +440,7 @@ export default function Purchases() {
                         <Button
                             variant="ghost"
                             size="sm"
-                            disabled={currentPage === totalPages}
+                            disabled={currentPage === totalPages || loading}
                             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                         >
                             Next
@@ -450,8 +464,8 @@ export default function Purchases() {
                 title="New Purchase"
                 description="Create a new purchase entry."
                 initialData={{
-                    supplierId: "none",
-                    productId: "none",
+                    supplierId: "",
+                    productId: "",
                     quantity: 1,
                     costPrice: 0,
                     paymentStatus: "PENDING",
@@ -473,6 +487,15 @@ export default function Purchases() {
                 fields={editFormFields}
                 onSubmit={handleEditSave}
             />
+
+            {saving && (
+                <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/20">
+                    <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-sm shadow-lg dark:bg-slate-900">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Saving purchase…
+                    </div>
+                </div>
+            )}
 
             <Footer />
         </div>
