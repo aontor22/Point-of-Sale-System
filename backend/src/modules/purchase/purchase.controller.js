@@ -286,7 +286,7 @@ const mapPurchaseRow = (purchase) => {
   };
 };
 
-const mapPurchaseOrderRow = (order) => ({
+const mapPurchaseOrderRow = (order, createdBy = null) => ({
   id: order.id,
   prID: order.id,
   prCode: order.orderNo,
@@ -298,8 +298,11 @@ const mapPurchaseOrderRow = (order) => ({
   prTotalAmount: toNumber(order.totalAmount),
   prPriority: order.priority,
   prStatus: order.status,
-  prCreatedBy: order.createdBy || null,
-  raw: order,
+  prCreatedBy: createdBy,
+  raw: {
+    ...order,
+    createdBy,
+  },
 });
 
 const mapPurchaseReturnRow = (purchaseReturn) => ({
@@ -631,35 +634,141 @@ const deletePurchase = async (req, res, next) => {
   }
 };
 
+const validatePurchaseOrderPayload = async ({
+  companyId,
+  supplierId,
+  orderDate,
+  expectedDelivery,
+  totalItems,
+  totalAmount,
+}) => {
+  if (supplierId) {
+    const supplier = await prisma.supplier.findFirst({
+      where: {
+        id: supplierId,
+        companyId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!supplier) {
+      return "Supplier was not found in your company";
+    }
+  }
+
+  const normalizedOrderDate = toDate(orderDate);
+  const normalizedExpectedDelivery = toDate(expectedDelivery);
+
+  if (orderDate && !normalizedOrderDate) {
+    return "Order date is invalid";
+  }
+
+  if (expectedDelivery && !normalizedExpectedDelivery) {
+    return "Expected delivery date is invalid";
+  }
+
+  if (
+    normalizedOrderDate &&
+    normalizedExpectedDelivery &&
+    normalizedExpectedDelivery < normalizedOrderDate
+  ) {
+    return "Expected delivery cannot be before the order date";
+  }
+
+  if (totalItems !== undefined && Number(totalItems) < 0) {
+    return "Total items cannot be negative";
+  }
+
+  if (totalAmount !== undefined && Number(totalAmount) < 0) {
+    return "Total amount cannot be negative";
+  }
+
+  return "";
+};
+
 const getPurchaseOrders = async (req, res, next) => {
   try {
     const where = buildPurchaseOrderWhere(req);
     const { page = 1, limit = 10 } = req.query;
-    const skip = (Number(page) - 1) * Number(limit);
+    const normalizedPage = Math.max(1, Number(page) || 1);
+    const normalizedLimit = Math.min(100, Math.max(1, Number(limit) || 10));
+    const skip = (normalizedPage - 1) * normalizedLimit;
 
-    const [orders, total, aggregate] = await Promise.all([
-      prisma.purchaseOrder.findMany({ where, skip, take: Number(limit), orderBy: { createdAt: "desc" }, include: PURCHASE_ORDER_INCLUDE }),
+    const [orders, total, aggregate, allForSummary] = await Promise.all([
+      prisma.purchaseOrder.findMany({
+        where,
+        skip,
+        take: normalizedLimit,
+        orderBy: { createdAt: "desc" },
+        include: PURCHASE_ORDER_INCLUDE,
+      }),
       prisma.purchaseOrder.count({ where }),
-      prisma.purchaseOrder.aggregate({ where, _sum: { totalAmount: true } }),
+      prisma.purchaseOrder.aggregate({
+        where,
+        _sum: { totalAmount: true },
+      }),
+      prisma.purchaseOrder.findMany({
+        where,
+        select: { status: true },
+      }),
     ]);
 
-    const allForSummary = await prisma.purchaseOrder.findMany({ where, select: { status: true } });
+    const creatorIds = Array.from(
+      new Set(orders.map((order) => order.createdById).filter(Boolean))
+    );
+    const creators = creatorIds.length
+      ? await prisma.user.findMany({
+          where: {
+            companyId: req.user.companyId,
+            id: { in: creatorIds },
+          },
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            avatar: true,
+          },
+        })
+      : [];
+    const creatorById = new Map(
+      creators.map((creator) => [creator.id, creator])
+    );
 
     return res.status(200).json({
       success: true,
       message: "Purchase orders fetched successfully",
       data: {
         orders,
-        rows: orders.map(mapPurchaseOrderRow),
+        rows: orders.map((order) =>
+          mapPurchaseOrderRow(
+            order,
+            creatorById.get(order.createdById) || null
+          )
+        ),
         summary: {
           totalOrders: total,
-          activeOrders: allForSummary.filter((r) => r.status !== "CANCELLED").length,
-          draftOrders: allForSummary.filter((r) => r.status === "DRAFT").length,
-          pendingApproval: allForSummary.filter((r) => r.status === "PENDING_APPROVAL").length,
-          approvedOrders: allForSummary.filter((r) => r.status === "APPROVED").length,
+          activeOrders: allForSummary.filter(
+            (row) => row.status !== "CANCELLED"
+          ).length,
+          draftOrders: allForSummary.filter(
+            (row) => row.status === "DRAFT"
+          ).length,
+          pendingApproval: allForSummary.filter(
+            (row) => row.status === "PENDING_APPROVAL"
+          ).length,
+          approvedOrders: allForSummary.filter(
+            (row) => row.status === "APPROVED"
+          ).length,
           totalValue: toNumber(aggregate._sum.totalAmount),
         },
-        pagination: { total, page: Number(page), limit: Number(limit), totalPages: Math.ceil(total / Number(limit)) },
+        pagination: {
+          total,
+          page: normalizedPage,
+          limit: normalizedLimit,
+          totalPages: Math.max(1, Math.ceil(total / normalizedLimit)),
+        },
       },
     });
   } catch (error) {
@@ -669,17 +778,42 @@ const getPurchaseOrders = async (req, res, next) => {
 
 const createPurchaseOrder = async (req, res, next) => {
   try {
-    const { orderNo, supplierId, orderDate, expectedDelivery, totalItems = 0, totalAmount = 0, priority = "MEDIUM", status = "DRAFT" } = req.body;
+    const {
+      orderNo,
+      supplierId,
+      orderDate,
+      expectedDelivery,
+      totalItems = 0,
+      totalAmount = 0,
+      priority = "MEDIUM",
+      status = "DRAFT",
+    } = req.body;
+
+    const validationMessage = await validatePurchaseOrderPayload({
+      companyId: req.user.companyId,
+      supplierId,
+      orderDate,
+      expectedDelivery,
+      totalItems,
+      totalAmount,
+    });
+
+    if (validationMessage) {
+      return res.status(400).json({
+        success: false,
+        message: validationMessage,
+      });
+    }
 
     const order = await prisma.purchaseOrder.create({
       data: {
         companyId: req.user.companyId,
-        orderNo: orderNo || generateReference("PO"),
+        orderNo: String(orderNo || "").trim() || generateReference("PO"),
         supplierId: supplierId || null,
         orderDate: toDate(orderDate) || new Date(),
         expectedDelivery: toDate(expectedDelivery),
-        totalItems: Number(totalItems || 0),
-        totalAmount: Number(totalAmount || 0),
+        totalItems: Math.max(0, Number(totalItems || 0)),
+        totalAmount: Math.max(0, Number(totalAmount || 0)),
         priority: normalizePurchasePriority(priority),
         status: normalizePurchaseOrderStatus(status),
         createdById: req.user.id,
@@ -687,7 +821,21 @@ const createPurchaseOrder = async (req, res, next) => {
       include: PURCHASE_ORDER_INCLUDE,
     });
 
-    return res.status(201).json({ success: true, message: "Purchase order created successfully", data: { order, row: mapPurchaseOrderRow(order) } });
+    const createdBy = {
+      id: req.user.id,
+      fullName: req.user.fullName,
+      email: req.user.email,
+      avatar: req.user.avatar,
+    };
+
+    return res.status(201).json({
+      success: true,
+      message: "Purchase order created successfully",
+      data: {
+        order,
+        row: mapPurchaseOrderRow(order, createdBy),
+      },
+    });
   } catch (error) {
     next(error);
   }
@@ -696,27 +844,108 @@ const createPurchaseOrder = async (req, res, next) => {
 const updatePurchaseOrder = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const existing = await prisma.purchaseOrder.findFirst({ where: { id, companyId: req.user.companyId } });
-    if (!existing) return res.status(404).json({ success: false, message: "Purchase order not found" });
+    const existing = await prisma.purchaseOrder.findFirst({
+      where: {
+        id,
+        companyId: req.user.companyId,
+      },
+    });
 
-    const { orderNo, supplierId, orderDate, expectedDelivery, totalItems, totalAmount, priority, status } = req.body;
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Purchase order not found",
+      });
+    }
+
+    const {
+      orderNo,
+      supplierId,
+      orderDate,
+      expectedDelivery,
+      totalItems,
+      totalAmount,
+      priority,
+      status,
+    } = req.body;
+
+    const validationMessage = await validatePurchaseOrderPayload({
+      companyId: req.user.companyId,
+      supplierId:
+        supplierId !== undefined ? supplierId : existing.supplierId,
+      orderDate:
+        orderDate !== undefined ? orderDate : existing.orderDate,
+      expectedDelivery:
+        expectedDelivery !== undefined
+          ? expectedDelivery
+          : existing.expectedDelivery,
+      totalItems:
+        totalItems !== undefined ? totalItems : existing.totalItems,
+      totalAmount:
+        totalAmount !== undefined ? totalAmount : existing.totalAmount,
+    });
+
+    if (validationMessage) {
+      return res.status(400).json({
+        success: false,
+        message: validationMessage,
+      });
+    }
 
     const order = await prisma.purchaseOrder.update({
       where: { id },
       data: {
-        ...(orderNo && { orderNo }),
-        ...(supplierId !== undefined && { supplierId: supplierId || null }),
-        ...(orderDate !== undefined && { orderDate: toDate(orderDate) || existing.orderDate }),
-        ...(expectedDelivery !== undefined && { expectedDelivery: toDate(expectedDelivery) }),
-        ...(totalItems !== undefined && { totalItems: Number(totalItems || 0) }),
-        ...(totalAmount !== undefined && { totalAmount: Number(totalAmount || 0) }),
-        ...(priority && { priority: normalizePurchasePriority(priority) }),
-        ...(status && { status: normalizePurchaseOrderStatus(status) }),
+        ...(orderNo !== undefined && {
+          orderNo: String(orderNo || "").trim() || existing.orderNo,
+        }),
+        ...(supplierId !== undefined && {
+          supplierId: supplierId || null,
+        }),
+        ...(orderDate !== undefined && {
+          orderDate: toDate(orderDate) || existing.orderDate,
+        }),
+        ...(expectedDelivery !== undefined && {
+          expectedDelivery: toDate(expectedDelivery),
+        }),
+        ...(totalItems !== undefined && {
+          totalItems: Math.max(0, Number(totalItems || 0)),
+        }),
+        ...(totalAmount !== undefined && {
+          totalAmount: Math.max(0, Number(totalAmount || 0)),
+        }),
+        ...(priority && {
+          priority: normalizePurchasePriority(priority),
+        }),
+        ...(status && {
+          status: normalizePurchaseOrderStatus(status),
+        }),
       },
       include: PURCHASE_ORDER_INCLUDE,
     });
 
-    return res.status(200).json({ success: true, message: "Purchase order updated successfully", data: { order, row: mapPurchaseOrderRow(order) } });
+    const creator = order.createdById
+      ? await prisma.user.findFirst({
+          where: {
+            id: order.createdById,
+            companyId: req.user.companyId,
+          },
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            avatar: true,
+          },
+        })
+      : null;
+
+    return res.status(200).json({
+      success: true,
+      message: "Purchase order updated successfully",
+      data: {
+        order,
+        row: mapPurchaseOrderRow(order, creator),
+      },
+    });
   } catch (error) {
     next(error);
   }

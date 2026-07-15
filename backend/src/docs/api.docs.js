@@ -10676,7 +10676,8 @@ module.exports = {
     },
     "/purchases/orders": {
       "get": {
-        "summary": "Get purchase orders",
+        "summary": "Get company-scoped purchase orders",
+        "description": "Returns server-filtered and paginated purchase orders for the authenticated company, including creator display information when available.",
         "tags": [
           "Purchases"
         ],
@@ -10790,7 +10791,8 @@ module.exports = {
         ]
       },
       "post": {
-        "summary": "Create purchase order",
+        "summary": "Create a company-scoped purchase order",
+        "description": "Validates that the selected supplier belongs to the authenticated company, amounts are non-negative and expected delivery is not before the order date.",
         "tags": [
           "Purchases"
         ],
@@ -10836,7 +10838,8 @@ module.exports = {
     },
     "/purchases/orders/{id}": {
       "put": {
-        "summary": "Update purchase order",
+        "summary": "Update a company-scoped purchase order",
+        "description": "The order and selected supplier must both belong to the authenticated company. Date and amount validation is applied before update.",
         "tags": [
           "Purchases"
         ],
