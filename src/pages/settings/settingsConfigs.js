@@ -202,6 +202,7 @@ export const SETTINGS_SECTIONS = [
         { key: "requireStrongPassword", label: "Require Strong Password", type: "switch", defaultValue: true },
         { key: "twoFactorLogin", label: "Two Factor Login", type: "switch", defaultValue: false },
         { key: "maxLoginAttempts", label: "Max Login Attempts", type: "number", defaultValue: 5 },
+        { key: "loginLockoutMinutes", label: "Login Lockout Minutes", type: "number", defaultValue: 15 },
       ] }] },
       { key: "backup", title: "Backup Settings", description: "Control scheduled backup preferences.", groups: [{ title: "Backup", fields: [
         { key: "autoBackup", label: "Auto Backup", type: "switch", defaultValue: false },
