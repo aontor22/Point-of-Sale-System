@@ -1,0 +1,95 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const backendRoot = path.resolve(__dirname, "../..");
+const modulesRoot = path.join(backendRoot, "src/modules");
+
+const PUBLIC_ROUTES = new Set([
+  "auth/auth.routes.js:GET:/login-preview",
+  "auth/auth.routes.js:POST:/login",
+  "health/health.routes.js:GET:/",
+  "pos/pos.routes.js:POST:/scan-sessions/:sessionId/scans",
+]);
+
+const walk = (directory) =>
+  fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const target = path.join(directory, entry.name);
+    return entry.isDirectory() ? walk(target) : [target];
+  });
+
+const getRouteOperations = () => {
+  const operations = [];
+  const routeRegex = /router\.(get|post|put|patch|delete)\s*\(([\s\S]*?)\);/g;
+  const pathRegex = /^\s*["'`]([^"'`]+)["'`]/;
+
+  for (const filePath of walk(modulesRoot).filter((file) => file.endsWith(".routes.js"))) {
+    const source = fs.readFileSync(filePath, "utf8");
+    const relativeFile = path.relative(modulesRoot, filePath).replaceAll(path.sep, "/");
+
+    for (const match of source.matchAll(routeRegex)) {
+      const method = match[1].toUpperCase();
+      const args = match[2];
+      const routePath = args.match(pathRegex)?.[1];
+      if (!routePath) continue;
+
+      operations.push({
+        key: `${relativeFile}:${method}:${routePath}`,
+        method,
+        routePath,
+        args,
+        relativeFile,
+      });
+    }
+  }
+
+  return operations;
+};
+
+test("every non-public API route requires authentication", () => {
+  const operations = getRouteOperations();
+  const unauthenticated = operations
+    .filter((operation) => !PUBLIC_ROUTES.has(operation.key))
+    .filter((operation) => !/\bauth\b/.test(operation.args))
+    .map((operation) => operation.key);
+
+  assert.deepEqual(unauthenticated, []);
+});
+
+test("the public API surface is limited to the reviewed whitelist", () => {
+  const operations = getRouteOperations();
+  const actualPublic = new Set(
+    operations
+      .filter((operation) => !/\bauth\b/.test(operation.args))
+      .map((operation) => operation.key)
+  );
+
+  assert.deepEqual([...actualPublic].sort(), [...PUBLIC_ROUTES].sort());
+});
+
+test("company backup APIs require settings.update", () => {
+  const operations = getRouteOperations().filter(
+    (operation) => operation.relativeFile === "backup/backup.routes.js"
+  );
+
+  assert.equal(operations.length, 4);
+  for (const operation of operations) {
+    assert.match(operation.args, /permission\(["']settings\.update["']\)/);
+  }
+});
+
+test("currency rate mutations require settings.update", () => {
+  const operations = getRouteOperations().filter(
+    (operation) =>
+      operation.relativeFile === "currency/currency.routes.js" &&
+      ["/rates", "/rates/reset"].includes(operation.routePath)
+  );
+
+  assert.equal(operations.length, 2);
+  for (const operation of operations) {
+    assert.match(operation.args, /permission\(["']settings\.update["']\)/);
+  }
+});
