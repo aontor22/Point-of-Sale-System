@@ -3,6 +3,11 @@ const jwt = require("jsonwebtoken");
 const prisma = require("../../config/prisma");
 const { getUserPermissionKeys } = require("../../middleware/permission.middleware");
 const { createAuditLog } = require("../../utils/auditLog");
+const {
+  loginSchema,
+  loginPreviewSchema,
+  firstValidationMessage,
+} = require("../../validators/auth.validator");
 
 const createToken = (user) => {
   return jwt.sign(
@@ -77,23 +82,196 @@ const getUserInclude = {
   },
 };
 
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync("zensoft-invalid-login", 10);
+
+const DEFAULT_SECURITY_POLICY = Object.freeze({
+  maxLoginAttempts: 5,
+  loginLockoutMinutes: 15,
+});
+
+const normalizeSettingKey = (value = "") =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+
+const parseStoredSetting = (value) => {
+  if (value === null || value === undefined || value === "") return value;
+
+  try {
+    return JSON.parse(value);
+  } catch (_error) {
+    return value;
+  }
+};
+
+const clampInteger = (value, fallback, min, max) => {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+};
+
+const getSecurityPolicy = async (companyId) => {
+  if (!companyId) return DEFAULT_SECURITY_POLICY;
+
+  try {
+    const rows = await prisma.appSetting.findMany({
+      where: {
+        companyId,
+        section: "system",
+        page: "security",
+      },
+      select: {
+        key: true,
+        value: true,
+      },
+    });
+
+    const values = rows.reduce((acc, row) => {
+      acc[normalizeSettingKey(row.key)] = parseStoredSetting(row.value);
+      return acc;
+    }, {});
+
+    return {
+      maxLoginAttempts: clampInteger(
+        values.maxloginattempts,
+        DEFAULT_SECURITY_POLICY.maxLoginAttempts,
+        3,
+        20
+      ),
+      loginLockoutMinutes: clampInteger(
+        values.loginlockoutminutes,
+        DEFAULT_SECURITY_POLICY.loginLockoutMinutes,
+        1,
+        1440
+      ),
+    };
+  } catch (_error) {
+    return DEFAULT_SECURITY_POLICY;
+  }
+};
+
+const getLoginLockoutState = async (user, policy, now = new Date()) => {
+  const lockoutMs = policy.loginLockoutMinutes * 60 * 1000;
+  const windowStart = new Date(now.getTime() - lockoutMs);
+  const lastLoginAt = user?.lastLoginAt ? new Date(user.lastLoginAt) : null;
+  const failedSince =
+    lastLoginAt && !Number.isNaN(lastLoginAt.getTime()) && lastLoginAt > windowStart
+      ? lastLoginAt
+      : windowStart;
+
+  const failedAttempts = await prisma.auditLog.findMany({
+    where: {
+      companyId: user.companyId || null,
+      userId: user.id,
+      module: "Auth",
+      action: "Login Failed",
+      status: "FAILED",
+      createdAt: {
+        gte: failedSince,
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    take: policy.maxLoginAttempts,
+    select: {
+      createdAt: true,
+    },
+  });
+
+  const latestFailureAt = failedAttempts[0]?.createdAt
+    ? new Date(failedAttempts[0].createdAt)
+    : null;
+  const lockedUntil = latestFailureAt
+    ? new Date(latestFailureAt.getTime() + lockoutMs)
+    : null;
+  const locked =
+    failedAttempts.length >= policy.maxLoginAttempts &&
+    lockedUntil &&
+    lockedUntil > now;
+
+  return {
+    locked: Boolean(locked),
+    failedCount: failedAttempts.length,
+    lockedUntil,
+    retryAfterSeconds: locked
+      ? Math.max(1, Math.ceil((lockedUntil.getTime() - now.getTime()) / 1000))
+      : 0,
+  };
+};
+
+const sendLoginLockoutResponse = (res, retryAfterSeconds) => {
+  res.setHeader("Retry-After", String(Math.max(1, retryAfterSeconds)));
+
+  return res.status(429).json({
+    success: false,
+    message: "Too many failed login attempts. Please try again later.",
+    retryAfterSeconds: Math.max(1, retryAfterSeconds),
+  });
+};
+
 const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const validation = loginSchema.safeParse(req.body || {});
 
-    if (!email || !password) {
+    if (!validation.success) {
       return res.status(400).json({
         success: false,
-        message: "Email and password are required",
+        message: firstValidationMessage(validation.error),
       });
     }
 
+    const { email, password } = validation.data;
+
     const user = await prisma.user.findUnique({
-      where: { email: String(email).trim().toLowerCase() },
+      where: { email },
       include: getUserInclude,
     });
 
     if (!user) {
+      await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+      });
+    }
+
+    const securityPolicy = await getSecurityPolicy(user.companyId);
+    const lockoutState = await getLoginLockoutState(user, securityPolicy);
+
+    if (lockoutState.locked) {
+      return sendLoginLockoutResponse(res, lockoutState.retryAfterSeconds);
+    }
+
+    const isPasswordMatched = await bcrypt.compare(password, user.password);
+
+    if (!isPasswordMatched) {
+      await createAuditLog({
+        req,
+        user,
+        module: "Auth",
+        action: "Login Failed",
+        status: "FAILED",
+        statusCode: 401,
+        entityType: "user",
+        entityId: user.id,
+        description: "Invalid login attempt",
+        metadata: {
+          email: user.email,
+          failedAttempt: lockoutState.failedCount + 1,
+          maxLoginAttempts: securityPolicy.maxLoginAttempts,
+        },
+      });
+
+      if (lockoutState.failedCount + 1 >= securityPolicy.maxLoginAttempts) {
+        return sendLoginLockoutResponse(
+          res,
+          securityPolicy.loginLockoutMinutes * 60
+        );
+      }
+
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
@@ -111,28 +289,6 @@ const login = async (req, res, next) => {
       return res.status(403).json({
         success: false,
         message: "Your company account is inactive",
-      });
-    }
-
-    const isPasswordMatched = await bcrypt.compare(password, user.password);
-
-    if (!isPasswordMatched) {
-      await createAuditLog({
-        req,
-        user,
-        module: "Auth",
-        action: "Login Failed",
-        status: "FAILED",
-        statusCode: 401,
-        entityType: "user",
-        entityId: user.id,
-        description: "Invalid login attempt",
-        metadata: { email: user.email },
-      });
-
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
       });
     }
 
@@ -169,12 +325,21 @@ const login = async (req, res, next) => {
   }
 };
 
-
 const loginPreview = async (req, res, next) => {
   try {
-    const email = String(req.query.email || "").trim().toLowerCase();
+    const rawEmail = String(req.query?.email || "").trim();
 
-    if (!email) {
+    if (!rawEmail) {
+      return res.status(200).json({
+        success: true,
+        message: "Login user preview fetched successfully",
+        data: { user: null },
+      });
+    }
+
+    const validation = loginPreviewSchema.safeParse({ email: rawEmail });
+
+    if (!validation.success) {
       return res.status(200).json({
         success: true,
         message: "Login user preview fetched successfully",
@@ -183,13 +348,10 @@ const loginPreview = async (req, res, next) => {
     }
 
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { email: validation.data.email },
       select: {
-        id: true,
         fullName: true,
-        email: true,
         avatar: true,
-        status: true,
       },
     });
 
@@ -199,11 +361,8 @@ const loginPreview = async (req, res, next) => {
       data: {
         user: user
           ? {
-              id: user.id,
               fullName: user.fullName,
-              email: user.email,
               avatar: user.avatar,
-              status: user.status,
             }
           : null,
       },

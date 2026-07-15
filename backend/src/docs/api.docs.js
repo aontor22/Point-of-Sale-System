@@ -3004,10 +3004,11 @@ module.exports = {
     },
     "/auth/login": {
       "post": {
-        "summary": "Login and return token, user role and permissions",
+        "summary": "Login with validation, throttling and failed-attempt lockout",
         "tags": [
           "Auth"
         ],
+        "description": "Public login endpoint protected by IP rate limiting, Zod validation and company-configured failed-attempt lockout. Account status is checked only after the password is verified.",
         "responses": {
           "200": {
             "description": "Login successful",
@@ -3020,11 +3021,27 @@ module.exports = {
             }
           },
           "400": {
-            "description": "Bad request",
+            "description": "Invalid email or password payload",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid email or password"
+          },
+          "403": {
+            "description": "Authenticated credentials belong to an inactive user or company"
+          },
+          "429": {
+            "description": "Login rate limit or failed-attempt lockout reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
                 }
               }
             }
@@ -3049,7 +3066,7 @@ module.exports = {
           "Auth"
         ],
         "summary": "Preview user identity before login",
-        "description": "Public endpoint used by the login screen to display the matching user name/avatar/status. It never returns password data.",
+        "description": "Rate-limited public endpoint used by the login screen. It returns only fullName and avatar for a valid match; user ID, email and account status are never exposed.",
         "security": [],
         "parameters": [
           {
@@ -3069,6 +3086,16 @@ module.exports = {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Login preview rate limit reached",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
                 }
               }
             }
