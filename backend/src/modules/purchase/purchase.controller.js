@@ -142,6 +142,10 @@ const getPaymentStatusFromPurchase = (purchase) => {
   if (purchase.payments?.[0]?.status) return purchase.payments[0].status;
   if (toNumber(purchase.dueAmount) <= 0) return "PAID";
   if (toNumber(purchase.paidAmount) > 0) return "PARTIAL";
+
+  const dueDate = toDate(purchase.dueDate);
+  if (dueDate && dueDate < new Date()) return "OVERDUE";
+
   return "PENDING";
 };
 
@@ -171,11 +175,26 @@ const buildPurchaseWhere = (req) => {
   }
 
   if (paymentStatus && paymentStatus !== "all") {
-    where.payments = {
-      some: {
-        status: normalizePaymentStatus(paymentStatus),
-      },
-    };
+    const normalizedPaymentStatus = normalizePaymentStatus(paymentStatus);
+
+    if (normalizedPaymentStatus === "PAID") {
+      where.dueAmount = { lte: 0 };
+    } else if (normalizedPaymentStatus === "PARTIAL") {
+      where.paidAmount = { gt: 0 };
+      where.dueAmount = { gt: 0 };
+    } else if (normalizedPaymentStatus === "PENDING") {
+      where.paidAmount = { lte: 0 };
+      where.dueAmount = { gt: 0 };
+    } else if (normalizedPaymentStatus === "OVERDUE") {
+      where.dueAmount = { gt: 0 };
+      where.dueDate = { lt: new Date() };
+    } else {
+      where.payments = {
+        some: {
+          status: normalizedPaymentStatus,
+        },
+      };
+    }
   }
 
   if (search) {
@@ -378,17 +397,175 @@ const getPurchaseOptions = async (req, res, next) => {
   }
 };
 
+const validatePurchasePayload = async ({
+  companyId,
+  supplierId,
+  productId,
+  storeId,
+  warehouseId,
+  referenceNo,
+  quantity,
+  costPrice,
+  totalAmount,
+  dueDate,
+  manufacturedDate,
+  expiryDate,
+  excludeId,
+  requireSupplier = false,
+  requireProduct = false,
+}) => {
+  const normalizedReference = String(referenceNo || "").trim();
+  const normalizedSupplierId = supplierId || null;
+  const normalizedProductId = productId || null;
+  const normalizedStoreId = storeId || null;
+  const normalizedWarehouseId = warehouseId || null;
+
+  if (requireSupplier && !normalizedSupplierId) {
+    return { message: "Supplier is required" };
+  }
+
+  if (requireProduct && !normalizedProductId) {
+    return { message: "Product is required" };
+  }
+
+  const [supplier, product, store, warehouse, duplicateReference] =
+    await Promise.all([
+      normalizedSupplierId
+        ? prisma.supplier.findFirst({
+            where: { id: normalizedSupplierId, companyId },
+            select: { id: true },
+          })
+        : null,
+      normalizedProductId
+        ? prisma.product.findFirst({
+            where: { id: normalizedProductId, companyId },
+            select: {
+              id: true,
+              costPrice: true,
+              price: true,
+            },
+          })
+        : null,
+      normalizedStoreId
+        ? prisma.store.findFirst({
+            where: { id: normalizedStoreId, companyId },
+            select: { id: true },
+          })
+        : null,
+      normalizedWarehouseId
+        ? prisma.warehouse.findFirst({
+            where: { id: normalizedWarehouseId, companyId },
+            select: { id: true },
+          })
+        : null,
+      normalizedReference
+        ? prisma.purchase.findFirst({
+            where: {
+              companyId,
+              referenceNo: normalizedReference,
+              ...(excludeId && { id: { not: excludeId } }),
+            },
+            select: { id: true },
+          })
+        : null,
+    ]);
+
+  if (normalizedSupplierId && !supplier) {
+    return { message: "Supplier was not found in your company" };
+  }
+
+  if (normalizedProductId && !product) {
+    return { message: "Product was not found in your company" };
+  }
+
+  if (normalizedStoreId && !store) {
+    return { message: "Store was not found in your company" };
+  }
+
+  if (normalizedWarehouseId && !warehouse) {
+    return { message: "Warehouse was not found in your company" };
+  }
+
+  if (duplicateReference) {
+    return { message: "Purchase ID already exists in your company" };
+  }
+
+  if (quantity !== undefined) {
+    const normalizedQuantity = Number(quantity);
+    if (!Number.isInteger(normalizedQuantity) || normalizedQuantity <= 0) {
+      return { message: "Quantity must be a positive whole number" };
+    }
+  }
+
+  if (costPrice !== undefined) {
+    const normalizedCostPrice = Number(costPrice);
+    if (!Number.isFinite(normalizedCostPrice) || normalizedCostPrice < 0) {
+      return { message: "Unit price cannot be negative" };
+    }
+  }
+
+  if (totalAmount !== undefined) {
+    const normalizedTotalAmount = Number(totalAmount);
+    if (!Number.isFinite(normalizedTotalAmount) || normalizedTotalAmount < 0) {
+      return { message: "Total amount cannot be negative" };
+    }
+  }
+
+  const normalizedDueDate = dueDate ? toDate(dueDate) : null;
+  const normalizedManufacturedDate = manufacturedDate
+    ? toDate(manufacturedDate)
+    : null;
+  const normalizedExpiryDate = expiryDate ? toDate(expiryDate) : null;
+
+  if (dueDate && !normalizedDueDate) {
+    return { message: "Due date is invalid" };
+  }
+
+  if (manufacturedDate && !normalizedManufacturedDate) {
+    return { message: "Manufactured date is invalid" };
+  }
+
+  if (expiryDate && !normalizedExpiryDate) {
+    return { message: "Expiry date is invalid" };
+  }
+
+  if (
+    normalizedManufacturedDate &&
+    normalizedExpiryDate &&
+    normalizedExpiryDate < normalizedManufacturedDate
+  ) {
+    return { message: "Expiry date cannot be before manufactured date" };
+  }
+
+  return {
+    message: "",
+    values: {
+      supplierId: normalizedSupplierId,
+      productId: normalizedProductId,
+      storeId: normalizedStoreId,
+      warehouseId: normalizedWarehouseId,
+      referenceNo: normalizedReference,
+      dueDate: normalizedDueDate,
+      manufacturedDate: normalizedManufacturedDate,
+      expiryDate: normalizedExpiryDate,
+      product,
+    },
+  };
+};
+
 const getPurchases = async (req, res, next) => {
   try {
     const where = buildPurchaseWhere(req);
     const { page = 1, limit = 10 } = req.query;
-    const skip = (Number(page) - 1) * Number(limit);
+    const normalizedPage = Math.max(1, Number(page) || 1);
+    const normalizedLimit = Math.min(100, Math.max(1, Number(limit) || 10));
+    const skip = (normalizedPage - 1) * normalizedLimit;
 
     const [purchases, total, aggregate] = await Promise.all([
       prisma.purchase.findMany({
         where,
         skip,
-        take: Number(limit),
+        take: normalizedLimit,
         orderBy: { createdAt: "desc" },
         include: PURCHASE_INCLUDE,
       }),
@@ -399,28 +576,38 @@ const getPurchases = async (req, res, next) => {
       }),
     ]);
 
-    const rows = purchases.map(mapPurchaseRow);
-    const paidOrders = purchases.filter((item) => getPaymentStatusFromPurchase(item) === "PAID").length;
-    const pendingOrders = purchases.filter((item) => getPaymentStatusFromPurchase(item) !== "PAID").length;
+    const requestedPaymentStatus = req.query.paymentStatus
+      ? normalizePaymentStatus(req.query.paymentStatus)
+      : null;
+    const paidOrders = requestedPaymentStatus
+      ? requestedPaymentStatus === "PAID"
+        ? total
+        : 0
+      : await prisma.purchase.count({
+          where: {
+            ...where,
+            dueAmount: { lte: 0 },
+          },
+        });
 
     return res.status(200).json({
       success: true,
       message: "Purchases fetched successfully",
       data: {
         purchases,
-        rows,
+        rows: purchases.map(mapPurchaseRow),
         summary: {
           totalPurchasesAmount: toNumber(aggregate._sum.totalAmount),
           paidAmount: toNumber(aggregate._sum.paidAmount),
           pendingPaymentAmount: toNumber(aggregate._sum.dueAmount),
           paidOrders,
-          pendingOrders,
+          pendingOrders: Math.max(0, total - paidOrders),
         },
         pagination: {
           total,
-          page: Number(page),
-          limit: Number(limit),
-          totalPages: Math.ceil(total / Number(limit)),
+          page: normalizedPage,
+          limit: normalizedLimit,
+          totalPages: Math.max(1, Math.ceil(total / normalizedLimit)),
         },
       },
     });
@@ -449,53 +636,81 @@ const createPurchase = async (req, res, next) => {
       expiryDate,
     } = req.body;
 
-    const qty = Math.max(Number(quantity || 1), 1);
-    const product = productId
-      ? await prisma.product.findFirst({ where: { id: productId, companyId: req.user.companyId } })
-      : null;
-    const price = Number(costPrice ?? product?.costPrice ?? 0);
+    const validation = await validatePurchasePayload({
+      companyId: req.user.companyId,
+      supplierId,
+      productId,
+      storeId,
+      warehouseId,
+      referenceNo,
+      quantity,
+      costPrice,
+      totalAmount,
+      dueDate,
+      manufacturedDate,
+      expiryDate,
+      requireSupplier: true,
+      requireProduct: true,
+    });
+
+    if (validation.message) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+      });
+    }
+
+    const qty = Number(quantity);
+    const product = validation.values.product;
+    const price = Number(costPrice ?? product.costPrice ?? 0);
     const subtotal = Number(totalAmount ?? qty * price);
     const normalizedPaymentStatus = normalizePaymentStatus(paymentStatus);
-    const paidAmount = normalizedPaymentStatus === "PAID" ? subtotal : normalizedPaymentStatus === "PARTIAL" ? subtotal / 2 : 0;
+    const normalizedDeliveryStatus = normalizePurchaseStatus(deliveryStatus);
+    const paidAmount =
+      normalizedPaymentStatus === "PAID"
+        ? subtotal
+        : normalizedPaymentStatus === "PARTIAL"
+          ? subtotal / 2
+          : 0;
     const dueAmount = Math.max(subtotal - paidAmount, 0);
+    const normalizedReference =
+      validation.values.referenceNo || generateReference("PUR");
 
     const purchase = await prisma.$transaction(async (tx) => {
       const created = await tx.purchase.create({
         data: {
           companyId: req.user.companyId,
-          supplierId: supplierId || null,
-          storeId: storeId || null,
-          warehouseId: warehouseId || null,
-          referenceNo: referenceNo || generateReference("PO"),
-          dueDate: toDate(dueDate),
-          status: normalizePurchaseStatus(deliveryStatus),
+          supplierId: validation.values.supplierId,
+          storeId: validation.values.storeId,
+          warehouseId: validation.values.warehouseId,
+          referenceNo: normalizedReference,
+          dueDate: validation.values.dueDate,
+          status: normalizedDeliveryStatus,
           paymentMethod: normalizePaymentMethod(paymentMethod),
-          totalItems: productId ? qty : 0,
+          totalItems: qty,
           totalAmount: subtotal,
           paidAmount,
           dueAmount,
           createdById: req.user.id,
-          items: productId
-            ? {
-                create: {
-                  productId,
-                  batchNo: batchNo || null,
-                  manufacturedDate: toDate(manufacturedDate),
-                  expiryDate: toDate(expiryDate),
-                  quantity: qty,
-                  costPrice: price,
-                  subtotal,
-                },
-              }
-            : undefined,
+          items: {
+            create: {
+              productId: validation.values.productId,
+              batchNo: String(batchNo || "").trim() || null,
+              manufacturedDate: validation.values.manufacturedDate,
+              expiryDate: validation.values.expiryDate,
+              quantity: qty,
+              costPrice: price,
+              subtotal,
+            },
+          },
           payments:
-            paidAmount > 0
+            paidAmount > 0 || normalizedPaymentStatus !== "PENDING"
               ? {
                   create: {
                     companyId: req.user.companyId,
                     paymentMethod: normalizePaymentMethod(paymentMethod),
                     amount: paidAmount,
-                    referenceNo: referenceNo || generateReference("PAY"),
+                    referenceNo: normalizedReference,
                     status: normalizedPaymentStatus,
                   },
                 }
@@ -504,60 +719,63 @@ const createPurchase = async (req, res, next) => {
         include: PURCHASE_INCLUDE,
       });
 
-      if (productId && normalizePurchaseStatus(deliveryStatus) === "RECEIVED") {
+      if (normalizedDeliveryStatus === "RECEIVED") {
         await tx.product.update({
-          where: { id: productId },
+          where: { id: validation.values.productId },
           data: { quantity: { increment: qty } },
         });
 
-        const normalizedBatchNo = String(batchNo || `BATCH-${created.referenceNo}`).trim();
-        let productBatch = null;
+        const normalizedBatchNo = String(
+          batchNo || `BATCH-${created.referenceNo}`
+        ).trim();
+        const existingBatch = await tx.productBatch.findFirst({
+          where: {
+            companyId: req.user.companyId,
+            productId: validation.values.productId,
+            batchNo: normalizedBatchNo,
+            warehouseId: validation.values.warehouseId,
+            storeId: validation.values.storeId,
+            status: true,
+          },
+        });
 
-        if (normalizedBatchNo) {
-          const existingBatch = await tx.productBatch.findFirst({
-            where: {
-              companyId: req.user.companyId,
-              productId,
-              batchNo: normalizedBatchNo,
-              warehouseId: warehouseId || null,
-              storeId: storeId || null,
-              status: true,
-            },
-          });
-
-          productBatch = existingBatch
-            ? await tx.productBatch.update({
-                where: { id: existingBatch.id },
-                data: { quantity: { increment: qty }, costPrice: price, manufacturedDate: toDate(manufacturedDate), expiryDate: toDate(expiryDate) },
-              })
-            : await tx.productBatch.create({
-                data: {
-                  companyId: req.user.companyId,
-                  productId,
-                  warehouseId: warehouseId || null,
-                  storeId: storeId || null,
-                  batchNo: normalizedBatchNo,
-                  quantity: qty,
-                  costPrice: price,
-                  sellingPrice: product?.price || null,
-                  manufacturedDate: toDate(manufacturedDate),
-                  expiryDate: toDate(expiryDate),
-                  createdById: req.user.id,
-                },
-              });
-        }
+        const productBatch = existingBatch
+          ? await tx.productBatch.update({
+              where: { id: existingBatch.id },
+              data: {
+                quantity: { increment: qty },
+                costPrice: price,
+                manufacturedDate: validation.values.manufacturedDate,
+                expiryDate: validation.values.expiryDate,
+              },
+            })
+          : await tx.productBatch.create({
+              data: {
+                companyId: req.user.companyId,
+                productId: validation.values.productId,
+                warehouseId: validation.values.warehouseId,
+                storeId: validation.values.storeId,
+                batchNo: normalizedBatchNo,
+                quantity: qty,
+                costPrice: price,
+                sellingPrice: product.price || null,
+                manufacturedDate: validation.values.manufacturedDate,
+                expiryDate: validation.values.expiryDate,
+                createdById: req.user.id,
+              },
+            });
 
         await tx.stockMovement.create({
           data: {
             companyId: req.user.companyId,
-            productId,
-            productBatchId: productBatch?.id || null,
-            warehouseId: warehouseId || null,
-            storeId: storeId || null,
+            productId: validation.values.productId,
+            productBatchId: productBatch.id,
+            warehouseId: validation.values.warehouseId,
+            storeId: validation.values.storeId,
             type: "PURCHASE",
             quantity: qty,
             referenceNo: created.referenceNo,
-            note: productBatch ? `Purchase received into batch ${productBatch.batchNo}` : "Purchase received",
+            note: `Purchase received into batch ${productBatch.batchNo}`,
             createdById: req.user.id,
           },
         });
@@ -566,7 +784,11 @@ const createPurchase = async (req, res, next) => {
       return created;
     });
 
-    return res.status(201).json({ success: true, message: "Purchase created successfully", data: { purchase, row: mapPurchaseRow(purchase) } });
+    return res.status(201).json({
+      success: true,
+      message: "Purchase created successfully",
+      data: { purchase, row: mapPurchaseRow(purchase) },
+    });
   } catch (error) {
     next(error);
   }
@@ -575,49 +797,213 @@ const createPurchase = async (req, res, next) => {
 const updatePurchase = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { supplierId, storeId, warehouseId, referenceNo, paymentStatus, paymentMethod, deliveryStatus, dueDate } = req.body;
+    const {
+      supplierId,
+      storeId,
+      warehouseId,
+      referenceNo,
+      paymentStatus,
+      paymentMethod,
+      deliveryStatus,
+      dueDate,
+    } = req.body;
 
-    const existing = await prisma.purchase.findFirst({ where: { id, companyId: req.user.companyId } });
-    if (!existing) return res.status(404).json({ success: false, message: "Purchase not found" });
+    const existing = await prisma.purchase.findFirst({
+      where: { id, companyId: req.user.companyId },
+      include: PURCHASE_INCLUDE,
+    });
 
-    const data = {
-      ...(supplierId !== undefined && { supplierId: supplierId || null }),
-      ...(storeId !== undefined && { storeId: storeId || null }),
-      ...(warehouseId !== undefined && { warehouseId: warehouseId || null }),
-      ...(referenceNo && { referenceNo }),
-      ...(deliveryStatus && { status: normalizePurchaseStatus(deliveryStatus) }),
-      ...(paymentMethod && { paymentMethod: normalizePaymentMethod(paymentMethod) }),
-      ...(dueDate !== undefined && { dueDate: toDate(dueDate) }),
-    };
-
-    if (paymentStatus) {
-      const normalizedPaymentStatus = normalizePaymentStatus(paymentStatus);
-      const paidAmount = normalizedPaymentStatus === "PAID" ? toNumber(existing.totalAmount) : normalizedPaymentStatus === "PARTIAL" ? toNumber(existing.totalAmount) / 2 : 0;
-      data.paidAmount = paidAmount;
-      data.dueAmount = Math.max(toNumber(existing.totalAmount) - paidAmount, 0);
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Purchase not found",
+      });
     }
 
-    const purchase = await prisma.purchase.update({ where: { id }, data, include: PURCHASE_INCLUDE });
+    const nextSupplierId =
+      supplierId !== undefined ? supplierId || null : existing.supplierId;
+    const nextStoreId =
+      storeId !== undefined ? storeId || null : existing.storeId;
+    const nextWarehouseId =
+      warehouseId !== undefined ? warehouseId || null : existing.warehouseId;
+    const nextReferenceNo =
+      referenceNo !== undefined ? referenceNo : existing.referenceNo;
+    const nextDueDate = dueDate !== undefined ? dueDate : existing.dueDate;
+    const nextDeliveryStatus = deliveryStatus
+      ? normalizePurchaseStatus(deliveryStatus)
+      : existing.status;
 
-    if (paymentStatus) {
-      await prisma.payment.deleteMany({ where: { purchaseId: id } });
-      if (toNumber(purchase.paidAmount) > 0) {
-        await prisma.payment.create({
-          data: {
-            companyId: req.user.companyId,
-            purchaseId: id,
-            paymentMethod: normalizePaymentMethod(paymentMethod || purchase.paymentMethod),
-            amount: purchase.paidAmount,
-            referenceNo: purchase.referenceNo,
-            status: normalizePaymentStatus(paymentStatus),
-          },
-        });
+    if (existing.status === "RECEIVED" && nextDeliveryStatus !== "RECEIVED") {
+      return res.status(400).json({
+        success: false,
+        message:
+          "A received purchase cannot be moved back to another status. Use a purchase return or stock adjustment instead.",
+      });
+    }
+
+    if (
+      existing.status === "RECEIVED" &&
+      (nextStoreId !== existing.storeId ||
+        nextWarehouseId !== existing.warehouseId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Store or warehouse cannot be changed after stock has been received",
+      });
+    }
+
+    const validation = await validatePurchasePayload({
+      companyId: req.user.companyId,
+      supplierId: nextSupplierId,
+      storeId: nextStoreId,
+      warehouseId: nextWarehouseId,
+      referenceNo: nextReferenceNo,
+      dueDate: nextDueDate,
+      excludeId: id,
+      requireSupplier: true,
+    });
+
+    if (validation.message) {
+      return res.status(400).json({
+        success: false,
+        message: validation.message,
+      });
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const data = {
+        supplierId: validation.values.supplierId,
+        storeId: validation.values.storeId,
+        warehouseId: validation.values.warehouseId,
+        referenceNo:
+          validation.values.referenceNo || existing.referenceNo,
+        dueDate: validation.values.dueDate,
+        ...(deliveryStatus && { status: nextDeliveryStatus }),
+        ...(paymentMethod && {
+          paymentMethod: normalizePaymentMethod(paymentMethod),
+        }),
+      };
+
+      let normalizedPaymentStatus = null;
+      if (paymentStatus) {
+        normalizedPaymentStatus = normalizePaymentStatus(paymentStatus);
+        const paidAmount =
+          normalizedPaymentStatus === "PAID"
+            ? toNumber(existing.totalAmount)
+            : normalizedPaymentStatus === "PARTIAL"
+              ? toNumber(existing.totalAmount) / 2
+              : 0;
+        data.paidAmount = paidAmount;
+        data.dueAmount = Math.max(
+          toNumber(existing.totalAmount) - paidAmount,
+          0
+        );
       }
-    }
 
-    const updated = await prisma.purchase.findFirst({ where: { id }, include: PURCHASE_INCLUDE });
+      const purchase = await tx.purchase.update({
+        where: { id },
+        data,
+        include: PURCHASE_INCLUDE,
+      });
 
-    return res.status(200).json({ success: true, message: "Purchase updated successfully", data: { purchase: updated, row: mapPurchaseRow(updated) } });
+      if (paymentStatus) {
+        await tx.payment.deleteMany({ where: { purchaseId: id } });
+
+        if (
+          toNumber(purchase.paidAmount) > 0 ||
+          normalizedPaymentStatus !== "PENDING"
+        ) {
+          await tx.payment.create({
+            data: {
+              companyId: req.user.companyId,
+              purchaseId: id,
+              paymentMethod: normalizePaymentMethod(
+                paymentMethod || purchase.paymentMethod
+              ),
+              amount: purchase.paidAmount,
+              referenceNo: purchase.referenceNo,
+              status: normalizedPaymentStatus,
+            },
+          });
+        }
+      }
+
+      if (existing.status !== "RECEIVED" && nextDeliveryStatus === "RECEIVED") {
+        for (const item of existing.items) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { quantity: { increment: item.quantity } },
+          });
+
+          const normalizedBatchNo = String(
+            item.batchNo || `BATCH-${existing.referenceNo}`
+          ).trim();
+          const existingBatch = await tx.productBatch.findFirst({
+            where: {
+              companyId: req.user.companyId,
+              productId: item.productId,
+              batchNo: normalizedBatchNo,
+              warehouseId: validation.values.warehouseId,
+              storeId: validation.values.storeId,
+              status: true,
+            },
+          });
+
+          const productBatch = existingBatch
+            ? await tx.productBatch.update({
+                where: { id: existingBatch.id },
+                data: {
+                  quantity: { increment: item.quantity },
+                  costPrice: item.costPrice,
+                  manufacturedDate: item.manufacturedDate,
+                  expiryDate: item.expiryDate,
+                },
+              })
+            : await tx.productBatch.create({
+                data: {
+                  companyId: req.user.companyId,
+                  productId: item.productId,
+                  warehouseId: validation.values.warehouseId,
+                  storeId: validation.values.storeId,
+                  batchNo: normalizedBatchNo,
+                  quantity: item.quantity,
+                  costPrice: item.costPrice,
+                  sellingPrice: item.product?.price || null,
+                  manufacturedDate: item.manufacturedDate,
+                  expiryDate: item.expiryDate,
+                  createdById: req.user.id,
+                },
+              });
+
+          await tx.stockMovement.create({
+            data: {
+              companyId: req.user.companyId,
+              productId: item.productId,
+              productBatchId: productBatch.id,
+              warehouseId: validation.values.warehouseId,
+              storeId: validation.values.storeId,
+              type: "PURCHASE",
+              quantity: item.quantity,
+              referenceNo: purchase.referenceNo,
+              note: `Purchase received into batch ${productBatch.batchNo}`,
+              createdById: req.user.id,
+            },
+          });
+        }
+      }
+
+      return tx.purchase.findFirst({
+        where: { id, companyId: req.user.companyId },
+        include: PURCHASE_INCLUDE,
+      });
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Purchase updated successfully",
+      data: { purchase: updated, row: mapPurchaseRow(updated) },
+    });
   } catch (error) {
     next(error);
   }
@@ -625,16 +1011,44 @@ const updatePurchase = async (req, res, next) => {
 
 const deletePurchase = async (req, res, next) => {
   try {
-    const existing = await prisma.purchase.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
-    if (!existing) return res.status(404).json({ success: false, message: "Purchase not found" });
+    const existing = await prisma.purchase.findFirst({
+      where: {
+        id: req.params.id,
+        companyId: req.user.companyId,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Purchase not found",
+      });
+    }
+
+    if (existing.status === "RECEIVED") {
+      return res.status(400).json({
+        success: false,
+        message:
+          "A received purchase cannot be deleted. Use a purchase return or stock adjustment to preserve stock history.",
+      });
+    }
 
     await prisma.$transaction(async (tx) => {
       await tx.payment.deleteMany({ where: { purchaseId: req.params.id } });
-      await tx.purchaseItem.deleteMany({ where: { purchaseId: req.params.id } });
+      await tx.purchaseItem.deleteMany({
+        where: { purchaseId: req.params.id },
+      });
       await tx.purchase.delete({ where: { id: req.params.id } });
     });
 
-    return res.status(200).json({ success: true, message: "Purchase deleted successfully" });
+    return res.status(200).json({
+      success: true,
+      message: "Purchase deleted successfully",
+    });
   } catch (error) {
     next(error);
   }
