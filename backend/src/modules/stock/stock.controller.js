@@ -40,6 +40,17 @@ const BATCH_INCLUDE = {
   store: true,
 };
 
+const STOCK_ADJUSTMENT_INCLUDE = {
+  product: {
+    include: {
+      category: true,
+      brand: true,
+      unit: true,
+    },
+  },
+  productBatch: true,
+};
+
 const toNumber = (value) => Number(value || 0);
 
 const toDate = (value) => {
@@ -178,44 +189,579 @@ const getManageStock = async (req, res, next) => {
   }
 };
 
-const getStockAdjustments = getManageStock;
+const normalizeAdjustmentType = (value) => {
+  const normalized = String(value || "INCREASE")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "_");
+
+  const map = {
+    IN: "INCREASE",
+    INCREASE: "INCREASE",
+    ADJUSTMENT_IN: "INCREASE",
+    OUT: "DECREASE",
+    DECREASE: "DECREASE",
+    ADJUSTMENT_OUT: "DECREASE",
+    DAMAGE: "DAMAGE",
+    EXPIRED: "EXPIRED",
+  };
+
+  return map[normalized] || "INCREASE";
+};
+
+const getAdjustmentDirection = (type) =>
+  normalizeAdjustmentType(type) === "INCREASE" ? 1 : -1;
+
+const getAdjustmentMovementType = (type) => {
+  const normalized = normalizeAdjustmentType(type);
+  if (normalized === "INCREASE") return "ADJUSTMENT_IN";
+  if (normalized === "DAMAGE") return "DAMAGE";
+  if (normalized === "EXPIRED") return "EXPIRED";
+  return "ADJUSTMENT_OUT";
+};
+
+const getReversalMovementType = (type) =>
+  getAdjustmentDirection(type) > 0 ? "ADJUSTMENT_OUT" : "ADJUSTMENT_IN";
+
+const createHttpError = (message, statusCode = 400) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
+
+const normalizePositiveInteger = (value, fieldLabel = "Quantity") => {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw createHttpError(`${fieldLabel} must be a positive whole number`, 400);
+  }
+  return parsed;
+};
+
+const normalizePageParams = (page, limit) => {
+  const normalizedPage = Math.max(1, Number(page) || 1);
+  const normalizedLimit = Math.min(100, Math.max(1, Number(limit) || 10));
+  return {
+    page: normalizedPage,
+    limit: normalizedLimit,
+    skip: (normalizedPage - 1) * normalizedLimit,
+  };
+};
+
+const buildStockAdjustmentWhere = (req) => {
+  const {
+    search,
+    warehouseId,
+    storeId,
+    productId,
+    type,
+    startDate,
+    endDate,
+  } = req.query;
+
+  const where = {
+    companyId: req.user.companyId,
+    ...(warehouseId && warehouseId !== "all" && { warehouseId }),
+    ...(storeId && storeId !== "all" && { storeId }),
+    ...(productId && productId !== "all" && { productId }),
+    ...(type && type !== "all" && { type: normalizeAdjustmentType(type) }),
+  };
+
+  const dateFilter = {};
+  const start = toDate(startDate);
+  const end = toDate(endDate);
+  if (start) {
+    start.setHours(0, 0, 0, 0);
+    dateFilter.gte = start;
+  }
+  if (end) {
+    end.setHours(23, 59, 59, 999);
+    dateFilter.lte = end;
+  }
+  if (Object.keys(dateFilter).length) where.date = dateFilter;
+
+  if (search) {
+    where.OR = [
+      { reason: { contains: search, mode: "insensitive" } },
+      {
+        product: {
+          is: { name: { contains: search, mode: "insensitive" } },
+        },
+      },
+      {
+        product: {
+          is: { sku: { contains: search, mode: "insensitive" } },
+        },
+      },
+      {
+        product: {
+          is: { itemCode: { contains: search, mode: "insensitive" } },
+        },
+      },
+      {
+        productBatch: {
+          is: { batchNo: { contains: search, mode: "insensitive" } },
+        },
+      },
+    ];
+  }
+
+  return where;
+};
+
+const hydrateStockAdjustments = async (adjustments, companyId) => {
+  const warehouseIds = Array.from(
+    new Set(adjustments.map((item) => item.warehouseId).filter(Boolean))
+  );
+  const storeIds = Array.from(
+    new Set(adjustments.map((item) => item.storeId).filter(Boolean))
+  );
+  const creatorIds = Array.from(
+    new Set(adjustments.map((item) => item.createdById).filter(Boolean))
+  );
+
+  const [warehouses, stores, creators] = await Promise.all([
+    warehouseIds.length
+      ? prisma.warehouse.findMany({
+          where: { companyId, id: { in: warehouseIds } },
+          select: { id: true, name: true },
+        })
+      : [],
+    storeIds.length
+      ? prisma.store.findMany({
+          where: { companyId, id: { in: storeIds } },
+          select: { id: true, name: true },
+        })
+      : [],
+    creatorIds.length
+      ? prisma.user.findMany({
+          where: { companyId, id: { in: creatorIds } },
+          select: {
+            id: true,
+            fullName: true,
+            email: true,
+            avatar: true,
+            roleType: true,
+            role: {
+              select: { id: true, name: true, slug: true },
+            },
+          },
+        })
+      : [],
+  ]);
+
+  const warehouseById = new Map(warehouses.map((item) => [item.id, item]));
+  const storeById = new Map(stores.map((item) => [item.id, item]));
+  const creatorById = new Map(creators.map((item) => [item.id, item]));
+
+  return adjustments.map((item) => ({
+    ...item,
+    quantity: Number(item.quantity || 0),
+    signedQuantity:
+      getAdjustmentDirection(item.type) * Number(item.quantity || 0),
+    warehouse: warehouseById.get(item.warehouseId) || null,
+    store: storeById.get(item.storeId) || null,
+    createdBy: creatorById.get(item.createdById) || null,
+  }));
+};
+
+const getStockAdjustmentOptions = async (req, res, next) => {
+  try {
+    const companyId = req.user.companyId;
+
+    const [products, batches, warehouses, stores] = await Promise.all([
+      prisma.product.findMany({
+        where: { companyId, status: true },
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          quantity: true,
+          warehouseId: true,
+          storeId: true,
+        },
+      }),
+      prisma.productBatch.findMany({
+        where: { companyId, status: true },
+        orderBy: [{ expiryDate: "asc" }, { createdAt: "asc" }],
+        select: {
+          id: true,
+          productId: true,
+          batchNo: true,
+          quantity: true,
+          warehouseId: true,
+          storeId: true,
+          expiryDate: true,
+          product: {
+            select: { id: true, name: true, sku: true },
+          },
+        },
+      }),
+      prisma.warehouse.findMany({
+        where: { companyId, status: true },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      }),
+      prisma.store.findMany({
+        where: { companyId, status: true },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Stock adjustment options fetched successfully",
+      data: { products, batches, warehouses, stores },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getStockAdjustments = async (req, res, next) => {
+  try {
+    const where = buildStockAdjustmentWhere(req);
+    const pagination = normalizePageParams(req.query.page, req.query.limit);
+
+    const [adjustments, total, grouped] = await Promise.all([
+      prisma.stockAdjustment.findMany({
+        where,
+        skip: pagination.skip,
+        take: pagination.limit,
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+        include: STOCK_ADJUSTMENT_INCLUDE,
+      }),
+      prisma.stockAdjustment.count({ where }),
+      prisma.stockAdjustment.groupBy({
+        by: ["type"],
+        where,
+        _sum: { quantity: true },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const hydrated = await hydrateStockAdjustments(
+      adjustments,
+      req.user.companyId
+    );
+
+    const summary = grouped.reduce(
+      (result, row) => {
+        const type = normalizeAdjustmentType(row.type);
+        const quantity = Number(row._sum?.quantity || 0);
+        const count = Number(row._count?._all || 0);
+
+        result.totalAdjustments += count;
+        if (getAdjustmentDirection(type) > 0) {
+          result.increaseQuantity += quantity;
+          result.netQuantity += quantity;
+        } else {
+          result.decreaseQuantity += quantity;
+          result.netQuantity -= quantity;
+        }
+
+        if (type === "DAMAGE") result.damageQuantity += quantity;
+        if (type === "EXPIRED") result.expiredQuantity += quantity;
+        return result;
+      },
+      {
+        totalAdjustments: 0,
+        increaseQuantity: 0,
+        decreaseQuantity: 0,
+        damageQuantity: 0,
+        expiredQuantity: 0,
+        netQuantity: 0,
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Stock adjustments fetched successfully",
+      data: {
+        adjustments: hydrated,
+        summary,
+        pagination: {
+          total,
+          page: pagination.page,
+          limit: pagination.limit,
+          totalPages: Math.max(1, Math.ceil(total / pagination.limit)),
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const validateLocation = async (db, model, companyId, id, label) => {
+  if (!id) return null;
+  const record = await db[model].findFirst({
+    where: { id, companyId },
+    select: { id: true, name: true },
+  });
+  if (!record) throw createHttpError(`${label} was not found in your company`, 400);
+  return record;
+};
+
+const getAdjustmentContext = async (
+  db,
+  { companyId, productId, productBatchId, warehouseId, storeId },
+  {
+    requireBatchForManagedProduct = true,
+    requireActiveProduct = true,
+    requireActiveBatch = true,
+  } = {}
+) => {
+  const product = await db.product.findFirst({
+    where: {
+      id: productId,
+      companyId,
+      ...(requireActiveProduct && { status: true }),
+    },
+  });
+  if (!product) throw createHttpError("Product not found", 404);
+
+  let batch = null;
+  if (productBatchId) {
+    batch = await db.productBatch.findFirst({
+      where: {
+        id: productBatchId,
+        companyId,
+        productId,
+        ...(requireActiveBatch && { status: true }),
+      },
+    });
+    if (!batch) {
+      throw createHttpError(
+        "Stock batch was not found for the selected product",
+        400
+      );
+    }
+  } else if (requireBatchForManagedProduct) {
+    const activeBatchCount = await db.productBatch.count({
+      where: { companyId, productId, status: true },
+    });
+    if (activeBatchCount > 0) {
+      throw createHttpError(
+        "A stock batch is required for this batch-managed product",
+        400
+      );
+    }
+  }
+
+  if (batch?.warehouseId && warehouseId && batch.warehouseId !== warehouseId) {
+    throw createHttpError("Selected warehouse does not match the stock batch", 400);
+  }
+  if (batch?.storeId && storeId && batch.storeId !== storeId) {
+    throw createHttpError("Selected store does not match the stock batch", 400);
+  }
+
+  const effectiveWarehouseId =
+    batch?.warehouseId || warehouseId || product.warehouseId || null;
+  const effectiveStoreId = batch?.storeId || storeId || product.storeId || null;
+
+  await validateLocation(
+    db,
+    "warehouse",
+    companyId,
+    effectiveWarehouseId,
+    "Warehouse"
+  );
+  await validateLocation(db, "store", companyId, effectiveStoreId, "Store");
+
+  return {
+    product,
+    batch,
+    warehouseId: effectiveWarehouseId,
+    storeId: effectiveStoreId,
+  };
+};
+
+const applyStockEffect = async (
+  tx,
+  {
+    companyId,
+    userId,
+    productId,
+    productBatchId,
+    warehouseId,
+    storeId,
+    type,
+    quantity,
+    referenceNo,
+    note,
+    movementType,
+    requireBatchForManagedProduct = true,
+    requireActiveProduct = true,
+    requireActiveBatch = true,
+  }
+) => {
+  const context = await getAdjustmentContext(
+    tx,
+    {
+      companyId,
+      productId,
+      productBatchId,
+      warehouseId,
+      storeId,
+    },
+    {
+      requireBatchForManagedProduct,
+      requireActiveProduct,
+      requireActiveBatch,
+    }
+  );
+
+  const direction = getAdjustmentDirection(type);
+
+  if (direction > 0) {
+    await tx.product.update({
+      where: { id: productId },
+      data: {
+        quantity: { increment: quantity },
+        createdById: userId,
+      },
+    });
+  } else {
+    const productUpdate = await tx.product.updateMany({
+      where: {
+        id: productId,
+        companyId,
+        quantity: { gte: quantity },
+      },
+      data: {
+        quantity: { decrement: quantity },
+        createdById: userId,
+      },
+    });
+
+    if (!productUpdate.count) {
+      throw createHttpError("Insufficient product stock for this adjustment", 409);
+    }
+  }
+
+  if (context.batch) {
+    if (direction > 0) {
+      await tx.productBatch.update({
+        where: { id: context.batch.id },
+        data: { quantity: { increment: quantity } },
+      });
+    } else {
+      const batchUpdate = await tx.productBatch.updateMany({
+        where: {
+          id: context.batch.id,
+          companyId,
+          quantity: { gte: quantity },
+        },
+        data: { quantity: { decrement: quantity } },
+      });
+
+      if (!batchUpdate.count) {
+        throw createHttpError("Insufficient stock in the selected batch", 409);
+      }
+    }
+  }
+
+  await tx.stockMovement.create({
+    data: {
+      companyId,
+      productId,
+      productBatchId: context.batch?.id || null,
+      warehouseId: context.warehouseId,
+      storeId: context.storeId,
+      type: movementType || getAdjustmentMovementType(type),
+      quantity,
+      referenceNo,
+      note,
+      createdById: userId,
+    },
+  });
+
+  return context;
+};
 
 const createStockAdjustment = async (req, res, next) => {
   try {
-    const { productId, quantity, type = "increase", reason } = req.body;
+    const {
+      productId,
+      productBatchId,
+      warehouseId,
+      storeId,
+      quantity,
+      type = "INCREASE",
+      reason,
+      date,
+    } = req.body;
 
-    if (!productId || quantity === undefined) {
+    if (!productId) {
       return res.status(400).json({
         success: false,
-        message: "Product and quantity are required",
+        message: "Product is required",
       });
     }
 
-    const product = await prisma.product.findFirst({
-      where: { id: productId, companyId: req.user.companyId },
-    });
-
-    if (!product) {
-      return res.status(404).json({ success: false, message: "Product not found" });
+    const normalizedQuantity = normalizePositiveInteger(quantity);
+    const normalizedType = normalizeAdjustmentType(type);
+    const adjustmentDate = date ? toDate(date) : new Date();
+    if (!adjustmentDate) {
+      return res.status(400).json({
+        success: false,
+        message: "Adjustment date is invalid",
+      });
     }
 
-    const qty = Number(quantity || 0);
-    const newQuantity =
-      type === "decrease" ? product.quantity - qty : product.quantity + qty;
+    const adjustment = await prisma.$transaction(async (tx) => {
+      const context = await getAdjustmentContext(tx, {
+        companyId: req.user.companyId,
+        productId,
+        productBatchId: productBatchId || null,
+        warehouseId: warehouseId || null,
+        storeId: storeId || null,
+      });
 
-    const updated = await prisma.product.update({
-      where: { id: productId },
-      data: {
-        quantity: Math.max(newQuantity, 0),
-        createdById: req.user.id,
-      },
-      include: getProductInclude,
+      const created = await tx.stockAdjustment.create({
+        data: {
+          companyId: req.user.companyId,
+          productId,
+          productBatchId: context.batch?.id || null,
+          warehouseId: context.warehouseId,
+          storeId: context.storeId,
+          type: normalizedType,
+          quantity: normalizedQuantity,
+          reason: String(reason || "").trim() || null,
+          date: adjustmentDate,
+          createdById: req.user.id,
+        },
+        include: STOCK_ADJUSTMENT_INCLUDE,
+      });
+
+      await applyStockEffect(tx, {
+        companyId: req.user.companyId,
+        userId: req.user.id,
+        productId,
+        productBatchId: context.batch?.id || null,
+        warehouseId: context.warehouseId,
+        storeId: context.storeId,
+        type: normalizedType,
+        quantity: normalizedQuantity,
+        referenceNo: `ADJ-${created.id}`,
+        note: created.reason || "Manual stock adjustment",
+        requireBatchForManagedProduct: true,
+      });
+
+      return created;
     });
 
-    res.status(201).json({
+    const [hydrated] = await hydrateStockAdjustments(
+      [adjustment],
+      req.user.companyId
+    );
+
+    return res.status(201).json({
       success: true,
-      message: "Stock adjusted successfully",
-      data: { adjustment: updated, reason },
+      message: "Stock adjustment created successfully",
+      data: { adjustment: hydrated },
     });
   } catch (error) {
     next(error);
@@ -225,31 +771,127 @@ const createStockAdjustment = async (req, res, next) => {
 const updateStockAdjustment = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { quantity, warehouseId, storeId } = req.body;
-
-    const product = await prisma.product.findFirst({
+    const existing = await prisma.stockAdjustment.findFirst({
       where: { id, companyId: req.user.companyId },
     });
 
-    if (!product) {
-      return res.status(404).json({ success: false, message: "Product not found" });
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Stock adjustment not found",
+      });
     }
 
-    const updated = await prisma.product.update({
-      where: { id },
-      data: {
-        ...(quantity !== undefined && { quantity: Number(quantity || 0) }),
-        ...(warehouseId !== undefined && { warehouseId: warehouseId || null }),
-        ...(storeId !== undefined && { storeId: storeId || null }),
-        createdById: req.user.id,
-      },
-      include: getProductInclude,
+    const merged = {
+      productId: req.body.productId ?? existing.productId,
+      productBatchId:
+        req.body.productBatchId !== undefined
+          ? req.body.productBatchId || null
+          : existing.productBatchId,
+      warehouseId:
+        req.body.warehouseId !== undefined
+          ? req.body.warehouseId || null
+          : existing.warehouseId,
+      storeId:
+        req.body.storeId !== undefined
+          ? req.body.storeId || null
+          : existing.storeId,
+      quantity:
+        req.body.quantity !== undefined
+          ? normalizePositiveInteger(req.body.quantity)
+          : Number(existing.quantity),
+      type: normalizeAdjustmentType(req.body.type ?? existing.type),
+      reason:
+        req.body.reason !== undefined
+          ? String(req.body.reason || "").trim() || null
+          : existing.reason,
+      date:
+        req.body.date !== undefined
+          ? toDate(req.body.date)
+          : existing.date,
+    };
+
+    if (!merged.date) {
+      return res.status(400).json({
+        success: false,
+        message: "Adjustment date is invalid",
+      });
+    }
+
+    const adjustment = await prisma.$transaction(async (tx) => {
+      const current = await tx.stockAdjustment.findFirst({
+        where: { id, companyId: req.user.companyId },
+      });
+      if (!current) throw createHttpError("Stock adjustment not found", 404);
+
+      await applyStockEffect(tx, {
+        companyId: req.user.companyId,
+        userId: req.user.id,
+        productId: current.productId,
+        productBatchId: current.productBatchId,
+        warehouseId: current.warehouseId,
+        storeId: current.storeId,
+        type:
+          getAdjustmentDirection(current.type) > 0
+            ? "DECREASE"
+            : "INCREASE",
+        quantity: Number(current.quantity),
+        referenceNo: `ADJ-REV-${current.id}`,
+        note: "Stock adjustment update reversal",
+        movementType: getReversalMovementType(current.type),
+        requireBatchForManagedProduct: false,
+        requireActiveProduct: false,
+        requireActiveBatch: false,
+      });
+
+      const nextContext = await getAdjustmentContext(tx, {
+        companyId: req.user.companyId,
+        productId: merged.productId,
+        productBatchId: merged.productBatchId,
+        warehouseId: merged.warehouseId,
+        storeId: merged.storeId,
+      });
+
+      await applyStockEffect(tx, {
+        companyId: req.user.companyId,
+        userId: req.user.id,
+        productId: merged.productId,
+        productBatchId: nextContext.batch?.id || null,
+        warehouseId: nextContext.warehouseId,
+        storeId: nextContext.storeId,
+        type: merged.type,
+        quantity: merged.quantity,
+        referenceNo: `ADJ-UPD-${current.id}`,
+        note: merged.reason || "Updated stock adjustment",
+        requireBatchForManagedProduct: true,
+      });
+
+      return tx.stockAdjustment.update({
+        where: { id },
+        data: {
+          productId: merged.productId,
+          productBatchId: nextContext.batch?.id || null,
+          warehouseId: nextContext.warehouseId,
+          storeId: nextContext.storeId,
+          type: merged.type,
+          quantity: merged.quantity,
+          reason: merged.reason,
+          date: merged.date,
+          createdById: req.user.id,
+        },
+        include: STOCK_ADJUSTMENT_INCLUDE,
+      });
     });
 
-    res.json({
+    const [hydrated] = await hydrateStockAdjustments(
+      [adjustment],
+      req.user.companyId
+    );
+
+    return res.status(200).json({
       success: true,
       message: "Stock adjustment updated successfully",
-      data: { adjustment: updated },
+      data: { adjustment: hydrated },
     });
   } catch (error) {
     next(error);
@@ -259,14 +901,49 @@ const updateStockAdjustment = async (req, res, next) => {
 const deleteStockAdjustment = async (req, res, next) => {
   try {
     const { id } = req.params;
-
-    await prisma.product.delete({
-      where: { id },
+    const existing = await prisma.stockAdjustment.findFirst({
+      where: { id, companyId: req.user.companyId },
     });
 
-    res.json({
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Stock adjustment not found",
+      });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const current = await tx.stockAdjustment.findFirst({
+        where: { id, companyId: req.user.companyId },
+      });
+      if (!current) throw createHttpError("Stock adjustment not found", 404);
+
+      await applyStockEffect(tx, {
+        companyId: req.user.companyId,
+        userId: req.user.id,
+        productId: current.productId,
+        productBatchId: current.productBatchId,
+        warehouseId: current.warehouseId,
+        storeId: current.storeId,
+        type:
+          getAdjustmentDirection(current.type) > 0
+            ? "DECREASE"
+            : "INCREASE",
+        quantity: Number(current.quantity),
+        referenceNo: `ADJ-DEL-${current.id}`,
+        note: "Stock adjustment deletion reversal",
+        movementType: getReversalMovementType(current.type),
+        requireBatchForManagedProduct: false,
+        requireActiveProduct: false,
+        requireActiveBatch: false,
+      });
+
+      await tx.stockAdjustment.delete({ where: { id } });
+    });
+
+    return res.status(200).json({
       success: true,
-      message: "Stock adjustment deleted successfully",
+      message: "Stock adjustment reversed and deleted successfully",
     });
   } catch (error) {
     next(error);
@@ -739,6 +1416,7 @@ const getExpiringStockBatches = async (req, res, next) => {
 
 module.exports = {
   getManageStock,
+  getStockAdjustmentOptions,
   getStockAdjustments,
   createStockAdjustment,
   updateStockAdjustment,

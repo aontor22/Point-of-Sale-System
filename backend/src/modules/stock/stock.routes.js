@@ -2,6 +2,7 @@ const express = require("express");
 
 const {
   getManageStock,
+  getStockAdjustmentOptions,
   getStockAdjustments,
   createStockAdjustment,
   updateStockAdjustment,
@@ -25,6 +26,7 @@ const router = express.Router();
 
 router.get("/manage", auth, permission("stock.view"), getManageStock);
 
+router.get("/adjustments/options", auth, permission("stock.view"), getStockAdjustmentOptions);
 router.get("/adjustments", auth, permission("stock.view"), getStockAdjustments);
 router.post("/adjustments", auth, permission("stock.adjust"), createStockAdjustment);
 router.put("/adjustments/:id", auth, permission("stock.adjust"), updateStockAdjustment);
