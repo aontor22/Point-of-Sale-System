@@ -2168,40 +2168,59 @@ module.exports = {
         "type": "object",
         "required": [
           "productId",
-          "quantity"
+          "quantity",
+          "type",
+          "date"
         ],
         "properties": {
           "productId": {
             "type": "string",
             "example": "product-id"
           },
+          "productBatchId": {
+            "type": "string",
+            "nullable": true,
+            "example": "batch-id",
+            "description": "Required when the selected product has active stock batches."
+          },
+          "warehouseId": {
+            "type": "string",
+            "nullable": true,
+            "example": "warehouse-id"
+          },
+          "storeId": {
+            "type": "string",
+            "nullable": true,
+            "example": "store-id"
+          },
           "quantity": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 1,
             "example": 10
           },
           "type": {
             "type": "string",
             "enum": [
-              "increase",
-              "decrease"
+              "INCREASE",
+              "DECREASE",
+              "DAMAGE",
+              "EXPIRED"
             ],
-            "example": "increase"
+            "example": "INCREASE"
           },
           "reason": {
             "type": "string",
-            "example": "Manual correction"
+            "nullable": true,
+            "example": "Manual stock correction"
           },
-          "warehouseId": {
+          "date": {
             "type": "string",
-            "example": "warehouse-id"
-          },
-          "storeId": {
-            "type": "string",
-            "example": "store-id"
+            "format": "date",
+            "example": "2026-07-16"
           }
         }
       },
-      "StockAlertSettingPayload": {
+            "StockAlertSettingPayload": {
         "type": "object",
         "required": [
           "quantityAlert"
@@ -13741,15 +13760,16 @@ module.exports = {
         }
       }
     },
-    "/stock/adjustments": {
+    "/stock/adjustments/options": {
       "get": {
-        "summary": "Get stock adjustments",
         "tags": [
           "Stock"
         ],
+        "summary": "Get company-scoped stock adjustment options",
+        "description": "Requires stock.view. Returns active products, product batches, warehouses and stores for the authenticated company.",
         "responses": {
           "200": {
-            "description": "Get stock adjustments successful",
+            "description": "Stock adjustment options fetched successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -13762,15 +13782,75 @@ module.exports = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - requires stock.view"
           }
-        },
+        }
+      }
+    },
+    "/stock/adjustments": {
+      "get": {
+        "summary": "List stock adjustment history",
+        "description": "Requires stock.view. Returns real StockAdjustment records with company-scoped product, batch, location and creator details, summary totals and server pagination.",
+        "tags": [
+          "Stock"
+        ],
         "parameters": [
           {
             "in": "query",
             "name": "search",
             "schema": {
               "type": "string"
+            },
+            "description": "Search product name, SKU, item code, batch number or reason."
+          },
+          {
+            "in": "query",
+            "name": "warehouseId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "storeId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "productId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "INCREASE",
+                "DECREASE",
+                "DAMAGE",
+                "EXPIRED"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
             }
           },
           {
@@ -13778,7 +13858,8 @@ module.exports = {
             "name": "page",
             "schema": {
               "type": "integer",
-              "example": 1
+              "minimum": 1,
+              "default": 1
             }
           },
           {
@@ -13786,19 +13867,50 @@ module.exports = {
             "name": "limit",
             "schema": {
               "type": "integer",
-              "example": 10
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
             }
           }
-        ]
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock adjustments fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.view"
+          }
+        }
       },
       "post": {
-        "summary": "Create stock adjustment",
+        "summary": "Create a transactional stock adjustment",
+        "description": "Requires stock.adjust. Creates a StockAdjustment record and updates product, optional batch and StockMovement in one transaction. Products, batches and locations are company-scoped. Batch-managed products require a batch.",
         "tags": [
           "Stock"
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAdjustmentPayload"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": "Create stock adjustment successful",
+            "description": "Stock adjustment created successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -13808,78 +13920,27 @@ module.exports = {
             }
           },
           "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
+            "description": "Invalid product, batch, location, quantity or date"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
-          }
-        },
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StockAdjustmentPayload"
-              }
-            }
+            "description": "Forbidden - requires stock.adjust"
+          },
+          "409": {
+            "description": "Insufficient product or batch stock"
           }
         }
       }
     },
     "/stock/adjustments/{id}": {
       "put": {
-        "summary": "Update stock adjustment",
+        "summary": "Safely edit a stock adjustment",
+        "description": "Requires stock.adjust. Reverses the original stock effect, applies the replacement effect and updates the StockAdjustment record transactionally.",
         "tags": [
           "Stock"
         ],
-        "responses": {
-          "200": {
-            "description": "Update stock adjustment successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
-          }
-        },
         "parameters": [
           {
             "in": "path",
@@ -13888,11 +13949,11 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "Record ID"
+            "description": "Stock adjustment ID"
           }
         ],
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -13900,44 +13961,34 @@ module.exports = {
               }
             }
           }
-        }
-      },
-      "delete": {
-        "summary": "Delete stock adjustment",
-        "tags": [
-          "Stock"
-        ],
+        },
         "responses": {
           "200": {
-            "description": "Delete stock adjustment successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
+            "description": "Stock adjustment updated successfully"
           },
           "400": {
-            "description": "Delete blocked because related data exists"
+            "description": "Invalid product, batch, location, quantity or date"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - requires stock.adjust"
           },
           "404": {
-            "description": "Record not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorResponse"
-                }
-              }
-            }
+            "description": "Stock adjustment not found"
+          },
+          "409": {
+            "description": "Original effect cannot be reversed or replacement stock is insufficient"
           }
-        },
+        }
+      },
+      "delete": {
+        "summary": "Reverse and delete a stock adjustment",
+        "description": "Requires stock.delete. Reverses the original quantity effect, creates a reversal StockMovement and deletes only the StockAdjustment record. It never deletes the product.",
+        "tags": [
+          "Stock"
+        ],
         "parameters": [
           {
             "in": "path",
@@ -13946,12 +13997,29 @@ module.exports = {
             "schema": {
               "type": "string"
             },
-            "description": "Record ID"
+            "description": "Stock adjustment ID"
           }
-        ]
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock adjustment reversed and deleted successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.delete"
+          },
+          "404": {
+            "description": "Stock adjustment not found"
+          },
+          "409": {
+            "description": "The original increase cannot be reversed because its stock has already been consumed"
+          }
+        }
       }
     },
-    "/stock/batches": {
+        "/stock/batches": {
       "get": {
         "tags": [
           "Stock"
