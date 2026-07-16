@@ -12,6 +12,8 @@ const requiredFiles = [
   "src/server.js",
   "src/app.js",
   "src/config/prisma.js",
+  "src/config/cloudinary.js",
+  "src/utils/cloudinaryStorage.js",
   "prisma/schema.prisma",
 ];
 
@@ -25,6 +27,38 @@ if (!process.env.DATABASE_URL) {
 
 if (!process.env.JWT_SECRET) {
   warnings.push("JWT_SECRET is not set in this shell. Production login/session security requires it.");
+}
+
+const parseBoolean = (value, fallback = false) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  return ["1", "true", "yes", "on"].includes(String(value).trim().toLowerCase());
+};
+
+const cloudinaryVariables = [
+  "CLOUDINARY_CLOUD_NAME",
+  "CLOUDINARY_API_KEY",
+  "CLOUDINARY_API_SECRET",
+];
+const configuredCloudinaryVariables = cloudinaryVariables.filter(
+  (name) => String(process.env[name] || "").trim()
+);
+const missingCloudinaryVariables = cloudinaryVariables.filter(
+  (name) => !String(process.env[name] || "").trim()
+);
+const cloudinaryRequired = parseBoolean(process.env.CLOUDINARY_REQUIRED, false);
+
+if (configuredCloudinaryVariables.length > 0 && missingCloudinaryVariables.length > 0) {
+  errors.push(
+    `Cloudinary configuration is incomplete. Missing: ${missingCloudinaryVariables.join(", ")}`
+  );
+} else if (cloudinaryRequired && missingCloudinaryVariables.length > 0) {
+  errors.push(
+    `Cloudinary is required but not configured. Missing: ${missingCloudinaryVariables.join(", ")}`
+  );
+} else if (missingCloudinaryVariables.length === cloudinaryVariables.length) {
+  warnings.push(
+    "Cloudinary is not configured in this shell. Image upload endpoints will reject uploads until the server credentials are available."
+  );
 }
 
 if (exists("prisma/schema.prisma")) {
