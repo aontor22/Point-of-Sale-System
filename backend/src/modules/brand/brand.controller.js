@@ -1,13 +1,10 @@
 const prisma = require("../../config/prisma");
-
-const getUploadedImageAsDataUrl = (file) => {
-  if (!file) return undefined;
-
-  const mimeType = file.mimetype || "image/png";
-  const base64 = file.buffer.toString("base64");
-
-  return `data:${mimeType};base64,${base64}`;
-};
+const {
+  deleteManagedImageAfterRecordDelete,
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 const normalizeText = (value) => {
   if (value === undefined || value === null) return undefined;
@@ -21,29 +18,6 @@ const normalizeBoolean = (value, fallback = true) => {
   if (typeof value === "boolean") return value;
 
   return ["true", "1", "yes", "active"].includes(String(value).toLowerCase());
-};
-
-const getBrandImageFile = (req) => {
-  if (req.file) return req.file;
-
-  const files = req.files || {};
-  return (
-    files.logoFile?.[0] ||
-    files.brandLogo?.[0] ||
-    files.imageUpload?.[0] ||
-    files.imageFile?.[0] ||
-    files.image?.[0] ||
-    null
-  );
-};
-
-const resolveBrandImage = (req) => {
-  const uploadedImage = getUploadedImageAsDataUrl(getBrandImageFile(req));
-
-  if (uploadedImage) return uploadedImage;
-
-  const body = req.body || {};
-  return normalizeText(body.imageUrl) || normalizeText(body.image);
 };
 
 const generateSlug = (text) => {
@@ -149,7 +123,6 @@ const createBrand = async (req, res, next) => {
   try {
     const { name, slug, status } = req.body || {};
     const brandName = normalizeText(name);
-    const image = resolveBrandImage(req);
 
     if (!brandName) {
       return res.status(400).json({
@@ -171,20 +144,32 @@ const createBrand = async (req, res, next) => {
       return res.status(409).json({
         success: false,
         message: "Brand slug already exists",
-        data: {
-          brand: existingBrand,
-        },
+        data: { brand: existingBrand },
       });
     }
 
-    const brand = await prisma.brand.create({
-      data: {
-        companyId: req.user.companyId,
-        name: brandName,
-        slug: finalSlug,
-        image: image || null,
-        status: normalizeBoolean(status, true),
-      },
+    const brand = await persistWithManagedImage({
+      file: getUploadedFile(req, [
+        "logoFile",
+        "brandLogo",
+        "imageUpload",
+        "imageFile",
+        "image",
+      ]),
+      bodyImage: getBodyImageValue(req.body),
+      companyId: req.user.companyId,
+      entity: "brands",
+      context: { brandSlug: finalSlug, brandName },
+      persist: ({ image }) =>
+        prisma.brand.create({
+          data: {
+            companyId: req.user.companyId,
+            name: brandName,
+            slug: finalSlug,
+            image,
+            status: normalizeBoolean(status, true),
+          },
+        }),
     });
 
     return res.status(201).json({
@@ -201,7 +186,6 @@ const updateBrand = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { name, slug, status } = req.body || {};
-    const image = resolveBrandImage(req);
 
     const existingBrand = await prisma.brand.findFirst({
       where: {
@@ -218,7 +202,6 @@ const updateBrand = async (req, res, next) => {
     }
 
     let finalSlug;
-
     if (slug !== undefined) {
       finalSlug = generateSlug(slug);
     } else if (name !== undefined) {
@@ -230,9 +213,7 @@ const updateBrand = async (req, res, next) => {
         where: {
           companyId: req.user.companyId,
           slug: finalSlug,
-          NOT: {
-            id,
-          },
+          NOT: { id },
         },
       });
 
@@ -240,21 +221,40 @@ const updateBrand = async (req, res, next) => {
         return res.status(409).json({
           success: false,
           message: "Brand slug already exists",
-          data: {
-            brand: duplicateBrand,
-          },
+          data: { brand: duplicateBrand },
         });
       }
     }
 
-    const brand = await prisma.brand.update({
-      where: { id },
-      data: {
-        ...(name !== undefined && { name: normalizeText(name) }),
-        ...(finalSlug !== undefined && { slug: finalSlug }),
-        ...(image !== undefined && { image }),
-        ...(status !== undefined && { status: normalizeBoolean(status, existingBrand.status) }),
+    const brand = await persistWithManagedImage({
+      file: getUploadedFile(req, [
+        "logoFile",
+        "brandLogo",
+        "imageUpload",
+        "imageFile",
+        "image",
+      ]),
+      bodyImage: getBodyImageValue(req.body),
+      existingImage: existingBrand.image,
+      companyId: req.user.companyId,
+      entity: "brands",
+      context: {
+        brandId: id,
+        brandSlug: finalSlug || existingBrand.slug,
+        brandName: name || existingBrand.name,
       },
+      persist: ({ image, imageChanged }) =>
+        prisma.brand.update({
+          where: { id },
+          data: {
+            ...(name !== undefined && { name: normalizeText(name) }),
+            ...(finalSlug !== undefined && { slug: finalSlug }),
+            ...(imageChanged && { image }),
+            ...(status !== undefined && {
+              status: normalizeBoolean(status, existingBrand.status),
+            }),
+          },
+        }),
     });
 
     return res.status(200).json({
@@ -278,9 +278,7 @@ const deleteBrand = async (req, res, next) => {
       },
       include: {
         _count: {
-          select: {
-            products: true,
-          },
+          select: { products: true },
         },
       },
     });
@@ -299,9 +297,8 @@ const deleteBrand = async (req, res, next) => {
       });
     }
 
-    await prisma.brand.delete({
-      where: { id },
-    });
+    await prisma.brand.delete({ where: { id } });
+    await deleteManagedImageAfterRecordDelete(existingBrand.image);
 
     return res.status(200).json({
       success: true,

@@ -1,24 +1,10 @@
 const prisma = require("../../config/prisma");
-
-const fileToDataUrl = (file) => {
-  if (!file || !file.buffer || !file.mimetype) return "";
-  return `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
-};
-
-const pickImageValue = (req, existingImage = undefined) => {
-  const uploadedImage = fileToDataUrl(req.file);
-  if (uploadedImage) return uploadedImage;
-
-  const bodyImage =
-    req.body.imageUrl !== undefined ? req.body.imageUrl : req.body.image;
-
-  if (bodyImage !== undefined) {
-    const imageText = String(bodyImage || "").trim();
-    return imageText || null;
-  }
-
-  return existingImage;
-};
+const {
+  deleteManagedImageAfterRecordDelete,
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 
 const toNumber = (value, fallback = 0) => {
@@ -134,22 +120,27 @@ const createWarehouse = async (req, res, next) => {
       });
     }
 
-    const image = pickImageValue(req, null);
-
-    const warehouse = await prisma.warehouse.create({
-      data: {
-        companyId: req.user.companyId,
-        name,
-        contactPerson: contactPerson || null,
-        phone: phone || null,
-        image,
-        address: address || null,
-        status: toBoolean(status, true),
-
-        totalProducts: toNumber(totalProducts),
-        stock: toNumber(stock),
-        qty: toNumber(qty),
-      },
+    const warehouse = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(req.body),
+      companyId: req.user.companyId,
+      entity: "warehouses",
+      context: { warehouseName: name },
+      persist: ({ image }) =>
+        prisma.warehouse.create({
+          data: {
+            companyId: req.user.companyId,
+            name,
+            contactPerson: contactPerson || null,
+            phone: phone || null,
+            image,
+            address: address || null,
+            status: toBoolean(status, true),
+            totalProducts: toNumber(totalProducts),
+            stock: toNumber(stock),
+            qty: toNumber(qty),
+          },
+        }),
     });
 
     return res.status(201).json({
@@ -165,7 +156,6 @@ const createWarehouse = async (req, res, next) => {
 const updateWarehouse = async (req, res, next) => {
   try {
     const { id } = req.params;
-
     const {
       name,
       contactPerson,
@@ -191,28 +181,33 @@ const updateWarehouse = async (req, res, next) => {
       });
     }
 
-    const image = pickImageValue(req, existingWarehouse.image);
-
-    const warehouse = await prisma.warehouse.update({
-      where: { id },
-      data: {
-        ...(name !== undefined && { name }),
-        ...(contactPerson !== undefined && { contactPerson }),
-        ...(phone !== undefined && { phone }),
-        ...(image !== undefined && { image }),
-        ...(address !== undefined && { address }),
-        ...(status !== undefined && { status: toBoolean(status) }),
-
-        ...(totalProducts !== undefined && {
-          totalProducts: toNumber(totalProducts),
-        }),
-        ...(stock !== undefined && {
-          stock: toNumber(stock),
-        }),
-        ...(qty !== undefined && {
-          qty: toNumber(qty),
-        }),
+    const warehouse = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(req.body),
+      existingImage: existingWarehouse.image,
+      companyId: req.user.companyId,
+      entity: "warehouses",
+      context: {
+        warehouseId: id,
+        warehouseName: name || existingWarehouse.name,
       },
+      persist: ({ image, imageChanged }) =>
+        prisma.warehouse.update({
+          where: { id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(contactPerson !== undefined && { contactPerson }),
+            ...(phone !== undefined && { phone }),
+            ...(imageChanged && { image }),
+            ...(address !== undefined && { address }),
+            ...(status !== undefined && { status: toBoolean(status) }),
+            ...(totalProducts !== undefined && {
+              totalProducts: toNumber(totalProducts),
+            }),
+            ...(stock !== undefined && { stock: toNumber(stock) }),
+            ...(qty !== undefined && { qty: toNumber(qty) }),
+          },
+        }),
     });
 
     return res.status(200).json({
@@ -258,9 +253,8 @@ const deleteWarehouse = async (req, res, next) => {
       });
     }
 
-    await prisma.warehouse.delete({
-      where: { id },
-    });
+    await prisma.warehouse.delete({ where: { id } });
+    await deleteManagedImageAfterRecordDelete(existingWarehouse.image);
 
     return res.status(200).json({
       success: true,

@@ -1,24 +1,10 @@
 const prisma = require("../../config/prisma");
-
-const fileToDataUrl = (file) => {
-  if (!file || !file.buffer || !file.mimetype) return "";
-  return `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
-};
-
-const pickImageValue = (req, existingImage = undefined) => {
-  const uploadedImage = fileToDataUrl(req.file);
-  if (uploadedImage) return uploadedImage;
-
-  const bodyImage =
-    req.body.imageUrl !== undefined ? req.body.imageUrl : req.body.image;
-
-  if (bodyImage !== undefined) {
-    const imageText = String(bodyImage || "").trim();
-    return imageText || null;
-  }
-
-  return existingImage;
-};
+const {
+  deleteManagedImageAfterRecordDelete,
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 const toBoolean = (value, fallback = true) => {
   if (value === undefined || value === null || value === "") return fallback;
@@ -117,17 +103,7 @@ const getCustomerById = async (req, res, next) => {
 
 const createCustomer = async (req, res, next) => {
   try {
-    const {
-      code,
-      name,
-      email,
-      phone,
-      country,
-      address,
-      status,
-    } = req.body;
-
-    const image = pickImageValue(req, null);
+    const { code, name, email, phone, country, address, status } = req.body;
 
     if (!name) {
       return res.status(400).json({
@@ -149,24 +125,30 @@ const createCustomer = async (req, res, next) => {
       return res.status(409).json({
         success: false,
         message: "Customer code already exists",
-        data: {
-          customer: existingCustomer,
-        },
+        data: { customer: existingCustomer },
       });
     }
 
-    const customer = await prisma.customer.create({
-      data: {
-        companyId: req.user.companyId,
-        code: finalCode,
-        name,
-        email,
-        phone,
-        country,
-        image,
-        address,
-        status: toBoolean(status, true),
-      },
+    const customer = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(req.body),
+      companyId: req.user.companyId,
+      entity: "customers",
+      context: { customerCode: finalCode, customerName: name },
+      persist: ({ image }) =>
+        prisma.customer.create({
+          data: {
+            companyId: req.user.companyId,
+            code: finalCode,
+            name,
+            email,
+            phone,
+            country,
+            image,
+            address,
+            status: toBoolean(status, true),
+          },
+        }),
     });
 
     return res.status(201).json({
@@ -182,16 +164,7 @@ const createCustomer = async (req, res, next) => {
 const updateCustomer = async (req, res, next) => {
   try {
     const { id } = req.params;
-
-    const {
-      code,
-      name,
-      email,
-      phone,
-      country,
-      address,
-      status,
-    } = req.body;
+    const { code, name, email, phone, country, address, status } = req.body;
 
     const existingCustomer = await prisma.customer.findFirst({
       where: {
@@ -207,8 +180,6 @@ const updateCustomer = async (req, res, next) => {
       });
     }
 
-    const image = pickImageValue(req, existingCustomer.image);
-
     if (code && code !== existingCustomer.code) {
       const duplicateCustomer = await prisma.customer.findFirst({
         where: {
@@ -222,25 +193,36 @@ const updateCustomer = async (req, res, next) => {
         return res.status(409).json({
           success: false,
           message: "Customer code already exists",
-          data: {
-            customer: duplicateCustomer,
-          },
+          data: { customer: duplicateCustomer },
         });
       }
     }
 
-    const customer = await prisma.customer.update({
-      where: { id },
-      data: {
-        ...(code !== undefined && { code }),
-        ...(name !== undefined && { name }),
-        ...(email !== undefined && { email }),
-        ...(phone !== undefined && { phone }),
-        ...(country !== undefined && { country }),
-        ...(image !== undefined && { image }),
-        ...(address !== undefined && { address }),
-        ...(status !== undefined && { status: toBoolean(status) }),
+    const customer = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(req.body),
+      existingImage: existingCustomer.image,
+      companyId: req.user.companyId,
+      entity: "customers",
+      context: {
+        customerId: id,
+        customerCode: code || existingCustomer.code,
+        customerName: name || existingCustomer.name,
       },
+      persist: ({ image, imageChanged }) =>
+        prisma.customer.update({
+          where: { id },
+          data: {
+            ...(code !== undefined && { code }),
+            ...(name !== undefined && { name }),
+            ...(email !== undefined && { email }),
+            ...(phone !== undefined && { phone }),
+            ...(country !== undefined && { country }),
+            ...(imageChanged && { image }),
+            ...(address !== undefined && { address }),
+            ...(status !== undefined && { status: toBoolean(status) }),
+          },
+        }),
     });
 
     return res.status(200).json({
@@ -285,9 +267,8 @@ const deleteCustomer = async (req, res, next) => {
       });
     }
 
-    await prisma.customer.delete({
-      where: { id },
-    });
+    await prisma.customer.delete({ where: { id } });
+    await deleteManagedImageAfterRecordDelete(existingCustomer.image);
 
     return res.status(200).json({
       success: true,

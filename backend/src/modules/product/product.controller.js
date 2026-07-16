@@ -1,54 +1,10 @@
-const fs = require("fs");
-const path = require("path");
 const prisma = require("../../config/prisma");
-
-
-const safeFileName = (name = "product-image") => {
-  return String(name)
-    .toLowerCase()
-    .replace(/[^a-z0-9.\-_]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-};
-
-const getImageExtension = (file = {}) => {
-  const originalExt = path.extname(file.originalname || "");
-  if (originalExt) return originalExt.toLowerCase();
-
-  const type = String(file.mimetype || "").split("/")[1];
-  return type ? `.${type.replace("jpeg", "jpg")}` : ".jpg";
-};
-
-const saveProductImage = (file) => {
-  if (!file) return undefined;
-
-  const mimeType = file.mimetype || "image/jpeg";
-
-  // Store the uploaded product image directly in the database as a data URL.
-  // Product uploads were previously saved only inside /uploads/products, which is
-  // not persistent on many hosted Node servers after redeploy/restart. Keeping
-  // the actual image data in the Product.image field makes product thumbnails
-  // stable across deploys without changing the existing route/UI structure.
-  const persistedImage = `data:${mimeType};base64,${file.buffer.toString("base64")}`;
-
-  // Keep a local copy when the server filesystem allows it. This is only a
-  // cache/debug copy; the database data URL above is the source of truth.
-  try {
-    const uploadDir = path.join(process.cwd(), "uploads", "products");
-    fs.mkdirSync(uploadDir, { recursive: true });
-
-    const ext = getImageExtension(file);
-    const baseName = safeFileName(path.basename(file.originalname || "product", ext));
-    const fileName = `${Date.now()}-${Math.round(Math.random() * 1e9)}-${baseName || "product"}${ext}`;
-    const filePath = path.join(uploadDir, fileName);
-
-    fs.writeFileSync(filePath, file.buffer);
-  } catch (_error) {
-    // Ignore local filesystem errors because the image is already persisted in DB.
-  }
-
-  return persistedImage;
-};
+const {
+  deleteManagedImageAfterRecordDelete,
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 const normalizeNullable = (value) => {
   if (value === undefined) return undefined;
@@ -346,7 +302,6 @@ const searchBarcodeQrProducts = async (req, res, next) => {
 const createProduct = async (req, res, next) => {
   try {
     const body = req.body || {};
-    const uploadedImage = saveProductImage(req.file);
     const {
       storeId,
       warehouseId,
@@ -418,7 +373,14 @@ const createProduct = async (req, res, next) => {
 
     const finalSlug = slug ? generateSlug(slug) : generateSlug(finalName);
 
-    const product = await prisma.product.create({
+    const product = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(body, ["imageUrl", "image"]),
+      companyId: req.user.companyId,
+      entity: "products",
+      context: { productSku: sku, productName: finalName },
+      persist: ({ image: imageValue }) =>
+        prisma.product.create({
       data: {
         companyId: req.user.companyId,
         storeId: normalizeNullable(storeId),
@@ -447,7 +409,7 @@ const createProduct = async (req, res, next) => {
           discountValue === ""
             ? null
             : Number(discountValue),
-        image: uploadedImage || normalizeNullable(image),
+        image: imageValue,
         warrantyId: normalizeNullable(warrantyId),
         manufacturer: normalizeNullable(manufacturer),
         manufacturedDate: manufacturedDate ? new Date(manufacturedDate) : null,
@@ -480,6 +442,7 @@ const createProduct = async (req, res, next) => {
           },
         },
       },
+        }),
     });
 
     return res.status(201).json({
@@ -496,7 +459,6 @@ const updateProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
     const body = req.body || {};
-    const uploadedImage = saveProductImage(req.file);
 
     const existingProduct = await prisma.product.findFirst({
       where: {
@@ -586,7 +548,19 @@ const updateProduct = async (req, res, next) => {
       finalSlug = generateSlug(finalName);
     }
 
-    const product = await prisma.product.update({
+    const product = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(body, ["imageUrl", "image"]),
+      existingImage: existingProduct.image,
+      companyId: req.user.companyId,
+      entity: "products",
+      context: {
+        productId: id,
+        productSku: sku || existingProduct.sku,
+        productName: finalName || existingProduct.name,
+      },
+      persist: ({ image: imageValue, imageChanged }) =>
+        prisma.product.update({
       where: { id },
       data: {
         ...(storeId !== undefined && { storeId: normalizeNullable(storeId) }),
@@ -625,11 +599,7 @@ const updateProduct = async (req, res, next) => {
               ? null
               : Number(discountValue),
         }),
-        ...(uploadedImage !== undefined
-          ? { image: uploadedImage }
-          : image !== undefined
-            ? { image: normalizeNullable(image) }
-            : {}),
+        ...(imageChanged && { image: imageValue }),
         ...(warrantyId !== undefined && { warrantyId: normalizeNullable(warrantyId) }),
         ...(manufacturer !== undefined && {
           manufacturer: normalizeNullable(manufacturer),
@@ -668,6 +638,7 @@ const updateProduct = async (req, res, next) => {
           },
         },
       },
+        }),
     });
 
     return res.status(200).json({
@@ -701,6 +672,7 @@ const deleteProduct = async (req, res, next) => {
     await prisma.product.delete({
       where: { id },
     });
+    await deleteManagedImageAfterRecordDelete(existingProduct.image);
 
     return res.status(200).json({
       success: true,
