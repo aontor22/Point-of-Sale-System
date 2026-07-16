@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,16 +24,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 import {
-  MoreHorizontal,
-  Search,
-  Loader2,
   Edit,
   Eye,
-  Trash2,
-  ArrowUpDown,
+  Loader2,
+  MoreHorizontal,
   PlusCircle,
+  Search,
+  Trash2,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
@@ -44,15 +44,14 @@ import ButtonComponent from "@/components/ui/ChangeButton";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 
-import { getCreateProductOptions } from "@/services/productService";
-
 import {
-  useStockAdjustment,
+  ADJUSTMENT_TYPES,
+  getStockAdjustmentInitialData,
   STOCK_ADJUSTMENT_VIEW_FIELDS,
-  STOCK_ADJUSTMENT_FORM_FIELDS,
+  useStockAdjustment,
 } from "./logic/useStockAdjustment";
 
-export { STOCK_ADJUSTMENT_VIEW_FIELDS, STOCK_ADJUSTMENT_FORM_FIELDS };
+export { STOCK_ADJUSTMENT_VIEW_FIELDS };
 
 const ProductImage = ({ src, name }) => {
   const [failed, setFailed] = React.useState(false);
@@ -62,7 +61,7 @@ const ProductImage = ({ src, name }) => {
       <img
         src={src}
         alt={name}
-        className="h-6 w-6 object-contain"
+        className="h-7 w-7 object-contain"
         loading="lazy"
         onError={() => setFailed(true)}
       />
@@ -76,21 +75,65 @@ const ProductImage = ({ src, name }) => {
   );
 };
 
+const SummaryCard = ({ label, value, tone = "slate" }) => {
+  const toneClasses = {
+    slate: "border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100",
+    blue: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200",
+    red: "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200",
+    amber: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200",
+    green: "border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-200",
+  };
+
+  return (
+    <div className={`rounded-lg border p-4 ${toneClasses[tone]}`}>
+      <p className="text-xs font-medium uppercase tracking-wide opacity-75">
+        {label}
+      </p>
+      <p className="mt-2 text-2xl font-bold">{value}</p>
+    </div>
+  );
+};
+
+const getTypeClass = (type) => {
+  if (type === "Increase") return "bg-green-100 text-green-700";
+  if (type === "Damage") return "bg-orange-100 text-orange-700";
+  if (type === "Expired") return "bg-purple-100 text-purple-700";
+  return "bg-red-100 text-red-700";
+};
+
+const getQuantityClass = (signedQuantity) =>
+  Number(signedQuantity) >= 0
+    ? "text-green-600 dark:text-green-400"
+    : "text-red-600 dark:text-red-400";
+
 export default function StockAdjustment() {
   const {
     search,
     setSearch,
     warehouse,
     setWarehouse,
+    store,
+    setStore,
+    type,
+    setType,
+    setDateRange,
+    startDate,
+    endDate,
+
+    options,
+    optionsLoading,
+    summary,
     loading,
+    saving,
+    paginatedRows,
 
     rowsPerPage,
     setRowsPerPage,
     page,
     setPage,
-    totalPages,
     currentPage,
-    paginatedRows,
+    totalPages,
+    pagination,
     pageItems,
 
     selectedIds,
@@ -112,43 +155,26 @@ export default function StockAdjustment() {
     adjustmentFormFields,
     handleEditSave,
     handleAddSave,
+    handleDelete,
+    deletingId,
 
     handleExportPdf,
     handleExportXls,
     handleRefresh,
-
-    fileInputRef,
-    handleFileChange,
-    handleAddClick,
-    handleDelete,
-    deletingId,
   } = useStockAdjustment();
-
-  const [options, setOptions] = useState({
-    warehouses: [],
-  });
-
-  useEffect(() => {
-    const loadOptions = async () => {
-      try {
-        const data = await getCreateProductOptions();
-
-        setOptions({
-          warehouses: data.warehouses || [],
-        });
-      } catch (error) {
-        console.error("Failed to load stock adjustment filters", error);
-      }
-    };
-
-    loadOptions();
-  }, []);
 
   return (
     <div className="space-y-4">
-      <ProductsDate />
+      <ProductsDate
+        startDate={startDate}
+        endDate={endDate}
+        onChange={(dates) => {
+          setDateRange(dates);
+          setPage(1);
+        }}
+      />
 
-      <div className="flex">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <ProductHeader
           title="Stock Adjustment"
           breadcrumbs={[
@@ -167,298 +193,380 @@ export default function StockAdjustment() {
           <ButtonComponent
             title="Add Adjustment"
             icon={<PlusCircle className="mr-2 h-4 w-4" />}
-            onClick={handleAddClick}
-            className="bg-[#0b5ed7] mt-2.5 text-white hover:bg-[#0a58ca]"
+            onClick={() => {
+              setSelectedItem(null);
+              setAddOpen(true);
+            }}
+            className="mt-2.5 bg-[#0b5ed7] text-white hover:bg-[#0a58ca]"
           />
         </div>
       </div>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".csv,.xls,.xlsx,.pdf"
-        multiple
-        className="hidden"
-        onChange={handleFileChange}
-      />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <SummaryCard
+          label="Adjustments"
+          value={summary.totalAdjustments}
+        />
+        <SummaryCard
+          label="Stock Added"
+          value={`+${summary.increaseQuantity}`}
+          tone="green"
+        />
+        <SummaryCard
+          label="Stock Reduced"
+          value={`-${summary.decreaseQuantity}`}
+          tone="red"
+        />
+        <SummaryCard
+          label="Damage / Expired"
+          value={summary.damageQuantity + summary.expiredQuantity}
+          tone="amber"
+        />
+        <SummaryCard
+          label="Net Change"
+          value={`${summary.netQuantity >= 0 ? "+" : ""}${summary.netQuantity}`}
+          tone="blue"
+        />
+      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-800">
-        <div className="flex w-full flex-1 items-center gap-2">
-          <div className="relative w-full max-w-sm">
+      <div className="rounded-md border bg-white dark:bg-slate-800">
+        <div className="flex w-full flex-wrap items-center gap-2 p-3">
+          <div className="relative min-w-[220px] flex-1">
             <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search product, warehouse, store"
+              placeholder="Search product, SKU, batch or reason"
               className="bg-slate-100 pl-8 dark:bg-slate-900"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              onChange={(event) => setSearch(event.target.value)}
             />
           </div>
 
-          <div className="ml-auto flex gap-3">
+          <Select
+            value={warehouse}
+            onValueChange={(value) => {
+              setWarehouse(value);
+              setPage(1);
+            }}
+            disabled={optionsLoading}
+          >
+            <SelectTrigger className="w-[190px] dark:bg-slate-900">
+              <SelectValue placeholder="Warehouse" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Warehouses</SelectItem>
+              {options.warehouses.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={store}
+            onValueChange={(value) => {
+              setStore(value);
+              setPage(1);
+            }}
+            disabled={optionsLoading}
+          >
+            <SelectTrigger className="w-[180px] dark:bg-slate-900">
+              <SelectValue placeholder="Store" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Stores</SelectItem>
+              {options.stores.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={type}
+            onValueChange={(value) => {
+              setType(value);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-[170px] dark:bg-slate-900">
+              <SelectValue placeholder="Adjustment Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              {ADJUSTMENT_TYPES.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-slate-200 dark:bg-slate-900">
+                <TableHead className="w-10">
+                  <Checkbox
+                    aria-label="Select all"
+                    checked={
+                      allSelectedOnPage
+                        ? true
+                        : someSelectedOnPage
+                          ? "indeterminate"
+                          : false
+                    }
+                    onCheckedChange={handleToggleAllOnPage}
+                  />
+                </TableHead>
+                <TableHead>Product</TableHead>
+                <TableHead>Batch</TableHead>
+                <TableHead>Warehouse</TableHead>
+                <TableHead>Store</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Qty</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Created By</TableHead>
+                <TableHead>Reason</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={11} className="h-28 text-center">
+                    <div className="inline-flex items-center gap-2 text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Loading stock adjustments…
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : paginatedRows.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={11}
+                    className="h-28 text-center text-muted-foreground"
+                  >
+                    No stock adjustments found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginatedRows.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <Checkbox
+                        aria-label={`Select ${row.name}`}
+                        checked={selectedIds.includes(row.id)}
+                        onCheckedChange={(checked) =>
+                          handleToggleRow(row.id, Boolean(checked))
+                        }
+                      />
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 items-center justify-center rounded bg-slate-100">
+                          <ProductImage src={row.image} name={row.name} />
+                        </div>
+                        <div>
+                          <p className="font-medium">{row.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {row.sku}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    <TableCell>{row.batchNo}</TableCell>
+                    <TableCell>{row.warehouse}</TableCell>
+                    <TableCell>{row.store}</TableCell>
+
+                    <TableCell>
+                      <span
+                        className={`inline-flex min-w-24 items-center justify-center rounded-full px-3 py-1 text-xs font-medium ${getTypeClass(row.type)}`}
+                      >
+                        {row.type}
+                      </span>
+                    </TableCell>
+
+                    <TableCell
+                      className={`font-semibold ${getQuantityClass(row.signedQuantity)}`}
+                    >
+                      {row.signedQuantity >= 0 ? "+" : ""}
+                      {row.signedQuantity}
+                    </TableCell>
+
+                    <TableCell className="whitespace-nowrap">
+                      {row.formattedDate}
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-7 w-7">
+                          <AvatarImage src={row.personImg} alt={row.person} />
+                          <AvatarFallback>
+                            {row.person
+                              .split(/\s+|@/)
+                              .filter(Boolean)
+                              .map((part) => part[0])
+                              .join("")
+                              .slice(0, 2)
+                              .toUpperCase() || "UN"}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="leading-tight">
+                          <p className="text-sm">{row.person}</p>
+                          {row.personRole ? (
+                            <p className="text-xs text-muted-foreground">
+                              {row.personRole}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    <TableCell className="max-w-[220px] truncate">
+                      {row.reason}
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            className="gap-2"
+                            onClick={() => {
+                              setSelectedItem(row);
+                              setViewOpen(true);
+                            }}
+                          >
+                            <Eye className="h-4 w-4" /> View
+                          </DropdownMenuItem>
+
+                          <DropdownMenuItem
+                            className="gap-2"
+                            onClick={() => {
+                              setSelectedItem(row);
+                              setEditOpen(true);
+                            }}
+                          >
+                            <Edit className="h-4 w-4" /> Edit
+                          </DropdownMenuItem>
+
+                          <DropdownMenuItem
+                            className="gap-2 text-destructive"
+                            disabled={deletingId === row.id}
+                            onClick={() => handleDelete(row)}
+                          >
+                            {deletingId === row.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-4 w-4" />
+                            )}
+                            {deletingId === row.id
+                              ? "Reversing..."
+                              : "Reverse & Delete"}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t p-3">
+          <div className="flex items-center text-sm text-muted-foreground">
+            <span>Rows per page:</span>
             <Select
-              value={warehouse}
+              value={String(rowsPerPage)}
               onValueChange={(value) => {
-                setWarehouse(value);
+                setRowsPerPage(Number(value));
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-42.5 dark:bg-slate-900">
-                <SelectValue placeholder="Warehouse" />
+              <SelectTrigger className="ml-2 h-8 w-[72px]">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Warehouse</SelectItem>
-                {options.warehouses.map((item) => (
-                  <SelectItem key={item.id} value={item.id}>
-                    {item.name}
+                {[10, 25, 50, 100].map((value) => (
+                  <SelectItem key={value} value={String(value)}>
+                    {value}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-        </div>
-      </div>
 
-      <div className="overflow-hidden rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-slate-200 dark:bg-slate-800">
-              <TableHead className="w-10">
-                <Checkbox
-                  aria-label="Select all"
-                  checked={
-                    allSelectedOnPage
-                      ? true
-                      : someSelectedOnPage
-                      ? "indeterminate"
-                      : false
+          <div className="text-sm text-muted-foreground">
+            {pagination.total
+              ? `${(currentPage - 1) * rowsPerPage + 1}-${Math.min(
+                  currentPage * rowsPerPage,
+                  pagination.total
+                )} of ${pagination.total}`
+              : "0 results"}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={currentPage <= 1 || loading}
+              onClick={() => setPage((previous) => Math.max(1, previous - 1))}
+            >
+              Prev
+            </Button>
+
+            {pageItems.map((item) =>
+              typeof item === "number" ? (
+                <Button
+                  key={item}
+                  size="sm"
+                  className={
+                    item === currentPage
+                      ? "bg-blue-600 text-white hover:bg-blue-700"
+                      : "bg-white text-slate-800 hover:bg-gray-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
                   }
-                  onCheckedChange={handleToggleAllOnPage}
-                />
-              </TableHead>
-
-              <TableHead>Warehouse</TableHead>
-              <TableHead>Store</TableHead>
-              <TableHead>Product Name</TableHead>
-              <TableHead className="inline-flex items-center justify-center gap-1">
-                Date
-                <ArrowUpDown size={14} />
-              </TableHead>
-              <TableHead>Person Name</TableHead>
-              <TableHead>Qty</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={10} className="h-24 text-center">
-                  <div className="inline-flex items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Loading products…
-                  </div>
-                </TableCell>
-              </TableRow>
-            ) : paginatedRows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={10}
-                  className="h-24 text-center text-muted-foreground"
+                  disabled={loading}
+                  onClick={() => setPage(item)}
                 >
-                  No products found
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginatedRows.map((r) => (
-                <TableRow key={r.id || r.sku}>
-                  <TableCell>
-                    <Checkbox
-                      aria-label={`Select ${r.sku}`}
-                      checked={selectedIds.includes(r.sku)}
-                      onCheckedChange={(checked) =>
-                        handleToggleRow(r.sku, checked)
-                      }
-                    />
-                  </TableCell>
-
-                  <TableCell className="font-medium">{r.warehouse}</TableCell>
-
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{r.store}</span>
-                    </div>
-                  </TableCell>
-
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-7.5 w-7.5 items-center justify-center rounded-sm bg-slate-100">
-                        <ProductImage src={r.image} name={r.name} />
-                      </div>
-                      <span className="text-sm text-slate-800 dark:text-slate-400">
-                        {r.name}
-                      </span>
-                    </div>
-                  </TableCell>
-
-                  <TableCell>{r.manufacturedDate}</TableCell>
-
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      {r.personImg ? (
-                        <img
-                          src={r.personImg}
-                          alt={r.person}
-                          className="h-8 w-8 rounded-sm bg-slate-200 object-cover"
-                          loading="lazy"
-                          onError={(event) => {
-                            event.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-slate-200 text-xs font-semibold text-slate-600">
-                          {r.person
-                            ? r.person
-                                .split(" ")
-                                .map((w) => w[0])
-                                .join("")
-                                .slice(0, 2)
-                            : "UN"}
-                        </div>
-                      )}
-                      <div className="flex flex-col leading-tight">
-                        <span className="text-sm">{r.person}</span>
-                        {r.personRole ? (
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
-                            {r.personRole}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </TableCell>
-
-                  <TableCell>{r.qty}</TableCell>
-
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          className="gap-2"
-                          onClick={() => {
-                            setSelectedItem(r);
-                            setViewOpen(true);
-                          }}
-                        >
-                          <Eye className="h-4 w-4" /> View
-                        </DropdownMenuItem>
-
-                        <DropdownMenuItem
-                          className="gap-2"
-                          onClick={() => {
-                            setSelectedItem(r);
-                            setEditOpen(true);
-                          }}
-                        >
-                          <Edit className="h-4 w-4" /> Edit
-                        </DropdownMenuItem>
-
-                        <DropdownMenuItem
-                          className="gap-2 text-destructive"
-                          onClick={() => handleDelete(r.id, r.name)}
-                          disabled={deletingId === r.id || deletingId === r.sku}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          {deletingId === r.id || deletingId === r.sku
-                            ? "Deleting..."
-                            : "Delete"}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
+                  {item}
+                </Button>
+              ) : (
+                <Button key={item} variant="ghost" size="sm" disabled>
+                  …
+                </Button>
+              )
             )}
-          </TableBody>
-        </Table>
-      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center text-sm text-muted-foreground">
-          <span className="p-4">Row per page:</span>
-          <Select
-            value={String(rowsPerPage)}
-            onValueChange={(value) => {
-              setRowsPerPage(Number(value));
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="10">10</SelectItem>
-              <SelectItem value="25">25</SelectItem>
-              <SelectItem value="50">50</SelectItem>
-              <SelectItem value="100">100</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={currentPage === 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            Prev
-          </Button>
-
-          {pageItems.map((item, idx) =>
-            typeof item === "number" ? (
-              <Button
-                key={idx}
-                className={
-                  item === currentPage
-                    ? "bg-blue-600 text-white hover:bg-blue-700"
-                    : "bg-white text-slate-800 hover:bg-gray-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
-                }
-                size="sm"
-                onClick={() => setPage(item)}
-              >
-                {item}
-              </Button>
-            ) : (
-              <Button key={idx} variant="ghost" size="sm" disabled>
-                …
-              </Button>
-            )
-          )}
-
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={currentPage === totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          >
-            Next
-          </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={currentPage >= totalPages || loading}
+              onClick={() =>
+                setPage((previous) => Math.min(totalPages, previous + 1))
+              }
+            >
+              Next
+            </Button>
+          </div>
         </div>
       </div>
 
       <DynamicViewModal
         open={viewOpen}
         onOpenChange={setViewOpen}
-        title="Stock adjustment details"
-        description="Quick view of the stock adjustment information."
+        title="Stock Adjustment Details"
+        description="Complete stock adjustment and audit information."
         data={selectedItem}
         fields={viewFields}
         imageSrc={selectedItem?.image}
@@ -469,8 +577,8 @@ export default function StockAdjustment() {
         open={addOpen}
         onOpenChange={setAddOpen}
         title="Add Stock Adjustment"
-        description="Create a new stock adjustment entry."
-        initialData={{}}
+        description="Adjust product or batch stock with a recorded reason."
+        initialData={getStockAdjustmentInitialData()}
         fields={adjustmentFormFields}
         onSubmit={handleAddSave}
       />
@@ -479,11 +587,20 @@ export default function StockAdjustment() {
         open={editOpen}
         onOpenChange={setEditOpen}
         title="Edit Stock Adjustment"
-        description="Update the stock adjustment information."
-        initialData={selectedItem || {}}
+        description="The original stock effect will be reversed before the update is applied."
+        initialData={getStockAdjustmentInitialData(selectedItem)}
         fields={adjustmentFormFields}
         onSubmit={handleEditSave}
       />
+
+      {saving && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/20">
+          <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 text-sm shadow-lg dark:bg-slate-900">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Saving stock adjustment…
+          </div>
+        </div>
+      )}
 
       <Footer />
     </div>

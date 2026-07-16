@@ -15,6 +15,11 @@ export const deleteManageStock = async (id) => {
   return response.data;
 };
 
+export const getStockAdjustmentOptions = async () => {
+  const response = await api.get("/stock/adjustments/options");
+  return response.data.data;
+};
+
 export const getStockAdjustments = async (params = {}) => {
   const response = await api.get("/stock/adjustments", { params });
   return response.data.data;
