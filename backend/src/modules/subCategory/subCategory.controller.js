@@ -1,13 +1,10 @@
 const prisma = require("../../config/prisma");
-
-const getUploadedImageAsDataUrl = (file) => {
-  if (!file) return undefined;
-
-  const mimeType = file.mimetype || "image/jpeg";
-  const base64 = file.buffer.toString("base64");
-
-  return `data:${mimeType};base64,${base64}`;
-};
+const {
+  deleteManagedImageAfterRecordDelete,
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 const normalizeNullable = (value) => {
   if (value === undefined) return undefined;
@@ -136,7 +133,6 @@ const getSubCategoryById = async (req, res, next) => {
 const createSubCategory = async (req, res, next) => {
   try {
     const { name, categoryId, code, description, image, status } = req.body || {};
-    const uploadedImage = getUploadedImageAsDataUrl(req.file);
 
     if (!name || !categoryId) {
       return res.status(400).json({
@@ -172,25 +168,33 @@ const createSubCategory = async (req, res, next) => {
       return res.status(409).json({
         success: false,
         message: "Sub category code already exists",
-        data: {
-          subCategory: existingSubCategory,
-        },
+        data: { subCategory: existingSubCategory },
       });
     }
 
-    const subCategory = await prisma.subCategory.create({
-      data: {
-        companyId: req.user.companyId,
+    const subCategory = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(req.body, ["imageUrl", "image"]),
+      companyId: req.user.companyId,
+      entity: "subcategories",
+      context: {
+        subCategoryCode: finalCode,
+        subCategoryName: name,
         categoryId,
-        name,
-        code: finalCode,
-        description: normalizeNullable(description),
-        image: uploadedImage !== undefined ? uploadedImage : normalizeNullable(image),
-        status: normalizeBoolean(status, true),
       },
-      include: {
-        category: true,
-      },
+      persist: ({ image: imageValue }) =>
+        prisma.subCategory.create({
+          data: {
+            companyId: req.user.companyId,
+            categoryId,
+            name,
+            code: finalCode,
+            description: normalizeNullable(description),
+            image: imageValue,
+            status: normalizeBoolean(status, true),
+          },
+          include: { category: true },
+        }),
     });
 
     return res.status(201).json({
@@ -207,7 +211,6 @@ const updateSubCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { name, categoryId, code, description, image, status } = req.body || {};
-    const uploadedImage = getUploadedImageAsDataUrl(req.file);
 
     const existingSubCategory = await prisma.subCategory.findFirst({
       where: {
@@ -244,9 +247,7 @@ const updateSubCategory = async (req, res, next) => {
         where: {
           companyId: req.user.companyId,
           code,
-          NOT: {
-            id,
-          },
+          NOT: { id },
         },
       });
 
@@ -254,30 +255,40 @@ const updateSubCategory = async (req, res, next) => {
         return res.status(409).json({
           success: false,
           message: "Sub category code already exists",
-          data: {
-            subCategory: duplicateSubCategory,
-          },
+          data: { subCategory: duplicateSubCategory },
         });
       }
     }
 
-    const subCategory = await prisma.subCategory.update({
-      where: { id },
-      data: {
-        ...(name !== undefined && { name }),
-        ...(categoryId !== undefined && { categoryId }),
-        ...(code !== undefined && { code }),
-        ...(description !== undefined && { description: normalizeNullable(description) }),
-        ...(uploadedImage !== undefined
-          ? { image: uploadedImage }
-          : image !== undefined
-            ? { image: normalizeNullable(image) }
-            : {}),
-        ...(status !== undefined && { status: normalizeBoolean(status, existingSubCategory.status) }),
+    const subCategory = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(req.body, ["imageUrl", "image"]),
+      existingImage: existingSubCategory.image,
+      companyId: req.user.companyId,
+      entity: "subcategories",
+      context: {
+        subCategoryId: id,
+        subCategoryCode: code || existingSubCategory.code,
+        subCategoryName: name || existingSubCategory.name,
+        categoryId: categoryId || existingSubCategory.categoryId,
       },
-      include: {
-        category: true,
-      },
+      persist: ({ image: imageValue, imageChanged }) =>
+        prisma.subCategory.update({
+          where: { id },
+          data: {
+            ...(name !== undefined && { name }),
+            ...(categoryId !== undefined && { categoryId }),
+            ...(code !== undefined && { code }),
+            ...(description !== undefined && {
+              description: normalizeNullable(description),
+            }),
+            ...(imageChanged && { image: imageValue }),
+            ...(status !== undefined && {
+              status: normalizeBoolean(status, existingSubCategory.status),
+            }),
+          },
+          include: { category: true },
+        }),
     });
 
     return res.status(200).json({
@@ -301,9 +312,7 @@ const deleteSubCategory = async (req, res, next) => {
       },
       include: {
         _count: {
-          select: {
-            products: true,
-          },
+          select: { products: true },
         },
       },
     });
@@ -322,9 +331,8 @@ const deleteSubCategory = async (req, res, next) => {
       });
     }
 
-    await prisma.subCategory.delete({
-      where: { id },
-    });
+    await prisma.subCategory.delete({ where: { id } });
+    await deleteManagedImageAfterRecordDelete(existingSubCategory.image);
 
     return res.status(200).json({
       success: true,

@@ -1,24 +1,10 @@
 const prisma = require("../../config/prisma");
-
-const fileToDataUrl = (file) => {
-  if (!file || !file.buffer || !file.mimetype) return "";
-  return `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
-};
-
-const pickImageValue = (req, existingImage = undefined) => {
-  const uploadedImage = fileToDataUrl(req.file);
-  if (uploadedImage) return uploadedImage;
-
-  const bodyImage =
-    req.body.imageUrl !== undefined ? req.body.imageUrl : req.body.image;
-
-  if (bodyImage !== undefined) {
-    const imageText = String(bodyImage || "").trim();
-    return imageText || null;
-  }
-
-  return existingImage;
-};
+const {
+  deleteManagedImageAfterRecordDelete,
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 const toBoolean = (value, fallback = true) => {
   if (value === undefined || value === null || value === "") return fallback;
@@ -164,7 +150,6 @@ const getBillerById = async (req, res, next) => {
 const createBiller = async (req, res, next) => {
     try {
         const companyId = req.user.companyId;
-
         const {
             name,
             companyName,
@@ -175,8 +160,6 @@ const createBiller = async (req, res, next) => {
             status,
         } = req.body;
 
-        const image = pickImageValue(req, null);
-
         if (!name || !name.trim()) {
             return res.status(400).json({
                 success: false,
@@ -186,11 +169,7 @@ const createBiller = async (req, res, next) => {
 
         if (email) {
             const existingEmail = await prisma.biller.findFirst({
-                where: {
-                    companyId,
-                    email,
-                    deletedAt: null,
-                },
+                where: { companyId, email, deletedAt: null },
             });
 
             if (existingEmail) {
@@ -203,27 +182,33 @@ const createBiller = async (req, res, next) => {
 
         const code = await generateBillerCode(companyId);
 
-        const biller = await prisma.biller.create({
-            data: {
-                companyId,
-                code,
-                name: name.trim(),
-                companyName: companyName || null,
-                email: email || null,
-                phone: phone || null,
-                country: country || null,
-                image: image || null,
-                address: address || null,
-                status: toBoolean(status, true),
-            },
+        const biller = await persistWithManagedImage({
+            file: getUploadedFile(req, ["image"]),
+            bodyImage: getBodyImageValue(req.body),
+            companyId,
+            entity: "billers",
+            context: { billerCode: code, billerName: name.trim() },
+            persist: ({ image }) =>
+                prisma.biller.create({
+                    data: {
+                        companyId,
+                        code,
+                        name: name.trim(),
+                        companyName: companyName || null,
+                        email: email || null,
+                        phone: phone || null,
+                        country: country || null,
+                        image,
+                        address: address || null,
+                        status: toBoolean(status, true),
+                    },
+                }),
         });
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: "Biller created successfully",
-            data: {
-                biller,
-            },
+            data: { biller },
         });
     } catch (error) {
         next(error);
@@ -234,7 +219,6 @@ const updateBiller = async (req, res, next) => {
     try {
         const companyId = req.user.companyId;
         const { id } = req.params;
-
         const {
             name,
             companyName,
@@ -246,11 +230,7 @@ const updateBiller = async (req, res, next) => {
         } = req.body;
 
         const existingBiller = await prisma.biller.findFirst({
-            where: {
-                id,
-                companyId,
-                deletedAt: null,
-            },
+            where: { id, companyId, deletedAt: null },
         });
 
         if (!existingBiller) {
@@ -260,17 +240,13 @@ const updateBiller = async (req, res, next) => {
             });
         }
 
-        const image = pickImageValue(req, existingBiller.image);
-
         if (email) {
             const existingEmail = await prisma.biller.findFirst({
                 where: {
                     companyId,
                     email,
                     deletedAt: null,
-                    NOT: {
-                        id,
-                    },
+                    NOT: { id },
                 },
             });
 
@@ -282,28 +258,37 @@ const updateBiller = async (req, res, next) => {
             }
         }
 
-        const biller = await prisma.biller.update({
-            where: {
-                id,
+        const biller = await persistWithManagedImage({
+            file: getUploadedFile(req, ["image"]),
+            bodyImage: getBodyImageValue(req.body),
+            existingImage: existingBiller.image,
+            companyId,
+            entity: "billers",
+            context: {
+                billerId: id,
+                billerCode: existingBiller.code,
+                billerName: name || existingBiller.name,
             },
-            data: {
-                name: name?.trim(),
-                companyName: companyName || null,
-                email: email || null,
-                phone: phone || null,
-                country: country || null,
-                image,
-                address: address || null,
-                status: toBoolean(status, existingBiller.status),
-            },
+            persist: ({ image, imageChanged }) =>
+                prisma.biller.update({
+                    where: { id },
+                    data: {
+                        name: name?.trim(),
+                        companyName: companyName || null,
+                        email: email || null,
+                        phone: phone || null,
+                        country: country || null,
+                        ...(imageChanged && { image }),
+                        address: address || null,
+                        status: toBoolean(status, existingBiller.status),
+                    },
+                }),
         });
 
-        res.json({
+        return res.json({
             success: true,
             message: "Biller updated successfully",
-            data: {
-                biller,
-            },
+            data: { biller },
         });
     } catch (error) {
         next(error);
@@ -316,11 +301,7 @@ const deleteBiller = async (req, res, next) => {
         const { id } = req.params;
 
         const existingBiller = await prisma.biller.findFirst({
-            where: {
-                id,
-                companyId,
-                deletedAt: null,
-            },
+            where: { id, companyId, deletedAt: null },
         });
 
         if (!existingBiller) {
@@ -331,15 +312,15 @@ const deleteBiller = async (req, res, next) => {
         }
 
         await prisma.biller.update({
-            where: {
-                id,
-            },
+            where: { id },
             data: {
                 deletedAt: new Date(),
+                image: null,
             },
         });
+        await deleteManagedImageAfterRecordDelete(existingBiller.image);
 
-        res.json({
+        return res.json({
             success: true,
             message: "Biller deleted successfully",
         });

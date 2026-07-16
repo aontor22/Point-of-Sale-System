@@ -1,24 +1,10 @@
 const prisma = require("../../config/prisma");
-
-const fileToDataUrl = (file) => {
-  if (!file || !file.buffer || !file.mimetype) return "";
-  return `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
-};
-
-const pickImageValue = (req, existingImage = undefined) => {
-  const uploadedImage = fileToDataUrl(req.file);
-  if (uploadedImage) return uploadedImage;
-
-  const bodyImage =
-    req.body.imageUrl !== undefined ? req.body.imageUrl : req.body.image;
-
-  if (bodyImage !== undefined) {
-    const imageText = String(bodyImage || "").trim();
-    return imageText || null;
-  }
-
-  return existingImage;
-};
+const {
+  deleteManagedImageAfterRecordDelete,
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 const toBoolean = (value, fallback = true) => {
   if (value === undefined || value === null || value === "") return fallback;
@@ -127,7 +113,6 @@ const getSupplierById = async (req, res, next) => {
 const createSupplier = async (req, res, next) => {
   try {
     const { code, name, email, phone, country, status } = req.body;
-    const image = pickImageValue(req, null);
 
     if (!name) {
       return res.status(400).json({
@@ -149,23 +134,29 @@ const createSupplier = async (req, res, next) => {
       return res.status(409).json({
         success: false,
         message: "Supplier code already exists",
-        data: {
-          supplier: existingSupplier,
-        },
+        data: { supplier: existingSupplier },
       });
     }
 
-    const supplier = await prisma.supplier.create({
-      data: {
-        companyId: req.user.companyId,
-        code: finalCode,
-        name,
-        email,
-        phone,
-        country,
-        image,
-        status: toBoolean(status, true),
-      },
+    const supplier = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(req.body),
+      companyId: req.user.companyId,
+      entity: "suppliers",
+      context: { supplierCode: finalCode, supplierName: name },
+      persist: ({ image }) =>
+        prisma.supplier.create({
+          data: {
+            companyId: req.user.companyId,
+            code: finalCode,
+            name,
+            email,
+            phone,
+            country,
+            image,
+            status: toBoolean(status, true),
+          },
+        }),
     });
 
     return res.status(201).json({
@@ -197,8 +188,6 @@ const updateSupplier = async (req, res, next) => {
       });
     }
 
-    const image = pickImageValue(req, existingSupplier.image);
-
     if (code && code !== existingSupplier.code) {
       const duplicateSupplier = await prisma.supplier.findFirst({
         where: {
@@ -212,24 +201,35 @@ const updateSupplier = async (req, res, next) => {
         return res.status(409).json({
           success: false,
           message: "Supplier code already exists",
-          data: {
-            supplier: duplicateSupplier,
-          },
+          data: { supplier: duplicateSupplier },
         });
       }
     }
 
-    const supplier = await prisma.supplier.update({
-      where: { id },
-      data: {
-        ...(code !== undefined && { code }),
-        ...(name !== undefined && { name }),
-        ...(email !== undefined && { email }),
-        ...(phone !== undefined && { phone }),
-        ...(country !== undefined && { country }),
-        ...(image !== undefined && { image }),
-        ...(status !== undefined && { status: toBoolean(status) }),
+    const supplier = await persistWithManagedImage({
+      file: getUploadedFile(req, ["image"]),
+      bodyImage: getBodyImageValue(req.body),
+      existingImage: existingSupplier.image,
+      companyId: req.user.companyId,
+      entity: "suppliers",
+      context: {
+        supplierId: id,
+        supplierCode: code || existingSupplier.code,
+        supplierName: name || existingSupplier.name,
       },
+      persist: ({ image, imageChanged }) =>
+        prisma.supplier.update({
+          where: { id },
+          data: {
+            ...(code !== undefined && { code }),
+            ...(name !== undefined && { name }),
+            ...(email !== undefined && { email }),
+            ...(phone !== undefined && { phone }),
+            ...(country !== undefined && { country }),
+            ...(imageChanged && { image }),
+            ...(status !== undefined && { status: toBoolean(status) }),
+          },
+        }),
     });
 
     return res.status(200).json({
@@ -282,9 +282,8 @@ const deleteSupplier = async (req, res, next) => {
       });
     }
 
-    await prisma.supplier.delete({
-      where: { id },
-    });
+    await prisma.supplier.delete({ where: { id } });
+    await deleteManagedImageAfterRecordDelete(existingSupplier.image);
 
     return res.status(200).json({
       success: true,
