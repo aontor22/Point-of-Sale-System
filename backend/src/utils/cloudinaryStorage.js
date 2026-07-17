@@ -3,6 +3,7 @@ const {
   configureCloudinary,
   getCloudinaryEnv,
 } = require("../config/cloudinary");
+const { downloadRemoteImage } = require("./remoteImage");
 
 const DEFAULT_FOLDER_PREFIX = "zensoft-pos";
 const DEFAULT_MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -175,6 +176,34 @@ const uploadImage = async ({
   };
 };
 
+
+const importImageFromUrl = async ({
+  imageUrl,
+  companyId,
+  entity = "misc",
+  publicId,
+  context = {},
+} = {}) => {
+  const downloaded = await downloadRemoteImage({ imageUrl });
+  const uploadResult = await uploadImage({
+    file: downloaded.file,
+    companyId,
+    entity,
+    publicId,
+    context: {
+      ...context,
+      sourceHost: new URL(downloaded.sourceUrl).hostname,
+      sourceType: "remote-url",
+    },
+  });
+
+  return {
+    ...uploadResult,
+    sourceUrl: downloaded.sourceUrl,
+    sourceBytes: downloaded.bytes,
+  };
+};
+
 const extractManagedPublicId = (imageUrl) => {
   if (!imageUrl || typeof imageUrl !== "string") return null;
 
@@ -266,6 +295,7 @@ module.exports = {
   deleteImage,
   extractManagedPublicId,
   getFolderPrefix,
+  importImageFromUrl,
   rollbackUpload,
   sanitizePathSegment,
   uploadImage,
