@@ -14,7 +14,9 @@
     "migrate:deploy": "prisma migrate deploy",
     "safe:deploy": "node scripts/preflight.mjs && prisma migrate deploy && prisma generate",
     "test": "node --test",
-    "test:critical": "node --test"
+    "test:critical": "node --test",
+    "cloudinary:migrate-images:dry-run": "node scripts/migrate-base64-images-to-cloudinary.js --dry-run",
+    "cloudinary:migrate-images": "node scripts/migrate-base64-images-to-cloudinary.js --apply"
   },
   "keywords": [],
   "author": "",
