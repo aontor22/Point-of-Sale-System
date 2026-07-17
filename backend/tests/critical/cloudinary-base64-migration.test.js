@@ -5,6 +5,7 @@ const {
   MODEL_DEFINITIONS,
   buildBase64Where,
   getDeterministicPublicId,
+  getErrorDetails,
   parseDataImageUrl,
   parseOptions,
   resolveSelectedModels,
@@ -89,4 +90,35 @@ test("deterministic public IDs make interrupted migrations resumable", () => {
     getDeterministicPublicId({ modelKey: "product", recordId: "ABC-123" }),
     "legacy-product-abc-123"
   );
+});
+
+
+test("Cloudinary nested 404 responses are recognized as not-found errors", () => {
+  assert.deepEqual(
+    getErrorDetails({
+      error: {
+        message: "Resource not found",
+        http_code: 404,
+      },
+    }),
+    {
+      message: "Resource not found",
+      statusCode: 404,
+      code: "HTTP_404",
+    }
+  );
+});
+
+test("non-Error Cloudinary failures always produce a useful message", () => {
+  assert.deepEqual(getErrorDetails({ error: { http_code: 401 } }), {
+    message: "Unknown migration error",
+    statusCode: 401,
+    code: "HTTP_401",
+  });
+
+  assert.deepEqual(getErrorDetails("network timeout"), {
+    message: "network timeout",
+    statusCode: 0,
+    code: null,
+  });
 });

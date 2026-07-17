@@ -219,6 +219,50 @@ const buildBase64Where = ({ field, companyId, afterId } = {}) => ({
   [field]: { startsWith: "data:image/" },
 });
 
+
+const getErrorDetails = (error) => {
+  const nestedError =
+    error && typeof error === "object" && error.error
+      ? error.error
+      : null;
+
+  const message =
+    (typeof error === "string" && error.trim()) ||
+    error?.message ||
+    nestedError?.message ||
+    "Unknown migration error";
+
+  const statusCode = Number(
+    error?.http_code ||
+      error?.statusCode ||
+      nestedError?.http_code ||
+      nestedError?.statusCode ||
+      0
+  );
+
+  const code =
+    error?.code ||
+    nestedError?.code ||
+    (statusCode ? `HTTP_${statusCode}` : null);
+
+  return {
+    message,
+    statusCode: Number.isFinite(statusCode) ? statusCode : 0,
+    code,
+  };
+};
+
+const toMigrationError = (error) => {
+  if (error instanceof Error && error.message) return error;
+
+  const details = getErrorDetails(error);
+  const normalizedError = new Error(details.message);
+  normalizedError.code = details.code;
+  normalizedError.statusCode = details.statusCode || undefined;
+  normalizedError.cause = error;
+  return normalizedError;
+};
+
 const createJsonLineLogger = (customPath) => {
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   const logPath = path.resolve(
@@ -267,9 +311,9 @@ const getExistingCloudinaryAsset = async ({ publicId }) => {
       reused: true,
     };
   } catch (error) {
-    const statusCode = Number(error?.http_code || error?.statusCode || 0);
-    if (statusCode === 404) return null;
-    throw error;
+    const details = getErrorDetails(error);
+    if (details.statusCode === 404) return null;
+    throw toMigrationError(error);
   }
 };
 
@@ -457,8 +501,9 @@ const migrateModel = async ({
         );
       } catch (error) {
         failed += 1;
+        const details = getErrorDetails(error);
         console.error(
-          `  ✗ ${definition.label} ${record.id}: ${error.message}`
+          `  ✗ ${definition.label} ${record.id}: ${details.message}`
         );
         logger.write({
           level: "error",
@@ -466,11 +511,12 @@ const migrateModel = async ({
           model: definition.label,
           recordId: record.id,
           companyId: record.companyId,
-          code: error.code || null,
-          message: error.message,
+          code: details.code,
+          statusCode: details.statusCode || null,
+          message: details.message,
         });
 
-        if (options.stopOnError) throw error;
+        if (options.stopOnError) throw toMigrationError(error);
       }
 
       if (currentLimit !== null) {
@@ -609,7 +655,8 @@ if (require.main === module) {
     printHelp();
   } else {
     runMigration().catch((error) => {
-      console.error(`Migration stopped: ${error.message}`);
+      const details = getErrorDetails(error);
+      console.error(`Migration stopped: ${details.message}`);
       process.exitCode = 1;
     });
   }
@@ -620,6 +667,7 @@ module.exports = {
   MODEL_DEFINITIONS,
   buildBase64Where,
   getDeterministicPublicId,
+  getErrorDetails,
   normalizeModelKey,
   parseDataImageUrl,
   parseOptions,
