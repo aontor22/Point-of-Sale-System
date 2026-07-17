@@ -1,11 +1,16 @@
 const apiDocs = require("../docs/api.docs");
+const { version } = require("../../package.json");
 
 const swaggerSpec = {
-  openapi: "3.0.0",
+  openapi: "3.0.3",
   info: {
     title: "Zensoft POS Backend API",
-    version: "1.0.0",
-    description: "API documentation for Zensoft POS backend",
+    version,
+    description: [
+      "Complete OpenAPI documentation for the Zensoft POS backend.",
+      "All business endpoints are mounted below /api and use JWT bearer authentication unless an operation explicitly declares security: [].",
+      "Product, customer, supplier, biller, warehouse, brand and sub-category image inputs support company-scoped Cloudinary file uploads and secure external HTTP/HTTPS URL imports; Base64 image payloads are rejected for these entities.",
+    ].join(" "),
   },
   servers: [
     {
@@ -35,6 +40,7 @@ const swaggerSpec = {
     },
   ],
   paths: apiDocs.paths || {},
+  "x-documentation-audit": apiDocs["x-documentation-audit"] || undefined,
 };
 
 module.exports = swaggerSpec;
