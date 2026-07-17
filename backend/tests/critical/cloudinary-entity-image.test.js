@@ -34,6 +34,15 @@ const makeStorageMock = (overrides = {}) => ({
       "https://res.cloudinary.com/demo/image/upload/v1/zensoft-pos/companies/company-a/products/new-image.jpg",
     publicId: "zensoft-pos/companies/company-a/products/new-image",
   }),
+  importImageFromUrl: async () => ({
+    secureUrl:
+      "https://res.cloudinary.com/demo/image/upload/v1/zensoft-pos/companies/company-a/products/imported-image.jpg",
+    publicId: "zensoft-pos/companies/company-a/products/imported-image",
+  }),
+  extractManagedPublicId: (imageUrl) =>
+    String(imageUrl || "").includes("/zensoft-pos/companies/")
+      ? "zensoft-pos/companies/company-a/products/existing"
+      : null,
   rollbackUpload: async () => ({ deleted: true }),
   deleteImage: async () => ({ deleted: true }),
   ...overrides,
@@ -204,4 +213,114 @@ test("brand upload fields resolve the first available in-memory file", () => {
   );
 
   assert.equal(file, logoFile);
+});
+
+
+test("external body image URLs are imported before database persistence", async () => {
+  const events = [];
+  const helper = loadHelper(
+    makeStorageMock({
+      importImageFromUrl: async ({ imageUrl, companyId, entity }) => {
+        events.push(`import:${imageUrl}:${companyId}:${entity}`);
+        return {
+          secureUrl:
+            "https://res.cloudinary.com/demo/image/upload/v1/zensoft-pos/companies/company-a/products/imported.jpg",
+          publicId: "zensoft-pos/companies/company-a/products/imported",
+        };
+      },
+    })
+  );
+
+  await helper.persistWithManagedImage({
+    bodyImage: "https://images.example.org/item.png",
+    existingImage: null,
+    companyId: "company-a",
+    entity: "products",
+    persist: async ({ image, imageChanged }) => {
+      events.push("persist");
+      assert.equal(
+        image,
+        "https://res.cloudinary.com/demo/image/upload/v1/zensoft-pos/companies/company-a/products/imported.jpg"
+      );
+      assert.equal(imageChanged, true);
+      return { image };
+    },
+  });
+
+  assert.deepEqual(events, [
+    "import:https://images.example.org/item.png:company-a:products",
+    "persist",
+  ]);
+});
+
+test("an existing managed Cloudinary URL is not downloaded again", async () => {
+  let imported = false;
+  const helper = loadHelper(
+    makeStorageMock({
+      importImageFromUrl: async () => {
+        imported = true;
+        throw new Error("should not import");
+      },
+    })
+  );
+
+  const managedUrl =
+    "https://res.cloudinary.com/demo/image/upload/v1/zensoft-pos/companies/company-a/brands/brand.jpg";
+
+  await helper.persistWithManagedImage({
+    bodyImage: managedUrl,
+    existingImage: managedUrl,
+    companyId: "company-a",
+    entity: "brands",
+    persist: async ({ image, imageChanged }) => {
+      assert.equal(image, managedUrl);
+      assert.equal(imageChanged, false);
+      return {};
+    },
+  });
+
+  assert.equal(imported, false);
+});
+
+test("failed remote URL imports do not write to the database", async () => {
+  let persisted = false;
+  const helper = loadHelper(
+    makeStorageMock({
+      importImageFromUrl: async () => {
+        const error = new Error("private host blocked");
+        error.code = "REMOTE_IMAGE_PRIVATE_HOST";
+        error.statusCode = 400;
+        throw error;
+      },
+    })
+  );
+
+  await assert.rejects(
+    helper.persistWithManagedImage({
+      bodyImage: "http://127.0.0.1/image.png",
+      companyId: "company-a",
+      entity: "products",
+      persist: async () => {
+        persisted = true;
+      },
+    }),
+    (error) =>
+      error.code === "REMOTE_IMAGE_PRIVATE_HOST" && error.statusCode === 400
+  );
+
+  assert.equal(persisted, false);
+});
+
+test("non-HTTP image values are rejected", async () => {
+  const helper = loadHelper(makeStorageMock());
+
+  await assert.rejects(
+    helper.persistWithManagedImage({
+      bodyImage: "javascript:alert(1)",
+      companyId: "company-a",
+      entity: "products",
+      persist: async () => ({}),
+    }),
+    (error) => error.code === "CLOUDINARY_INVALID_IMAGE_URL"
+  );
 });

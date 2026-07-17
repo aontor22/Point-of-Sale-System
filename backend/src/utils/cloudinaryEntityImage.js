@@ -1,8 +1,11 @@
 const {
   deleteImage,
+  extractManagedPublicId,
+  importImageFromUrl,
   rollbackUpload,
   uploadImage,
 } = require("./cloudinaryStorage");
+const { isRemoteHttpImageUrl } = require("./remoteImage");
 
 const isBase64Image = (value) =>
   /^data:image\/[a-z0-9.+-]+;base64,/i.test(String(value || "").trim());
@@ -19,6 +22,15 @@ const normalizeBodyImage = (value) => {
       "Base64 images are not accepted. Upload the image as a file instead."
     );
     error.code = "CLOUDINARY_BASE64_NOT_ALLOWED";
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (!isRemoteHttpImageUrl(normalized)) {
+    const error = new Error(
+      "Image must be uploaded as a file or provided as an HTTP/HTTPS URL."
+    );
+    error.code = "CLOUDINARY_INVALID_IMAGE_URL";
     error.statusCode = 400;
     throw error;
   }
@@ -79,15 +91,34 @@ const persistWithManagedImage = async ({
   } else if (bodyImage !== undefined) {
     const rawBodyImage = String(bodyImage || "").trim();
 
-    // Existing legacy Base64 rows may be sent back unchanged by edit forms.
-    // Keep that value until the dedicated migration phase, but never accept a
-    // new or modified Base64 payload.
+    // Preserve an unchanged legacy Base64 value so old edit forms do not
+    // accidentally rewrite it. New Base64 values are still rejected.
     if (isBase64Image(rawBodyImage) && rawBodyImage === existingImage) {
       nextImage = existingImage;
       imageChanged = false;
     } else {
-      nextImage = normalizeBodyImage(bodyImage);
-      imageChanged = nextImage !== existingImage;
+      const normalizedImage = normalizeBodyImage(bodyImage);
+
+      if (!normalizedImage) {
+        nextImage = null;
+        imageChanged = nextImage !== existingImage;
+      } else if (extractManagedPublicId(normalizedImage)) {
+        // Already stored inside this application's managed Cloudinary folder.
+        nextImage = normalizedImage;
+        imageChanged = nextImage !== existingImage;
+      } else {
+        // External URLs are downloaded with SSRF protection, validated as an
+        // image, uploaded to the tenant folder, and only then persisted.
+        uploadResult = await importImageFromUrl({
+          imageUrl: normalizedImage,
+          companyId,
+          entity,
+          publicId,
+          context,
+        });
+        nextImage = uploadResult.secureUrl;
+        imageChanged = true;
+      }
     }
   }
 

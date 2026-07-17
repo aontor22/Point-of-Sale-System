@@ -60,6 +60,18 @@ const MODEL_DEFINITIONS = Object.freeze({
     field: "image",
     entity: "subcategories",
   },
+  user: {
+    delegate: "user",
+    label: "User",
+    field: "avatar",
+    entity: "users",
+  },
+  employee: {
+    delegate: "employee",
+    label: "Employee",
+    field: "photo",
+    entity: "employees",
+  },
 });
 
 const MODEL_ALIASES = Object.freeze({
@@ -234,10 +246,10 @@ const getErrorDetails = (error) => {
 
   const statusCode = Number(
     error?.http_code ||
-      error?.statusCode ||
-      nestedError?.http_code ||
-      nestedError?.statusCode ||
-      0
+    error?.statusCode ||
+    nestedError?.http_code ||
+    nestedError?.statusCode ||
+    0
   );
 
   const code =
@@ -267,11 +279,11 @@ const createJsonLineLogger = (customPath) => {
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
   const logPath = path.resolve(
     customPath ||
-      path.join(
-        process.cwd(),
-        "migration-logs",
-        `cloudinary-base64-migration-${timestamp}.jsonl`
-      )
+    path.join(
+      process.cwd(),
+      "migration-logs",
+      `cloudinary-base64-migration-${timestamp}.jsonl`
+    )
   );
 
   fs.mkdirSync(path.dirname(logPath), { recursive: true });
@@ -495,8 +507,7 @@ const migrateModel = async ({
         migrated += 1;
         bytes += result.bytes;
         console.log(
-          `  ✓ ${definition.label} ${record.id} → Cloudinary${
-            result.reusedAsset ? " (reused existing asset)" : ""
+          `  ✓ ${definition.label} ${record.id} → Cloudinary${result.reusedAsset ? " (reused existing asset)" : ""
           }`
         );
       } catch (error) {
