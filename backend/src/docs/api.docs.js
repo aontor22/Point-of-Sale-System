@@ -14,11 +14,11 @@ module.exports = {
     },
     {
       "name": "Billers",
-      "description": "Biller management APIs"
+      "description": "Biller management APIs. Create/update endpoints support managed Cloudinary file uploads and secure external URL imports."
     },
     {
       "name": "Brands",
-      "description": "Brand management APIs"
+      "description": "Brand management APIs. Create/update endpoints support managed Cloudinary file uploads and secure external URL imports."
     },
     {
       "name": "Categories",
@@ -30,7 +30,7 @@ module.exports = {
     },
     {
       "name": "Customers",
-      "description": "Customer management APIs"
+      "description": "Customer management APIs. Create/update endpoints support managed Cloudinary file uploads and secure external URL imports."
     },
     {
       "name": "Dashboard",
@@ -62,7 +62,7 @@ module.exports = {
     },
     {
       "name": "Products",
-      "description": "Product management APIs"
+      "description": "Product management APIs. Create/update endpoints support managed Cloudinary file uploads and secure external URL imports."
     },
     {
       "name": "Profile",
@@ -106,7 +106,7 @@ module.exports = {
     },
     {
       "name": "Sub Categories",
-      "description": "Sub category management APIs"
+      "description": "Sub category management APIs. Create/update endpoints support managed Cloudinary file uploads and secure external URL imports."
     },
     {
       "name": "Super Admin",
@@ -114,7 +114,7 @@ module.exports = {
     },
     {
       "name": "Suppliers",
-      "description": "Supplier management APIs"
+      "description": "Supplier management APIs. Create/update endpoints support managed Cloudinary file uploads and secure external URL imports."
     },
     {
       "name": "Topbar Messages",
@@ -134,7 +134,7 @@ module.exports = {
     },
     {
       "name": "Warehouses",
-      "description": "Warehouse management APIs"
+      "description": "Warehouse management APIs. Create/update endpoints support managed Cloudinary file uploads and secure external URL imports."
     },
     {
       "name": "Warranties",
@@ -414,8 +414,7 @@ module.exports = {
             "example": "Bangladesh"
           },
           "image": {
-            "type": "string",
-            "example": "https://example.com/biller.png"
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
           },
           "address": {
             "type": "string",
@@ -424,6 +423,13 @@ module.exports = {
           "status": {
             "type": "boolean",
             "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Alias of the image field."
           }
         }
       },
@@ -442,12 +448,18 @@ module.exports = {
             "example": "apple"
           },
           "image": {
-            "type": "string",
-            "example": "https://example.com/apple.png"
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
           },
           "status": {
             "type": "boolean",
             "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Alias of the image field."
           }
         }
       },
@@ -766,6 +778,16 @@ module.exports = {
           "status": {
             "type": "boolean",
             "example": true
+          },
+          "image": {
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Alias of the image field."
           }
         }
       },
@@ -1697,9 +1719,7 @@ module.exports = {
             "example": 0
           },
           "image": {
-            "type": "string",
-            "format": "binary",
-            "description": "Product image file. Max 5MB. Only image/* MIME types are allowed."
+            "$ref": "#/components/schemas/ManagedImageFile"
           },
           "warrantyId": {
             "type": "string",
@@ -1722,8 +1742,16 @@ module.exports = {
           "status": {
             "type": "boolean",
             "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Used when no image file is supplied."
           }
-        }
+        },
+        "description": "Multipart product payload. If both image and imageUrl are supplied, the uploaded file takes precedence."
       },
       "ProductPayload": {
         "type": "object",
@@ -1827,8 +1855,7 @@ module.exports = {
             "example": 10
           },
           "image": {
-            "type": "string",
-            "example": "https://example.com/product.png"
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
           },
           "warrantyId": {
             "type": "string",
@@ -1851,6 +1878,13 @@ module.exports = {
           "status": {
             "type": "boolean",
             "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Alias of the image field."
           }
         }
       },
@@ -2220,7 +2254,7 @@ module.exports = {
           }
         }
       },
-            "StockAlertSettingPayload": {
+      "StockAlertSettingPayload": {
         "type": "object",
         "required": [
           "quantityAlert"
@@ -2395,12 +2429,18 @@ module.exports = {
             "example": "Laptop items"
           },
           "image": {
-            "type": "string",
-            "example": "https://example.com/image.png"
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
           },
           "status": {
             "type": "boolean",
             "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Alias of the image field."
           }
         }
       },
@@ -2651,12 +2691,18 @@ module.exports = {
             "example": "Bangladesh"
           },
           "image": {
-            "type": "string",
-            "example": "https://example.com/supplier.png"
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
           },
           "status": {
             "type": "boolean",
             "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Alias of the image field."
           }
         }
       },
@@ -2804,6 +2850,16 @@ module.exports = {
           "status": {
             "type": "boolean",
             "example": true
+          },
+          "image": {
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Alias of the image field."
           }
         }
       },
@@ -2830,6 +2886,300 @@ module.exports = {
             "example": true
           }
         }
+      },
+      "ManagedImageUrlInput": {
+        "type": "string",
+        "format": "uri",
+        "nullable": true,
+        "example": "https://images.example.com/item.png",
+        "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected."
+      },
+      "ManagedImageFile": {
+        "type": "string",
+        "format": "binary",
+        "description": "Image file upload. Maximum 5 MB at the route layer; only image/* MIME types are accepted. The file is stored in the company-scoped Cloudinary folder."
+      },
+      "CustomerMultipartPayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CUS-001"
+          },
+          "name": {
+            "type": "string",
+            "example": "John Customer"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "customer@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801712345678"
+          },
+          "country": {
+            "type": "string",
+            "example": "Bangladesh"
+          },
+          "address": {
+            "type": "string",
+            "example": "Dhaka"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "image": {
+            "$ref": "#/components/schemas/ManagedImageFile"
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Used when no image file is supplied."
+          }
+        },
+        "description": "Multipart variant. If both a file and imageUrl are supplied, the uploaded file takes precedence."
+      },
+      "SupplierMultipartPayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "SUP-001"
+          },
+          "name": {
+            "type": "string",
+            "example": "ABC Supplier"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "supplier@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801712345678"
+          },
+          "country": {
+            "type": "string",
+            "example": "Bangladesh"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ManagedImageFile"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Used when no image file is supplied."
+          }
+        },
+        "description": "Multipart variant. If both a file and imageUrl are supplied, the uploaded file takes precedence."
+      },
+      "BillerMultipartPayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Main Biller"
+          },
+          "companyName": {
+            "type": "string",
+            "example": "Zensoft"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "biller@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801712345678"
+          },
+          "country": {
+            "type": "string",
+            "example": "Bangladesh"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ManagedImageFile"
+          },
+          "address": {
+            "type": "string",
+            "example": "Dhaka"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Used when no image file is supplied."
+          }
+        },
+        "description": "Multipart variant. If both a file and imageUrl are supplied, the uploaded file takes precedence."
+      },
+      "WarehouseMultipartPayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Main Warehouse"
+          },
+          "contactPerson": {
+            "type": "string",
+            "example": "John Doe"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+8801712345678"
+          },
+          "address": {
+            "type": "string",
+            "example": "Dhaka"
+          },
+          "totalProducts": {
+            "type": "number",
+            "example": 100
+          },
+          "stock": {
+            "type": "number",
+            "example": 500
+          },
+          "qty": {
+            "type": "number",
+            "example": 50
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "image": {
+            "$ref": "#/components/schemas/ManagedImageFile"
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Used when no image file is supplied."
+          }
+        },
+        "description": "Multipart variant. If both a file and imageUrl are supplied, the uploaded file takes precedence."
+      },
+      "BrandMultipartPayload": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Apple"
+          },
+          "slug": {
+            "type": "string",
+            "example": "apple"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ManagedImageFile"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Used when no image file is supplied."
+          },
+          "logoFile": {
+            "type": "string",
+            "format": "binary",
+            "description": "Image file upload. Maximum 5 MB at the route layer; only image/* MIME types are accepted. The file is stored in the company-scoped Cloudinary folder. Accepted brand-logo alias; image is the preferred field name."
+          },
+          "brandLogo": {
+            "type": "string",
+            "format": "binary",
+            "description": "Image file upload. Maximum 5 MB at the route layer; only image/* MIME types are accepted. The file is stored in the company-scoped Cloudinary folder. Accepted brand-logo alias; image is the preferred field name."
+          },
+          "imageUpload": {
+            "type": "string",
+            "format": "binary",
+            "description": "Image file upload. Maximum 5 MB at the route layer; only image/* MIME types are accepted. The file is stored in the company-scoped Cloudinary folder. Accepted brand-logo alias; image is the preferred field name."
+          },
+          "imageFile": {
+            "type": "string",
+            "format": "binary",
+            "description": "Image file upload. Maximum 5 MB at the route layer; only image/* MIME types are accepted. The file is stored in the company-scoped Cloudinary folder. Accepted brand-logo alias; image is the preferred field name."
+          }
+        },
+        "description": "Multipart variant. If both a file and imageUrl are supplied, the uploaded file takes precedence."
+      },
+      "SubCategoryMultipartPayload": {
+        "type": "object",
+        "required": [
+          "name",
+          "categoryId"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Laptop"
+          },
+          "categoryId": {
+            "type": "string",
+            "example": "category-id"
+          },
+          "code": {
+            "type": "string",
+            "example": "SUB-001"
+          },
+          "description": {
+            "type": "string",
+            "example": "Laptop items"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ManagedImageFile"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://images.example.com/item.png",
+            "description": "Public HTTP/HTTPS image URL. External URLs are downloaded server-side with SSRF protection, validated as image content, uploaded to the authenticated company's Cloudinary folder, and only the resulting managed Cloudinary URL is stored. Existing managed Cloudinary URLs are reused. Send null or an empty string to clear an existing image. Base64 data URLs are rejected. Used when no image file is supplied."
+          }
+        },
+        "description": "Multipart variant. If both a file and imageUrl are supplied, the uploaded file takes precedence."
       }
     }
   },
@@ -3500,18 +3850,34 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BillerPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BillerMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires billers.create permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. External URLs are securely imported into the company Cloudinary folder before the database record is saved. Managed Cloudinary URLs are reused, Base64 images are rejected, and uploaded files take precedence over URLs."
       }
     },
     "/billers/{id}": {
@@ -3601,6 +3967,16 @@ module.exports = {
                 }
               }
             }
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -3621,9 +3997,15 @@ module.exports = {
               "schema": {
                 "$ref": "#/components/schemas/BillerPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BillerMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires billers.update permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. Omitting both preserves the current image; null or an empty string clears it. A replacement is uploaded/imported before database persistence, and the previous managed Cloudinary asset is removed only after a successful save. Base64 image values are rejected."
       },
       "delete": {
         "summary": "Delete biller",
@@ -3762,18 +4144,34 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BrandPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires brands.create permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image (preferred), logoFile, brandLogo, imageUpload, or imageFile. External URLs are securely imported into the company Cloudinary folder before the database record is saved. Managed Cloudinary URLs are reused, Base64 images are rejected, and uploaded files take precedence over URLs."
       }
     },
     "/brands/{id}": {
@@ -3863,6 +4261,16 @@ module.exports = {
                 }
               }
             }
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -3883,9 +4291,15 @@ module.exports = {
               "schema": {
                 "$ref": "#/components/schemas/BrandPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires brands.update permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image (preferred), logoFile, brandLogo, imageUpload, or imageFile. Omitting both preserves the current image; null or an empty string clears it. A replacement is uploaded/imported before database persistence, and the previous managed Cloudinary asset is removed only after a successful save. Base64 image values are rejected."
       },
       "delete": {
         "summary": "Delete brand",
@@ -4512,18 +4926,34 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CustomerPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires customers.create permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. External URLs are securely imported into the company Cloudinary folder before the database record is saved. Managed Cloudinary URLs are reused, Base64 images are rejected, and uploaded files take precedence over URLs."
       }
     },
     "/customers/{id}": {
@@ -4613,6 +5043,16 @@ module.exports = {
                 }
               }
             }
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -4633,9 +5073,15 @@ module.exports = {
               "schema": {
                 "$ref": "#/components/schemas/CustomerPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires customers.update permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. Omitting both preserves the current image; null or an empty string clears it. A replacement is uploaded/imported before database persistence, and the previous managed Cloudinary asset is removed only after a successful save. Base64 image values are rejected."
       },
       "delete": {
         "summary": "Delete customer",
@@ -8911,6 +9357,16 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -8928,7 +9384,7 @@ module.exports = {
             }
           }
         },
-        "description": "Requires products.create permission. Supports JSON payload or multipart/form-data with image file field named image."
+        "description": "Requires products.create permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. External URLs are securely imported into the company Cloudinary folder before the database record is saved. Managed Cloudinary URLs are reused, Base64 images are rejected, and uploaded files take precedence over URLs."
       }
     },
     "/products/{id}": {
@@ -9018,6 +9474,16 @@ module.exports = {
                 }
               }
             }
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -9046,7 +9512,7 @@ module.exports = {
             }
           }
         },
-        "description": "Requires products.update permission. Supports JSON payload or multipart/form-data with image file field named image."
+        "description": "Requires products.update permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. Omitting both preserves the current image; null or an empty string clears it. A replacement is uploaded/imported before database persistence, and the previous managed Cloudinary asset is removed only after a successful save. Base64 image values are rejected."
       },
       "delete": {
         "summary": "Delete product",
@@ -14019,7 +14485,7 @@ module.exports = {
         }
       }
     },
-        "/stock/batches": {
+    "/stock/batches": {
       "get": {
         "tags": [
           "Stock"
@@ -15025,18 +15491,34 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SubCategoryPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/SubCategoryMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires subCategories.create permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. External URLs are securely imported into the company Cloudinary folder before the database record is saved. Managed Cloudinary URLs are reused, Base64 images are rejected, and uploaded files take precedence over URLs."
       }
     },
     "/sub-categories/{id}": {
@@ -15126,6 +15608,16 @@ module.exports = {
                 }
               }
             }
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -15146,9 +15638,15 @@ module.exports = {
               "schema": {
                 "$ref": "#/components/schemas/SubCategoryPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/SubCategoryMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires subCategories.update permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. Omitting both preserves the current image; null or an empty string clears it. A replacement is uploaded/imported before database persistence, and the previous managed Cloudinary asset is removed only after a successful save. Base64 image values are rejected."
       },
       "delete": {
         "summary": "Delete sub category",
@@ -16817,18 +17315,34 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SupplierPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires suppliers.create permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. External URLs are securely imported into the company Cloudinary folder before the database record is saved. Managed Cloudinary URLs are reused, Base64 images are rejected, and uploaded files take precedence over URLs."
       }
     },
     "/suppliers/{id}": {
@@ -16918,6 +17432,16 @@ module.exports = {
                 }
               }
             }
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -16938,9 +17462,15 @@ module.exports = {
               "schema": {
                 "$ref": "#/components/schemas/SupplierPayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires suppliers.update permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. Omitting both preserves the current image; null or an empty string clears it. A replacement is uploaded/imported before database persistence, and the previous managed Cloudinary asset is removed only after a successful save. Base64 image values are rejected."
       },
       "delete": {
         "summary": "Delete supplier",
@@ -17911,18 +18441,34 @@ module.exports = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/WarehousePayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires warehouses.create permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. External URLs are securely imported into the company Cloudinary folder before the database record is saved. Managed Cloudinary URLs are reused, Base64 images are rejected, and uploaded files take precedence over URLs."
       }
     },
     "/warehouses/{id}": {
@@ -18012,6 +18558,16 @@ module.exports = {
                 }
               }
             }
+          },
+          "413": {
+            "description": "Uploaded or remotely imported image exceeds the configured size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -18032,9 +18588,15 @@ module.exports = {
               "schema": {
                 "$ref": "#/components/schemas/WarehousePayload"
               }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseMultipartPayload"
+              }
             }
           }
-        }
+        },
+        "description": "Requires warehouses.update permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. Omitting both preserves the current image; null or an empty string clears it. A replacement is uploaded/imported before database persistence, and the previous managed Cloudinary asset is removed only after a successful save. Base64 image values are rejected."
       },
       "delete": {
         "summary": "Delete warehouse",
@@ -18347,5 +18909,16 @@ module.exports = {
         ]
       }
     }
+  },
+  "x-documentation-audit": {
+    "auditedAt": "2026-07-17",
+    "routeOperations": 275,
+    "routePaths": 174,
+    "tags": 35,
+    "notes": [
+      "Every Express API route under /api is represented in paths.",
+      "Cloudinary image behavior is documented for products, customers, suppliers, billers, warehouses, brands and sub-categories.",
+      "Legacy Base64 and external URL migration scripts are CLI maintenance tools and are intentionally not exposed as HTTP endpoints."
+    ]
   }
 };
