@@ -2,7 +2,6 @@
 
 A full-featured **Point of Sale (POS) web application** built with a React/Vite frontend and an Express/Prisma/PostgreSQL backend. The system includes inventory, products, stock, sales, POS checkout, purchases, people management, finance, HRM, promo management, reporting, settings, role-based access control, notifications, and Super Admin SaaS management.
 
-
 ---
 
 ## Live Preview
