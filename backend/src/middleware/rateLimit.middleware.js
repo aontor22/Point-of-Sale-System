@@ -1,7 +1,4 @@
 const getClientIp = (req = {}) => {
-  const forwarded = req.headers?.["x-forwarded-for"];
-  if (forwarded) return String(forwarded).split(",")[0].trim();
-
   return (
     req.ip ||
     req.socket?.remoteAddress ||
@@ -95,7 +92,7 @@ const loginRateLimit = createRateLimiter({
 const loginPreviewRateLimit = createRateLimiter({
   name: "auth-login-preview",
   windowMs: toPositiveInt(process.env.AUTH_PREVIEW_RATE_WINDOW_MS, 5 * 60 * 1000),
-  max: toPositiveInt(process.env.AUTH_PREVIEW_RATE_MAX, 60),
+  max: toPositiveInt(process.env.AUTH_PREVIEW_RATE_MAX, 20),
   keyGenerator: (req) => getClientIp(req) || "unknown",
   message: "Too many login preview requests. Please try again later.",
 });
