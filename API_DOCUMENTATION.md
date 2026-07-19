@@ -6,8 +6,8 @@ Generated from the checked project source and the runtime OpenAPI definition.
 
 - OpenAPI version: 3.0.3
 - Backend API version: 1.0.0
-- Documented route paths: 175
-- Documented HTTP operations: 276
+- Documented route paths: 177
+- Documented HTTP operations: 278
 - Tags/modules: 35
 - Route coverage: every Express route mounted below `/api` is documented.
 - Swagger UI: `/api/docs`
@@ -32,6 +32,10 @@ The create/update APIs for Products, Customers, Suppliers, Billers, Warehouses, 
 External URLs are validated with SSRF protection, downloaded, checked against their MIME type and file bytes, uploaded into the authenticated company's Cloudinary folder, and only then saved to the database. Existing managed Cloudinary URLs are reused. Base64 image values are rejected for these entities. On update, omitting image fields preserves the existing image; `null` or an empty string clears it. If both a file and URL are supplied, the file takes precedence.
 
 The Base64 and external-URL migration scripts are command-line maintenance tools, not HTTP API endpoints.
+
+## Production health monitoring
+
+`GET /health/live` is a public process liveness probe. `GET /health/ready` is the deployment readiness probe and returns `503` when the database is unavailable or when Cloudinary is required but not configured. `GET /health/details` remains protected by `settings.view`. Health responses disable caching and never return secret values.
 
 ## Report exports
 
@@ -205,12 +209,14 @@ Finance and accounts APIs
 
 ### Health
 
-API health check
+Production liveness, readiness and protected operational health APIs
 
 | Method | Endpoint | Access | Summary |
 |---|---|---|---|
-| GET | `/health` | **Public** | API health check |
-| GET | `/health/details` | Bearer JWT | Get detailed API and database health status |
+| GET | `/health` | **Public** | Backward-compatible API liveness check |
+| GET | `/health/live` | **Public** | Get service liveness status |
+| GET | `/health/ready` | **Public** | Get service readiness status |
+| GET | `/health/details` | Bearer JWT | Get detailed API, database, media and runtime health status |
 
 ### HRM
 

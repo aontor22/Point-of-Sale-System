@@ -12,6 +12,8 @@ const PUBLIC_ROUTES = new Set([
   "auth/auth.routes.js:GET:/login-preview",
   "auth/auth.routes.js:POST:/login",
   "health/health.routes.js:GET:/",
+  "health/health.routes.js:GET:/live",
+  "health/health.routes.js:GET:/ready",
   "pos/pos.routes.js:POST:/scan-sessions/:sessionId/scans",
 ]);
 
