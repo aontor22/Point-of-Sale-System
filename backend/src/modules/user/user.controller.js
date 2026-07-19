@@ -21,6 +21,39 @@ const USER_INCLUDE = {
   },
 };
 
+const USER_LIST_SELECT = {
+  id: true,
+  companyId: true,
+  userNo: true,
+  employeeId: true,
+  fullName: true,
+  email: true,
+  phone: true,
+  avatar: true,
+  roleId: true,
+  roleType: true,
+  departmentId: true,
+  status: true,
+  lastLoginAt: true,
+  joinedAt: true,
+  createdAt: true,
+  updatedAt: true,
+  company: { select: { id: true, name: true, email: true } },
+  department: { select: { id: true, name: true } },
+  role: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      permissions: {
+        select: {
+          permission: { select: { key: true } },
+        },
+      },
+    },
+  },
+};
+
 const formatUser = (user) => {
   const permissions = getUserPermissionKeys(user);
 
@@ -111,32 +144,40 @@ const getUsers = async (req, res, next) => {
       }),
     };
 
-    const [users, total, totalUsers, activeUsers, inactiveUsers, suspendedUsers] = await Promise.all([
+    const [users, total, statusCounts] = await Promise.all([
       prisma.user.findMany({
         where,
         skip,
         take: limitNumber,
         orderBy: { createdAt: "desc" },
-        include: USER_INCLUDE,
+        select: USER_LIST_SELECT,
       }),
       prisma.user.count({ where }),
-      prisma.user.count({ where: summaryWhere }),
-      prisma.user.count({ where: { ...summaryWhere, status: "ACTIVE" } }),
-      prisma.user.count({ where: { ...summaryWhere, status: "INACTIVE" } }),
-      prisma.user.count({ where: { ...summaryWhere, status: "SUSPENDED" } }),
+      prisma.user.groupBy({
+        by: ["status"],
+        where: summaryWhere,
+        _count: { _all: true },
+      }),
     ]);
+
+    const summary = statusCounts.reduce(
+      (result, item) => {
+        const count = item._count?._all || 0;
+        result.totalUsers += count;
+        if (item.status === "ACTIVE") result.activeUsers = count;
+        if (item.status === "INACTIVE") result.inactiveUsers = count;
+        if (item.status === "SUSPENDED") result.suspendedUsers = count;
+        return result;
+      },
+      { totalUsers: 0, activeUsers: 0, inactiveUsers: 0, suspendedUsers: 0 }
+    );
 
     return res.status(200).json({
       success: true,
       message: "Users fetched successfully",
       data: {
         users: users.map(formatUser),
-        summary: {
-          totalUsers,
-          activeUsers,
-          inactiveUsers,
-          suspendedUsers,
-        },
+        summary,
         pagination: {
           total,
           page: pageNumber,
