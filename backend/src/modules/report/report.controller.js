@@ -1,4 +1,5 @@
 const prisma = require("../../config/prisma");
+const { MAX_EXPORT_ROWS, createReportExport, getExportDefinition } = require("./report.export");
 
 const MONTHS = [
   "Jan",
@@ -920,6 +921,111 @@ const getAnnualReport = async (req, res, next) => {
   }
 };
 
+
+const REPORT_HANDLERS = Object.freeze({
+  sales: getSalesReport,
+  purchases: getPurchaseReport,
+  inventory: getInventoryReport,
+  invoices: getInvoiceReport,
+  suppliers: getSupplierReport,
+  customers: getCustomerReport,
+  products: getProductReport,
+  expenses: getExpenseReport,
+  incomes: getIncomeReport,
+  taxes: getTaxReport,
+  "profit-loss": getProfitLossReport,
+  annual: getAnnualReport,
+});
+
+const captureReportPayload = ({ handler, req }) =>
+  new Promise((resolve, reject) => {
+    let settled = false;
+    const exportReq = {
+      ...req,
+      query: {
+        ...req.query,
+        page: "1",
+        limit: String(MAX_EXPORT_ROWS + 1),
+      },
+    };
+
+    const captureResponse = {
+      statusCode: 200,
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      json(payload) {
+        if (settled) return payload;
+        settled = true;
+        if (this.statusCode >= 400 || payload?.success === false) {
+          const error = new Error(payload?.message || "Report export failed");
+          error.statusCode = this.statusCode;
+          reject(error);
+          return payload;
+        }
+        resolve(payload?.data || payload);
+        return payload;
+      },
+    };
+
+    Promise.resolve(
+      handler(exportReq, captureResponse, (error) => {
+        if (settled) return;
+        settled = true;
+        reject(error || new Error("Report export failed"));
+      })
+    ).catch((error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    });
+  });
+
+const exportReport = async (req, res, next) => {
+  try {
+    const reportKey = String(req.params.reportKey || "").trim().toLowerCase();
+    const definition = getExportDefinition(reportKey);
+    const handler = REPORT_HANDLERS[reportKey];
+
+    if (!definition || !handler) {
+      const error = new Error("Unsupported report type");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const payload = await captureReportPayload({ handler, req });
+    const total = Number(payload?.pagination?.total || payload?.rows?.length || 0);
+
+    if (total > MAX_EXPORT_ROWS) {
+      const error = new Error(
+        `Report export is limited to ${MAX_EXPORT_ROWS.toLocaleString()} rows. Narrow the filters and try again.`
+      );
+      error.statusCode = 413;
+      error.code = "REPORT_EXPORT_ROW_LIMIT";
+      throw error;
+    }
+
+    const file = await createReportExport({
+      reportKey,
+      format: req.query.format,
+      rows: payload?.rows || [],
+      summary: payload?.summary || {},
+    });
+
+    res.setHeader("Content-Type", file.contentType);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${file.filename.replace(/"/g, "")}"`
+    );
+    res.setHeader("Content-Length", String(file.buffer.length));
+    res.setHeader("Cache-Control", "private, no-store, max-age=0");
+    return res.status(200).send(file.buffer);
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getReportOptions,
   getSalesReport,
@@ -934,4 +1040,5 @@ module.exports = {
   getTaxReport,
   getProfitLossReport,
   getAnnualReport,
+  exportReport,
 };
