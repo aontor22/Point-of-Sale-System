@@ -7,9 +7,22 @@ export const getHrmOptions = async () => {
 
 const unwrap = (response, key) => response.data.data?.[key] ?? response.data.data;
 
+const prepareEmployeePayload = (payload = {}) => {
+  const { photoFile, ...body } = payload;
+  if (!(photoFile instanceof File)) return body;
+
+  const formData = new FormData();
+  Object.entries(body).forEach(([key, value]) => {
+    if (value === undefined) return;
+    formData.append(key, value === null ? "" : String(value));
+  });
+  formData.append("photo", photoFile);
+  return formData;
+};
+
 export const getEmployees = async (params = {}) => (await api.get("/hrm/employees", { params })).data.data;
-export const createEmployee = async (payload) => unwrap(await api.post("/hrm/employees", payload), "employee");
-export const updateEmployee = async (id, payload) => unwrap(await api.put(`/hrm/employees/${id}`, payload), "employee");
+export const createEmployee = async (payload) => unwrap(await api.post("/hrm/employees", prepareEmployeePayload(payload)), "employee");
+export const updateEmployee = async (id, payload) => unwrap(await api.put(`/hrm/employees/${id}`, prepareEmployeePayload(payload)), "employee");
 export const deleteEmployee = async (id) => api.delete(`/hrm/employees/${id}`);
 
 export const getAttendance = async (params = {}) => (await api.get("/hrm/attendance", { params })).data.data;

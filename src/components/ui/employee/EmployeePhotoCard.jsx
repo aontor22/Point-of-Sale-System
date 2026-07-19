@@ -16,56 +16,6 @@ import { User2, ChevronUpCircle, Info } from "lucide-react";
 import { Req } from "./Req";
 
 const MAX_UPLOAD_SIZE = 2 * 1024 * 1024;
-const MAX_OUTPUT_WIDTH = 600;
-const MAX_OUTPUT_HEIGHT = 600;
-const OUTPUT_QUALITY = 0.72;
-
-const compressImageFile = (file) => {
-  return new Promise((resolve, reject) => {
-    if (!file.type?.startsWith("image/")) {
-      reject(new Error("Please upload a valid image file."));
-      return;
-    }
-
-    if (file.size > MAX_UPLOAD_SIZE) {
-      reject(new Error("Photo size must be less than 2MB."));
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      const image = new Image();
-
-      image.onload = () => {
-        const scale = Math.min(
-          MAX_OUTPUT_WIDTH / image.width,
-          MAX_OUTPUT_HEIGHT / image.height,
-          1
-        );
-
-        const width = Math.max(1, Math.round(image.width * scale));
-        const height = Math.max(1, Math.round(image.height * scale));
-
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(image, 0, 0, width, height);
-
-        const compressedDataUrl = canvas.toDataURL("image/jpeg", OUTPUT_QUALITY);
-        resolve(compressedDataUrl);
-      };
-
-      image.onerror = () => reject(new Error("Failed to process image."));
-      image.src = String(reader.result || "");
-    };
-
-    reader.onerror = () => reject(new Error("Failed to read image file."));
-    reader.readAsDataURL(file);
-  });
-};
 
 export default function EmployeePhotoCard({ form = {}, update = () => {} }) {
   const [collapsed, setCollapsed] = React.useState(false);
@@ -83,19 +33,24 @@ export default function EmployeePhotoCard({ form = {}, update = () => {} }) {
     fileInputRef.current?.click();
   };
 
-  const handleFileChange = async (event) => {
+  const handleFileChange = (event) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
 
-    try {
-      setPhotoError("");
-      const compressedPhoto = await compressImageFile(file);
-      setPreview(compressedPhoto);
-      update("photo", compressedPhoto);
-    } catch (error) {
-      setPhotoError(error.message || "Photo upload failed.");
-      event.target.value = "";
+    if (!file.type?.startsWith("image/")) {
+      setPhotoError("Please upload a valid image file.");
+      return;
     }
+    if (file.size > MAX_UPLOAD_SIZE) {
+      setPhotoError("Photo size must be less than 2MB.");
+      return;
+    }
+
+    setPhotoError("");
+    setPreview(URL.createObjectURL(file));
+    update("photo", "");
+    update("photoFile", file);
   };
 
   const handlePhotoUrlChange = (event) => {
@@ -103,6 +58,7 @@ export default function EmployeePhotoCard({ form = {}, update = () => {} }) {
     setPhotoError("");
     setPreview(value);
     update("photo", value);
+    update("photoFile", null);
   };
 
   const photoValue = form.photo || "";
@@ -176,7 +132,7 @@ export default function EmployeePhotoCard({ form = {}, update = () => {} }) {
               </p>
             ) : (
               <p className="mt-2 text-[11px] text-slate-500 text-center">
-                Recommended size: 400 x 400 px. Max 2MB. Image will be compressed automatically.
+                Recommended size: 400 x 400 px. Max 2MB. The original file is uploaded securely and optimized by Cloudinary.
               </p>
             )}
           </div>

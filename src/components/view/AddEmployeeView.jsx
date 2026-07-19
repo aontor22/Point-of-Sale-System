@@ -17,6 +17,7 @@ import { appToast } from "@/components/ui/AppToast";
 
 const defaultForm = {
   photo: "",
+  photoFile: null,
   status: "ACTIVE",
   fullName: "",
   employeeNo: "",
@@ -85,6 +86,7 @@ export default function AddEmployeeForm() {
 
       const payload = {
         photo: form.photo || null,
+        photoFile: form.photoFile || null,
         status: form.status || "ACTIVE",
         fullName: form.fullName.trim(),
         employeeNo: form.employeeNo || undefined,

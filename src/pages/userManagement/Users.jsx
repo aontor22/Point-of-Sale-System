@@ -73,6 +73,7 @@ const emptyForm = {
   departmentId: "",
   status: "ACTIVE",
   avatar: "",
+  avatarFile: null,
 };
 
 const formatDate = (value) => {
@@ -112,54 +113,6 @@ const formatRelativeTime = (value) => {
 };
 
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
-
-const getInitials = (name = "") => {
-  const parts = String(name || "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-
-  if (!parts.length) return "US";
-  return parts
-    .slice(0, 2)
-    .map((part) => part.charAt(0))
-    .join("")
-    .toUpperCase();
-};
-
-const compressAvatarFile = (file) =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      const image = new Image();
-
-      image.onload = () => {
-        const maxSize = 360;
-        const ratio = Math.min(maxSize / image.width, maxSize / image.height, 1);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(Math.round(image.width * ratio), 1);
-        canvas.height = Math.max(Math.round(image.height * ratio), 1);
-
-        const context = canvas.getContext("2d");
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-        const compressed = canvas.toDataURL("image/jpeg", 0.78);
-        if (compressed.length > MAX_AVATAR_SIZE) {
-          reject(new Error("Image is too large. Please use an image below 2MB."));
-          return;
-        }
-
-        resolve(compressed);
-      };
-
-      image.onerror = () => reject(new Error("Invalid image file."));
-      image.src = reader.result;
-    };
-
-    reader.onerror = () => reject(new Error("Failed to read image file."));
-    reader.readAsDataURL(file);
-  });
 
 function UserAvatar({ user, size = "md" }) {
   const sizeClass = size === "lg" ? "h-12 w-12" : "h-9 w-9";
@@ -276,6 +229,7 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, o
         departmentId: editingUser.departmentId || editingUser.department?.id || "",
         status: editingUser.status || "ACTIVE",
         avatar: resolveAssetUrl(editingUser.avatar || editingUser.image || editingUser.photo || "", "", "users"),
+        avatarFile: null,
       });
     } else {
       setForm(emptyForm);
@@ -286,24 +240,23 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, o
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleAvatarChange = async (event) => {
+  const handleAvatarChange = (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
 
     if (!file) return;
-
     if (!file.type?.startsWith("image/")) {
       appToast.error("Please upload a valid image file");
       return;
     }
-
-    try {
-      const avatar = await compressAvatarFile(file);
-      updateField("avatar", avatar);
-      appToast.success("User image selected successfully");
-    } catch (error) {
-      appToast.error(error?.message || "Failed to process image");
+    if (file.size > MAX_AVATAR_SIZE) {
+      appToast.error("Image is too large. Please use an image below 2MB.");
+      return;
     }
+
+    updateField("avatarFile", file);
+    updateField("avatar", URL.createObjectURL(file));
+    appToast.success("User image selected successfully");
   };
 
   const handleSubmit = (event) => {
@@ -354,7 +307,7 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, o
                   <input type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
                 </label>
                 {form.avatar && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => updateField("avatar", "")}>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setForm((prev) => ({ ...prev, avatar: "", avatarFile: null }))}>
                     <X className="mr-2 h-4 w-4" /> Remove
                   </Button>
                 )}

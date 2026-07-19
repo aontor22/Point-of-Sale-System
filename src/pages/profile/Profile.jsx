@@ -16,43 +16,12 @@ const getInitials = (name = "") => {
   return parts.slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "US";
 };
 
-const compressImage = (file) => {
-  return new Promise((resolve, reject) => {
-    if (!file) return resolve(null);
-
-    if (!file.type.startsWith("image/")) {
-      reject(new Error("Please select a valid image file"));
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxSize = 420;
-        const ratio = Math.min(maxSize / img.width, maxSize / img.height, 1);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * ratio);
-        canvas.height = Math.round(img.height * ratio);
-
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.72));
-      };
-      img.onerror = () => reject(new Error("Failed to process image"));
-      img.src = reader.result;
-    };
-    reader.onerror = () => reject(new Error("Failed to read image"));
-    reader.readAsDataURL(file);
-  });
-};
-
 export default function Profile() {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState(null);
-  const [form, setForm] = useState({ fullName: "", email: "", phone: "", avatar: "" });
+  const [form, setForm] = useState({ fullName: "", email: "", phone: "", avatar: "", avatarFile: null });
   const [passwordForm, setPasswordForm] = useState(emptyPasswordForm);
 
   const roleLabel = useMemo(() => {
@@ -69,6 +38,7 @@ export default function Profile() {
         email: user?.email || "",
         phone: user?.phone || "",
         avatar: resolveAssetUrl(user?.avatar || user?.image || user?.photo || "", "", "users"),
+        avatarFile: null,
       });
     } catch (error) {
       appToast.error(error?.response?.data?.message || t("Failed to load profile"));
@@ -81,20 +51,25 @@ export default function Profile() {
     loadProfile();
   }, []);
 
-  const handleImage = async (event) => {
+  const handleImage = (event) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
 
-    try {
-      const image = await compressImage(file);
-      if (image?.length > 2 * 1024 * 1024) {
-        appToast.error(t("Image is too large. Please choose a smaller image."));
-        return;
-      }
-      setForm((prev) => ({ ...prev, avatar: image }));
-    } catch (error) {
-      appToast.error(error.message || t("Failed to upload image"));
+    if (!file.type?.startsWith("image/")) {
+      appToast.error(t("Please select a valid image file"));
+      return;
     }
+    if (file.size > 2 * 1024 * 1024) {
+      appToast.error(t("Image is too large. Please choose a smaller image."));
+      return;
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      avatar: URL.createObjectURL(file),
+      avatarFile: file,
+    }));
   };
 
   const handleProfileSave = async (event) => {
