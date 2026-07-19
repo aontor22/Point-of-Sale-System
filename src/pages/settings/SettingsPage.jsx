@@ -29,7 +29,13 @@ import {
 } from "@/services/settingsService";
 import { useCurrency } from "@/context/CurrencyContext";
 import { saveCurrencyRates, resetCurrencyRates } from "@/services/currencyService";
-import { downloadCompanyBackup, getBackupCompanies, getBackupHistory, previewBackupRestore } from "@/services/backupService";
+import {
+  downloadCompanyBackup,
+  getBackupCompanies,
+  getBackupHistory,
+  getStoredBackupDownload,
+  previewBackupRestore,
+} from "@/services/backupService";
 import { useLanguage } from "@/context/LanguageContext";
 
 const inputClass =
@@ -291,6 +297,7 @@ export default function SettingsPage() {
   const [loadingBackupCompanies, setLoadingBackupCompanies] = useState(false);
   const [backupHistory, setBackupHistory] = useState([]);
   const [loadingBackupHistory, setLoadingBackupHistory] = useState(false);
+  const [downloadingBackupId, setDownloadingBackupId] = useState("");
   const [verifyingBackup, setVerifyingBackup] = useState(false);
   const [previewingRestore, setPreviewingRestore] = useState(false);
   const [restorePreview, setRestorePreview] = useState(null);
@@ -438,6 +445,42 @@ export default function SettingsPage() {
   useEffect(() => {
     setRestorePreview(null);
   }, [selectedBackupCompanyId]);
+
+  const handleDownloadStoredBackup = async (item) => {
+    if (!item?.id || !item?.downloadAvailable) return;
+
+    try {
+      setDownloadingBackupId(item.id);
+      const data = await getStoredBackupDownload(
+        item.id,
+        selectedBackupCompanyId
+      );
+
+      if (!data?.downloadUrl) {
+        throw new Error("Scheduled backup download link was not returned");
+      }
+
+      const link = document.createElement("a");
+      link.href = data.downloadUrl;
+      link.rel = "noopener";
+      link.target = "_blank";
+      link.download =
+        data.fileName || item?.metadata?.fileName || "zensoft-pos-backup.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      appToast.success(t("Scheduled backup download started"));
+    } catch (error) {
+      console.error("Failed to download scheduled backup", error);
+      appToast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          t("Failed to download scheduled backup")
+      );
+    } finally {
+      setDownloadingBackupId("");
+    }
+  };
 
   const handleVerifyBackup = async (event) => {
     const file = event.target.files?.[0];
@@ -865,7 +908,7 @@ export default function SettingsPage() {
                   <History className="h-5 w-5 text-blue-600" />
                   <div>
                     <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("Recent Backup History")}</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{t("Latest successful downloads for the selected company.")}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{t("Latest successful manual and scheduled backups for the selected company.")}</p>
                   </div>
                 </div>
                 <button
@@ -905,12 +948,33 @@ export default function SettingsPage() {
                           {item.userName || t("User")} · {formatBackupDate(item.createdAt)}
                         </p>
                       </div>
-                      <div className="text-left md:text-right">
-                        <p className="text-xs font-medium text-emerald-600">{t("Verified export")}</p>
-                        {item?.metadata?.checksum && (
-                          <p className="mt-1 font-mono text-[10px] text-slate-400">
-                            {String(item.metadata.checksum).slice(0, 12)}…
+                      <div className="flex items-center gap-3 md:justify-end">
+                        <div className="text-left md:text-right">
+                          <p className="text-xs font-medium text-emerald-600">
+                            {item.backupType === "scheduled"
+                              ? t("Scheduled backup")
+                              : t("Verified export")}
                           </p>
+                          {item?.metadata?.checksum && (
+                            <p className="mt-1 font-mono text-[10px] text-slate-400">
+                              {String(item.metadata.checksum).slice(0, 12)}…
+                            </p>
+                          )}
+                        </div>
+                        {item.downloadAvailable && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadStoredBackup(item)}
+                            disabled={downloadingBackupId === item.id}
+                            className="inline-flex items-center gap-1 rounded-md border border-blue-200 px-2.5 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-50 disabled:opacity-60 dark:border-blue-900/60 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                          >
+                            {downloadingBackupId === item.id ? (
+                              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Download className="h-3.5 w-3.5" />
+                            )}
+                            {t("Download")}
+                          </button>
                         )}
                       </div>
                     </div>
