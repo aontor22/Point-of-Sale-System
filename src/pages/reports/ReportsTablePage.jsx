@@ -36,9 +36,14 @@ import ProductsHeader from "@/components/ui/ProductHeader";
 import RefreshButtons from "@/components/ui/RefreshButton";
 import ButtonComponent from "@/components/ui/ChangeButton";
 
-import { getReportData, getReportOptions } from "@/services/reportService";
+import {
+  downloadReportExport,
+  getReportData,
+  getReportOptions,
+} from "@/services/reportService";
 import { resolveAssetUrl } from "@/lib/api";
 import { useCurrency } from "@/context/CurrencyContext";
+import { appToast } from "@/components/ui/AppToast";
 
 const defaultSummaryIcons = [ShoppingCart, DollarSign, UsersRound, Package];
 
@@ -321,6 +326,7 @@ function ReportCell({ row, column, formatMoney }) {
 export default function ReportsTablePage({ config }) {
   const { formatMoney } = useCurrency();
   const [loading, setLoading] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState("");
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({});
   const [pagination, setPagination] = useState({
@@ -410,6 +416,19 @@ export default function ReportsTablePage({ config }) {
     loadReport(1, Number(value));
   };
 
+  const handleExport = async (format) => {
+    try {
+      setExportingFormat(format);
+      const filename = await downloadReportExport(config.reportKey, format, filters);
+      appToast.success(`${filename} downloaded successfully`);
+    } catch (error) {
+      console.error(`Failed to export ${config.title}`, error);
+      appToast.error(error?.message || "Failed to export report");
+    } finally {
+      setExportingFormat("");
+    }
+  };
+
   return (
     <div className="space-y-4">
       <ProductsDate />
@@ -458,7 +477,12 @@ export default function ReportsTablePage({ config }) {
           </h3>
 
           <div className="ml-auto flex items-center gap-2">
-            <ExportsButtonSale />
+            <ExportsButtonSale
+              onExportPdf={() => handleExport("pdf")}
+              onExportXls={() => handleExport("xlsx")}
+              onExportCsv={() => handleExport("csv")}
+              loadingFormat={exportingFormat}
+            />
           </div>
         </div>
 
