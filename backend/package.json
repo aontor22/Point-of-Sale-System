@@ -18,7 +18,9 @@
     "cloudinary:migrate-images:dry-run": "node scripts/migrate-base64-images-to-cloudinary.js --dry-run",
     "cloudinary:migrate-images": "node scripts/migrate-base64-images-to-cloudinary.js --apply",
     "cloudinary:migrate-external-urls:dry-run": "node scripts/migrate-external-image-urls-to-cloudinary.js --dry-run",
-    "cloudinary:migrate-external-urls": "node scripts/migrate-external-image-urls-to-cloudinary.js --apply"
+    "cloudinary:migrate-external-urls": "node scripts/migrate-external-image-urls-to-cloudinary.js --apply",
+    "backup:scheduled:dry-run": "node scripts/run-scheduled-backups.js --dry-run",
+    "backup:scheduled": "node scripts/run-scheduled-backups.js"
   },
   "keywords": [],
   "author": "",

@@ -1,5 +1,8 @@
 const { createHash } = require("crypto");
 const prisma = require("../../config/prisma");
+const {
+  createScheduledBackupDownloadUrl,
+} = require("./backup.storage");
 
 const SENSITIVE_KEY_PATTERN = /(password|secret|token|api[-_ ]?key|private[-_ ]?key|credential)/i;
 
@@ -304,7 +307,9 @@ const getBackupHistory = async (req, res, next) => {
       where: {
         companyId,
         module: "backup",
-        action: "export",
+        action: {
+          in: ["export", "scheduled_export"],
+        },
         status: "SUCCESS",
       },
       orderBy: {
@@ -313,6 +318,7 @@ const getBackupHistory = async (req, res, next) => {
       take: 20,
       select: {
         id: true,
+        action: true,
         userId: true,
         userName: true,
         roleName: true,
@@ -326,7 +332,116 @@ const getBackupHistory = async (req, res, next) => {
       success: true,
       message: "Backup history fetched successfully",
       data: {
-        history,
+        history: history.map((item) => ({
+          ...item,
+          backupType:
+            item.action === "scheduled_export" ? "scheduled" : "manual",
+          downloadAvailable:
+            item.action === "scheduled_export" &&
+            item?.metadata?.storage === "cloudinary-authenticated-raw" &&
+            Boolean(item?.metadata?.publicId),
+        })),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getStoredBackupDownload = async (req, res, next) => {
+  try {
+    const backupId = String(req.params?.backupId || "").trim();
+    const requestedCompanyId = String(req.query?.companyId || "").trim();
+    const superAdmin = isSuperAdminUser(req.user);
+
+    if (!backupId) {
+      return res.status(400).json({
+        success: false,
+        message: "Backup history ID is required",
+      });
+    }
+
+    if (
+      requestedCompanyId &&
+      !superAdmin &&
+      requestedCompanyId !== req.user?.companyId
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot download another company's backup",
+      });
+    }
+
+    if (!superAdmin && !req.user?.companyId) {
+      return res.status(400).json({
+        success: false,
+        message: "A company-scoped account is required",
+      });
+    }
+
+    const historyItem = await prisma.auditLog.findFirst({
+      where: {
+        id: backupId,
+        module: "backup",
+        action: "scheduled_export",
+        status: "SUCCESS",
+        ...(superAdmin
+          ? requestedCompanyId
+            ? { companyId: requestedCompanyId }
+            : {}
+          : { companyId: req.user.companyId }),
+      },
+      select: {
+        id: true,
+        companyId: true,
+        metadata: true,
+        createdAt: true,
+      },
+    });
+
+    const publicId = historyItem?.metadata?.publicId;
+    const storage = historyItem?.metadata?.storage;
+
+    if (
+      !historyItem ||
+      storage !== "cloudinary-authenticated-raw" ||
+      !publicId
+    ) {
+      return res.status(404).json({
+        success: false,
+        message: "Stored scheduled backup not found",
+      });
+    }
+
+    const downloadUrl = createScheduledBackupDownloadUrl({
+      publicId,
+    });
+
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({
+      success: true,
+      message: "Temporary backup download link created",
+      data: {
+        backupId: historyItem.id,
+        companyId: historyItem.companyId,
+        fileName:
+          historyItem?.metadata?.fileName ||
+          `zensoft-pos-scheduled-backup-${new Date(
+            historyItem.createdAt
+          )
+            .toISOString()
+            .slice(0, 10)}.json`,
+        downloadUrl,
+        expiresInSeconds: Math.min(
+          Math.max(
+            Number.parseInt(
+              process.env.BACKUP_DOWNLOAD_URL_TTL_SECONDS || "300",
+              10
+            ) || 300,
+            1
+          ),
+          3600
+        ),
       },
     });
   } catch (error) {
@@ -620,35 +735,37 @@ const exportCompanyBackup = async (req, res, next) => {
     const fileName = `${sanitizeFileName(company.name)}-pos-backup-${date}.json`;
     const payload = JSON.stringify(backup, jsonReplacer, 2);
 
-    try {
-      await prisma.auditLog.create({
-        data: {
-          companyId,
-          userId: req.user.id,
-          userName: req.user.fullName || req.user.email || "User",
-          roleName: req.user.role?.name || req.user.roleType || null,
-          module: "backup",
-          action: "export",
-          method: req.method,
-          path: req.originalUrl,
-          status: "SUCCESS",
-          statusCode: 200,
-          entityType: "Company",
-          entityId: company.id,
-          description: `Company backup downloaded for ${company.name}`,
-          ipAddress: req.ip || req.socket?.remoteAddress || null,
-          userAgent: req.get("user-agent") || null,
-          metadata: {
-            fileName,
-            checksum: backup.integrity.sha256,
-            targetCompanyId: company.id,
-            targetCompanyName: company.name,
-            recordCounts,
+    if (!req.backupContext?.skipAudit) {
+      try {
+        await prisma.auditLog.create({
+          data: {
+            companyId,
+            userId: req.user.id,
+            userName: req.user.fullName || req.user.email || "User",
+            roleName: req.user.role?.name || req.user.roleType || null,
+            module: "backup",
+            action: "export",
+            method: req.method,
+            path: req.originalUrl,
+            status: "SUCCESS",
+            statusCode: 200,
+            entityType: "Company",
+            entityId: company.id,
+            description: `Company backup downloaded for ${company.name}`,
+            ipAddress: req.ip || req.socket?.remoteAddress || null,
+            userAgent: req.get("user-agent") || null,
+            metadata: {
+              fileName,
+              checksum: backup.integrity.sha256,
+              targetCompanyId: company.id,
+              targetCompanyName: company.name,
+              recordCounts,
+            },
           },
-        },
-      });
-    } catch (auditError) {
-      console.error("Failed to write backup audit history", auditError);
+        });
+      } catch (auditError) {
+        console.error("Failed to write backup audit history", auditError);
+      }
     }
 
     res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -664,6 +781,7 @@ const exportCompanyBackup = async (req, res, next) => {
 module.exports = {
   getBackupCompanies,
   getBackupHistory,
+  getStoredBackupDownload,
   previewBackupRestore,
   exportCompanyBackup,
 };

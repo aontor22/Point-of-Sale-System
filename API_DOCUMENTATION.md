@@ -6,8 +6,8 @@ Generated from the checked project source and the runtime OpenAPI definition.
 
 - OpenAPI version: 3.0.3
 - Backend API version: 1.0.0
-- Documented route paths: 177
-- Documented HTTP operations: 278
+- Documented route paths: 178
+- Documented HTTP operations: 279
 - Tags/modules: 35
 - Route coverage: every Express route mounted below `/api` is documented.
 - Swagger UI: `/api/docs`
@@ -32,6 +32,12 @@ The create/update APIs for Products, Customers, Suppliers, Billers, Warehouses, 
 External URLs are validated with SSRF protection, downloaded, checked against their MIME type and file bytes, uploaded into the authenticated company's Cloudinary folder, and only then saved to the database. Existing managed Cloudinary URLs are reused. Base64 image values are rejected for these entities. On update, omitting image fields preserves the existing image; `null` or an empty string clears it. If both a file and URL are supplied, the file takes precedence.
 
 The Base64 and external-URL migration scripts are command-line maintenance tools, not HTTP API endpoints.
+
+
+## Automated backup scheduling
+
+The backup settings page controls `autoBackup`, `backupFrequency` and `backupRetentionDays`. The scheduled runner stores due backups as authenticated Cloudinary raw JSON assets, records success or failure in AuditLog, expires old assets according to retention settings, and exposes a permission-protected short-lived download link from backup history. Run the scheduler hourly; the command itself decides whether each enabled company is due.
+
 
 ## Production health monitoring
 
@@ -88,13 +94,14 @@ Authentication APIs
 
 ### Backup & Restore
 
-Company-scoped backup export, history, integrity verification and safe restore preview APIs
+Company-scoped manual and scheduled backups, authenticated storage downloads, history, integrity verification and safe restore preview APIs
 
 | Method | Endpoint | Access | Summary |
 |---|---|---|---|
 | GET | `/backup/companies` | Bearer JWT | List companies available for backup |
 | GET | `/backup/export` | Bearer JWT | Download a company-scoped JSON backup |
-| GET | `/backup/history` | Bearer JWT | Get recent company backup download history |
+| GET | `/backup/history` | Bearer JWT | Get recent manual and scheduled backup history |
+| GET | `/backup/history/{backupId}/download` | Bearer JWT | Create a temporary download link for a stored scheduled backup |
 | POST | `/backup/restore/preview` | Bearer JWT | Validate a backup file before restore |
 
 ### Billers
