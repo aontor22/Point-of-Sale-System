@@ -46,7 +46,7 @@ module.exports = {
     },
     {
       "name": "Health",
-      "description": "API health check"
+      "description": "Production liveness, readiness and protected operational health APIs"
     },
     {
       "name": "HRM",
@@ -6870,7 +6870,7 @@ module.exports = {
     },
     "/health": {
       "get": {
-        "summary": "API health check",
+        "summary": "Backward-compatible API liveness check",
         "tags": [
           "Health"
         ],
@@ -6886,7 +6886,8 @@ module.exports = {
             }
           }
         },
-        "security": []
+        "security": [],
+        "description": "Public lightweight process check. This endpoint does not test database readiness; deployment health checks should use /health/ready."
       }
     },
     "/health/details": {
@@ -6895,7 +6896,7 @@ module.exports = {
           "Health"
         ],
         "summary": "Get detailed API and database health status",
-        "description": "Requires settings.view permission. Checks API uptime, database connectivity/latency and the presence of key environment variables without exposing secret values.",
+        "description": "Requires settings.view permission. Reports API uptime, bounded database connectivity/latency, memory use, release metadata and Cloudinary readiness without exposing secret values.",
         "responses": {
           "200": {
             "description": "System health check passed",
@@ -6924,6 +6925,60 @@ module.exports = {
             }
           }
         }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Get service liveness status",
+        "description": "Public liveness probe for uptime monitors. Returns 200 while the Node process can respond and never exposes secrets.",
+        "responses": {
+          "200": {
+            "description": "Service process is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Get service readiness status",
+        "description": "Public deployment readiness probe. Checks database connectivity with a bounded timeout and verifies Cloudinary configuration when CLOUDINARY_REQUIRED=true. Returns 503 when the service should not receive traffic.",
+        "responses": {
+          "200": {
+            "description": "Service is ready to receive traffic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service is not ready to receive traffic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
       }
     },
     "/hrm/attendance": {
@@ -14327,33 +14382,6 @@ module.exports = {
         }
       }
     },
-    "/stock/adjustments/options": {
-      "get": {
-        "tags": [
-          "Stock"
-        ],
-        "summary": "Get company-scoped stock adjustment options",
-        "description": "Requires stock.view. Returns active products, product batches, warehouses and stores for the authenticated company.",
-        "responses": {
-          "200": {
-            "description": "Stock adjustment options fetched successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden - requires stock.view"
-          }
-        }
-      }
-    },
     "/stock/adjustments": {
       "get": {
         "summary": "List stock adjustment history",
@@ -14582,6 +14610,33 @@ module.exports = {
           },
           "409": {
             "description": "The original increase cannot be reversed because its stock has already been consumed"
+          }
+        }
+      }
+    },
+    "/stock/adjustments/options": {
+      "get": {
+        "tags": [
+          "Stock"
+        ],
+        "summary": "Get company-scoped stock adjustment options",
+        "description": "Requires stock.view. Returns active products, product batches, warehouses and stores for the authenticated company.",
+        "responses": {
+          "200": {
+            "description": "Stock adjustment options fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.view"
           }
         }
       }
@@ -19013,11 +19068,12 @@ module.exports = {
   },
   "x-documentation-audit": {
     "auditedAt": "2026-07-17",
-    "routeOperations": 276,
-    "routePaths": 175,
+    "routeOperations": 278,
+    "routePaths": 177,
     "tags": 35,
     "notes": [
       "Every Express API route under /api is represented in paths.",
+      "Public liveness and readiness probes support deployment monitoring without exposing secrets.",
       "Report exports are permission-protected, company-scoped and available as PDF, XLSX and CSV.",
       "Cloudinary image behavior is documented for products, customers, suppliers, billers, warehouses, brands and sub-categories.",
       "Legacy Base64 and external URL migration scripts are CLI maintenance tools and are intentionally not exposed as HTTP endpoints."
