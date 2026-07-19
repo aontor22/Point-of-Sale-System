@@ -10,6 +10,10 @@ const backupUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: 25 * 1024 * 1024,
+    files: 1,
+    fields: 10,
+    parts: 11,
+    fieldSize: 256 * 1024,
   },
   fileFilter: (_req, file, callback) => {
     const isJson =

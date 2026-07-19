@@ -16,8 +16,6 @@ const SENSITIVE_KEYS = new Set([
 const safeString = (value = "") => String(value || "").trim();
 
 const getClientIp = (req = {}) => {
-  const forwarded = req.headers?.["x-forwarded-for"];
-  if (forwarded) return String(forwarded).split(",")[0].trim();
   return req.ip || req.socket?.remoteAddress || req.connection?.remoteAddress || "";
 };
 

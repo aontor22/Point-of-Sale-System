@@ -991,13 +991,23 @@ const findByName = async (model, companyId, name) => {
   });
 };
 
+const MAX_IMPORT_ROWS = 5000;
+
 const parseImportWorkbook = (file) => {
   const workbook = XLSX.read(file.buffer, { type: "buffer" });
   const sheetName = workbook.SheetNames[0];
-  return XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {
+  const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {
     defval: "",
     raw: false,
   });
+
+  if (rows.length > MAX_IMPORT_ROWS) {
+    const error = new Error(`Import files may contain at most ${MAX_IMPORT_ROWS} product rows`);
+    error.statusCode = 413;
+    throw error;
+  }
+
+  return rows;
 };
 
 const buildLookup = async (model, companyId) => {

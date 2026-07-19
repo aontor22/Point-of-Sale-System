@@ -1,10 +1,41 @@
 const express = require("express");
 const multer = require("multer");
 const memoryStorage = multer.memoryStorage();
-const upload = multer({ storage: memoryStorage });
+const spreadsheetExtensions = new Set([".xlsx", ".xls", ".csv"]);
+const spreadsheetMimeTypes = new Set([
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+  "text/csv",
+  "application/csv",
+  "application/octet-stream",
+]);
+const upload = multer({
+  storage: memoryStorage,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    files: 1,
+    fields: 10,
+    parts: 11,
+    fieldSize: 256 * 1024,
+  },
+  fileFilter: (_req, file, cb) => {
+    const extension = require("path").extname(file.originalname || "").toLowerCase();
+    const supported =
+      spreadsheetExtensions.has(extension) &&
+      spreadsheetMimeTypes.has(String(file.mimetype || "").toLowerCase());
+
+    cb(supported ? null : new Error("Only XLSX, XLS, or CSV files are allowed"), supported);
+  },
+});
 const productImageUpload = multer({
   storage: memoryStorage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 1,
+    fields: 100,
+    parts: 101,
+    fieldSize: 256 * 1024,
+  },
   fileFilter: (_req, file, cb) => {
     if (!file.mimetype || !file.mimetype.startsWith("image/")) {
       cb(new Error("Only image files are allowed for product image"));
