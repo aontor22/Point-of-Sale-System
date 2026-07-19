@@ -85,6 +85,8 @@ const MODEL_ALIASES = Object.freeze({
   "sub-categories": "subcategory",
   subcategories: "subcategory",
   subcategory: "subcategory",
+  users: "user",
+  employees: "employee",
 });
 
 const DATA_URL_PATTERN = /^data:(image\/[a-z0-9.+-]+);base64,([a-z0-9+/=\r\n]+)$/i;

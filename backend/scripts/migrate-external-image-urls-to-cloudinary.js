@@ -62,6 +62,18 @@ const MODEL_DEFINITIONS = Object.freeze({
     field: "image",
     entity: "subcategories",
   },
+  user: {
+    delegate: "user",
+    label: "User",
+    field: "avatar",
+    entity: "users",
+  },
+  employee: {
+    delegate: "employee",
+    label: "Employee",
+    field: "photo",
+    entity: "employees",
+  },
 });
 
 const MODEL_ALIASES = Object.freeze({
@@ -75,6 +87,8 @@ const MODEL_ALIASES = Object.freeze({
   "sub-categories": "subcategory",
   subcategories: "subcategory",
   subcategory: "subcategory",
+  users: "user",
+  employees: "employee",
 });
 
 const sleep = (milliseconds) =>

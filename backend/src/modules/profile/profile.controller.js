@@ -1,6 +1,11 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../../config/prisma");
 const { getUserPermissionKeys } = require("../../middleware/permission.middleware");
+const {
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 const PROFILE_INCLUDE = {
   company: true,
@@ -99,7 +104,6 @@ const updateProfile = async (req, res, next) => {
     }
 
     if (phone !== undefined) data.phone = phone ? String(phone).trim() : null;
-    if (avatar !== undefined) data.avatar = avatar || null;
 
     if (email !== undefined) {
       const normalizedEmail = String(email).trim().toLowerCase();
@@ -121,10 +125,32 @@ const updateProfile = async (req, res, next) => {
       data.email = normalizedEmail;
     }
 
-    const user = await prisma.user.update({
+    const existingUser = await prisma.user.findUnique({
       where: { id: req.user.id },
-      data,
-      include: PROFILE_INCLUDE,
+      select: { id: true, companyId: true, avatar: true, email: true },
+    });
+
+    if (!existingUser) {
+      return res.status(404).json({ success: false, message: "Profile not found" });
+    }
+
+    const user = await persistWithManagedImage({
+      file: getUploadedFile(req, ["avatar"]),
+      bodyImage: getBodyImageValue(req.body, ["avatarUrl", "avatar"]),
+      existingImage: existingUser.avatar,
+      companyId: existingUser.companyId || `platform-user-${existingUser.id}`,
+      entity: "users",
+      publicId: existingUser.id,
+      context: { userId: existingUser.id, userEmail: data.email || existingUser.email },
+      persist: ({ image: avatarValue, imageChanged }) =>
+        prisma.user.update({
+          where: { id: req.user.id },
+          data: {
+            ...data,
+            ...(imageChanged && { avatar: avatarValue }),
+          },
+          include: PROFILE_INCLUDE,
+        }),
     });
 
     return res.status(200).json({

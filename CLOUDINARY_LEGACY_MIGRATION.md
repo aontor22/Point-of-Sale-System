@@ -67,3 +67,8 @@ npm run cloudinary:migrate-images -- --models=product,brand,subcategory
 - Every migrated or failed record is written to a JSONL log in `backend/migration-logs/`.
 
 Do not commit migration logs or environment files.
+
+
+## User and employee media
+
+The migration model set includes `user` (`User.avatar`) and `employee` (`Employee.photo`). Use `--models=user,employee` to target only these records.
