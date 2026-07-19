@@ -316,7 +316,7 @@ const seedSuperAdminTables = async () => {
 const getActor = (req) => ({
   actorName: req.user?.fullName || req.user?.email || "System User",
   actorRole: String(req.user?.roleType || req.user?.role?.name || "User").replace(/_/g, " "),
-  ipAddress: req.ip || req.headers["x-forwarded-for"] || null,
+  ipAddress: req.ip || null,
 });
 
 const createActivityLog = async (req, module, action, title, description, status = "Success") => {
