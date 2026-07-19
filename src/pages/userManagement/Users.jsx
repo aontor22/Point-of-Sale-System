@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Edit,
   Eye,
@@ -62,6 +62,19 @@ import { resolveAssetUrl } from "@/lib/api";
 
 const ROLE_TYPES = ["SUPER_ADMIN", "ADMIN", "MANAGER", "CASHIER", "STAFF", "SUPERVISOR"];
 const STATUS_OPTIONS = ["ACTIVE", "INACTIVE", "SUSPENDED"];
+
+const getInitials = (name = "") => {
+  const initials = String(name)
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
+
+  return initials || "U";
+};
 
 const emptyForm = {
   fullName: "",
@@ -458,6 +471,8 @@ export default function Users() {
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 10, totalPages: 1 });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const requestControllerRef = useRef(null);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -491,8 +506,13 @@ export default function Users() {
     }
   };
 
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async () => {
+    requestControllerRef.current?.abort();
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
+
     setLoading(true);
+    setLoadError("");
     try {
       const data = await getUsers({
         search: search || undefined,
@@ -500,17 +520,23 @@ export default function Users() {
         roleId: roleId === "all" ? undefined : roleId,
         page,
         limit: rowsPerPage,
-      });
+      }, { signal: controller.signal });
+
+      if (controller.signal.aborted) return;
       setUsers(data.users || []);
       setSummary(data.summary || { totalUsers: 0, activeUsers: 0, inactiveUsers: 0, suspendedUsers: 0 });
       setPagination(data.pagination || { total: 0, page, limit: rowsPerPage, totalPages: 1 });
     } catch (error) {
+      if (controller.signal.aborted || error?.code === "ERR_CANCELED") return;
       console.error("Failed to load users", error);
-      appToast.error(error?.response?.data?.message || "Failed to load users");
+      const message = error?.code === "ECONNABORTED"
+        ? "The user request timed out. Please try again."
+        : error?.response?.data?.message || "Failed to load users. Please try again.";
+      setLoadError(message);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  };
+  }, [search, status, roleId, page, rowsPerPage]);
 
   useEffect(() => {
     loadRoles();
@@ -521,8 +547,11 @@ export default function Users() {
     const timer = setTimeout(() => {
       loadUsers();
     }, 250);
-    return () => clearTimeout(timer);
-  }, [search, status, roleId, page, rowsPerPage]);
+    return () => {
+      clearTimeout(timer);
+      requestControllerRef.current?.abort();
+    };
+  }, [loadUsers]);
 
   useEffect(() => {
     setSelectedUserIds((prev) => prev.filter((id) => users.some((user) => user.id === id)));
@@ -693,6 +722,17 @@ export default function Users() {
                 <TableRow>
                   <TableCell colSpan={11} className="h-32 text-center">
                     <Loader2 className="mx-auto h-5 w-5 animate-spin text-blue-600" />
+                  </TableCell>
+                </TableRow>
+              ) : loadError ? (
+                <TableRow>
+                  <TableCell colSpan={11} className="h-40 text-center">
+                    <div className="flex flex-col items-center gap-3">
+                      <p className="text-sm text-red-600">{loadError}</p>
+                      <Button type="button" variant="outline" onClick={loadUsers}>
+                        Retry
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : users.length === 0 ? (

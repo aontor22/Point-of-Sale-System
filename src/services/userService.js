@@ -1,5 +1,7 @@
 import api from "@/lib/api";
 
+const USER_LIST_TIMEOUT_MS = 20000;
+
 const prepareUserPayload = (payload = {}) => {
   const { avatarFile, ...body } = payload;
   if (!(avatarFile instanceof File)) return body;
@@ -13,8 +15,12 @@ const prepareUserPayload = (payload = {}) => {
   return formData;
 };
 
-export const getUsers = async (params = {}) => {
-  const response = await api.get("/users", { params });
+export const getUsers = async (params = {}, options = {}) => {
+  const response = await api.get("/users", {
+    params,
+    signal: options.signal,
+    timeout: USER_LIST_TIMEOUT_MS,
+  });
   return response.data.data;
 };
 
