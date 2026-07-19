@@ -10,7 +10,7 @@ module.exports = {
     },
     {
       "name": "Backup & Restore",
-      "description": "Company-scoped backup export, history, integrity verification and safe restore preview APIs"
+      "description": "Company-scoped manual and scheduled backups, authenticated storage downloads, history, integrity verification and safe restore preview APIs"
     },
     {
       "name": "Billers",
@@ -3661,8 +3661,8 @@ module.exports = {
         "tags": [
           "Backup & Restore"
         ],
-        "summary": "Get recent company backup download history",
-        "description": "Requires settings.update. Returns the latest 20 successful backup exports stored in AuditLog. Non-Super Admin users cannot request another company.",
+        "summary": "Get recent manual and scheduled backup history",
+        "description": "Requires settings.update. Returns the latest 20 successful manual downloads and scheduled Cloudinary backups stored in AuditLog. Scheduled items include downloadAvailable when an authenticated raw asset is present. Non-Super Admin users cannot request another company.",
         "parameters": [
           {
             "in": "query",
@@ -3689,6 +3689,112 @@ module.exports = {
           },
           "403": {
             "description": "You cannot view backup history for another company",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/backup/history/{backupId}/download": {
+      "get": {
+        "tags": [
+          "Backup & Restore"
+        ],
+        "summary": "Create a temporary download link for a stored scheduled backup",
+        "description": "Requires settings.update. Validates company ownership and returns a short-lived signed Cloudinary download URL for a scheduled backup stored as an authenticated raw JSON asset. Manual browser downloads are not stored and therefore cannot be downloaded from history.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "backupId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "AuditLog ID of the scheduled backup."
+          },
+          {
+            "in": "query",
+            "name": "companyId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional company filter for Super Admin. Normal users may only use their own company."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Temporary signed download URL created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "backupId": {
+                          "type": "string"
+                        },
+                        "companyId": {
+                          "type": "string"
+                        },
+                        "fileName": {
+                          "type": "string",
+                          "example": "demo-retail-pos-backup-2026-07-19.json"
+                        },
+                        "downloadUrl": {
+                          "type": "string",
+                          "format": "uri",
+                          "description": "Short-lived signed Cloudinary download URL."
+                        },
+                        "expiresInSeconds": {
+                          "type": "integer",
+                          "example": 300
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Backup ID or company scope is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not authorized to download another company backup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Stored scheduled backup not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -19068,12 +19174,13 @@ module.exports = {
   },
   "x-documentation-audit": {
     "auditedAt": "2026-07-17",
-    "routeOperations": 278,
-    "routePaths": 177,
+    "routeOperations": 279,
+    "routePaths": 178,
     "tags": 35,
     "notes": [
       "Every Express API route under /api is represented in paths.",
       "Public liveness and readiness probes support deployment monitoring without exposing secrets.",
+      "Scheduled company backups are stored as authenticated raw Cloudinary assets and exposed only through permission-protected temporary download links.",
       "Report exports are permission-protected, company-scoped and available as PDF, XLSX and CSV.",
       "Cloudinary image behavior is documented for products, customers, suppliers, billers, warehouses, brands and sub-categories.",
       "Legacy Base64 and external URL migration scripts are CLI maintenance tools and are intentionally not exposed as HTTP endpoints."

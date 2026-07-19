@@ -2,7 +2,13 @@ const express = require("express");
 const multer = require("multer");
 const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
-const { getBackupCompanies, getBackupHistory, previewBackupRestore, exportCompanyBackup } = require("./backup.controller");
+const {
+  getBackupCompanies,
+  getBackupHistory,
+  getStoredBackupDownload,
+  previewBackupRestore,
+  exportCompanyBackup,
+} = require("./backup.controller");
 
 const router = express.Router();
 
@@ -31,6 +37,12 @@ const backupUpload = multer({
 
 router.get("/companies", auth, permission("settings.update"), getBackupCompanies);
 router.get("/history", auth, permission("settings.update"), getBackupHistory);
+router.get(
+  "/history/:backupId/download",
+  auth,
+  permission("settings.update"),
+  getStoredBackupDownload
+);
 router.post("/restore/preview", auth, permission("settings.update"), backupUpload.single("backup"), previewBackupRestore);
 router.get("/export", auth, permission("settings.update"), exportCompanyBackup);
 
