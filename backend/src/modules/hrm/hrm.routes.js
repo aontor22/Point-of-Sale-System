@@ -1,6 +1,7 @@
 const express = require("express");
 const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
+const { createImageUpload } = require("../../middleware/imageUpload.middleware");
 const {
   getHrmOptions,
   getDepartments,
@@ -38,12 +39,28 @@ const {
 } = require("./hrm.controller");
 
 const router = express.Router();
+const employeePhotoUpload = createImageUpload({
+  fieldName: "photo",
+  label: "employee photo",
+});
 
 router.get("/options", auth, permission("hrm.view"), getHrmOptions);
 
 router.get("/employees", auth, permission("hrm.view"), getEmployees);
-router.post("/employees", auth, permission("hrm.create"), createEmployee);
-router.put("/employees/:id", auth, permission("hrm.update"), updateEmployee);
+router.post(
+  "/employees",
+  auth,
+  permission("hrm.create"),
+  employeePhotoUpload,
+  createEmployee
+);
+router.put(
+  "/employees/:id",
+  auth,
+  permission("hrm.update"),
+  employeePhotoUpload,
+  updateEmployee
+);
 router.delete("/employees/:id", auth, permission("hrm.delete"), deleteEmployee);
 
 router.get("/attendance", auth, permission("hrm.view"), getAttendance);

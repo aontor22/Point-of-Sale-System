@@ -24,12 +24,15 @@ Protected endpoints require `Authorization: Bearer <JWT>`. Public operations are
 
 ## Managed image inputs
 
-The create/update APIs for Products, Customers, Suppliers, Billers, Warehouses, Brands and Sub Categories support both:
+The create/update APIs for Products, Customers, Suppliers, Billers, Warehouses, Brands, Sub Categories, Users, Profile and Employees support managed Cloudinary media:
 
-- `application/json` using `image` or `imageUrl` with a public HTTP/HTTPS image URL.
-- `multipart/form-data` using an image file. `image` is the primary field; Brands also accept `logoFile`, `brandLogo`, `imageUpload` and `imageFile`.
+- Business entities use `image`/`imageUrl`.
+- Users and Profile use `avatar`/`avatarUrl`.
+- Employees use `photo`/`photoUrl`.
+- `application/json` accepts a public HTTP/HTTPS URL.
+- `multipart/form-data` accepts the matching image file field. Brands also accept `logoFile`, `brandLogo`, `imageUpload` and `imageFile`.
 
-External URLs are validated with SSRF protection, downloaded, checked against their MIME type and file bytes, uploaded into the authenticated company's Cloudinary folder, and only then saved to the database. Existing managed Cloudinary URLs are reused. Base64 image values are rejected for these entities. On update, omitting image fields preserves the existing image; `null` or an empty string clears it. If both a file and URL are supplied, the file takes precedence.
+External URLs are validated with SSRF protection, downloaded, checked against their MIME type and file bytes, uploaded into the authenticated company's Cloudinary folder, and only then saved to the database. Existing managed Cloudinary URLs are reused. Base64 image values are rejected for all managed image fields, including user avatars and employee photos. On update, omitting image fields preserves the existing image; `null` or an empty string clears it. If both a file and URL are supplied, the file takes precedence.
 
 The Base64 and external-URL migration scripts are command-line maintenance tools, not HTTP API endpoints.
 

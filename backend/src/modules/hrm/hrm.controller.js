@@ -1,5 +1,11 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const {
+  deleteManagedImageAfterRecordDelete,
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 const toNumber = (value) => Number(value || 0);
 const toDate = (value) => (value ? new Date(value) : new Date());
@@ -413,31 +419,39 @@ const getEmployees = async (req, res, next) => {
 const createEmployee = async (req, res, next) => {
   try {
     const employeeNo = req.body.employeeNo || `EMP-${Date.now().toString().slice(-6)}`;
-    const employee = await prisma.employee.create({
-      data: {
-        companyId: req.user.companyId,
-        employeeNo,
-        fullName: req.body.fullName,
-        photo: req.body.photo || null,
-        email: req.body.email || null,
-        phone: req.body.phone || null,
-        startDate: toDate(req.body.startDate),
-        departmentId: req.body.departmentId || null,
-        positionId: req.body.positionId || null,
-        monthlySalary: req.body.monthlySalary ? Number(req.body.monthlySalary) : null,
-        employmentType: normalizeEnum(req.body.employmentType, EMPLOYMENT_TYPES, "FULL_TIME"),
-        streetAddress: req.body.streetAddress || null,
-        city: req.body.city || null,
-        state: req.body.state || null,
-        zipCode: req.body.zipCode || null,
-        country: req.body.country || null,
-        emergencyContactName: req.body.emergencyContactName || null,
-        emergencyRelationship: req.body.emergencyRelationship || null,
-        emergencyPhone: req.body.emergencyPhone || null,
-        notes: req.body.notes || null,
-        status: normalizeEnum(req.body.status, EMPLOYEE_STATUSES, "ACTIVE"),
-      },
-      include: { department: true, position: true },
+    const employee = await persistWithManagedImage({
+      file: getUploadedFile(req, ["photo"]),
+      bodyImage: getBodyImageValue(req.body, ["photoUrl", "photo"]),
+      companyId: req.user.companyId,
+      entity: "employees",
+      context: { employeeNo, employeeName: req.body.fullName },
+      persist: ({ image: photoValue }) =>
+        prisma.employee.create({
+          data: {
+            companyId: req.user.companyId,
+            employeeNo,
+            fullName: req.body.fullName,
+            photo: photoValue,
+            email: req.body.email || null,
+            phone: req.body.phone || null,
+            startDate: toDate(req.body.startDate),
+            departmentId: req.body.departmentId || null,
+            positionId: req.body.positionId || null,
+            monthlySalary: req.body.monthlySalary ? Number(req.body.monthlySalary) : null,
+            employmentType: normalizeEnum(req.body.employmentType, EMPLOYMENT_TYPES, "FULL_TIME"),
+            streetAddress: req.body.streetAddress || null,
+            city: req.body.city || null,
+            state: req.body.state || null,
+            zipCode: req.body.zipCode || null,
+            country: req.body.country || null,
+            emergencyContactName: req.body.emergencyContactName || null,
+            emergencyRelationship: req.body.emergencyRelationship || null,
+            emergencyPhone: req.body.emergencyPhone || null,
+            notes: req.body.notes || null,
+            status: normalizeEnum(req.body.status, EMPLOYEE_STATUSES, "ACTIVE"),
+          },
+          include: { department: true, position: true },
+        }),
     });
     return res.status(201).json({ success: true, message: "Employee created successfully", data: { employee: normalizeDecimalRow(employee) } });
   } catch (error) {
@@ -449,32 +463,48 @@ const updateEmployee = async (req, res, next) => {
   try {
     const existing = await prisma.employee.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Employee not found" });
-    const employee = await prisma.employee.update({
-      where: { id: req.params.id },
-      data: {
-        ...(req.body.employeeNo !== undefined && { employeeNo: req.body.employeeNo }),
-        ...(req.body.fullName !== undefined && { fullName: req.body.fullName }),
-        ...(req.body.email !== undefined && { email: req.body.email || null }),
-        ...(req.body.phone !== undefined && { phone: req.body.phone || null }),
-        ...(req.body.startDate !== undefined && { startDate: toDate(req.body.startDate) }),
-        ...(req.body.departmentId !== undefined && { departmentId: req.body.departmentId || null }),
-        ...(req.body.positionId !== undefined && { positionId: req.body.positionId || null }),
-        ...(req.body.monthlySalary !== undefined && { monthlySalary: req.body.monthlySalary ? Number(req.body.monthlySalary) : null }),
-        ...(req.body.employmentType !== undefined && { employmentType: normalizeEnum(req.body.employmentType, EMPLOYMENT_TYPES, "FULL_TIME") }),
-        ...(req.body.photo !== undefined && { photo: req.body.photo || null }),
-        ...(req.body.employmentType !== undefined && { employmentType: normalizeEnum(req.body.employmentType, EMPLOYMENT_TYPES, "FULL_TIME") }),
-        ...(req.body.streetAddress !== undefined && { streetAddress: req.body.streetAddress || null }),
-        ...(req.body.city !== undefined && { city: req.body.city || null }),
-        ...(req.body.state !== undefined && { state: req.body.state || null }),
-        ...(req.body.zipCode !== undefined && { zipCode: req.body.zipCode || null }),
-        ...(req.body.country !== undefined && { country: req.body.country || null }),
-        ...(req.body.emergencyContactName !== undefined && { emergencyContactName: req.body.emergencyContactName || null }),
-        ...(req.body.emergencyRelationship !== undefined && { emergencyRelationship: req.body.emergencyRelationship || null }),
-        ...(req.body.emergencyPhone !== undefined && { emergencyPhone: req.body.emergencyPhone || null }),
-        ...(req.body.notes !== undefined && { notes: req.body.notes || null }),
-        ...(req.body.status !== undefined && { status: normalizeEnum(req.body.status, EMPLOYEE_STATUSES, "ACTIVE") }),
+    const data = {
+      ...(req.body.employeeNo !== undefined && { employeeNo: req.body.employeeNo }),
+      ...(req.body.fullName !== undefined && { fullName: req.body.fullName }),
+      ...(req.body.email !== undefined && { email: req.body.email || null }),
+      ...(req.body.phone !== undefined && { phone: req.body.phone || null }),
+      ...(req.body.startDate !== undefined && { startDate: toDate(req.body.startDate) }),
+      ...(req.body.departmentId !== undefined && { departmentId: req.body.departmentId || null }),
+      ...(req.body.positionId !== undefined && { positionId: req.body.positionId || null }),
+      ...(req.body.monthlySalary !== undefined && { monthlySalary: req.body.monthlySalary ? Number(req.body.monthlySalary) : null }),
+      ...(req.body.employmentType !== undefined && { employmentType: normalizeEnum(req.body.employmentType, EMPLOYMENT_TYPES, "FULL_TIME") }),
+      ...(req.body.streetAddress !== undefined && { streetAddress: req.body.streetAddress || null }),
+      ...(req.body.city !== undefined && { city: req.body.city || null }),
+      ...(req.body.state !== undefined && { state: req.body.state || null }),
+      ...(req.body.zipCode !== undefined && { zipCode: req.body.zipCode || null }),
+      ...(req.body.country !== undefined && { country: req.body.country || null }),
+      ...(req.body.emergencyContactName !== undefined && { emergencyContactName: req.body.emergencyContactName || null }),
+      ...(req.body.emergencyRelationship !== undefined && { emergencyRelationship: req.body.emergencyRelationship || null }),
+      ...(req.body.emergencyPhone !== undefined && { emergencyPhone: req.body.emergencyPhone || null }),
+      ...(req.body.notes !== undefined && { notes: req.body.notes || null }),
+      ...(req.body.status !== undefined && { status: normalizeEnum(req.body.status, EMPLOYEE_STATUSES, "ACTIVE") }),
+    };
+
+    const employee = await persistWithManagedImage({
+      file: getUploadedFile(req, ["photo"]),
+      bodyImage: getBodyImageValue(req.body, ["photoUrl", "photo"]),
+      existingImage: existing.photo,
+      companyId: existing.companyId,
+      entity: "employees",
+      publicId: existing.id,
+      context: {
+        employeeId: existing.id,
+        employeeNo: data.employeeNo || existing.employeeNo,
       },
-      include: { department: true, position: true },
+      persist: ({ image: photoValue, imageChanged }) =>
+        prisma.employee.update({
+          where: { id: req.params.id },
+          data: {
+            ...data,
+            ...(imageChanged && { photo: photoValue }),
+          },
+          include: { department: true, position: true },
+        }),
     });
     return res.status(200).json({ success: true, message: "Employee updated successfully", data: { employee: normalizeDecimalRow(employee) } });
   } catch (error) {
@@ -487,6 +517,7 @@ const deleteEmployee = async (req, res, next) => {
     const existing = await prisma.employee.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Employee not found" });
     await prisma.employee.delete({ where: { id: req.params.id } });
+    await deleteManagedImageAfterRecordDelete(existing.photo);
     return res.status(200).json({ success: true, message: "Employee deleted successfully" });
   } catch (error) {
     next(error);

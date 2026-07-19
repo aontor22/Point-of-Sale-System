@@ -1,6 +1,11 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../../config/prisma");
 const { getUserPermissionKeys } = require("../../middleware/permission.middleware");
+const {
+  getBodyImageValue,
+  getUploadedFile,
+  persistWithManagedImage,
+} = require("../../utils/cloudinaryEntityImage");
 
 const USER_INCLUDE = {
   company: true,
@@ -228,23 +233,31 @@ const createUser = async (req, res, next) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     const finalUserNo = userNo || (await generateUserNo(req.user.companyId));
 
-    const user = await prisma.user.create({
-      data: {
-        companyId: req.user.companyId || null,
-        userNo: finalUserNo,
-        employeeId: employeeId || null,
-        fullName,
-        email: normalizedEmail,
-        phone: phone || null,
-        password: hashedPassword,
-        avatar: avatar || null,
-        roleId: roleId || null,
-        roleType,
-        departmentId: departmentId || null,
-        status,
-        joinedAt: joinedAt ? new Date(joinedAt) : new Date(),
-      },
-      include: USER_INCLUDE,
+    const user = await persistWithManagedImage({
+      file: getUploadedFile(req, ["avatar"]),
+      bodyImage: getBodyImageValue(req.body, ["avatarUrl", "avatar"]),
+      companyId: req.user.companyId || `platform-user-${req.user.id}`,
+      entity: "users",
+      context: { userEmail: normalizedEmail, userName: fullName },
+      persist: ({ image: avatarValue }) =>
+        prisma.user.create({
+          data: {
+            companyId: req.user.companyId || null,
+            userNo: finalUserNo,
+            employeeId: employeeId || null,
+            fullName,
+            email: normalizedEmail,
+            phone: phone || null,
+            password: hashedPassword,
+            avatar: avatarValue,
+            roleId: roleId || null,
+            roleType,
+            departmentId: departmentId || null,
+            status,
+            joinedAt: joinedAt ? new Date(joinedAt) : new Date(),
+          },
+          include: USER_INCLUDE,
+        }),
     });
 
     return res.status(201).json({
@@ -294,7 +307,6 @@ const updateUser = async (req, res, next) => {
     if (employeeId !== undefined) data.employeeId = employeeId || null;
     if (fullName !== undefined) data.fullName = fullName;
     if (phone !== undefined) data.phone = phone || null;
-    if (avatar !== undefined) data.avatar = avatar || null;
     if (roleType !== undefined) data.roleType = roleType;
     if (departmentId !== undefined) data.departmentId = departmentId || null;
     if (status !== undefined) data.status = status;
@@ -344,10 +356,23 @@ const updateUser = async (req, res, next) => {
       data.roleId = roleId || null;
     }
 
-    const user = await prisma.user.update({
-      where: { id: existing.id },
-      data,
-      include: USER_INCLUDE,
+    const user = await persistWithManagedImage({
+      file: getUploadedFile(req, ["avatar"]),
+      bodyImage: getBodyImageValue(req.body, ["avatarUrl", "avatar"]),
+      existingImage: existing.avatar,
+      companyId: existing.companyId || `platform-user-${existing.id}`,
+      entity: "users",
+      publicId: existing.id,
+      context: { userId: existing.id, userEmail: data.email || existing.email },
+      persist: ({ image: avatarValue, imageChanged }) =>
+        prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            ...data,
+            ...(imageChanged && { avatar: avatarValue }),
+          },
+          include: USER_INCLUDE,
+        }),
     });
 
     return res.status(200).json({

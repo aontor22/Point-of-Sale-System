@@ -104,24 +104,34 @@ test("public routes override global bearer authentication", () => {
   assert.deepEqual(swaggerSpec.paths["/auth/login-preview"].get.security, []);
 });
 
-test("managed-image entity create and update APIs document JSON and multipart inputs", () => {
-  const entities = [
-    ["/products", "/products/{id}"],
-    ["/customers", "/customers/{id}"],
-    ["/suppliers", "/suppliers/{id}"],
-    ["/billers", "/billers/{id}"],
-    ["/warehouses", "/warehouses/{id}"],
-    ["/brands", "/brands/{id}"],
-    ["/sub-categories", "/sub-categories/{id}"],
+test("managed-image create and update APIs document JSON and multipart inputs", () => {
+  const operations = [
+    ["POST /products", apiDocs.paths["/products"].post],
+    ["PUT /products/{id}", apiDocs.paths["/products/{id}"].put],
+    ["POST /customers", apiDocs.paths["/customers"].post],
+    ["PUT /customers/{id}", apiDocs.paths["/customers/{id}"].put],
+    ["POST /suppliers", apiDocs.paths["/suppliers"].post],
+    ["PUT /suppliers/{id}", apiDocs.paths["/suppliers/{id}"].put],
+    ["POST /billers", apiDocs.paths["/billers"].post],
+    ["PUT /billers/{id}", apiDocs.paths["/billers/{id}"].put],
+    ["POST /warehouses", apiDocs.paths["/warehouses"].post],
+    ["PUT /warehouses/{id}", apiDocs.paths["/warehouses/{id}"].put],
+    ["POST /brands", apiDocs.paths["/brands"].post],
+    ["PUT /brands/{id}", apiDocs.paths["/brands/{id}"].put],
+    ["POST /sub-categories", apiDocs.paths["/sub-categories"].post],
+    ["PUT /sub-categories/{id}", apiDocs.paths["/sub-categories/{id}"].put],
+    ["POST /users", apiDocs.paths["/users"].post],
+    ["PUT /users/{id}", apiDocs.paths["/users/{id}"].put],
+    ["PUT /profile", apiDocs.paths["/profile"].put],
+    ["POST /hrm/employees", apiDocs.paths["/hrm/employees"].post],
+    ["PUT /hrm/employees/{id}", apiDocs.paths["/hrm/employees/{id}"].put],
   ];
 
-  for (const [collectionPath, itemPath] of entities) {
-    for (const operation of [apiDocs.paths[collectionPath].post, apiDocs.paths[itemPath].put]) {
-      const content = operation.requestBody?.content || {};
-      assert.ok(content["application/json"], `${collectionPath} is missing JSON documentation`);
-      assert.ok(content["multipart/form-data"], `${collectionPath} is missing multipart documentation`);
-      assert.match(operation.description || "", /Cloudinary/i);
-      assert.match(operation.description || "", /Base64/i);
-    }
+  for (const [label, operation] of operations) {
+    const content = operation.requestBody?.content || {};
+    assert.ok(content["application/json"], `${label} is missing JSON documentation`);
+    assert.ok(content["multipart/form-data"], `${label} is missing multipart documentation`);
+    assert.match(operation.description || "", /Cloudinary/i);
+    assert.match(operation.description || "", /Base64/i);
   }
 });

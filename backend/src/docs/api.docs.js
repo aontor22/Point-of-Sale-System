@@ -50,7 +50,7 @@ module.exports = {
     },
     {
       "name": "HRM",
-      "description": "Human resource management APIs"
+      "description": "Human resource management APIs. Employee create/update endpoints support managed Cloudinary photo uploads and secure external URL imports."
     },
     {
       "name": "POS",
@@ -66,7 +66,7 @@ module.exports = {
     },
     {
       "name": "Profile",
-      "description": "Logged-in user profile APIs"
+      "description": "Logged-in user profile APIs. Profile updates support managed Cloudinary avatar uploads and secure external URL imports."
     },
     {
       "name": "Promo",
@@ -130,7 +130,7 @@ module.exports = {
     },
     {
       "name": "Users",
-      "description": "User management and role assignment APIs"
+      "description": "User management and role assignment APIs. User create/update endpoints support managed Cloudinary avatar uploads and secure external URL imports."
     },
     {
       "name": "Warehouses",
@@ -558,6 +558,12 @@ module.exports = {
           "phone": {
             "type": "string",
             "example": "+8801700000000"
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
+          },
+          "avatarUrl": {
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
           },
           "roleId": {
             "type": "string",
@@ -1139,8 +1145,10 @@ module.exports = {
             "example": "Employee notes"
           },
           "photo": {
-            "type": "string",
-            "example": "data:image/jpeg;base64,..."
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
+          },
+          "photoUrl": {
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
           }
         }
       },
@@ -1924,8 +1932,10 @@ module.exports = {
             "example": "+8801700000000"
           },
           "avatar": {
-            "type": "string",
-            "description": "Image URL or compressed base64 data URL"
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
+          },
+          "avatarUrl": {
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
           }
         }
       },
@@ -2747,6 +2757,12 @@ module.exports = {
             "type": "string",
             "example": "+8801700000000"
           },
+          "avatar": {
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
+          },
+          "avatarUrl": {
+            "$ref": "#/components/schemas/ManagedImageUrlInput"
+          },
           "roleId": {
             "type": "string",
             "example": "role-manager"
@@ -2898,6 +2914,66 @@ module.exports = {
         "type": "string",
         "format": "binary",
         "description": "Image file upload. Maximum 5 MB at the route layer; only image/* MIME types are accepted. The file is stored in the company-scoped Cloudinary folder."
+      },
+      "UserMultipartPayload": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CreateUserPayload"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "avatar": {
+                "$ref": "#/components/schemas/ManagedImageFile"
+              }
+            }
+          }
+        ]
+      },
+      "UpdateUserMultipartPayload": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/UpdateUserPayload"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "avatar": {
+                "$ref": "#/components/schemas/ManagedImageFile"
+              }
+            }
+          }
+        ]
+      },
+      "ProfileMultipartPayload": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ProfilePayload"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "avatar": {
+                "$ref": "#/components/schemas/ManagedImageFile"
+              }
+            }
+          }
+        ]
+      },
+      "EmployeeMultipartPayload": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/HrmEmployeePayload"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "photo": {
+                "$ref": "#/components/schemas/ManagedImageFile"
+              }
+            }
+          }
+        ]
       },
       "CustomerMultipartPayload": {
         "type": "object",
@@ -7702,6 +7778,7 @@ module.exports = {
       },
       "post": {
         "summary": "Create employee",
+        "description": "Accepts JSON photo/photoUrl or multipart photo. External URLs and files are imported into the company-scoped Cloudinary folder; Base64 is rejected.",
         "tags": [
           "HRM"
         ],
@@ -7711,6 +7788,11 @@ module.exports = {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/HrmEmployeePayload"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeMultipartPayload"
               }
             }
           }
@@ -7748,6 +7830,7 @@ module.exports = {
     "/hrm/employees/{id}": {
       "put": {
         "summary": "Update employee",
+        "description": "Accepts JSON photo/photoUrl or multipart photo. External URLs and files are imported into the company-scoped Cloudinary folder; Base64 is rejected. Omitting photo preserves the current image.",
         "tags": [
           "HRM"
         ],
@@ -7768,6 +7851,11 @@ module.exports = {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/HrmEmployeePayload"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeMultipartPayload"
               }
             }
           }
@@ -10040,7 +10128,7 @@ module.exports = {
       },
       "put": {
         "summary": "Update logged-in profile",
-        "description": "Updates profile name, phone and optional avatar image.",
+        "description": "Updates profile fields and supports JSON avatar/avatarUrl or multipart avatar. External URLs and files are imported into the company-scoped Cloudinary folder; Base64 is rejected.",
         "tags": [
           "Profile"
         ],
@@ -10050,6 +10138,11 @@ module.exports = {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProfilePayload"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileMultipartPayload"
               }
             }
           }
@@ -18196,7 +18289,7 @@ module.exports = {
       },
       "post": {
         "summary": "Create user",
-        "description": "Requires users.create permission.",
+        "description": "Requires users.create permission. Accepts JSON avatar/avatarUrl or multipart avatar. External URLs and files are imported into the company-scoped Cloudinary folder; Base64 is rejected.",
         "tags": [
           "Users"
         ],
@@ -18206,6 +18299,11 @@ module.exports = {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateUserPayload"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UserMultipartPayload"
               }
             }
           }
@@ -18272,7 +18370,7 @@ module.exports = {
       },
       "put": {
         "summary": "Update user and assign role/status",
-        "description": "Requires users.update permission.",
+        "description": "Requires users.update permission. Accepts JSON avatar/avatarUrl or multipart avatar. External URLs and files are imported into the company-scoped Cloudinary folder; Base64 is rejected. Omitting avatar preserves the current image.",
         "tags": [
           "Users"
         ],
@@ -18293,6 +18391,11 @@ module.exports = {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateUserPayload"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserMultipartPayload"
               }
             }
           }
@@ -18917,7 +19020,7 @@ module.exports = {
     "tags": 35,
     "notes": [
       "Every Express API route under /api is represented in paths.",
-      "Cloudinary image behavior is documented for products, customers, suppliers, billers, warehouses, brands and sub-categories.",
+      "Cloudinary image behavior is documented for products, customers, suppliers, billers, warehouses, brands, sub-categories, user avatars and employee photos.",
       "Legacy Base64 and external URL migration scripts are CLI maintenance tools and are intentionally not exposed as HTTP endpoints."
     ]
   }

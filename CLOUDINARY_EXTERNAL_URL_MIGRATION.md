@@ -83,3 +83,8 @@ Final dry run should report `Pending found: 0`.
 
 A failed third-party URL is not removed automatically. Its row remains unchanged
 and the JSONL migration log records the entity ID, source hostname and error.
+
+
+## User and employee media
+
+The migration model set includes `user` (`User.avatar`) and `employee` (`Employee.photo`). Use `--models=user,employee` to target only these records.
