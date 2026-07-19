@@ -14,6 +14,23 @@ const { errorMiddleware } = require("./middleware/error.middleware");
 
 const app = express();
 
+const parseTrustProxy = (value) => {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return false;
+  }
+
+  const normalized = String(value).trim().toLowerCase();
+  if (["false", "off", "no", "0"].includes(normalized)) return false;
+  if (["true", "on", "yes"].includes(normalized)) return true;
+
+  const hops = Number.parseInt(normalized, 10);
+  return Number.isFinite(hops) && hops > 0 ? hops : false;
+};
+
+// Client IPs must only come from reverse proxies explicitly trusted by the
+// deployment. Render deployments normally use TRUST_PROXY_HOPS=1.
+app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY_HOPS));
+
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -50,11 +67,19 @@ app.get("/", (req, res) => {
   });
 });
 
-app.get("/api/docs.json", (req, res) => {
-  res.json(swaggerSpec);
-});
+const apiDocsEnabled =
+  process.env.NODE_ENV !== "production" ||
+  ["1", "true", "yes", "on"].includes(
+    String(process.env.ENABLE_API_DOCS || "").trim().toLowerCase()
+  );
 
-app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+if (apiDocsEnabled) {
+  app.get("/api/docs.json", (req, res) => {
+    res.json(swaggerSpec);
+  });
+
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+}
 app.use("/api", routes);
 
 app.use(errorMiddleware);

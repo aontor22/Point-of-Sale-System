@@ -56,3 +56,30 @@ test("rate limiter returns 429 and Retry-After after the limit", () => {
   assert.ok(Number(blockedResponse.headers["retry-after"]) > 0);
   assert.equal(blockedResponse.headers["ratelimit-remaining"], "0");
 });
+
+test("default client key ignores a spoofed X-Forwarded-For header", () => {
+  resetRateLimitStore();
+
+  const limiter = createRateLimiter({
+    name: "test-forwarded-for",
+    windowMs: 60_000,
+    max: 1,
+  });
+
+  limiter(
+    { ip: "203.0.113.10", headers: { "x-forwarded-for": "198.51.100.1" } },
+    createResponse(),
+    createNext()
+  );
+
+  const blockedResponse = createResponse();
+  const blockedNext = createNext();
+  limiter(
+    { ip: "203.0.113.10", headers: { "x-forwarded-for": "198.51.100.2" } },
+    blockedResponse,
+    blockedNext
+  );
+
+  assert.equal(blockedResponse.statusCode, 429);
+  assert.equal(blockedNext.calls.length, 0);
+});
