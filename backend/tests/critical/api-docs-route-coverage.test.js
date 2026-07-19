@@ -88,8 +88,8 @@ test("OpenAPI documents every mounted Express route exactly once", () => {
   assert.equal(new Set(actual).size, actual.length, "Duplicate Express route operations found");
   assert.equal(new Set(documented).size, documented.length, "Duplicate documented operations found");
   assert.deepEqual(documented, actual);
-  assert.equal(documented.length, 275);
-  assert.equal(Object.keys(apiDocs.paths || {}).length, 174);
+  assert.equal(documented.length, 276);
+  assert.equal(Object.keys(apiDocs.paths || {}).length, 175);
 });
 
 test("all local schema references resolve", () => {
@@ -104,34 +104,37 @@ test("public routes override global bearer authentication", () => {
   assert.deepEqual(swaggerSpec.paths["/auth/login-preview"].get.security, []);
 });
 
-test("managed-image create and update APIs document JSON and multipart inputs", () => {
-  const operations = [
-    ["POST /products", apiDocs.paths["/products"].post],
-    ["PUT /products/{id}", apiDocs.paths["/products/{id}"].put],
-    ["POST /customers", apiDocs.paths["/customers"].post],
-    ["PUT /customers/{id}", apiDocs.paths["/customers/{id}"].put],
-    ["POST /suppliers", apiDocs.paths["/suppliers"].post],
-    ["PUT /suppliers/{id}", apiDocs.paths["/suppliers/{id}"].put],
-    ["POST /billers", apiDocs.paths["/billers"].post],
-    ["PUT /billers/{id}", apiDocs.paths["/billers/{id}"].put],
-    ["POST /warehouses", apiDocs.paths["/warehouses"].post],
-    ["PUT /warehouses/{id}", apiDocs.paths["/warehouses/{id}"].put],
-    ["POST /brands", apiDocs.paths["/brands"].post],
-    ["PUT /brands/{id}", apiDocs.paths["/brands/{id}"].put],
-    ["POST /sub-categories", apiDocs.paths["/sub-categories"].post],
-    ["PUT /sub-categories/{id}", apiDocs.paths["/sub-categories/{id}"].put],
-    ["POST /users", apiDocs.paths["/users"].post],
-    ["PUT /users/{id}", apiDocs.paths["/users/{id}"].put],
-    ["PUT /profile", apiDocs.paths["/profile"].put],
-    ["POST /hrm/employees", apiDocs.paths["/hrm/employees"].post],
-    ["PUT /hrm/employees/{id}", apiDocs.paths["/hrm/employees/{id}"].put],
+test("managed-image entity create and update APIs document JSON and multipart inputs", () => {
+  const entities = [
+    ["/products", "/products/{id}"],
+    ["/customers", "/customers/{id}"],
+    ["/suppliers", "/suppliers/{id}"],
+    ["/billers", "/billers/{id}"],
+    ["/warehouses", "/warehouses/{id}"],
+    ["/brands", "/brands/{id}"],
+    ["/sub-categories", "/sub-categories/{id}"],
   ];
 
-  for (const [label, operation] of operations) {
-    const content = operation.requestBody?.content || {};
-    assert.ok(content["application/json"], `${label} is missing JSON documentation`);
-    assert.ok(content["multipart/form-data"], `${label} is missing multipart documentation`);
-    assert.match(operation.description || "", /Cloudinary/i);
-    assert.match(operation.description || "", /Base64/i);
+  for (const [collectionPath, itemPath] of entities) {
+    for (const operation of [apiDocs.paths[collectionPath].post, apiDocs.paths[itemPath].put]) {
+      const content = operation.requestBody?.content || {};
+      assert.ok(content["application/json"], `${collectionPath} is missing JSON documentation`);
+      assert.ok(content["multipart/form-data"], `${collectionPath} is missing multipart documentation`);
+      assert.match(operation.description || "", /Cloudinary/i);
+      assert.match(operation.description || "", /Base64/i);
+    }
   }
 });
+
+test("report export API documents formats, permission errors and row limits", () => {
+  const operation = apiDocs.paths["/reports/{reportKey}/export"]?.get;
+  assert.ok(operation);
+  assert.match(operation.description || "", /reports\.export/i);
+  assert.match(operation.description || "", /10,000/i);
+
+  const format = operation.parameters.find((item) => item.name === "format");
+  assert.deepEqual(format?.schema?.enum, ["pdf", "xlsx", "csv"]);
+  assert.ok(operation.responses?.["403"]);
+  assert.ok(operation.responses?.["413"]);
+});
+

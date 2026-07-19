@@ -14,6 +14,7 @@ const {
   getTaxReport,
   getProfitLossReport,
   getAnnualReport,
+  exportReport,
 } = require("./report.controller");
 
 const { auth } = require("../../middleware/auth.middleware");
@@ -35,5 +36,11 @@ router.get("/incomes", auth, permission("reports.view"), getIncomeReport);
 router.get("/taxes", auth, permission("reports.view"), getTaxReport);
 router.get("/profit-loss", auth, permission("reports.view"), getProfitLossReport);
 router.get("/annual", auth, permission("reports.view"), getAnnualReport);
+router.get(
+  "/:reportKey/export",
+  auth,
+  permission("reports.export"),
+  exportReport
+);
 
 module.exports = router;
