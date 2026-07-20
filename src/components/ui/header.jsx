@@ -222,14 +222,20 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
     }, []);
 
     useEffect(() => {
-        loadTopbarData();
-        const interval = window.setInterval(loadTopbarData, 30000);
+        const refreshWhenVisible = () => {
+            if (document.visibilityState === "visible") loadTopbarData();
+        };
+
+        refreshWhenVisible();
+        const interval = window.setInterval(refreshWhenVisible, 60000);
 
         window.addEventListener("zensoft:topbar-refresh", loadTopbarData);
+        document.addEventListener("visibilitychange", refreshWhenVisible);
 
         return () => {
             window.clearInterval(interval);
             window.removeEventListener("zensoft:topbar-refresh", loadTopbarData);
+            document.removeEventListener("visibilitychange", refreshWhenVisible);
         };
     }, [loadTopbarData]);
 
