@@ -14179,6 +14179,55 @@ module.exports = {
         }
       }
     },
+    "/settings/cloudinary/usage": {
+      "get": {
+        "summary": "Get Cloudinary usage dashboard",
+        "description": "Requires settings.view permission. Returns tenant-scoped managed image and backup usage plus account quota information without exposing Cloudinary API credentials.",
+        "tags": [
+          "Settings"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Bypass the short-lived usage cache"
+          },
+          {
+            "in": "query",
+            "name": "companyId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional company scope for a super-admin account"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cloudinary usage fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.view permission and a valid company scope"
+          },
+          "504": {
+            "description": "Cloudinary Admin API timed out"
+          }
+        }
+      }
+    },
     "/settings/{section}/{page}": {
       "get": {
         "summary": "Get settings page",
