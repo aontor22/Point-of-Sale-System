@@ -149,9 +149,9 @@ export function usePosRegister() {
   const activeCategory = categories[activeCategoryIndex];
   const activeCategoryId = activeCategory?.id || "all";
 
-  const loadOptions = useCallback(async () => {
+  const loadOptions = useCallback(async (signal) => {
     try {
-      const data = await getPosOptions();
+      const data = await getPosOptions({ signal });
       const apiCategories = data.categories || [];
 
       setCategories([
@@ -192,11 +192,12 @@ export function usePosRegister() {
       setSummary(data.summary || {});
 
     } catch (error) {
+      if (signal?.aborted || error?.code === "ERR_CANCELED") return;
       console.error("Failed to load POS options", error);
     }
   }, []);
 
-  const loadProducts = useCallback(async () => {
+  const loadProducts = useCallback(async (signal) => {
     try {
       setLoading(true);
 
@@ -206,10 +207,11 @@ export function usePosRegister() {
         storeId: storeId || "all",
         warehouseId: warehouseId || "all",
         limit: 100,
-      });
+      }, { signal });
 
       setProducts((data.products || []).map((item) => mapProduct(item, formatMoney)));
     } catch (error) {
+      if (signal?.aborted || error?.code === "ERR_CANCELED") return;
       console.error("Failed to load POS products", error);
       setProducts([]);
     } finally {
@@ -218,15 +220,21 @@ export function usePosRegister() {
   }, [activeCategoryId, storeId, warehouseId, search, formatMoney]);
 
   useEffect(() => {
-    loadOptions();
+    const controller = new AbortController();
+    loadOptions(controller.signal);
+    return () => controller.abort();
   }, [loadOptions]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      loadProducts();
+      loadProducts(controller.signal);
     }, 300);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [loadProducts]);
 
   useEffect(() => {
