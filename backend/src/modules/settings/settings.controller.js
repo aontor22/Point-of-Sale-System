@@ -1,6 +1,109 @@
 const prisma = require("../../config/prisma");
+const {
+  configureCloudinary,
+  getCloudinaryEnv,
+  getMissingCloudinaryEnv,
+  isCloudinaryConfigured,
+} = require("../../config/cloudinary");
+const { getFolderPrefix, sanitizePathSegment } = require("../../utils/cloudinaryStorage");
+
+const CLOUDINARY_USAGE_CACHE_MS = 60_000;
+const CLOUDINARY_ADMIN_TIMEOUT_MS = 15_000;
+const CLOUDINARY_MAX_PAGES = 10;
+const cloudinaryUsageCache = new Map();
 
 const getCompanyScope = (req) => req.user?.companyId || "global";
+
+const toPositiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+const withTimeout = (promise, timeoutMs) =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const error = new Error("Cloudinary usage request timed out");
+      error.code = "CLOUDINARY_USAGE_TIMEOUT";
+      error.statusCode = 504;
+      reject(error);
+    }, timeoutMs);
+
+    promise.then(
+      (result) => {
+        clearTimeout(timer);
+        resolve(result);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+
+const fetchCloudinaryResources = async (client, options) => {
+  const resources = [];
+  let nextCursor;
+  let page = 0;
+  const timeoutMs = toPositiveInt(
+    process.env.CLOUDINARY_ADMIN_TIMEOUT_MS,
+    CLOUDINARY_ADMIN_TIMEOUT_MS
+  );
+
+  do {
+    const result = await withTimeout(
+      client.api.resources({
+        ...options,
+        max_results: 500,
+        ...(nextCursor ? { next_cursor: nextCursor } : {}),
+      }),
+      timeoutMs
+    );
+
+    resources.push(...(Array.isArray(result?.resources) ? result.resources : []));
+    nextCursor = result?.next_cursor || null;
+    page += 1;
+  } while (nextCursor && page < CLOUDINARY_MAX_PAGES);
+
+  return { resources, truncated: Boolean(nextCursor) };
+};
+
+const normalizeQuota = (value = {}) => ({
+  used: Number(value?.usage || value?.used || 0),
+  limit: Number(value?.limit || 0),
+  usedPercent: Number(value?.used_percent || value?.usedPercent || 0),
+});
+
+const summarizeCloudinaryResources = ({ imageResources, rawResources, prefix }) => {
+  const byEntity = new Map();
+  const allResources = [
+    ...imageResources.map((resource) => ({ ...resource, resourceKind: "image" })),
+    ...rawResources.map((resource) => ({ ...resource, resourceKind: "backup" })),
+  ];
+
+  allResources.forEach((resource) => {
+    const relativeId = String(resource.public_id || "").startsWith(prefix)
+      ? String(resource.public_id).slice(prefix.length)
+      : String(resource.public_id || "");
+    const entity = relativeId.split("/").filter(Boolean)[0] || resource.resourceKind || "other";
+    const current = byEntity.get(entity) || { entity, assets: 0, bytes: 0 };
+    current.assets += 1;
+    current.bytes += Number(resource.bytes || 0);
+    byEntity.set(entity, current);
+  });
+
+  const imageBytes = imageResources.reduce((sum, item) => sum + Number(item.bytes || 0), 0);
+  const backupBytes = rawResources.reduce((sum, item) => sum + Number(item.bytes || 0), 0);
+
+  return {
+    assetCount: allResources.length,
+    totalBytes: imageBytes + backupBytes,
+    imageCount: imageResources.length,
+    imageBytes,
+    backupCount: rawResources.length,
+    backupBytes,
+    byEntity: Array.from(byEntity.values()).sort((a, b) => b.bytes - a.bytes),
+  };
+};
 
 const normalizeSlug = (value = "") =>
   String(value || "")
@@ -232,9 +335,141 @@ const resetSettingsPage = async (req, res, next) => {
   }
 };
 
+const getCloudinaryUsage = async (req, res, next) => {
+  try {
+    const configured = isCloudinaryConfigured();
+    const { cloudName } = getCloudinaryEnv();
+
+    if (!configured) {
+      return res.status(200).json({
+        success: true,
+        message: "Cloudinary usage status fetched successfully",
+        data: {
+          configured: false,
+          cloudName: cloudName || null,
+          missingConfiguration: getMissingCloudinaryEnv(),
+          summary: {
+            assetCount: 0,
+            totalBytes: 0,
+            imageCount: 0,
+            imageBytes: 0,
+            backupCount: 0,
+            backupBytes: 0,
+          },
+          byEntity: [],
+          account: null,
+          scannedAt: new Date().toISOString(),
+          cached: false,
+          truncated: false,
+        },
+      });
+    }
+
+    const roleType = String(req.user?.roleType || "").toUpperCase();
+    const isSuperAdmin = roleType === "SUPER_ADMIN";
+    const requestedCompanyId = String(req.query?.companyId || "").trim();
+    const companyId = req.user?.companyId || (isSuperAdmin ? requestedCompanyId : "");
+
+    if (!companyId && !isSuperAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "A company account is required to view Cloudinary usage",
+      });
+    }
+
+    const rootPrefix = `${getFolderPrefix()}/companies/`;
+    const prefix = companyId
+      ? `${rootPrefix}${sanitizePathSegment(companyId)}/`
+      : rootPrefix;
+    const cacheKey = prefix;
+    const forceRefresh = String(req.query?.refresh || "").toLowerCase() === "true";
+    const cached = cloudinaryUsageCache.get(cacheKey);
+
+    if (!forceRefresh && cached && Date.now() - cached.createdAt < CLOUDINARY_USAGE_CACHE_MS) {
+      return res.status(200).json({
+        success: true,
+        message: "Cloudinary usage fetched successfully",
+        data: { ...cached.data, cached: true },
+      });
+    }
+
+    const client = configureCloudinary();
+    const timeoutMs = toPositiveInt(
+      process.env.CLOUDINARY_ADMIN_TIMEOUT_MS,
+      CLOUDINARY_ADMIN_TIMEOUT_MS
+    );
+    const [imageResult, rawResult, accountUsage] = await Promise.all([
+      fetchCloudinaryResources(client, {
+        resource_type: "image",
+        type: "upload",
+        prefix,
+      }),
+      fetchCloudinaryResources(client, {
+        resource_type: "raw",
+        type: "authenticated",
+        prefix,
+      }),
+      withTimeout(client.api.usage(), timeoutMs),
+    ]);
+
+    const resourceSummary = summarizeCloudinaryResources({
+      imageResources: imageResult.resources,
+      rawResources: rawResult.resources,
+      prefix,
+    });
+    const data = {
+      configured: true,
+      cloudName: cloudName || null,
+      missingConfiguration: [],
+      scope: {
+        type: companyId ? "company" : "account",
+        companyId: companyId || null,
+        prefix,
+      },
+      summary: {
+        assetCount: resourceSummary.assetCount,
+        totalBytes: resourceSummary.totalBytes,
+        imageCount: resourceSummary.imageCount,
+        imageBytes: resourceSummary.imageBytes,
+        backupCount: resourceSummary.backupCount,
+        backupBytes: resourceSummary.backupBytes,
+      },
+      byEntity: resourceSummary.byEntity,
+      account: {
+        plan: accountUsage?.plan || null,
+        storage: normalizeQuota(accountUsage?.storage),
+        bandwidth: normalizeQuota(accountUsage?.bandwidth),
+        transformations: normalizeQuota(accountUsage?.transformations),
+        requests: normalizeQuota(accountUsage?.requests),
+        resources: Number(accountUsage?.resources || 0),
+        derivedResources: Number(accountUsage?.derived_resources || 0),
+      },
+      scannedAt: new Date().toISOString(),
+      cached: false,
+      truncated: imageResult.truncated || rawResult.truncated,
+    };
+
+    cloudinaryUsageCache.set(cacheKey, { createdAt: Date.now(), data });
+    if (cloudinaryUsageCache.size > 100) {
+      const oldestKey = cloudinaryUsageCache.keys().next().value;
+      cloudinaryUsageCache.delete(oldestKey);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Cloudinary usage fetched successfully",
+      data,
+    });
+  } catch (error) {
+    if (error?.http_code) error.statusCode = error.http_code;
+    next(error);
+  }
+};
+
 module.exports = {
   getAllSettings,
   getSettingsPage,
   updateSettingsPage,
   resetSettingsPage,
+  getCloudinaryUsage,
 };
