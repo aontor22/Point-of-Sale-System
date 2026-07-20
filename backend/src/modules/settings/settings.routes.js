@@ -6,11 +6,13 @@ const {
   getSettingsPage,
   updateSettingsPage,
   resetSettingsPage,
+  getCloudinaryUsage,
 } = require("./settings.controller");
 
 const router = express.Router();
 
 router.get("/", auth, permission("settings.view"), getAllSettings);
+router.get("/cloudinary/usage", auth, permission("settings.view"), getCloudinaryUsage);
 router.get("/:section/:page", auth, permission("settings.view"), getSettingsPage);
 router.put("/:section/:page", auth, permission("settings.update"), updateSettingsPage);
 router.delete("/:section/:page", auth, permission("settings.update"), resetSettingsPage);
