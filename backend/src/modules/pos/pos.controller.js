@@ -2,11 +2,11 @@ const crypto = require("crypto");
 const prisma = require("../../config/prisma");
 
 const PRODUCT_INCLUDE = {
-  category: true,
-  unit: true,
-  brand: true,
-  store: true,
-  warehouse: true,
+  category: { select: { id: true, name: true } },
+  unit: { select: { id: true, name: true, shortName: true } },
+  brand: { select: { id: true, name: true } },
+  store: { select: { id: true, name: true } },
+  warehouse: { select: { id: true, name: true } },
 };
 
 const SALE_INCLUDE = {
@@ -304,14 +304,17 @@ const getPosOptions = async (req, res, next) => {
         prisma.customer.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
+          select: { id: true, name: true, phone: true, email: true },
         }),
         prisma.store.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
+          select: { id: true, name: true },
         }),
         prisma.warehouse.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
+          select: { id: true, name: true },
         }),
         prisma.sale.aggregate({
           where: { companyId, createdAt: { gte: todayStart, lte: todayEnd } },
@@ -328,7 +331,7 @@ const getPosOptions = async (req, res, next) => {
         prisma.sale.findFirst({
           where: { companyId },
           orderBy: { createdAt: "desc" },
-          include: { customer: true },
+          select: { customer: { select: { name: true } } },
         }),
       ]);
 
@@ -373,9 +376,11 @@ const getPosProducts = async (req, res, next) => {
       }),
     };
 
+    const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 100);
+
     const products = await prisma.product.findMany({
       where,
-      take: Number(limit),
+      take: safeLimit,
       orderBy: { createdAt: "desc" },
       include: PRODUCT_INCLUDE,
     });
