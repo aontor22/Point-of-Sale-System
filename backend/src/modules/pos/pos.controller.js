@@ -614,10 +614,22 @@ const createPosOrder = async (req, res, next) => {
         });
 
         for (const allocation of allocations) {
-          await tx.productBatch.update({
-            where: { id: allocation.batch.id },
+          const batchUpdate = await tx.productBatch.updateMany({
+            where: {
+              id: allocation.batch.id,
+              companyId: req.user.companyId,
+              quantity: { gte: allocation.quantity },
+            },
             data: { quantity: { decrement: allocation.quantity } },
           });
+
+          if (batchUpdate.count !== 1) {
+            const stockError = new Error(
+              `Stock changed while selling ${productMap.get(item.productId)?.name || "product"}. Please refresh and try again.`
+            );
+            stockError.statusCode = 409;
+            throw stockError;
+          }
 
           await tx.saleItem.create({
             data: {
@@ -674,10 +686,22 @@ const createPosOrder = async (req, res, next) => {
           });
         }
 
-        await tx.product.update({
-          where: { id: item.productId },
+        const productUpdate = await tx.product.updateMany({
+          where: {
+            id: item.productId,
+            companyId: req.user.companyId,
+            quantity: { gte: item.quantity },
+          },
           data: { quantity: { decrement: item.quantity } },
         });
+
+        if (productUpdate.count !== 1) {
+          const stockError = new Error(
+            `Stock changed while selling ${productMap.get(item.productId)?.name || "product"}. Please refresh and try again.`
+          );
+          stockError.statusCode = 409;
+          throw stockError;
+        }
       }
 
       return tx.sale.findUnique({

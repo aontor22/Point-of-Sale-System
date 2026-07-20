@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const Module = require("node:module");
 
@@ -17,6 +18,10 @@ const validatorPath = path.resolve(
 const controllerPath = path.resolve(
   backendRoot,
   "src/modules/auth/auth.controller.js"
+);
+const authMiddlewarePath = path.resolve(
+  backendRoot,
+  "src/middleware/auth.middleware.js"
 );
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -308,4 +313,131 @@ test("inactive account status is not disclosed before password verification", as
 
   assert.equal(res.statusCode, 401);
   assert.equal(res.body.message, "Invalid email or password");
+});
+
+test("successful login stores JWT only in an HttpOnly cookie", async () => {
+  const prisma = makePrismaMock();
+  const user = makeUser();
+
+  prisma.user.findUnique = async () => user;
+  prisma.auditLog.findMany = async () => [];
+  prisma.auditLog.create = async () => ({});
+  prisma.user.update = async () => ({
+    ...user,
+    lastLoginAt: new Date(),
+  });
+
+  const previousNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+
+  try {
+    const { login } = loadAuthController(prisma);
+    const res = await callController(login, {
+      method: "POST",
+      originalUrl: "/api/auth/login",
+      headers: {},
+      body: {
+        email: user.email,
+        password: user.password,
+      },
+    });
+
+    assert.equal(res.statusCode, 200);
+    assert.equal("token" in res.body.data, false);
+
+    const authCookie = res.cookiesSet.zensoft_pos_token;
+    assert.equal(authCookie.value, "test-token");
+    assert.equal(authCookie.options.httpOnly, true);
+    assert.equal(authCookie.options.secure, true);
+    assert.equal(authCookie.options.sameSite, "none");
+    assert.equal(authCookie.options.path, "/");
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+  }
+});
+
+test("logout clears the authentication cookie with matching scope", async () => {
+  const { logout } = loadAuthController(makePrismaMock());
+  const res = await callController(logout, {});
+  const cleared = res.cookiesCleared.zensoft_pos_token;
+
+  assert.equal(res.statusCode, 200);
+  assert.ok(cleared);
+  assert.equal(cleared.options.path, "/");
+  assert.equal(cleared.options.httpOnly, true);
+});
+
+test("cookie authentication keeps bearer fallback and enforces trusted origins", () => {
+  const middleware = fs.readFileSync(
+    path.join(backendRoot, "src/middleware/auth.middleware.js"),
+    "utf8"
+  );
+  const apiClient = fs.readFileSync(
+    path.resolve(backendRoot, "../src/lib/api.js"),
+    "utf8"
+  );
+  const authService = fs.readFileSync(
+    path.resolve(backendRoot, "../src/services/authService.js"),
+    "utf8"
+  );
+
+  assert.match(middleware, /req\.cookies\?\.\[AUTH_COOKIE_NAME\] \|\| bearerToken/);
+  assert.match(middleware, /algorithms:\s*\["HS256"\]/);
+  assert.match(middleware, /const requireTrustedOrigin/);
+  assert.match(middleware, /Forbidden request origin/);
+  assert.match(apiClient, /withCredentials:\s*true/);
+  assert.doesNotMatch(authService, /localStorage\.setItem\(TOKEN_KEY/);
+});
+
+test("cookie-authenticated mutations reject foreign origins", () => {
+  const previousFrontendUrl = process.env.FRONTEND_URL;
+  process.env.FRONTEND_URL = "https://pos.example.com";
+
+  delete require.cache[authMiddlewarePath];
+  require.cache[prismaPath] = {
+    id: prismaPath,
+    filename: prismaPath,
+    loaded: true,
+    exports: makePrismaMock(),
+    children: [],
+    paths: [],
+  };
+
+  try {
+    const { requireTrustedOrigin } = require(authMiddlewarePath);
+    const blockedResponse = createResponse();
+    const blockedNext = createNext();
+
+    requireTrustedOrigin(
+      {
+        method: "POST",
+        headers: { origin: "https://attacker.example" },
+        cookies: { zensoft_pos_token: "cookie-token" },
+      },
+      blockedResponse,
+      blockedNext
+    );
+
+    assert.equal(blockedResponse.statusCode, 403);
+    assert.equal(blockedNext.calls.length, 0);
+
+    const allowedResponse = createResponse();
+    const allowedNext = createNext();
+    requireTrustedOrigin(
+      {
+        method: "POST",
+        headers: { origin: "https://pos.example.com" },
+        cookies: { zensoft_pos_token: "cookie-token" },
+      },
+      allowedResponse,
+      allowedNext
+    );
+
+    assert.equal(allowedNext.calls.length, 1);
+  } finally {
+    delete require.cache[authMiddlewarePath];
+    if (previousFrontendUrl === undefined) delete process.env.FRONTEND_URL;
+    else process.env.FRONTEND_URL = previousFrontendUrl;
+  }
 });

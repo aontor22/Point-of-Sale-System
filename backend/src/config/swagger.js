@@ -8,7 +8,7 @@ const swaggerSpec = {
     version,
     description: [
       "Complete OpenAPI documentation for the Zensoft POS backend.",
-      "All business endpoints are mounted below /api and use JWT bearer authentication unless an operation explicitly declares security: [].",
+      "All business endpoints are mounted below /api and accept the HttpOnly JWT cookie or legacy JWT bearer authentication unless an operation explicitly declares security: [].",
       "Product, customer, supplier, biller, warehouse, brand and sub-category image inputs support company-scoped Cloudinary file uploads and secure external HTTP/HTTPS URL imports; Base64 image payloads are rejected for these entities.",
     ].join(" "),
   },
@@ -32,9 +32,17 @@ const swaggerSpec = {
         scheme: "bearer",
         bearerFormat: "JWT",
       },
+      cookieAuth: {
+        type: "apiKey",
+        in: "cookie",
+        name: "zensoft_pos_token",
+      },
     },
   },
   security: [
+    {
+      cookieAuth: [],
+    },
     {
       bearerAuth: [],
     },

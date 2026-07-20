@@ -1,6 +1,4 @@
 const express = require("express");
-const { auth } = require("../middleware/auth.middleware");
-const { permission } = require("../middleware/permission.middleware");
 
 const router = express.Router();
 
@@ -8,34 +6,6 @@ router.use("/health", require("../modules/health/health.routes"));
 
 router.use("/auth", require("../modules/auth/auth.routes"));
 router.use("/dashboard", require("../modules/dashboard/dashboard.routes"));
-
-router.get("/protected-test", auth, (req, res) => {
-  res.json({
-    success: true,
-    message: "Protected route working",
-    user: {
-      id: req.user.id,
-      email: req.user.email,
-      fullName: req.user.fullName,
-      companyId: req.user.companyId,
-      roleType: req.user.roleType,
-      status: req.user.status,
-    },
-  });
-});
-
-router.get("/permission-test", auth, permission("products.view"), (req, res) => {
-  res.json({
-    success: true,
-    message: "Permission route working",
-    permission: "products.view",
-    user: {
-      id: req.user.id,
-      email: req.user.email,
-      roleType: req.user.roleType,
-    },
-  });
-});
 
 router.use("/stores", require("../modules/store/store.routes"));
 router.use("/warehouses", require("../modules/warehouse/warehouse.routes"));

@@ -191,10 +191,6 @@ module.exports = {
           "user": {
             "$ref": "#/components/schemas/UserItem"
           },
-          "token": {
-            "type": "string",
-            "example": "jwt-token"
-          },
           "permissions": {
             "type": "array",
             "items": {
@@ -3394,7 +3390,7 @@ module.exports = {
         "tags": [
           "Auth"
         ],
-        "description": "Public login endpoint protected by IP rate limiting, Zod validation and company-configured failed-attempt lockout. Account status is checked only after the password is verified.",
+        "description": "Public login endpoint protected by IP rate limiting, Zod validation and company-configured failed-attempt lockout. On success, the JWT is stored in an HttpOnly cookie and is not exposed in the JSON response. Account status is checked only after the password is verified.",
         "responses": {
           "200": {
             "description": "Login successful",
@@ -3485,6 +3481,31 @@ module.exports = {
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Clear the HttpOnly authentication cookie",
+        "tags": [
+          "Auth"
+        ],
+        "description": "Clears the browser authentication cookie. Cookie-authenticated mutation requests are protected by trusted-Origin validation.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Logout successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Untrusted request origin"
           }
         }
       }
@@ -8995,32 +9016,6 @@ module.exports = {
         }
       }
     },
-    "/permission-test": {
-      "get": {
-        "summary": "Test permission route",
-        "tags": [
-          "Auth"
-        ],
-        "responses": {
-          "200": {
-            "description": "Test permission route successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          }
-        }
-      }
-    },
     "/pos/options": {
       "get": {
         "summary": "Get POS options",
@@ -11006,32 +11001,6 @@ module.exports = {
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/protected-test": {
-      "get": {
-        "summary": "Test protected route",
-        "tags": [
-          "Auth"
-        ],
-        "responses": {
-          "200": {
-            "description": "Test protected route successful",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiSuccessResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
           }
         }
       }

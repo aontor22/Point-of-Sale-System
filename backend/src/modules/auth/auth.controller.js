@@ -3,6 +3,7 @@ const jwt = require("jsonwebtoken");
 const prisma = require("../../config/prisma");
 const { getUserPermissionKeys } = require("../../middleware/permission.middleware");
 const { createAuditLog } = require("../../utils/auditLog");
+const { AUTH_COOKIE_NAME } = require("../../middleware/auth.middleware");
 const {
   loginSchema,
   loginPreviewSchema,
@@ -19,9 +20,52 @@ const createToken = (user) => {
     },
     process.env.JWT_SECRET,
     {
+      algorithm: "HS256",
       expiresIn: process.env.JWT_EXPIRES_IN || "7d",
     }
   );
+};
+
+const toPositiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+const getAuthCookieOptions = ({ clear = false } = {}) => {
+  const isProduction = process.env.NODE_ENV === "production";
+  const configuredSameSite = String(
+    process.env.AUTH_COOKIE_SAME_SITE || (isProduction ? "none" : "lax")
+  ).toLowerCase();
+  const sameSite = ["lax", "strict", "none"].includes(configuredSameSite)
+    ? configuredSameSite
+    : isProduction
+      ? "none"
+      : "lax";
+  const secure =
+    sameSite === "none" ||
+    isProduction ||
+    ["1", "true", "yes", "on"].includes(
+      String(process.env.AUTH_COOKIE_SECURE || "").toLowerCase()
+    );
+  const options = {
+    httpOnly: true,
+    secure,
+    sameSite,
+    path: "/",
+  };
+
+  if (process.env.AUTH_COOKIE_DOMAIN) {
+    options.domain = process.env.AUTH_COOKIE_DOMAIN;
+  }
+
+  if (!clear) {
+    options.maxAge = toPositiveInt(
+      process.env.AUTH_COOKIE_MAX_AGE_MS,
+      7 * 24 * 60 * 60 * 1000
+    );
+  }
+
+  return options;
 };
 
 const formatUserResponse = (user) => {
@@ -300,6 +344,8 @@ const login = async (req, res, next) => {
 
     const token = createToken(updatedUser);
 
+    res.cookie(AUTH_COOKIE_NAME, token, getAuthCookieOptions());
+
     await createAuditLog({
       req,
       user: updatedUser,
@@ -316,13 +362,24 @@ const login = async (req, res, next) => {
       success: true,
       message: "Login successful",
       data: {
-        token,
         user: formatUserResponse(updatedUser),
       },
     });
   } catch (error) {
     next(error);
   }
+};
+
+const logout = async (_req, res) => {
+  res.clearCookie(
+    AUTH_COOKIE_NAME,
+    getAuthCookieOptions({ clear: true })
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: "Logout successful",
+  });
 };
 
 const loginPreview = async (req, res, next) => {
@@ -394,5 +451,6 @@ const getMe = async (req, res, next) => {
 module.exports = {
   login,
   loginPreview,
+  logout,
   getMe,
 };
