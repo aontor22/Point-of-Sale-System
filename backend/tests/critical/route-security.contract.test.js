@@ -11,6 +11,7 @@ const modulesRoot = path.join(backendRoot, "src/modules");
 const PUBLIC_ROUTES = new Set([
   "auth/auth.routes.js:GET:/login-preview",
   "auth/auth.routes.js:POST:/login",
+  "auth/auth.routes.js:POST:/logout",
   "health/health.routes.js:GET:/",
   "health/health.routes.js:GET:/live",
   "health/health.routes.js:GET:/ready",

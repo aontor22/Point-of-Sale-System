@@ -4,6 +4,8 @@ const createResponse = () => ({
   statusCode: 200,
   body: undefined,
   headers: {},
+  cookiesSet: {},
+  cookiesCleared: {},
   status(code) {
     this.statusCode = code;
     return this;
@@ -18,6 +20,14 @@ const createResponse = () => ({
   },
   setHeader(name, value) {
     this.headers[String(name).toLowerCase()] = value;
+    return this;
+  },
+  cookie(name, value, options = {}) {
+    this.cookiesSet[name] = { value, options };
+    return this;
+  },
+  clearCookie(name, options = {}) {
+    this.cookiesCleared[name] = { options };
     return this;
   },
 });

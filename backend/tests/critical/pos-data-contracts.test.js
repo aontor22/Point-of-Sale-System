@@ -47,3 +47,17 @@ test("stock and product lookups are company-scoped in POS checkout", () => {
   );
   assert.match(controller, /allocateFifoBatches\(tx, \{\s*companyId:\s*req\.user\.companyId/s);
 });
+
+test("completed POS checkout atomically guards batch and product stock", () => {
+  const controller = read("src/modules/pos/pos.controller.js");
+
+  assert.match(
+    controller,
+    /tx\.productBatch\.updateMany\(\{[\s\S]*?companyId:\s*req\.user\.companyId,[\s\S]*?quantity:\s*\{ gte:\s*allocation\.quantity \}/
+  );
+  assert.match(
+    controller,
+    /tx\.product\.updateMany\(\{[\s\S]*?companyId:\s*req\.user\.companyId,[\s\S]*?quantity:\s*\{ gte:\s*item\.quantity \}/
+  );
+  assert.match(controller, /stockError\.statusCode = 409/);
+});

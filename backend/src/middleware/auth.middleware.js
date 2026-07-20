@@ -1,18 +1,76 @@
 const jwt = require("jsonwebtoken");
 const prisma = require("../config/prisma");
 
+const AUTH_COOKIE_NAME =
+  process.env.AUTH_COOKIE_NAME || "zensoft_pos_token";
+
+const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+const normalizeOrigin = (value) => {
+  try {
+    return new URL(String(value || "").trim()).origin;
+  } catch (_error) {
+    return "";
+  }
+};
+
+const getTrustedOrigins = () => {
+  const configuredOrigins = [
+    process.env.FRONTEND_URL,
+    process.env.FRONTEND_URLS,
+  ]
+    .filter(Boolean)
+    .flatMap((value) => String(value).split(","))
+    .map(normalizeOrigin)
+    .filter(Boolean);
+
+  if (process.env.NODE_ENV !== "production") {
+    configuredOrigins.push("http://localhost:5173");
+  }
+
+  return new Set(configuredOrigins);
+};
+
+// HttpOnly cookies are sent by browsers automatically. For state-changing
+// cookie-authenticated requests, require the browser Origin to match the
+// configured frontend so a third-party site cannot submit a CSRF request.
+const requireTrustedOrigin = (req, res, next) => {
+  if (!MUTATION_METHODS.has(String(req.method || "").toUpperCase())) {
+    return next();
+  }
+
+  if (!req.cookies?.[AUTH_COOKIE_NAME]) {
+    return next();
+  }
+
+  const requestOrigin = normalizeOrigin(
+    req.get?.("origin") || req.headers?.origin
+  );
+
+  if (!requestOrigin || !getTrustedOrigins().has(requestOrigin)) {
+    return res.status(403).json({
+      success: false,
+      message: "Forbidden request origin",
+    });
+  }
+
+  return next();
+};
+
 const auth = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
+    const bearerToken = authHeader?.startsWith("Bearer ")
+      ? authHeader.slice("Bearer ".length).trim()
+      : "";
+    const token = req.cookies?.[AUTH_COOKIE_NAME] || bearerToken;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!token) {
       return res.status(401).json({
         success: false,
         message: "Unauthorized. Token is missing",
       });
     }
-
-    const token = authHeader.split(" ")[1];
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET, {
       algorithms: ["HS256"],
@@ -71,5 +129,7 @@ const auth = async (req, res, next) => {
 };
 
 module.exports = {
+  AUTH_COOKIE_NAME,
   auth,
+  requireTrustedOrigin,
 };
