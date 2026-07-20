@@ -1,13 +1,22 @@
 import axios from "axios";
 import api, { getApiBaseUrl } from "@/lib/api";
 
-export const getPosOptions = async () => {
-  const response = await api.get("/pos/options");
+const POS_READ_TIMEOUT_MS = 15000;
+
+export const getPosOptions = async (options = {}) => {
+  const response = await api.get("/pos/options", {
+    signal: options.signal,
+    timeout: POS_READ_TIMEOUT_MS,
+  });
   return response.data.data;
 };
 
-export const getPosProducts = async (params = {}) => {
-  const response = await api.get("/pos/products", { params });
+export const getPosProducts = async (params = {}, options = {}) => {
+  const response = await api.get("/pos/products", {
+    params,
+    signal: options.signal,
+    timeout: POS_READ_TIMEOUT_MS,
+  });
   return response.data.data;
 };
 
