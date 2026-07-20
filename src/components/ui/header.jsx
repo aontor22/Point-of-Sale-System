@@ -251,9 +251,13 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
         setTheme((prev) => (prev === "dark" ? "light" : "dark"));
     };
 
-    const handleLogout = () => {
-        logoutUser();
-        navigate("/login", { replace: true });
+    const handleLogout = async () => {
+        try {
+            await logoutUser();
+            navigate("/login", { replace: true });
+        } catch (error) {
+            appToast.error(error?.response?.data?.message || "Failed to log out");
+        }
     };
 
     const handleCurrencySelect = async (currency) => {

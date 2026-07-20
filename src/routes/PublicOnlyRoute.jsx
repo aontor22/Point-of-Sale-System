@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { getAuthToken, validateSession } from "@/services/authService";
+import { validateSession } from "@/services/authService";
 import AuthLoader from "@/components/ui/AuthLoader";
 
 export default function PublicOnlyRoute() {
@@ -15,14 +15,6 @@ export default function PublicOnlyRoute() {
     let mounted = true;
 
     const checkAuth = async () => {
-      if (!getAuthToken()) {
-        if (mounted) {
-          setLoggedIn(false);
-          setChecking(false);
-        }
-        return;
-      }
-
       try {
         const valid = await validateSession();
 

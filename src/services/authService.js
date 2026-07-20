@@ -3,14 +3,6 @@ import api, { resolveAssetUrl } from "../lib/api";
 export const TOKEN_KEY = "zensoft_pos_token";
 export const USER_KEY = "zensoft_pos_user";
 
-const setApiAuthHeader = (token) => {
-  if (token) {
-    api.defaults.headers.common.Authorization = `Bearer ${token}`;
-  } else {
-    delete api.defaults.headers.common.Authorization;
-  }
-};
-
 const normalizeUser = (user = null) => {
   if (!user) return null;
 
@@ -27,17 +19,18 @@ const normalizeUser = (user = null) => {
   };
 };
 
-export const saveAuth = ({ token, user }) => {
-  if (!token) {
-    throw new Error("Token not found in login response");
-  }
-
+export const saveAuth = ({ user }) => {
   const normalizedUser = normalizeUser(user);
 
-  localStorage.setItem(TOKEN_KEY, token);
-  localStorage.setItem(USER_KEY, JSON.stringify(normalizedUser));
+  if (normalizedUser) {
+    localStorage.setItem(USER_KEY, JSON.stringify(normalizedUser));
+  } else {
+    localStorage.removeItem(USER_KEY);
+  }
 
-  setApiAuthHeader(token);
+  // Remove tokens left by older builds. Authentication now lives only in the
+  // server-issued HttpOnly cookie and cannot be read by frontend JavaScript.
+  localStorage.removeItem(TOKEN_KEY);
 
   return normalizedUser;
 };
@@ -56,19 +49,9 @@ export const loginUser = async (email, password) => {
     password,
   });
 
-  const token =
-    response.data?.data?.token ||
-    response.data?.token ||
-    response.data?.accessToken ||
-    response.data?.access_token;
-
   const user = response.data?.data?.user || response.data?.user || null;
 
-  return saveAuth({ token, user });
-};
-
-export const getAuthToken = () => {
-  return localStorage.getItem(TOKEN_KEY);
+  return saveAuth({ user });
 };
 
 export const getCurrentUser = () => {
@@ -97,32 +80,23 @@ export const getCurrentUserPermissions = () => {
 export const clearAuth = () => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
-  setApiAuthHeader(null);
+  delete api.defaults.headers.common.Authorization;
 };
 
 export const isAuthenticated = () => {
-  return Boolean(getAuthToken());
+  return Boolean(getCurrentUser());
 };
 
 export const validateSession = async () => {
-  const token = getAuthToken();
-
-  if (!token) {
-    clearAuth();
-    return false;
-  }
-
-  setApiAuthHeader(token);
-
   try {
     const response = await api.get("/auth/me");
     const user = response.data?.data?.user || response.data?.user || null;
 
     if (user) {
-      localStorage.setItem(USER_KEY, JSON.stringify(normalizeUser(user)));
+      saveAuth({ user });
     }
 
-    return true;
+    return Boolean(user);
   } catch (error) {
     const status = error.response?.status;
 
@@ -131,10 +105,16 @@ export const validateSession = async () => {
       return false;
     }
 
-    return true;
+    // Keep the existing offline-friendly behavior: a temporary network error
+    // does not destroy the cached user profile or block the offline POS UI.
+    return Boolean(getCurrentUser());
   }
 };
 
-export const logoutUser = () => {
-  clearAuth();
+export const logoutUser = async () => {
+  try {
+    await api.post("/auth/logout");
+  } finally {
+    clearAuth();
+  }
 };

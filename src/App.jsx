@@ -138,9 +138,23 @@ function SimpleLayout() {
 }
 
 function LogoutHandler() {
+  const [complete, setComplete] = useState(false);
+
   useEffect(() => {
-    logoutUser();
+    let mounted = true;
+
+    logoutUser()
+      .catch(() => undefined)
+      .finally(() => {
+        if (mounted) setComplete(true);
+      });
+
+    return () => {
+      mounted = false;
+    };
   }, []);
+
+  if (!complete) return <RouteLoading />;
 
   return <Navigate to="/login" replace />;
 }
