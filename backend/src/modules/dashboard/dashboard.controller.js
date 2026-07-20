@@ -435,9 +435,10 @@ const getAdminDashboard = async (req, res, next) => {
       expenses,
       incomes,
       customers,
-      suppliers,
-      products,
-      categories,
+      supplierCount,
+      lowStockProductRows,
+      categoryCount,
+      productCount,
       todayOrders,
       totalOrders,
       previousSales,
@@ -501,14 +502,23 @@ const getAdminDashboard = async (req, res, next) => {
         },
       }),
 
-      prisma.customer.findMany({ where: { companyId }, orderBy: { createdAt: "desc" } }),
-      prisma.supplier.findMany({ where: { companyId }, orderBy: { createdAt: "desc" } }),
-      prisma.product.findMany({
+      prisma.customer.findMany({
         where: { companyId },
-        include: { category: true, brand: true, unit: true },
         orderBy: { createdAt: "desc" },
+        select: { id: true, name: true, country: true, address: true, image: true },
       }),
-      prisma.category.findMany({ where: { companyId }, include: { products: true } }),
+      prisma.supplier.count({ where: { companyId } }),
+      prisma.product.findMany({
+        where: {
+          companyId,
+          quantity: { lte: prisma.product.fields.quantityAlert },
+        },
+        orderBy: { quantity: "asc" },
+        take: 5,
+        select: { id: true, itemCode: true, sku: true, name: true, image: true, quantity: true },
+      }),
+      prisma.category.count({ where: { companyId } }),
+      prisma.product.count({ where: { companyId } }),
       prisma.sale.count({
         where: {
           companyId,
@@ -617,10 +627,7 @@ const getAdminDashboard = async (req, res, next) => {
       0
     );
 
-    const lowStockProducts = products
-      .filter((product) => Number(product.quantity || 0) <= Number(product.quantityAlert || 0))
-      .sort((a, b) => Number(a.quantity || 0) - Number(b.quantity || 0))
-      .slice(0, 5)
+    const lowStockProducts = lowStockProductRows
       .map((product) => ({
         id: product.itemCode || product.sku || product.id,
         name: product.name,
@@ -865,7 +872,7 @@ const getAdminDashboard = async (req, res, next) => {
           }),
         },
         overall: {
-          suppliers: suppliers.length,
+          suppliers: supplierCount,
           customers: customers.length,
           orders: dashboardRange.hasDateFilter ? sales.length : totalOrders,
           firstTime: currentCustomerCounts.firstTime,
@@ -892,8 +899,8 @@ const getAdminDashboard = async (req, res, next) => {
         insights: {
           topCategories,
           categoryTotals: {
-            categories: categories.length,
-            products: products.length,
+            categories: categoryCount,
+            products: productCount,
           },
           heatmap,
           topCustomers,
