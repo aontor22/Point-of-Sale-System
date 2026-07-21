@@ -1,96 +1,79 @@
 const { randomUUID } = require("crypto");
+
 const prisma = require("../../config/prisma");
 
-const toNumber = (value) => Number(value || 0);
-const toBool = (value) => value === true || value === "true" || value === "ACTIVE" || value === "Active" || value === "active" || value === "1";
-const toDateOrNull = (value) => (value ? new Date(value) : null);
+const DISCOUNT_TYPES = new Set(["PERCENTAGE", "FIXED"]);
+const DISCOUNT_TARGETS = new Set(["ALL_PRODUCTS", "CATEGORY", "PRODUCT"]);
 
-let tablesReady = false;
+const makeHttpError = (statusCode, message) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
 
-const ensurePromoTables = async () => {
-  if (tablesReady) return;
+const toBool = (value, fallback = true) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  return value === true || ["true", "active", "1"].includes(String(value).toLowerCase());
+};
 
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "Coupon" (
-      "id" TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "code" TEXT NOT NULL,
-      "name" TEXT NOT NULL,
-      "discountType" TEXT NOT NULL DEFAULT 'PERCENTAGE',
-      "discountValue" NUMERIC(12,2) NOT NULL DEFAULT 0,
-      "minimumPurchase" NUMERIC(12,2) NOT NULL DEFAULT 0,
-      "maxDiscount" NUMERIC(12,2) NOT NULL DEFAULT 0,
-      "startDate" TIMESTAMP NULL,
-      "expiryDate" TIMESTAMP NULL,
-      "usageLimit" INTEGER NOT NULL DEFAULT 0,
-      "usedCount" INTEGER NOT NULL DEFAULT 0,
-      "status" BOOLEAN NOT NULL DEFAULT TRUE,
-      "createdById" TEXT NULL,
-      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      UNIQUE ("companyId", "code")
-    );
-  `);
+const toMoney = (value, label, { allowZero = true } = {}) => {
+  const number = Number(value ?? 0);
+  if (!Number.isFinite(number) || number < 0 || (!allowZero && number === 0)) {
+    throw makeHttpError(400, `${label} must be ${allowZero ? "zero or a positive" : "a positive"} number`);
+  }
+  return Number(number.toFixed(2));
+};
 
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "GiftCard" (
-      "id" TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "cardNo" TEXT NOT NULL,
-      "holderName" TEXT NOT NULL,
-      "initialBalance" NUMERIC(12,2) NOT NULL DEFAULT 0,
-      "balance" NUMERIC(12,2) NOT NULL DEFAULT 0,
-      "expiryDate" TIMESTAMP NULL,
-      "status" BOOLEAN NOT NULL DEFAULT TRUE,
-      "createdById" TEXT NULL,
-      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      UNIQUE ("companyId", "cardNo")
-    );
-  `);
+const toWholeNumber = (value, label) => {
+  const number = Number(value ?? 0);
+  if (!Number.isInteger(number) || number < 0) {
+    throw makeHttpError(400, `${label} must be zero or a positive whole number`);
+  }
+  return number;
+};
 
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "Discount" (
-      "id" TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "code" TEXT NULL,
-      "name" TEXT NOT NULL,
-      "discountType" TEXT NOT NULL DEFAULT 'PERCENTAGE',
-      "discountValue" NUMERIC(12,2) NOT NULL DEFAULT 0,
-      "appliesTo" TEXT NOT NULL DEFAULT 'ALL_PRODUCTS',
-      "startDate" TIMESTAMP NULL,
-      "expiryDate" TIMESTAMP NULL,
-      "status" BOOLEAN NOT NULL DEFAULT TRUE,
-      "createdById" TEXT NULL,
-      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-    );
-  `);
+const toDateOrNull = (value, label) => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) throw makeHttpError(400, `${label} is invalid`);
+  return date;
+};
 
-  tablesReady = true;
+const validateDateRange = (startDate, expiryDate) => {
+  if (startDate && expiryDate && startDate > expiryDate) {
+    throw makeHttpError(400, "Expiry date must be on or after the start date");
+  }
+};
+
+const normalizeDiscountType = (value) => {
+  const type = String(value || "PERCENTAGE").trim().toUpperCase();
+  if (!DISCOUNT_TYPES.has(type)) throw makeHttpError(400, "Invalid discount type");
+  return type;
+};
+
+const validateDiscountValue = (type, value) => {
+  const amount = toMoney(value, "Discount value");
+  if (type === "PERCENTAGE" && amount > 100) {
+    throw makeHttpError(400, "Percentage discount cannot exceed 100");
+  }
+  return amount;
 };
 
 const normalizeRow = (row) => {
   if (!row) return row;
+  const moneyFields = new Set([
+    "discountValue",
+    "minimumPurchase",
+    "maxDiscount",
+    "initialBalance",
+    "balance",
+  ]);
 
   return Object.fromEntries(
     Object.entries(row).map(([key, value]) => {
-      if (value && typeof value === "object" && typeof value.toNumber === "function") {
-        return [key, value.toNumber()];
+      if (moneyFields.has(key) && value !== null && value !== undefined) {
+        return [key, Number(value)];
       }
-
-      if (
-        [
-          "discountValue",
-          "minimumPurchase",
-          "maxDiscount",
-          "initialBalance",
-          "balance",
-        ].includes(key)
-      ) {
-        return [key, toNumber(value)];
-      }
-
       return [key, value];
     })
   );
@@ -98,77 +81,50 @@ const normalizeRow = (row) => {
 
 const getPagination = (page, limit, total) => ({
   total,
-  page: Number(page),
-  limit: Number(limit),
-  totalPages: Math.max(1, Math.ceil(total / Number(limit))),
+  page,
+  limit,
+  totalPages: Math.max(1, Math.ceil(total / limit)),
 });
 
-const buildWhere = ({ tableType, companyId, search, status }) => {
-  const values = [companyId];
-  const conditions = [`"companyId" = $1`];
-
-  if (status !== undefined && status !== "" && status !== "all") {
-    values.push(toBool(status));
-    conditions.push(`"status" = $${values.length}`);
-  }
-
-  if (search) {
-    values.push(`%${search}%`);
-    const p = `$${values.length}`;
-
-    if (tableType === "giftCards") {
-      conditions.push(`("cardNo" ILIKE ${p} OR "holderName" ILIKE ${p})`);
-    } else if (tableType === "discounts") {
-      conditions.push(`("name" ILIKE ${p} OR COALESCE("code", '') ILIKE ${p})`);
-    } else {
-      conditions.push(`("code" ILIKE ${p} OR "name" ILIKE ${p})`);
-    }
-  }
-
-  return {
-    whereSql: conditions.join(" AND "),
-    values,
-  };
-};
-
-const createListHandler = ({ tableName, tableType, dataKey }) => async (req, res, next) => {
+const createListHandler = ({ delegate, dataKey, searchFields, include }) => async (req, res, next) => {
   try {
-    await ensurePromoTables();
-
-    const { search = "", status, page = 1, limit = 10 } = req.query;
-    const safePage = Math.max(Number(page || 1), 1);
-    const safeLimit = Math.max(Number(limit || 10), 1);
-    const offset = (safePage - 1) * safeLimit;
-
-    const { whereSql, values } = buildWhere({
-      tableType,
+    const page = Math.max(Number(req.query.page || 1), 1);
+    const limit = Math.min(Math.max(Number(req.query.limit || 10), 1), 100);
+    const search = String(req.query.search || "").trim();
+    const status = req.query.status;
+    const where = {
       companyId: req.user.companyId,
-      search: search.trim(),
-      status,
-    });
+      ...(status !== undefined && status !== "" && status !== "all"
+        ? { status: toBool(status) }
+        : {}),
+      ...(search
+        ? {
+            OR: searchFields.map((field) => ({
+              [field]: { contains: search, mode: "insensitive" },
+            })),
+          }
+        : {}),
+    };
 
-    const countParams = [...values];
-    const countResult = await prisma.$queryRawUnsafe(
-      `SELECT COUNT(*)::int AS total FROM "${tableName}" WHERE ${whereSql}`,
-      ...countParams
-    );
+    const [rows, total] = await Promise.all([
+      prisma[delegate].findMany({
+        where,
+        include,
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma[delegate].count({ where }),
+    ]);
 
-    const listParams = [...values, safeLimit, offset];
-    const rows = await prisma.$queryRawUnsafe(
-      `SELECT * FROM "${tableName}" WHERE ${whereSql} ORDER BY "createdAt" DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      ...listParams
-    );
-
-    const total = Number(countResult?.[0]?.total || 0);
-    const normalizedRows = rows.map(normalizeRow);
-
+    const items = rows.map(normalizeRow);
     return res.status(200).json({
       success: true,
       message: `${dataKey} fetched successfully`,
       data: {
-        [dataKey]: normalizedRows,
-        items: normalizedRows,
-        pagination: getPagination(safePage, safeLimit, total),
+        [dataKey]: items,
+        items,
+        pagination: getPagination(page, limit, total),
       },
     });
   } catch (error) {
@@ -176,97 +132,110 @@ const createListHandler = ({ tableName, tableType, dataKey }) => async (req, res
   }
 };
 
-const getCouponPayload = (body, req) => ({
-  id: randomUUID(),
-  companyId: req.user.companyId,
-  code: String(body.code || "").trim().toUpperCase(),
-  name: String(body.name || "").trim(),
-  discountType: body.discountType || "PERCENTAGE",
-  discountValue: toNumber(body.discountValue),
-  minimumPurchase: toNumber(body.minimumPurchase),
-  maxDiscount: toNumber(body.maxDiscount),
-  startDate: toDateOrNull(body.startDate),
-  expiryDate: toDateOrNull(body.expiryDate),
-  usageLimit: Number(body.usageLimit || 0),
-  usedCount: Number(body.usedCount || 0),
-  status: body.status === undefined ? true : toBool(body.status),
-  createdById: req.user.id,
-});
+const getCouponData = (body) => {
+  const code = String(body.code || "").trim().toUpperCase();
+  const name = String(body.name || "").trim();
+  if (!code) throw makeHttpError(400, "Coupon code is required");
+  if (!name) throw makeHttpError(400, "Coupon name is required");
 
-const getGiftCardPayload = (body, req) => ({
-  id: randomUUID(),
-  companyId: req.user.companyId,
-  cardNo: String(body.cardNo || body.code || "").trim().toUpperCase(),
-  holderName: String(body.holderName || body.name || "").trim(),
-  initialBalance: toNumber(body.initialBalance),
-  balance: toNumber(body.balance || body.initialBalance),
-  expiryDate: toDateOrNull(body.expiryDate),
-  status: body.status === undefined ? true : toBool(body.status),
-  createdById: req.user.id,
-});
+  const discountType = normalizeDiscountType(body.discountType);
+  const startDate = toDateOrNull(body.startDate, "Start date");
+  const expiryDate = toDateOrNull(body.expiryDate, "Expiry date");
+  validateDateRange(startDate, expiryDate);
 
-const getDiscountPayload = (body, req) => ({
-  id: randomUUID(),
-  companyId: req.user.companyId,
-  code: body.code ? String(body.code).trim().toUpperCase() : null,
-  name: String(body.name || "").trim(),
-  discountType: body.discountType || "PERCENTAGE",
-  discountValue: toNumber(body.discountValue),
-  appliesTo: body.appliesTo || "ALL_PRODUCTS",
-  startDate: toDateOrNull(body.startDate),
-  expiryDate: toDateOrNull(body.expiryDate),
-  status: body.status === undefined ? true : toBool(body.status),
-  createdById: req.user.id,
-});
+  return {
+    code,
+    name,
+    discountType,
+    discountValue: validateDiscountValue(discountType, body.discountValue),
+    minimumPurchase: toMoney(body.minimumPurchase, "Minimum purchase"),
+    maxDiscount: toMoney(body.maxDiscount, "Maximum discount"),
+    startDate,
+    expiryDate,
+    usageLimit: toWholeNumber(body.usageLimit, "Usage limit"),
+    status: toBool(body.status),
+  };
+};
 
-const validateRequired = (res, payload, rules = []) => {
-  for (const rule of rules) {
-    if (!payload[rule]) {
-      res.status(400).json({
-        success: false,
-        message: `${rule} is required`,
-      });
-      return false;
-    }
+const getGiftCardData = (body, { currentBalance } = {}) => {
+  const cardNo = String(body.cardNo || body.code || "").trim().toUpperCase();
+  const holderName = String(body.holderName || body.name || "").trim();
+  if (!cardNo) throw makeHttpError(400, "Gift card number is required");
+  if (!holderName) throw makeHttpError(400, "Holder name is required");
+
+  const initialBalance = toMoney(body.initialBalance, "Initial balance");
+  const balance =
+    body.balance === undefined || body.balance === null || body.balance === ""
+      ? currentBalance ?? initialBalance
+      : toMoney(body.balance, "Current balance");
+
+  return {
+    cardNo,
+    holderName,
+    initialBalance,
+    balance,
+    expiryDate: toDateOrNull(body.expiryDate, "Expiry date"),
+    status: toBool(body.status),
+  };
+};
+
+const validateDiscountTarget = async (body, companyId) => {
+  const appliesTo = String(body.appliesTo || "ALL_PRODUCTS").trim().toUpperCase();
+  if (!DISCOUNT_TARGETS.has(appliesTo)) throw makeHttpError(400, "Invalid discount target");
+
+  if (appliesTo === "CATEGORY") {
+    const categoryId = String(body.categoryId || "").trim();
+    if (!categoryId) throw makeHttpError(400, "Category is required for a category discount");
+    const category = await prisma.category.findFirst({ where: { id: categoryId, companyId } });
+    if (!category) throw makeHttpError(400, "Selected category does not belong to this company");
+    return { appliesTo, categoryId, productId: null };
   }
 
-  return true;
+  if (appliesTo === "PRODUCT") {
+    const productId = String(body.productId || "").trim();
+    if (!productId) throw makeHttpError(400, "Product is required for a product discount");
+    const product = await prisma.product.findFirst({ where: { id: productId, companyId } });
+    if (!product) throw makeHttpError(400, "Selected product does not belong to this company");
+    return { appliesTo, categoryId: null, productId };
+  }
+
+  return { appliesTo: "ALL_PRODUCTS", categoryId: null, productId: null };
+};
+
+const getDiscountData = async (body, companyId) => {
+  const name = String(body.name || "").trim();
+  if (!name) throw makeHttpError(400, "Discount name is required");
+
+  const discountType = normalizeDiscountType(body.discountType);
+  const startDate = toDateOrNull(body.startDate, "Start date");
+  const expiryDate = toDateOrNull(body.expiryDate, "Expiry date");
+  validateDateRange(startDate, expiryDate);
+
+  return {
+    code: body.code ? String(body.code).trim().toUpperCase() : null,
+    name,
+    discountType,
+    discountValue: validateDiscountValue(discountType, body.discountValue),
+    ...(await validateDiscountTarget(body, companyId)),
+    startDate,
+    expiryDate,
+    status: toBool(body.status),
+  };
 };
 
 const createCoupon = async (req, res, next) => {
   try {
-    await ensurePromoTables();
-
-    const payload = getCouponPayload(req.body, req);
-    if (!validateRequired(res, payload, ["code", "name"])) return;
-
-    const rows = await prisma.$queryRawUnsafe(
-      `INSERT INTO "Coupon" ("id", "companyId", "code", "name", "discountType", "discountValue", "minimumPurchase", "maxDiscount", "startDate", "expiryDate", "usageLimit", "usedCount", "status", "createdById")
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-       RETURNING *`,
-      payload.id,
-      payload.companyId,
-      payload.code,
-      payload.name,
-      payload.discountType,
-      payload.discountValue,
-      payload.minimumPurchase,
-      payload.maxDiscount,
-      payload.startDate,
-      payload.expiryDate,
-      payload.usageLimit,
-      payload.usedCount,
-      payload.status,
-      payload.createdById
-    );
-
-    return res.status(201).json({
-      success: true,
-      message: "Coupon created successfully",
-      data: { coupon: normalizeRow(rows[0]) },
+    const coupon = await prisma.coupon.create({
+      data: {
+        id: randomUUID(),
+        companyId: req.user.companyId,
+        createdById: req.user.id,
+        ...getCouponData(req.body || {}),
+      },
     });
+    return res.status(201).json({ success: true, message: "Coupon created successfully", data: { coupon: normalizeRow(coupon) } });
   } catch (error) {
-    if (error.code === "23505") {
+    if (error.code === "P2002" || error.code === "23505") {
       return res.status(409).json({ success: false, message: "Coupon code already exists" });
     }
     next(error);
@@ -275,33 +244,17 @@ const createCoupon = async (req, res, next) => {
 
 const createGiftCard = async (req, res, next) => {
   try {
-    await ensurePromoTables();
-
-    const payload = getGiftCardPayload(req.body, req);
-    if (!validateRequired(res, payload, ["cardNo", "holderName"])) return;
-
-    const rows = await prisma.$queryRawUnsafe(
-      `INSERT INTO "GiftCard" ("id", "companyId", "cardNo", "holderName", "initialBalance", "balance", "expiryDate", "status", "createdById")
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       RETURNING *`,
-      payload.id,
-      payload.companyId,
-      payload.cardNo,
-      payload.holderName,
-      payload.initialBalance,
-      payload.balance,
-      payload.expiryDate,
-      payload.status,
-      payload.createdById
-    );
-
-    return res.status(201).json({
-      success: true,
-      message: "Gift card created successfully",
-      data: { giftCard: normalizeRow(rows[0]) },
+    const giftCard = await prisma.giftCard.create({
+      data: {
+        id: randomUUID(),
+        companyId: req.user.companyId,
+        createdById: req.user.id,
+        ...getGiftCardData(req.body || {}),
+      },
     });
+    return res.status(201).json({ success: true, message: "Gift card created successfully", data: { giftCard: normalizeRow(giftCard) } });
   } catch (error) {
-    if (error.code === "23505") {
+    if (error.code === "P2002" || error.code === "23505") {
       return res.status(409).json({ success: false, message: "Gift card number already exists" });
     }
     next(error);
@@ -310,33 +263,16 @@ const createGiftCard = async (req, res, next) => {
 
 const createDiscount = async (req, res, next) => {
   try {
-    await ensurePromoTables();
-
-    const payload = getDiscountPayload(req.body, req);
-    if (!validateRequired(res, payload, ["name"])) return;
-
-    const rows = await prisma.$queryRawUnsafe(
-      `INSERT INTO "Discount" ("id", "companyId", "code", "name", "discountType", "discountValue", "appliesTo", "startDate", "expiryDate", "status", "createdById")
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-       RETURNING *`,
-      payload.id,
-      payload.companyId,
-      payload.code,
-      payload.name,
-      payload.discountType,
-      payload.discountValue,
-      payload.appliesTo,
-      payload.startDate,
-      payload.expiryDate,
-      payload.status,
-      payload.createdById
-    );
-
-    return res.status(201).json({
-      success: true,
-      message: "Discount created successfully",
-      data: { discount: normalizeRow(rows[0]) },
+    const discount = await prisma.discount.create({
+      data: {
+        id: randomUUID(),
+        companyId: req.user.companyId,
+        createdById: req.user.id,
+        ...(await getDiscountData(req.body || {}, req.user.companyId)),
+      },
+      include: { category: { select: { id: true, name: true } }, product: { select: { id: true, name: true } } },
     });
+    return res.status(201).json({ success: true, message: "Discount created successfully", data: { discount: normalizeRow(discount) } });
   } catch (error) {
     next(error);
   }
@@ -344,106 +280,58 @@ const createDiscount = async (req, res, next) => {
 
 const updateCoupon = async (req, res, next) => {
   try {
-    await ensurePromoTables();
-
-    const body = req.body;
-    const rows = await prisma.$queryRawUnsafe(
-      `UPDATE "Coupon"
-       SET "code"=$1, "name"=$2, "discountType"=$3, "discountValue"=$4, "minimumPurchase"=$5, "maxDiscount"=$6, "startDate"=$7, "expiryDate"=$8, "usageLimit"=$9, "usedCount"=$10, "status"=$11, "updatedAt"=NOW()
-       WHERE "id"=$12 AND "companyId"=$13
-       RETURNING *`,
-      String(body.code || "").trim().toUpperCase(),
-      String(body.name || "").trim(),
-      body.discountType || "PERCENTAGE",
-      toNumber(body.discountValue),
-      toNumber(body.minimumPurchase),
-      toNumber(body.maxDiscount),
-      toDateOrNull(body.startDate),
-      toDateOrNull(body.expiryDate),
-      Number(body.usageLimit || 0),
-      Number(body.usedCount || 0),
-      body.status === undefined ? true : toBool(body.status),
-      req.params.id,
-      req.user.companyId
-    );
-
-    if (!rows[0]) return res.status(404).json({ success: false, message: "Coupon not found" });
-    return res.status(200).json({ success: true, message: "Coupon updated successfully", data: { coupon: normalizeRow(rows[0]) } });
+    const current = await prisma.coupon.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+    if (!current) return res.status(404).json({ success: false, message: "Coupon not found" });
+    const coupon = await prisma.coupon.update({
+      where: { id: current.id },
+      data: getCouponData({ ...current, ...(req.body || {}) }),
+    });
+    return res.status(200).json({ success: true, message: "Coupon updated successfully", data: { coupon: normalizeRow(coupon) } });
   } catch (error) {
+    if (error.code === "P2002" || error.code === "23505") {
+      return res.status(409).json({ success: false, message: "Coupon code already exists" });
+    }
     next(error);
   }
 };
 
 const updateGiftCard = async (req, res, next) => {
   try {
-    await ensurePromoTables();
-
-    const body = req.body;
-    const rows = await prisma.$queryRawUnsafe(
-      `UPDATE "GiftCard"
-       SET "cardNo"=$1, "holderName"=$2, "initialBalance"=$3, "balance"=$4, "expiryDate"=$5, "status"=$6, "updatedAt"=NOW()
-       WHERE "id"=$7 AND "companyId"=$8
-       RETURNING *`,
-      String(body.cardNo || body.code || "").trim().toUpperCase(),
-      String(body.holderName || body.name || "").trim(),
-      toNumber(body.initialBalance),
-      toNumber(body.balance || body.initialBalance),
-      toDateOrNull(body.expiryDate),
-      body.status === undefined ? true : toBool(body.status),
-      req.params.id,
-      req.user.companyId
-    );
-
-    if (!rows[0]) return res.status(404).json({ success: false, message: "Gift card not found" });
-    return res.status(200).json({ success: true, message: "Gift card updated successfully", data: { giftCard: normalizeRow(rows[0]) } });
+    const current = await prisma.giftCard.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+    if (!current) return res.status(404).json({ success: false, message: "Gift card not found" });
+    const giftCard = await prisma.giftCard.update({
+      where: { id: current.id },
+      data: getGiftCardData({ ...current, ...(req.body || {}) }, { currentBalance: Number(current.balance) }),
+    });
+    return res.status(200).json({ success: true, message: "Gift card updated successfully", data: { giftCard: normalizeRow(giftCard) } });
   } catch (error) {
+    if (error.code === "P2002" || error.code === "23505") {
+      return res.status(409).json({ success: false, message: "Gift card number already exists" });
+    }
     next(error);
   }
 };
 
 const updateDiscount = async (req, res, next) => {
   try {
-    await ensurePromoTables();
-
-    const body = req.body;
-    const rows = await prisma.$queryRawUnsafe(
-      `UPDATE "Discount"
-       SET "code"=$1, "name"=$2, "discountType"=$3, "discountValue"=$4, "appliesTo"=$5, "startDate"=$6, "expiryDate"=$7, "status"=$8, "updatedAt"=NOW()
-       WHERE "id"=$9 AND "companyId"=$10
-       RETURNING *`,
-      body.code ? String(body.code).trim().toUpperCase() : null,
-      String(body.name || "").trim(),
-      body.discountType || "PERCENTAGE",
-      toNumber(body.discountValue),
-      body.appliesTo || "ALL_PRODUCTS",
-      toDateOrNull(body.startDate),
-      toDateOrNull(body.expiryDate),
-      body.status === undefined ? true : toBool(body.status),
-      req.params.id,
-      req.user.companyId
-    );
-
-    if (!rows[0]) return res.status(404).json({ success: false, message: "Discount not found" });
-    return res.status(200).json({ success: true, message: "Discount updated successfully", data: { discount: normalizeRow(rows[0]) } });
+    const current = await prisma.discount.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+    if (!current) return res.status(404).json({ success: false, message: "Discount not found" });
+    const discount = await prisma.discount.update({
+      where: { id: current.id },
+      data: await getDiscountData({ ...current, ...(req.body || {}) }, req.user.companyId),
+      include: { category: { select: { id: true, name: true } }, product: { select: { id: true, name: true } } },
+    });
+    return res.status(200).json({ success: true, message: "Discount updated successfully", data: { discount: normalizeRow(discount) } });
   } catch (error) {
     next(error);
   }
 };
 
-const createDeleteHandler = ({ tableName, label }) => async (req, res, next) => {
+const createDeleteHandler = ({ delegate, label }) => async (req, res, next) => {
   try {
-    await ensurePromoTables();
-
-    const result = await prisma.$executeRawUnsafe(
-      `DELETE FROM "${tableName}" WHERE "id"=$1 AND "companyId"=$2`,
-      req.params.id,
-      req.user.companyId
-    );
-
-    if (!result) {
-      return res.status(404).json({ success: false, message: `${label} not found` });
-    }
-
+    const current = await prisma[delegate].findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+    if (!current) return res.status(404).json({ success: false, message: `${label} not found` });
+    await prisma[delegate].delete({ where: { id: current.id } });
     return res.status(200).json({ success: true, message: `${label} deleted successfully` });
   } catch (error) {
     next(error);
@@ -451,18 +339,24 @@ const createDeleteHandler = ({ tableName, label }) => async (req, res, next) => 
 };
 
 module.exports = {
-  getCoupons: createListHandler({ tableName: "Coupon", tableType: "coupons", dataKey: "coupons" }),
+  getCoupons: createListHandler({ delegate: "coupon", dataKey: "coupons", searchFields: ["code", "name"] }),
   createCoupon,
   updateCoupon,
-  deleteCoupon: createDeleteHandler({ tableName: "Coupon", label: "Coupon" }),
-
-  getGiftCards: createListHandler({ tableName: "GiftCard", tableType: "giftCards", dataKey: "giftCards" }),
+  deleteCoupon: createDeleteHandler({ delegate: "coupon", label: "Coupon" }),
+  getGiftCards: createListHandler({ delegate: "giftCard", dataKey: "giftCards", searchFields: ["cardNo", "holderName"] }),
   createGiftCard,
   updateGiftCard,
-  deleteGiftCard: createDeleteHandler({ tableName: "GiftCard", label: "Gift card" }),
-
-  getDiscounts: createListHandler({ tableName: "Discount", tableType: "discounts", dataKey: "discounts" }),
+  deleteGiftCard: createDeleteHandler({ delegate: "giftCard", label: "Gift card" }),
+  getDiscounts: createListHandler({
+    delegate: "discount",
+    dataKey: "discounts",
+    searchFields: ["name", "code"],
+    include: {
+      category: { select: { id: true, name: true } },
+      product: { select: { id: true, name: true } },
+    },
+  }),
   createDiscount,
   updateDiscount,
-  deleteDiscount: createDeleteHandler({ tableName: "Discount", label: "Discount" }),
+  deleteDiscount: createDeleteHandler({ delegate: "discount", label: "Discount" }),
 };

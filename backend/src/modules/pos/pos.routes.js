@@ -3,6 +3,7 @@ const express = require("express");
 const {
   getPosOptions,
   getPosProducts,
+  previewPosPromotions,
   createPosOrder,
   createPosScanSession,
   getPosScanSession,
@@ -23,6 +24,7 @@ router.delete("/scan-sessions/:sessionId", auth, permission("pos.view"), closePo
 
 router.get("/options", auth, permission("pos.view"), getPosOptions);
 router.get("/products", auth, permission("pos.view"), getPosProducts);
+router.post("/promotions/preview", auth, permission("pos.view"), previewPosPromotions);
 router.post("/orders", auth, permission("pos.create"), createPosOrder);
 
 module.exports = router;

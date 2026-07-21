@@ -40,11 +40,13 @@ test("FIFO batch allocation prioritizes earliest expiry then oldest creation", (
 
 test("stock and product lookups are company-scoped in POS checkout", () => {
   const controller = read("src/modules/pos/pos.controller.js");
+  const promotions = read("src/modules/pos/pos.promotions.js");
 
   assert.match(
-    controller,
-    /prisma\.product\.findMany\(\{\s*where:\s*\{ id:\s*\{ in: productIds \}, companyId:\s*req\.user\.companyId/s
+    promotions,
+    /db\.product\.findMany\(\{\s*where:\s*\{ id:\s*\{ in: productIds \}, companyId, status:\s*true \}/s
   );
+  assert.match(controller, /loadAuthoritativeSaleItems\(prisma, \{\s*companyId:\s*req\.user\.companyId/s);
   assert.match(controller, /allocateFifoBatches\(tx, \{\s*companyId:\s*req\.user\.companyId/s);
 });
 
