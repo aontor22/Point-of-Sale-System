@@ -1,5 +1,10 @@
 const crypto = require("crypto");
 const prisma = require("../../config/prisma");
+const {
+  loadAuthoritativeSaleItems,
+  resolvePromotionPricing,
+  roundMoney,
+} = require("./pos.promotions");
 
 const PRODUCT_INCLUDE = {
   category: { select: { id: true, name: true } },
@@ -15,6 +20,9 @@ const SALE_INCLUDE = {
   warehouse: true,
   items: { include: { product: true, productBatch: true } },
   payments: true,
+  coupon: true,
+  appliedDiscount: true,
+  giftCard: true,
 };
 
 const toNumber = (value) => Number(value || 0);
@@ -286,7 +294,7 @@ const getPosOptions = async (req, res, next) => {
     const todayEnd = new Date();
     todayEnd.setHours(23, 59, 59, 999);
 
-    const [categories, customers, stores, warehouses, todaySales, totalOrders, lowStockCount, lastSale] =
+    const [categories, customers, stores, warehouses, discounts, todaySales, totalOrders, lowStockCount, lastSale] =
       await Promise.all([
         prisma.category.findMany({
           where: { companyId, status: true },
@@ -316,6 +324,31 @@ const getPosOptions = async (req, res, next) => {
           orderBy: { name: "asc" },
           select: { id: true, name: true },
         }),
+        prisma.discount.findMany({
+          where: {
+            companyId,
+            status: true,
+            AND: [
+              { OR: [{ startDate: null }, { startDate: { lte: todayEnd } }] },
+              { OR: [{ expiryDate: null }, { expiryDate: { gte: todayStart } }] },
+            ],
+          },
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            discountType: true,
+            discountValue: true,
+            appliesTo: true,
+            categoryId: true,
+            productId: true,
+            category: { select: { name: true } },
+            product: { select: { name: true } },
+            startDate: true,
+            expiryDate: true,
+          },
+        }),
         prisma.sale.aggregate({
           where: { companyId, createdAt: { gte: todayStart, lte: todayEnd } },
           _sum: { grandTotal: true },
@@ -343,6 +376,7 @@ const getPosOptions = async (req, res, next) => {
         customers,
         stores,
         warehouses,
+        discounts,
         summary: {
           todaySales: toNumber(todaySales._sum.grandTotal),
           totalOrders,
@@ -395,6 +429,58 @@ const getPosProducts = async (req, res, next) => {
   }
 };
 
+const previewPosPromotions = async (req, res, next) => {
+  try {
+    const { saleItems, productMap } = await loadAuthoritativeSaleItems(prisma, {
+      companyId: req.user.companyId,
+      items: req.body?.items,
+      requireStock: true,
+    });
+    const pricing = await resolvePromotionPricing(prisma, {
+      companyId: req.user.companyId,
+      saleItems,
+      productMap,
+      couponCode: req.body?.couponCode,
+      discountId: req.body?.discountId,
+      giftCardNo: req.body?.giftCardNo,
+      giftCardAmount: req.body?.giftCardAmount,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "POS promotions validated successfully",
+      data: {
+        pricing: {
+          subtotal: pricing.subtotal,
+          tax: pricing.tax,
+          shipping: pricing.shipping,
+          discount: pricing.discount,
+          grandTotal: pricing.grandTotal,
+          giftCardAmount: pricing.giftCardAmount,
+          remainingPayable: pricing.remainingPayable,
+          promotionLabel: pricing.promotionLabel,
+          coupon: pricing.coupon
+            ? { id: pricing.coupon.id, code: pricing.coupon.code, name: pricing.coupon.name }
+            : null,
+          configuredDiscount: pricing.configuredDiscount
+            ? { id: pricing.configuredDiscount.id, code: pricing.configuredDiscount.code, name: pricing.configuredDiscount.name }
+            : null,
+          giftCard: pricing.giftCard
+            ? {
+                id: pricing.giftCard.id,
+                cardNo: pricing.giftCard.cardNo,
+                holderName: pricing.giftCard.holderName,
+                balance: Number(pricing.giftCard.balance || 0),
+              }
+            : null,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createPosOrder = async (req, res, next) => {
   try {
     const {
@@ -405,9 +491,10 @@ const createPosOrder = async (req, res, next) => {
       paymentMethod = "CASH",
       paidAmount,
       splitPayments = [],
-      discount = 0,
-      tax = 0,
-      shipping = 0,
+      couponCode,
+      discountId,
+      giftCardNo,
+      giftCardAmount,
       items = [],
       clientOrderId,
     } = req.body;
@@ -438,10 +525,9 @@ const createPosOrder = async (req, res, next) => {
       "ROCKET",
       "PAYPAL",
       "STRIPE",
-      "MULTIPLE",
     ];
 
-    if (paymentMethod && !allowedPaymentMethods.includes(paymentMethod)) {
+    if (paymentMethod && paymentMethod !== "MULTIPLE" && !allowedPaymentMethods.includes(paymentMethod)) {
       return res.status(400).json({ success: false, message: "Invalid payment method" });
     }
 
@@ -476,92 +562,141 @@ const createPosOrder = async (req, res, next) => {
       : [];
 
     for (const payment of normalizedSplitPayments) {
-      if (!allowedPaymentMethods.includes(payment.paymentMethod) || payment.paymentMethod === "MULTIPLE") {
+      if (!allowedPaymentMethods.includes(payment.paymentMethod)) {
         return res.status(400).json({ success: false, message: "Invalid split payment method" });
       }
     }
 
-    const productIds = items.map((item) => item.productId);
-    const products = await prisma.product.findMany({
-      where: { id: { in: productIds }, companyId: req.user.companyId, status: true },
-    });
-
-    const productMap = new Map(products.map((product) => [product.id, product]));
-
-    for (const item of items) {
-      const product = productMap.get(item.productId);
-      const requestedQty = Number(item.quantity || 0);
-
-      if (!product) {
-        return res.status(404).json({ success: false, message: "Product not found" });
-      }
-
-      if (requestedQty <= 0) {
-        return res.status(400).json({ success: false, message: `Invalid quantity for ${product.name}` });
-      }
-
-      if (status === "COMPLETED" && Number(product.quantity || 0) < requestedQty) {
-        return res.status(400).json({
-          success: false,
-          message: `${product.name} has only ${product.quantity} stock available`,
-        });
-      }
+    if (paymentMethod === "MULTIPLE" && normalizedSplitPayments.length === 0) {
+      return res.status(400).json({ success: false, message: "Split payments are required" });
     }
 
-    const saleItems = items.map((item) => {
-      const product = productMap.get(item.productId);
-      const quantity = Number(item.quantity || 0);
-      const price = Number(item.price ?? product.price ?? 0);
-      return {
-        productId: product.id,
-        batchNo: item.batchNo || null,
-        productBatchId: item.productBatchId || null,
-        quantity,
-        price,
-        subtotal: quantity * price,
-      };
+    const { saleItems, productMap } = await loadAuthoritativeSaleItems(prisma, {
+      companyId: req.user.companyId,
+      items,
+      requireStock: status === "COMPLETED",
+    });
+    const pricing = await resolvePromotionPricing(prisma, {
+      companyId: req.user.companyId,
+      saleItems,
+      productMap,
+      couponCode,
+      discountId,
+      giftCardNo,
+      giftCardAmount,
     });
 
-    const subtotal = saleItems.reduce((sum, item) => sum + item.subtotal, 0);
-    const discountValue = Number(discount || 0);
-    const taxValue = Number(tax || 0);
-    const shippingValue = Number(shipping || 0);
-    const grandTotal = subtotal + taxValue + shippingValue - discountValue;
+    const {
+      subtotal,
+      tax: taxValue,
+      shipping: shippingValue,
+      discount: discountValue,
+      grandTotal,
+    } = pricing;
+    const effectiveGiftCardAmount = status === "COMPLETED" ? pricing.giftCardAmount : 0;
     const splitPaidAmount = normalizedSplitPayments.reduce(
       (sum, item) => sum + Number(item.amount || 0),
       0
     );
-    const finalPaidAmount =
+    const regularPaidAmount =
       normalizedSplitPayments.length > 0
         ? splitPaidAmount
         : paidAmount !== undefined && paidAmount !== null
         ? Number(paidAmount || 0)
         : status === "COMPLETED"
-        ? grandTotal
+        ? pricing.remainingPayable
         : 0;
-    const dueAmount = Math.max(grandTotal - finalPaidAmount, 0);
-    const paymentRows =
-      status === "COMPLETED"
-        ? normalizedSplitPayments.length > 0
-          ? normalizedSplitPayments.map((item) => ({
-              companyId: req.user.companyId,
-              paymentMethod: item.paymentMethod,
-              amount: item.amount,
-              referenceNo: item.referenceNo || makeTransactionNo(),
-              status: dueAmount > 0 ? "PARTIAL" : "PAID",
-            }))
-          : [
-              {
-                companyId: req.user.companyId,
-                paymentMethod,
-                amount: finalPaidAmount,
-                referenceNo: makeTransactionNo(),
-                status: dueAmount > 0 ? "PARTIAL" : "PAID",
-              },
-            ]
-        : [];
+
+    if (!Number.isFinite(regularPaidAmount) || regularPaidAmount < 0) {
+      return res.status(400).json({ success: false, message: "Paid amount is invalid" });
+    }
+    if (roundMoney(regularPaidAmount) > pricing.remainingPayable) {
+      return res.status(400).json({
+        success: false,
+        message: "Paid amount cannot exceed the remaining payable amount",
+      });
+    }
+
+    const finalPaidAmount = roundMoney(effectiveGiftCardAmount + regularPaidAmount);
+    const dueAmount = roundMoney(Math.max(grandTotal - finalPaidAmount, 0));
+    const paymentStatus = dueAmount > 0 ? "PARTIAL" : "PAID";
+    const paymentRows = [];
+
+    if (status === "COMPLETED" && effectiveGiftCardAmount > 0) {
+      paymentRows.push({
+        companyId: req.user.companyId,
+        paymentMethod: "GIFT_CARD",
+        amount: effectiveGiftCardAmount,
+        referenceNo: pricing.giftCard.cardNo,
+        status: paymentStatus,
+      });
+    }
+
+    if (status === "COMPLETED" && normalizedSplitPayments.length > 0) {
+      paymentRows.push(
+        ...normalizedSplitPayments.map((item) => ({
+          companyId: req.user.companyId,
+          paymentMethod: item.paymentMethod,
+          amount: roundMoney(item.amount),
+          referenceNo: item.referenceNo || makeTransactionNo(),
+          status: paymentStatus,
+        }))
+      );
+    } else if (status === "COMPLETED" && regularPaidAmount > 0) {
+      paymentRows.push({
+        companyId: req.user.companyId,
+        paymentMethod,
+        amount: roundMoney(regularPaidAmount),
+        referenceNo: makeTransactionNo(),
+        status: paymentStatus,
+      });
+    }
 
     const sale = await prisma.$transaction(async (tx) => {
+      if (status === "COMPLETED" && pricing.coupon) {
+        const couponUpdate = await tx.coupon.updateMany({
+          where: {
+            id: pricing.coupon.id,
+            companyId: req.user.companyId,
+            status: true,
+            OR: [
+              { usageLimit: 0 },
+              { usedCount: { lt: Number(pricing.coupon.usageLimit || 0) } },
+            ],
+          },
+          data: { usedCount: { increment: 1 } },
+        });
+
+        if (couponUpdate.count !== 1) {
+          const couponError = new Error("Coupon usage limit was reached. Please refresh and try again.");
+          couponError.statusCode = 409;
+          throw couponError;
+        }
+      }
+
+      if (status === "COMPLETED" && effectiveGiftCardAmount > 0) {
+        const giftCardUpdate = await tx.giftCard.updateMany({
+          where: {
+            id: pricing.giftCard.id,
+            companyId: req.user.companyId,
+            status: true,
+            balance: { gte: effectiveGiftCardAmount },
+          },
+          data: { balance: { decrement: effectiveGiftCardAmount } },
+        });
+
+        if (giftCardUpdate.count !== 1) {
+          const giftCardError = new Error("Gift card balance changed. Please refresh and try again.");
+          giftCardError.statusCode = 409;
+          throw giftCardError;
+        }
+
+        await tx.giftCard.updateMany({
+          where: { id: pricing.giftCard.id, balance: { lte: 0 } },
+          data: { status: false },
+        });
+      }
+
       const createdSale = await tx.sale.create({
         data: {
           companyId: req.user.companyId,
@@ -571,6 +706,13 @@ const createPosOrder = async (req, res, next) => {
           invoiceNo: makeInvoiceNo(),
           transactionNo: makeTransactionNo(),
           clientOrderId: normalizedClientOrderId || null,
+          couponId: pricing.coupon?.id || null,
+          discountId: pricing.configuredDiscount?.id || null,
+          giftCardId: effectiveGiftCardAmount > 0 ? pricing.giftCard?.id : null,
+          couponCode: pricing.coupon?.code || null,
+          discountName: pricing.configuredDiscount?.name || null,
+          giftCardNo: effectiveGiftCardAmount > 0 ? pricing.giftCard?.cardNo : null,
+          giftCardAmount: effectiveGiftCardAmount,
           status,
           subtotal,
           tax: taxValue,
@@ -723,6 +865,7 @@ const createPosOrder = async (req, res, next) => {
 module.exports = {
   getPosOptions,
   getPosProducts,
+  previewPosPromotions,
   createPosOrder,
   createPosScanSession,
   getPosScanSession,

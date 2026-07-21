@@ -907,7 +907,8 @@ module.exports = {
           },
           "paymentMethod": {
             "type": "string",
-            "example": "CASH"
+            "example": "CASH",
+            "description": "Regular payment method. Gift cards are applied with giftCardNo."
           },
           "status": {
             "type": "string",
@@ -1444,17 +1445,39 @@ module.exports = {
             "type": "number",
             "example": 500
           },
-          "discount": {
-            "type": "number",
-            "example": 0
+          "clientOrderId": {
+            "type": "string",
+            "example": "offline-order-unique-id"
           },
-          "tax": {
-            "type": "number",
-            "example": 0
+          "couponCode": {
+            "type": "string",
+            "example": "SUMMER25"
           },
-          "shipping": {
+          "discountId": {
+            "type": "string",
+            "example": "discount-id",
+            "description": "Configured discount ID. Cannot be combined with couponCode."
+          },
+          "giftCardNo": {
+            "type": "string",
+            "example": "GC-10001"
+          },
+          "giftCardAmount": {
             "type": "number",
-            "example": 0
+            "example": 250,
+            "description": "Optional. Omit or send zero to use the maximum available amount."
+          },
+          "splitPayments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["paymentMethod", "amount"],
+              "properties": {
+                "paymentMethod": { "type": "string", "example": "CASH" },
+                "amount": { "type": "number", "example": 100 },
+                "referenceNo": { "type": "string", "example": "REF-001" }
+              }
+            }
           },
           "items": {
             "type": "array",
@@ -1469,14 +1492,31 @@ module.exports = {
                   "type": "number",
                   "example": 1
                 },
-                "price": {
-                  "type": "number",
-                  "example": 500
-                },
                 "batchNo": {
                   "type": "string",
                   "example": "BATCH-001"
                 }
+              }
+            }
+          }
+        }
+      },
+      "PosPromotionPreviewPayload": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "couponCode": { "type": "string", "example": "SUMMER25" },
+          "discountId": { "type": "string", "example": "discount-id" },
+          "giftCardNo": { "type": "string", "example": "GC-10001" },
+          "giftCardAmount": { "type": "number", "example": 250 },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["productId", "quantity"],
+              "properties": {
+                "productId": { "type": "string", "example": "product-id" },
+                "quantity": { "type": "integer", "minimum": 1, "example": 1 }
               }
             }
           }
@@ -9085,6 +9125,42 @@ module.exports = {
               }
             }
           }
+        }
+      }
+    },
+    "/pos/promotions/preview": {
+      "post": {
+        "summary": "Validate and preview POS promotions",
+        "description": "Uses server-side product prices and validates coupon, configured discount and gift-card balance without consuming them.",
+        "tags": ["POS"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PosPromotionPreviewPayload" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Promotion preview successful",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Promotion is invalid or not applicable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Promotion or product not found" }
         }
       }
     },
