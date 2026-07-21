@@ -1,5 +1,7 @@
 import React from "react";
-import PromoTablePage, { StatusBadge, formatDate, formatMoney } from "./PromoTablePage";
+import PromoTablePage from "./PromoTablePage";
+import { formatDate, formatMoney } from "./PromoTableUtils";
+import StatusBadge from "./PromoStatusBadge";
 import {
   createGiftCard,
   deleteGiftCard,
@@ -61,7 +63,9 @@ const config = {
     cardNo: data.cardNo,
     holderName: data.holderName,
     initialBalance: Number(data.initialBalance || 0),
-    balance: Number(data.balance || data.initialBalance || 0),
+    balance: data.id
+      ? Number(data.balance ?? 0)
+      : Number(data.initialBalance || 0),
     expiryDate: data.expiryDate || null,
     status: data.status === true || data.status === "true",
   }),

@@ -38,6 +38,9 @@ Automatic deployment requires the corresponding Vercel and Render Git integratio
 ### Sales and POS
 
 - Multiple POS layouts with product search, category filtering, barcode/QR scanning, cart management, payments, and receipts
+- Checkout promotion panel for coupon codes, company-configured discounts, category/product discounts, and gift-card payments
+- Server-authoritative prices, tax, totals, promotion eligibility, coupon usage limits, and gift-card balances
+- Atomic coupon usage, gift-card balance, stock, sale, and payment updates in one database transaction
 - Online orders, POS orders, invoices, quotations, returns, and status management
 - Offline POS cart draft and order queue with automatic retry after connectivity returns
 - Client order IDs to prevent duplicate offline order submission
@@ -56,7 +59,7 @@ Automatic deployment requires the corresponding Vercel and Render Git integratio
 - Customers, suppliers, and billers
 - Expenses, income, bank accounts, transfers, balance sheet, trial balance, cash flow, and account statements
 - Employees, departments, designations, shifts, attendance, leave, holidays, and payroll
-- Coupons, gift cards, and discounts
+- Coupon, gift-card, and discount management with active dates, usage limits, purchase minimums, caps, and category/product targets
 - Sales, purchase, inventory, invoice, customer, supplier, product, tax, and profit/loss reports
 - Currency and localization settings
 
@@ -98,6 +101,8 @@ Automatic deployment requires the corresponding Vercel and Render Git integratio
 - Production Swagger guard
 - Removed development-only protected-test and permission-test routes
 - Atomic product and batch stock decrements return conflict instead of allowing negative inventory
+- Client-supplied POS price, tax, shipping, or discount values are ignored; checkout totals are calculated by the backend
+- Operational ID fields use PostgreSQL foreign keys so tenant, creator, employee, account, promotion, and sale links are enforced and visible in schema tools
 - Database pool and timeout controls
 - Liveness, readiness, and protected detailed health endpoints
 
@@ -335,6 +340,8 @@ Apply committed migrations in production:
 npm --prefix backend run migrate:deploy
 ~~~
 
+The `20260721120000_connect_operational_relations_and_pos_promotions` migration adds the POS promotion fields, gift-card payment type, discount targets, and missing operational foreign keys. Its legacy-row constraints use PostgreSQL `NOT VALID`: new and updated rows are enforced immediately without making deployment fail on an old orphan row. Audit legacy data before validating those constraints manually.
+
 Optional seed:
 
 ~~~bash
@@ -402,6 +409,15 @@ GET /api/docs.json
 Keep ENABLE_API_DOCS=false on the public production server unless documentation access is intentionally enabled and protected.
 
 The project integrity check compares every Express operation with the OpenAPI paths and fails when an endpoint is missing or stale.
+
+POS promotion flow:
+
+~~~text
+POST /api/pos/promotions/preview
+POST /api/pos/orders
+~~~
+
+The preview endpoint validates the current cart, coupon/configured discount, and gift card without consuming them. The order endpoint validates everything again and consumes coupon usage and gift-card balance only when the completed sale transaction succeeds.
 
 ## Main API Groups
 

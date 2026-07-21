@@ -244,6 +244,7 @@ export default function SalesTablePage({
                   <SelectItem value="BKASH">Bkash</SelectItem>
                   <SelectItem value="NAGAD">Nagad</SelectItem>
                   <SelectItem value="BANK">Bank</SelectItem>
+                  <SelectItem value="GIFT_CARD">Gift Card</SelectItem>
                   <SelectItem value="MULTIPLE">Multiple</SelectItem>
                 </SelectContent>
               </Select>

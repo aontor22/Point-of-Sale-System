@@ -25,6 +25,11 @@ export const createPosOrder = async (payload) => {
   return response.data.data.sale;
 };
 
+export const previewPosPromotions = async (payload) => {
+  const response = await api.post("/pos/promotions/preview", payload);
+  return response.data.data.pricing;
+};
+
 export const createPosScanSession = async () => {
   const response = await api.post("/pos/scan-sessions");
   return response.data.data.session;

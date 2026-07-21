@@ -3,6 +3,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { Minus, Plus, Printer, Trash2, UserPlus2, WalletCards } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import PosPromotionPanel from "@/components/ui/pos/PosPromotionPanel";
 import {
   Select,
   SelectContent,
@@ -31,6 +32,13 @@ export default function PosOrderSidebar({
   discount = 0,
   shipping = 0,
   grandTotal = 0,
+  giftCardApplied = 0,
+  remainingPayable = 0,
+  availableDiscounts = [],
+  appliedPromotion,
+  applyingPromotion = false,
+  applyPromotions,
+  clearPromotions,
   saving = false,
   incrementQty,
   decrementQty,
@@ -200,6 +208,15 @@ export default function PosOrderSidebar({
         </div>
       </div>
 
+      <PosPromotionPanel
+        discounts={availableDiscounts}
+        cartEmpty={cartArray.length === 0}
+        applying={applyingPromotion}
+        appliedPromotion={appliedPromotion}
+        applyPromotions={applyPromotions}
+        clearPromotions={clearPromotions}
+      />
+
       <div className="mt-4 overflow-hidden rounded-md border text-sm">
         <div className="flex justify-between bg-slate-100 p-2 dark:bg-slate-700">
           <span>Sub Total</span>
@@ -221,6 +238,18 @@ export default function PosOrderSidebar({
           <span>Total</span>
           <span>{formatMoney(grandTotal)}</span>
         </div>
+        {giftCardApplied > 0 ? (
+          <>
+            <div className="flex justify-between bg-emerald-50 p-2 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-300">
+              <span>Gift Card</span>
+              <span>- {formatMoney(giftCardApplied)}</span>
+            </div>
+            <div className="flex justify-between p-2 font-bold">
+              <span>Remaining</span>
+              <span>{formatMoney(remainingPayable)}</span>
+            </div>
+          </>
+        ) : null}
       </div>
 
       <div className="mt-4">

@@ -3,6 +3,7 @@ import {
   createPosOrder,
   getPosOptions,
   getPosProducts,
+  previewPosPromotions,
 } from "@/services/posService";
 import { resolveAssetUrl } from "@/lib/api";
 import { appToast } from "@/components/ui/AppToast";
@@ -75,7 +76,7 @@ const getScanCandidates = (value) => {
       pushCandidate(parsed.qrCode);
       pushCandidate(parsed.id);
     }
-  } catch (_error) {
+  } catch {
     // Normal barcode/SKU values are not JSON. Ignore parse errors safely.
   }
 
@@ -119,6 +120,7 @@ export function usePosRegister() {
   const { formatMoney } = useCurrency();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [applyingPromotion, setApplyingPromotion] = useState(false);
   const [syncingOfflineOrders, setSyncingOfflineOrders] = useState(false);
   const [isOnline, setIsOnline] = useState(() => isBrowserOnline());
   const [offlineQueueCount, setOfflineQueueCount] = useState(() => getQueuedPosOrderCount());
@@ -131,6 +133,8 @@ export function usePosRegister() {
   const [customers, setCustomers] = useState([]);
   const [stores, setStores] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
+  const [availableDiscounts, setAvailableDiscounts] = useState([]);
+  const [appliedPromotion, setAppliedPromotion] = useState(null);
   const [summary, setSummary] = useState({
     todaySales: 0,
     totalOrders: 0,
@@ -189,6 +193,7 @@ export function usePosRegister() {
       setCustomers(data.customers || []);
       setStores(data.stores || []);
       setWarehouses(data.warehouses || []);
+      setAvailableDiscounts(data.discounts || []);
       setSummary(data.summary || {});
 
     } catch (error) {
@@ -307,20 +312,71 @@ export function usePosRegister() {
 
   const cartArray = useMemo(() => getCartArray(cart), [cart]);
 
+  useEffect(() => {
+    setAppliedPromotion(null);
+  }, [cart]);
+
   const productCount = cartArray.reduce(
     (sum, item) => sum + Number(item.qty || 0),
     0
   );
 
-  const subTotal = cartArray.reduce(
+  const cartSubTotal = cartArray.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0),
     0
   );
 
-  const tax = Number((subTotal * 0.075).toFixed(2));
-  const discount = cartArray.length >= 3 ? 500 : 0;
-  const shipping = 0;
-  const grandTotal = subTotal + tax + shipping - discount;
+  const subTotal = appliedPromotion?.pricing?.subtotal ?? cartSubTotal;
+  const tax = appliedPromotion?.pricing?.tax ?? Number((subTotal * 0.075).toFixed(2));
+  const discount = appliedPromotion?.pricing?.discount ?? 0;
+  const shipping = appliedPromotion?.pricing?.shipping ?? 0;
+  const grandTotal = appliedPromotion?.pricing?.grandTotal ?? subTotal + tax + shipping;
+  const giftCardApplied = appliedPromotion?.pricing?.giftCardAmount ?? 0;
+  const remainingPayable = appliedPromotion?.pricing?.remainingPayable ?? grandTotal;
+
+  const clearPromotions = useCallback(() => {
+    setAppliedPromotion(null);
+  }, []);
+
+  const applyPromotions = useCallback(async ({
+    couponCode = "",
+    discountId = "none",
+    giftCardNo = "",
+    giftCardAmount = "",
+  } = {}) => {
+    if (cartArray.length === 0) {
+      appToast.warning("Add at least one product before applying a promotion");
+      return null;
+    }
+
+    const request = {
+      items: cartArray.map((item) => ({ productId: item.id, quantity: item.qty })),
+      couponCode: String(couponCode || "").trim() || undefined,
+      discountId: discountId && discountId !== "none" ? discountId : undefined,
+      giftCardNo: String(giftCardNo || "").trim() || undefined,
+      giftCardAmount: giftCardAmount === "" ? undefined : Number(giftCardAmount),
+    };
+
+    if (!request.couponCode && !request.discountId && !request.giftCardNo) {
+      clearPromotions();
+      appToast.create("Promotion cleared");
+      return null;
+    }
+
+    try {
+      setApplyingPromotion(true);
+      const pricing = await previewPosPromotions(request);
+      setAppliedPromotion({ request, pricing });
+      appToast.success("Promotion applied successfully");
+      return pricing;
+    } catch (error) {
+      setAppliedPromotion(null);
+      appToast.error(error?.response?.data?.message || "Promotion could not be applied");
+      return null;
+    } finally {
+      setApplyingPromotion(false);
+    }
+  }, [cartArray, clearPromotions]);
 
   const addToCart = (product) => {
     setCart((prev) => {
@@ -418,8 +474,9 @@ export function usePosRegister() {
       if (!item) return prev;
 
       if (item.qty <= 1) {
-        const { [key]: removed, ...rest } = prev;
-        return rest;
+        const next = { ...prev };
+        delete next[key];
+        return next;
       }
 
       return {
@@ -434,13 +491,15 @@ export function usePosRegister() {
 
   const removeItem = (key) => {
     setCart((prev) => {
-      const { [key]: removed, ...rest } = prev;
-      return rest;
+      const next = { ...prev };
+      delete next[key];
+      return next;
     });
   };
 
   const clearCart = () => {
     setCart({});
+    clearPromotions();
   };
 
   const submitOrder = async (status = "COMPLETED", options = {}) => {
@@ -463,17 +522,15 @@ export function usePosRegister() {
       paidAmount:
         options.paidAmount !== undefined
           ? options.paidAmount
-          : status === "COMPLETED"
-          ? grandTotal
-          : 0,
+          : undefined,
       splitPayments: options.splitPayments || undefined,
-      discount,
-      tax,
-      shipping,
+      couponCode: appliedPromotion?.request?.couponCode,
+      discountId: appliedPromotion?.request?.discountId,
+      giftCardNo: appliedPromotion?.request?.giftCardNo,
+      giftCardAmount: appliedPromotion?.pricing?.giftCardAmount,
       items: cartArray.map((item) => ({
         productId: item.id,
         quantity: item.qty,
-        price: item.price,
       })),
     };
 
@@ -547,6 +604,7 @@ export function usePosRegister() {
     customers,
     stores,
     warehouses,
+    availableDiscounts,
     summary,
     customerId,
     setCustomerId,
@@ -565,6 +623,12 @@ export function usePosRegister() {
     discount,
     shipping,
     grandTotal,
+    giftCardApplied,
+    remainingPayable,
+    appliedPromotion,
+    applyingPromotion,
+    applyPromotions,
+    clearPromotions,
     addToCart,
     handleScanResult,
     incrementQty,

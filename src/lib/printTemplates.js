@@ -90,6 +90,10 @@ const normalizeSale = (sale = {}) => {
     status: raw.status || sale.status || "-",
     subtotal: toNumber(raw.subtotal ?? sale.subtotal),
     discount: toNumber(raw.discount ?? sale.discount),
+    promotionLabel:
+      raw.couponCode || raw.discountName || raw.coupon?.code || raw.appliedDiscount?.name || "",
+    giftCardNo: raw.giftCardNo || raw.giftCard?.cardNo || "",
+    giftCardAmount: toNumber(raw.giftCardAmount ?? sale.giftCardAmount),
     tax: toNumber(raw.tax ?? sale.tax),
     shipping: toNumber(raw.shipping ?? sale.shipping),
     grandTotal: toNumber(raw.grandTotal ?? sale.grandTotal),
@@ -304,10 +308,11 @@ const renderA4Invoice = ({ sale, settings, formatMoney }) => {
 
       <section class="summary">
         <div class="summary-row"><span>Subtotal</span><strong>${escapeHtml(money(sale.subtotal))}</strong></div>
-        <div class="summary-row"><span>Discount</span><strong>- ${escapeHtml(money(sale.discount))}</strong></div>
+        <div class="summary-row"><span>Discount${sale.promotionLabel ? ` (${escapeHtml(sale.promotionLabel)})` : ""}</span><strong>- ${escapeHtml(money(sale.discount))}</strong></div>
         ${settings.invoice.showTaxOnInvoice ? `<div class="summary-row"><span>Tax</span><strong>${escapeHtml(money(sale.tax))}</strong></div>` : ""}
         <div class="summary-row"><span>Shipping</span><strong>${escapeHtml(money(sale.shipping))}</strong></div>
         <div class="summary-row total"><span>Grand Total</span><strong>${escapeHtml(money(sale.grandTotal))}</strong></div>
+        ${sale.giftCardAmount > 0 ? `<div class="summary-row"><span>Gift Card (${escapeHtml(sale.giftCardNo)})</span><strong>${escapeHtml(money(sale.giftCardAmount))}</strong></div>` : ""}
         <div class="summary-row"><span>Paid</span><strong>${escapeHtml(money(sale.paidAmount))}</strong></div>
         <div class="summary-row"><span>Due</span><strong>${escapeHtml(money(sale.dueAmount))}</strong></div>
       </section>
@@ -357,9 +362,10 @@ const renderThermalReceipt = ({ sale, settings, formatMoney }) => {
       `).join("")}
       <div class="line"></div>
       <div class="row"><span>Subtotal</span><strong>${escapeHtml(money(sale.subtotal))}</strong></div>
-      <div class="row"><span>Discount</span><strong>- ${escapeHtml(money(sale.discount))}</strong></div>
+      <div class="row"><span>Discount${sale.promotionLabel ? ` (${escapeHtml(sale.promotionLabel)})` : ""}</span><strong>- ${escapeHtml(money(sale.discount))}</strong></div>
       ${settings.invoice.showTaxOnInvoice ? `<div class="row"><span>Tax</span><strong>${escapeHtml(money(sale.tax))}</strong></div>` : ""}
       <div class="row total"><span>Grand Total</span><strong>${escapeHtml(money(sale.grandTotal))}</strong></div>
+      ${sale.giftCardAmount > 0 ? `<div class="row"><span>Gift Card (${escapeHtml(sale.giftCardNo)})</span><strong>${escapeHtml(money(sale.giftCardAmount))}</strong></div>` : ""}
       <div class="row"><span>Paid</span><strong>${escapeHtml(money(sale.paidAmount))}</strong></div>
       <div class="row"><span>Due</span><strong>${escapeHtml(money(sale.dueAmount))}</strong></div>
       <div class="line"></div>
