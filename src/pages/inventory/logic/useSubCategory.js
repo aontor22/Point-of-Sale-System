@@ -79,6 +79,7 @@ const StatusSelectInput = (value, setValue) => {
 
 export function useSubCategory() {
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [category, setCategory] = useState("all");
     const [store, setStore] = useState("all");
     const [loading, setLoading] = useState(false);
@@ -91,6 +92,7 @@ export function useSubCategory() {
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
     const [pagination, setPagination] = useState(null);
 
     const [selectedSkus, setSelectedSkus] = useState([]);
@@ -208,27 +210,21 @@ export function useSubCategory() {
 
     useEffect(() => {
         fetchCategoryOptions();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
-        fetchSubCategories();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, category, store]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-
-            fetchSubCategories({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchSubCategories({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, category, store, debouncedSearch, refreshVersion]);
 
     const filtered = rows;
 
@@ -339,10 +335,7 @@ export function useSubCategory() {
             await createSubCategory(normalizeSubCategoryPayload(newSubCategory));
 
             setPage(1);
-
-            await fetchSubCategories({
-                pageNumber: 1,
-            });
+            setRefreshVersion((version) => version + 1);
 
             appToast.success("Sub category created successfully");
         } catch (error) {
@@ -366,8 +359,7 @@ export function useSubCategory() {
 
         try {
             await updateSubCategory(updated.sku, normalizeSubCategoryPayload(updated));
-
-            await fetchSubCategories();
+            setRefreshVersion((version) => version + 1);
 
             appToast.info("Sub category updated successfully");
         } catch (error) {
@@ -389,7 +381,7 @@ export function useSubCategory() {
             setDeletingId(rowId);
 
             await deleteSubCategory(rowId);
-            await fetchSubCategories();
+            setRefreshVersion((version) => version + 1);
 
             appToast.error("Sub category deleted successfully");
         } catch (err) {

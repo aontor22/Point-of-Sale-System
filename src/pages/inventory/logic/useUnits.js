@@ -75,6 +75,7 @@ export const UNITS_FORM_FIELDS = [
 
 export function useUnits() {
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [store, setStore] = useState("all");
     const [loading, setLoading] = useState(false);
 
@@ -86,6 +87,7 @@ export function useUnits() {
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
 
     const [selectedSkus, setSelectedSkus] = useState([]);
 
@@ -238,23 +240,18 @@ export function useUnits() {
     };
 
     useEffect(() => {
-        fetchUnits();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, store]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-
-            fetchUnits({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchUnits({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, store, debouncedSearch, refreshVersion]);
 
     const filtered = rows;
 
@@ -296,10 +293,7 @@ export function useUnits() {
             appToast.success("Unit created successfully");
 
             setPage(1);
-
-            fetchUnits({
-                pageNumber: 1,
-            });
+            setRefreshVersion((version) => version + 1);
         } catch (error) {
             console.error("Failed to create unit:", error);
             appToast.error(error.response?.data?.message || "Failed to create unit");
@@ -328,8 +322,7 @@ export function useUnits() {
             await updateUnit(updated.sku, normalizeUnitPayload(updated));
 
             appToast.info("Unit updated successfully");
-
-            fetchUnits();
+            setRefreshVersion((version) => version + 1);
         } catch (error) {
             console.error("Failed to update unit:", error);
             appToast.error(error.response?.data?.message || "Failed to update unit");
@@ -351,8 +344,7 @@ export function useUnits() {
             await deleteUnit(rowId);
 
             appToast.error("Unit deleted successfully");
-
-            fetchUnits();
+            setRefreshVersion((version) => version + 1);
         } catch (err) {
             console.error("Delete failed:", err);
             appToast.error(err.response?.data?.message || "Failed to delete unit");

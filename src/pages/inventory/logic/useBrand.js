@@ -85,6 +85,7 @@ export const BRAND_FORM_FIELDS = [
 
 export function useBrand() {
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [store, setStore] = useState("all");
     const [loading, setLoading] = useState(false);
 
@@ -93,6 +94,7 @@ export function useBrand() {
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
 
     const [selectedNames, setSelectedNames] = useState([]);
 
@@ -231,23 +233,18 @@ export function useBrand() {
     };
 
     useEffect(() => {
-        fetchBrands();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, store]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-
-            fetchBrands({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchBrands({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, store, debouncedSearch, refreshVersion]);
 
     const filtered = rows;
 
@@ -283,10 +280,7 @@ export function useBrand() {
             await createBrand(normalizeBrandPayload(newBrand));
 
             setPage(1);
-
-            await fetchBrands({
-                pageNumber: 1,
-            });
+            setRefreshVersion((version) => version + 1);
 
             appToast.success("Brand created successfully");
         } catch (error) {
@@ -315,8 +309,7 @@ export function useBrand() {
             }
 
             await updateBrand(updated.sku, normalizeBrandPayload(updated, true));
-
-            await fetchBrands();
+            setRefreshVersion((version) => version + 1);
 
             appToast.info("Brand updated successfully");
         } catch (error) {
@@ -338,7 +331,7 @@ export function useBrand() {
             setDeletingId(rowId);
 
             await deleteBrand(rowId);
-            await fetchBrands();
+            setRefreshVersion((version) => version + 1);
 
             appToast.error("Brand deleted successfully");
         } catch (err) {
@@ -478,12 +471,7 @@ export function useBrand() {
         setStore("all");
         setPage(1);
         setSelectedNames([]);
-
-        fetchBrands({
-            pageNumber: 1,
-            searchText: "",
-            statusValue: "all",
-        });
+        setRefreshVersion((version) => version + 1);
     };
 
     return {
