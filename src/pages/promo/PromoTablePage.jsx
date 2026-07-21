@@ -96,10 +96,12 @@ export default function PromoTablePage({ config }) {
   const { formatMoney: formatCurrency } = useCurrency();
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(false);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [pagination, setPagination] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -139,19 +141,18 @@ export default function PromoTablePage({ config }) {
   };
 
   useEffect(() => {
-    fetchItems();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, rowsPerPage, status]);
-
-  useEffect(() => {
     const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
       setPage(1);
-      fetchItems({ pageNumber: 1, searchText: search });
     }, 450);
 
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
+
+  useEffect(() => {
+    fetchItems({ searchText: debouncedSearch });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, rowsPerPage, status, debouncedSearch, config, refreshVersion]);
 
   const totalPages = pagination?.totalPages || 1;
   const currentPage = pagination?.page || page;
@@ -210,7 +211,7 @@ export default function PromoTablePage({ config }) {
       await config.service.create(normalizePayload(formData));
       setAddOpen(false);
       setPage(1);
-      await fetchItems({ pageNumber: 1 });
+      setRefreshVersion((version) => version + 1);
       appToast.success(`${config.singular} created successfully`);
     } catch (error) {
       console.error(`Failed to create ${config.singular}:`, error);
@@ -224,7 +225,7 @@ export default function PromoTablePage({ config }) {
     try {
       await config.service.update(selectedItem.id, normalizePayload(formData));
       setEditOpen(false);
-      await fetchItems();
+      setRefreshVersion((version) => version + 1);
       appToast.success(`${config.singular} updated successfully`);
     } catch (error) {
       console.error(`Failed to update ${config.singular}:`, error);
@@ -240,7 +241,7 @@ export default function PromoTablePage({ config }) {
     try {
       setDeletingId(item.id);
       await config.service.delete(item.id);
-      await fetchItems();
+      setRefreshVersion((version) => version + 1);
       appToast.success(`${config.singular} deleted successfully`);
     } catch (error) {
       console.error(`Failed to delete ${config.singular}:`, error);
