@@ -58,11 +58,13 @@ import {
 export default function SupplierPage() {
     const [suppliers, setSuppliers] = useState([]);
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [status, setStatus] = useState("all");
     const [loading, setLoading] = useState(false);
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
     const [pagination, setPagination] = useState(null);
 
     const [isInventoryReportVisible] = useState(true);
@@ -294,22 +296,18 @@ export default function SupplierPage() {
     };
 
     useEffect(() => {
-        fetchSuppliers();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, status]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-            fetchSuppliers({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchSuppliers({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, status, debouncedSearch, refreshVersion]);
 
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
@@ -380,7 +378,7 @@ export default function SupplierPage() {
         try {
             await createSupplier(normalizeSupplierPayload(formData));
             setPage(1);
-            await fetchSuppliers({ pageNumber: 1 });
+            setRefreshVersion((version) => version + 1);
             appToast.error("Supplier created successfully");
         } catch (error) {
             console.error("Failed to create supplier:", error);
@@ -402,7 +400,7 @@ export default function SupplierPage() {
                 normalizeSupplierPayload(formData)
             );
 
-            await fetchSuppliers();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Supplier updated successfully");
         } catch (error) {
             console.error("Failed to update supplier:", error);
@@ -420,7 +418,7 @@ export default function SupplierPage() {
         try {
             setDeletingId(id);
             await deleteSupplier(id);
-            await fetchSuppliers();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Supplier deleted successfully");
         } catch (error) {
             console.error("Failed to delete supplier:", error);

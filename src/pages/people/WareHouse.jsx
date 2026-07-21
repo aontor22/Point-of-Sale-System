@@ -58,11 +58,13 @@ import {
 export default function WarehousePage() {
     const [warehouses, setWarehouses] = useState([]);
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [status, setStatus] = useState("all");
     const [loading, setLoading] = useState(false);
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
     const [pagination, setPagination] = useState(null);
 
     const [isInventoryReportVisible] = useState(true);
@@ -299,22 +301,18 @@ export default function WarehousePage() {
     };
 
     useEffect(() => {
-        fetchWarehouses();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, status]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-            fetchWarehouses({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchWarehouses({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, status, debouncedSearch, refreshVersion]);
 
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
@@ -385,7 +383,7 @@ export default function WarehousePage() {
         try {
             await createWarehouse(normalizeWarehousePayload(formData));
             setPage(1);
-            await fetchWarehouses({ pageNumber: 1 });
+            setRefreshVersion((version) => version + 1);
             appToast.error("Warehouse created successfully");
         } catch (error) {
             console.error("Failed to create warehouse:", error);
@@ -407,7 +405,7 @@ export default function WarehousePage() {
                 normalizeWarehousePayload(formData)
             );
 
-            await fetchWarehouses();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Warehouse updated successfully");
         } catch (error) {
             console.error("Failed to update warehouse:", error);
@@ -425,7 +423,7 @@ export default function WarehousePage() {
         try {
             setDeletingId(id);
             await deleteWarehouse(id);
-            await fetchWarehouses();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Warehouse deleted successfully");
         } catch (error) {
             console.error("Failed to delete warehouse:", error);

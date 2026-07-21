@@ -56,11 +56,13 @@ import {
 export default function StorePage() {
     const [stores, setStores] = useState([]);
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [status, setStatus] = useState("all");
     const [loading, setLoading] = useState(false);
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
     const [pagination, setPagination] = useState(null);
 
     const [isInventoryReportVisible] = useState(true);
@@ -183,22 +185,18 @@ export default function StorePage() {
     };
 
     useEffect(() => {
-        fetchStores();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, status]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-            fetchStores({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchStores({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, status, debouncedSearch, refreshVersion]);
 
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
@@ -269,7 +267,7 @@ export default function StorePage() {
         try {
             await createStore(normalizeStorePayload(formData));
             setPage(1);
-            await fetchStores({ pageNumber: 1 });
+            setRefreshVersion((version) => version + 1);
             appToast.error("Store created successfully");
         } catch (error) {
             console.error("Failed to create store:", error);
@@ -287,7 +285,7 @@ export default function StorePage() {
 
         try {
             await updateStore(selectedStore.id, normalizeStorePayload(formData));
-            await fetchStores();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Store updated successfully");
         } catch (error) {
             console.error("Failed to update store:", error);
@@ -305,7 +303,7 @@ export default function StorePage() {
         try {
             setDeletingId(id);
             await deleteStore(id);
-            await fetchStores();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Store deleted successfully");
         } catch (error) {
             console.error("Failed to delete store:", error);
