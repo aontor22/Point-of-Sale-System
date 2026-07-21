@@ -48,6 +48,7 @@ enum PaymentMethod {
   ROCKET
   PAYPAL
   STRIPE
+  GIFT_CARD
   MULTIPLE
 }
 
@@ -146,30 +147,51 @@ model Company {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users           User[]
-  roles           Role[]
-  stores          Store[]
-  warehouses      Warehouse[]
-  categories      Category[]
-  subCategories   SubCategory[]
-  brands          Brand[]
-  units           Unit[]
-  warranties      Warranty[]
-  variants        Variant[]
-  products        Product[]
-  customers       Customer[]
-  billers         Biller[]
-  suppliers       Supplier[]
-  sales           Sale[]
-  purchases       Purchase[]
-  purchaseOrders  PurchaseOrder[]
-  expenses        Expense[]
-  incomes         Income[]
-  departments     Department[]
-  positions       Position[]
-  employees       Employee[]
-  attendance      Attendance[]
-  purchaseReturns PurchaseReturn[]
+  users                 User[]
+  roles                 Role[]
+  stores                Store[]
+  warehouses            Warehouse[]
+  categories            Category[]
+  subCategories         SubCategory[]
+  brands                Brand[]
+  units                 Unit[]
+  warranties            Warranty[]
+  variants              Variant[]
+  products              Product[]
+  customers             Customer[]
+  billers               Biller[]
+  suppliers             Supplier[]
+  sales                 Sale[]
+  purchases             Purchase[]
+  purchaseOrders        PurchaseOrder[]
+  expenses              Expense[]
+  incomes               Income[]
+  departments           Department[]
+  positions             Position[]
+  employees             Employee[]
+  attendance            Attendance[]
+  purchaseReturns       PurchaseReturn[]
+  appSettings           AppSetting[]
+  productBatches        ProductBatch[]
+  payments              Payment[]
+  stockMovements        StockMovement[]
+  stockAdjustments      StockAdjustment[]
+  stockTransfers        StockTransfer[]
+  expenseCategories     ExpenseCategory[]
+  incomeCategories      IncomeCategory[]
+  bankAccounts          BankAccount[]
+  moneyTransfers        MoneyTransfer[]
+  shifts                Shift[]
+  leaveRequests         LeaveRequest[]
+  holidays              Holiday[]
+  payrolls              Payroll[]
+  coupons               Coupon[]
+  giftCards             GiftCard[]
+  discounts             Discount[]
+  deleteAccountRequests DeleteAccountRequest[]
+  notifications         UserNotification[]
+  messages              UserMessage[]
+  posScanSessions       PosScanSession[]
 }
 
 model User {
@@ -196,9 +218,39 @@ model User {
   department Department? @relation(fields: [departmentId], references: [id])
   employee   Employee?   @relation(fields: [employeeId], references: [id])
 
-  createdProducts Product[]  @relation("ProductCreatedBy")
-  sales           Sale[]
-  purchases       Purchase[]
+  createdProducts               Product[]                       @relation("ProductCreatedBy")
+  sales                         Sale[]
+  purchases                     Purchase[]
+  appSettingsUpdated            AppSetting[]                    @relation("AppSettingUpdatedBy")
+  productBatchesCreated         ProductBatch[]                  @relation("ProductBatchCreatedBy")
+  purchaseOrdersCreated         PurchaseOrder[]                 @relation("PurchaseOrderCreatedBy")
+  purchaseReturnsCreated        PurchaseReturn[]                @relation("PurchaseReturnCreatedBy")
+  stockMovementsCreated         StockMovement[]                 @relation("StockMovementCreatedBy")
+  stockAdjustmentsCreated       StockAdjustment[]               @relation("StockAdjustmentCreatedBy")
+  stockTransfersCreated         StockTransfer[]                 @relation("StockTransferCreatedBy")
+  expensesCreated               Expense[]                       @relation("ExpenseCreatedBy")
+  incomesCreated                Income[]                        @relation("IncomeCreatedBy")
+  bankAccountsCreated           BankAccount[]                   @relation("BankAccountCreatedBy")
+  moneyTransfersCreated         MoneyTransfer[]                 @relation("MoneyTransferCreatedBy")
+  shiftsCreated                 Shift[]                         @relation("ShiftCreatedBy")
+  leaveRequestsCreated          LeaveRequest[]                  @relation("LeaveRequestCreatedBy")
+  leaveRequestsApproved         LeaveRequest[]                  @relation("LeaveRequestApprovedBy")
+  holidaysCreated               Holiday[]                       @relation("HolidayCreatedBy")
+  payrollsCreated               Payroll[]                       @relation("PayrollCreatedBy")
+  couponsCreated                Coupon[]                        @relation("CouponCreatedBy")
+  giftCardsCreated              GiftCard[]                      @relation("GiftCardCreatedBy")
+  discountsCreated              Discount[]                      @relation("DiscountCreatedBy")
+  deleteAccountRequests         DeleteAccountRequest[]          @relation("DeleteAccountRequestUser")
+  reviewedDeleteAccountRequests DeleteAccountRequest[]          @relation("DeleteAccountRequestReviewedBy")
+  notifications                 UserNotification[]              @relation("UserNotificationRecipient")
+  notificationsCreated          UserNotification[]              @relation("UserNotificationCreatedBy")
+  sentMessages                  UserMessage[]                   @relation("UserMessageSender")
+  receivedMessages              UserMessage[]                   @relation("UserMessageRecipient")
+  posScanSessionsCreated        PosScanSession[]                @relation("PosScanSessionCreatedBy")
+  superAdminPackagesUpdated     SuperAdminPackage[]             @relation("SuperAdminPackageUpdatedBy")
+  superAdminDomainsUpdated      SuperAdminDomain[]              @relation("SuperAdminDomainUpdatedBy")
+  superAdminTransactionsUpdated SuperAdminPurchaseTransaction[] @relation("SuperAdminTransactionUpdatedBy")
+  deletedCompanies              SuperAdminDeletedCompany[]      @relation("SuperAdminDeletedCompanyActor")
 
   @@unique([companyId, userNo])
 }
@@ -269,7 +321,6 @@ model AuditLog {
   @@index([userId, createdAt])
 }
 
-
 model AppSetting {
   id          String   @id @default(uuid())
   companyId   String
@@ -283,6 +334,9 @@ model AppSetting {
   updatedById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  updatedBy User?   @relation("AppSettingUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@unique([companyId, section, page, key])
   @@index([companyId, section, page])
@@ -300,11 +354,13 @@ model Store {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  company   Company    @relation(fields: [companyId], references: [id])
-  products       Product[]
-  productBatches ProductBatch[]
-  sales          Sale[]
-  purchases      Purchase[]
+  company          Company           @relation(fields: [companyId], references: [id])
+  products         Product[]
+  productBatches   ProductBatch[]
+  sales            Sale[]
+  purchases        Purchase[]
+  stockMovements   StockMovement[]
+  stockAdjustments StockAdjustment[]
 }
 
 model Warehouse {
@@ -331,8 +387,10 @@ model Warehouse {
   sales          Sale[]
   purchases      Purchase[]
 
-  stockTransfersFrom StockTransfer[] @relation("FromWarehouse")
-  stockTransfersTo   StockTransfer[] @relation("ToWarehouse")
+  stockTransfersFrom StockTransfer[]   @relation("FromWarehouse")
+  stockTransfersTo   StockTransfer[]   @relation("ToWarehouse")
+  stockMovements     StockMovement[]
+  stockAdjustments   StockAdjustment[]
 
   @@index([companyId])
 }
@@ -349,6 +407,7 @@ model Category {
   company       Company       @relation(fields: [companyId], references: [id])
   products      Product[]
   subCategories SubCategory[]
+  discounts     Discount[]
 
   @@unique([companyId, slug])
 }
@@ -473,34 +532,37 @@ model Product {
   stockMovements     StockMovement[]
   stockAdjustments   StockAdjustment[]
   stockTransferItems StockTransferItem[]
+  discounts          Discount[]
   purchaseReturns    PurchaseReturn[]
 
   @@unique([companyId, sku])
 }
 
 model ProductBatch {
-  id               String   @id @default(uuid())
+  id               String    @id @default(uuid())
   companyId        String
   productId        String
   storeId          String?
   warehouseId      String?
   batchNo          String
-  quantity         Int      @default(0)
-  costPrice        Decimal  @default(0) @db.Decimal(12, 2)
-  sellingPrice     Decimal? @db.Decimal(12, 2)
+  quantity         Int       @default(0)
+  costPrice        Decimal   @default(0) @db.Decimal(12, 2)
+  sellingPrice     Decimal?  @db.Decimal(12, 2)
   manufacturedDate DateTime?
   expiryDate       DateTime?
-  status           Boolean  @default(true)
+  status           Boolean   @default(true)
   createdById      String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  product        Product         @relation(fields: [productId], references: [id])
-  store          Store?          @relation(fields: [storeId], references: [id])
-  warehouse      Warehouse?      @relation(fields: [warehouseId], references: [id])
-  saleItems      SaleItem[]
-  stockMovements StockMovement[]
-  stockAdjustments StockAdjustment[]
+  product            Product             @relation(fields: [productId], references: [id])
+  company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  store              Store?              @relation(fields: [storeId], references: [id])
+  warehouse          Warehouse?          @relation(fields: [warehouseId], references: [id])
+  createdBy          User?               @relation("ProductBatchCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  saleItems          SaleItem[]
+  stockMovements     StockMovement[]
+  stockAdjustments   StockAdjustment[]
   stockTransferItems StockTransferItem[]
 
   @@index([companyId, productId])
@@ -575,36 +637,49 @@ model Supplier {
 }
 
 model Sale {
-  id            String     @id @default(uuid())
-  companyId     String
-  storeId       String?
-  warehouseId   String?
-  customerId    String?
-  invoiceNo     String     @unique
-  transactionNo String     @unique
-  clientOrderId String?
-  status        SaleStatus @default(COMPLETED)
-  subtotal      Decimal    @db.Decimal(12, 2)
-  tax           Decimal    @default(0) @db.Decimal(12, 2)
-  shipping      Decimal    @default(0) @db.Decimal(12, 2)
-  discount      Decimal    @default(0) @db.Decimal(12, 2)
-  grandTotal    Decimal    @db.Decimal(12, 2)
-  paidAmount    Decimal    @default(0) @db.Decimal(12, 2)
-  dueAmount     Decimal    @default(0) @db.Decimal(12, 2)
-  dueDate       DateTime?
-  createdById   String?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id             String     @id @default(uuid())
+  companyId      String
+  storeId        String?
+  warehouseId    String?
+  customerId     String?
+  invoiceNo      String     @unique
+  transactionNo  String     @unique
+  clientOrderId  String?
+  couponId       String?
+  discountId     String?
+  giftCardId     String?
+  couponCode     String?
+  discountName   String?
+  giftCardNo     String?
+  status         SaleStatus @default(COMPLETED)
+  subtotal       Decimal    @db.Decimal(12, 2)
+  tax            Decimal    @default(0) @db.Decimal(12, 2)
+  shipping       Decimal    @default(0) @db.Decimal(12, 2)
+  discount       Decimal    @default(0) @db.Decimal(12, 2)
+  giftCardAmount Decimal    @default(0) @db.Decimal(12, 2)
+  grandTotal     Decimal    @db.Decimal(12, 2)
+  paidAmount     Decimal    @default(0) @db.Decimal(12, 2)
+  dueAmount      Decimal    @default(0) @db.Decimal(12, 2)
+  dueDate        DateTime?
+  createdById    String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
-  company   Company    @relation(fields: [companyId], references: [id])
-  store     Store?     @relation(fields: [storeId], references: [id])
-  warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
-  customer  Customer?  @relation(fields: [customerId], references: [id])
-  createdBy User?      @relation(fields: [createdById], references: [id])
-  items     SaleItem[]
-  payments  Payment[]
+  company         Company    @relation(fields: [companyId], references: [id])
+  store           Store?     @relation(fields: [storeId], references: [id])
+  warehouse       Warehouse? @relation(fields: [warehouseId], references: [id])
+  customer        Customer?  @relation(fields: [customerId], references: [id])
+  createdBy       User?      @relation(fields: [createdById], references: [id])
+  coupon          Coupon?    @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  appliedDiscount Discount?  @relation(fields: [discountId], references: [id], onDelete: SetNull)
+  giftCard        GiftCard?  @relation(fields: [giftCardId], references: [id], onDelete: SetNull)
+  items           SaleItem[]
+  payments        Payment[]
 
   @@unique([companyId, clientOrderId])
+  @@index([companyId, couponId])
+  @@index([companyId, discountId])
+  @@index([companyId, giftCardId])
 }
 
 model SaleItem {
@@ -622,7 +697,6 @@ model SaleItem {
   productBatch ProductBatch? @relation(fields: [productBatchId], references: [id])
 }
 
-
 model Payment {
   id            String        @id @default(uuid())
   companyId     String
@@ -636,6 +710,7 @@ model Payment {
 
   sale     Sale?     @relation(fields: [saleId], references: [id])
   purchase Purchase? @relation(fields: [purchaseId], references: [id])
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
 
 model Purchase {
@@ -697,8 +772,9 @@ model PurchaseOrder {
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
-  company  Company   @relation(fields: [companyId], references: [id])
-  supplier Supplier? @relation(fields: [supplierId], references: [id])
+  company   Company   @relation(fields: [companyId], references: [id])
+  supplier  Supplier? @relation(fields: [supplierId], references: [id])
+  createdBy User?     @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@unique([companyId, orderNo])
 }
@@ -719,9 +795,10 @@ model PurchaseReturn {
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
-  company  Company   @relation(fields: [companyId], references: [id])
-  supplier Supplier? @relation(fields: [supplierId], references: [id])
-  product  Product?  @relation(fields: [productId], references: [id])
+  company   Company   @relation(fields: [companyId], references: [id])
+  supplier  Supplier? @relation(fields: [supplierId], references: [id])
+  product   Product?  @relation(fields: [productId], references: [id])
+  createdBy User?     @relation("PurchaseReturnCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@unique([companyId, returnNo])
 }
@@ -742,8 +819,11 @@ model StockMovement {
 
   product      Product       @relation(fields: [productId], references: [id])
   productBatch ProductBatch? @relation(fields: [productBatchId], references: [id])
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse?    @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  store        Store?        @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  createdBy    User?         @relation("StockMovementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 }
-
 
 model StockAdjustment {
   id             String   @id @default(uuid())
@@ -762,6 +842,10 @@ model StockAdjustment {
 
   product      Product       @relation(fields: [productId], references: [id])
   productBatch ProductBatch? @relation(fields: [productBatchId], references: [id])
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse?    @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  store        Store?        @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  createdBy    User?         @relation("StockAdjustmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 }
 
 model StockTransfer {
@@ -777,11 +861,13 @@ model StockTransfer {
 
   fromWarehouse Warehouse           @relation("FromWarehouse", fields: [fromWarehouseId], references: [id])
   toWarehouse   Warehouse           @relation("ToWarehouse", fields: [toWarehouseId], references: [id])
+  company       Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy     User?               @relation("StockTransferCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   items         StockTransferItem[]
 }
 
 model StockTransferItem {
-  id              String @id @default(uuid())
+  id              String  @id @default(uuid())
   stockTransferId String
   productId       String
   productBatchId  String?
@@ -801,6 +887,7 @@ model ExpenseCategory {
   updatedAt DateTime @updatedAt
 
   expenses Expense[]
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
 
 model Expense {
@@ -817,8 +904,9 @@ model Expense {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
-  company  Company          @relation(fields: [companyId], references: [id])
-  category ExpenseCategory? @relation(fields: [categoryId], references: [id])
+  company   Company          @relation(fields: [companyId], references: [id])
+  category  ExpenseCategory? @relation(fields: [categoryId], references: [id])
+  createdBy User?            @relation("ExpenseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 }
 
 model IncomeCategory {
@@ -830,6 +918,7 @@ model IncomeCategory {
   updatedAt DateTime @updatedAt
 
   incomes Income[]
+  company Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
 
 model Income {
@@ -846,8 +935,9 @@ model Income {
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
-  company  Company         @relation(fields: [companyId], references: [id])
-  category IncomeCategory? @relation(fields: [categoryId], references: [id])
+  company   Company         @relation(fields: [companyId], references: [id])
+  category  IncomeCategory? @relation(fields: [categoryId], references: [id])
+  createdBy User?           @relation("IncomeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 }
 
 model Department {
@@ -901,11 +991,13 @@ model Employee {
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
 
-  company    Company      @relation(fields: [companyId], references: [id])
-  department Department?  @relation(fields: [departmentId], references: [id])
-  position   Position?    @relation(fields: [positionId], references: [id])
-  attendance Attendance[]
-  users      User[]
+  company       Company        @relation(fields: [companyId], references: [id])
+  department    Department?    @relation(fields: [departmentId], references: [id])
+  position      Position?      @relation(fields: [positionId], references: [id])
+  attendance    Attendance[]
+  users         User[]
+  leaveRequests LeaveRequest[]
+  payrolls      Payroll[]
 
   @@unique([companyId, employeeNo])
 }
@@ -948,6 +1040,11 @@ model BankAccount {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
+  company           Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy         User?           @relation("BankAccountCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  outgoingTransfers MoneyTransfer[] @relation("MoneyTransferFromAccount")
+  incomingTransfers MoneyTransfer[] @relation("MoneyTransferToAccount")
+
   @@unique([companyId, accountNo])
   @@index([companyId, status])
 }
@@ -968,23 +1065,31 @@ model MoneyTransfer {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  company         Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  fromBankAccount BankAccount? @relation("MoneyTransferFromAccount", fields: [fromAccountId], references: [id], onDelete: SetNull)
+  toBankAccount   BankAccount? @relation("MoneyTransferToAccount", fields: [toAccountId], references: [id], onDelete: SetNull)
+  createdBy       User?        @relation("MoneyTransferCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
   @@unique([companyId, transferNo])
   @@index([companyId, transferDate])
   @@index([companyId, status])
 }
 
 model Shift {
-  id            String   @id
-  companyId     String
-  name          String
-  startTime     String   @default("09:00")
-  endTime       String   @default("18:00")
-  breakMinutes  Int      @default(60)
-  workingHours  Decimal  @default(8) @db.Decimal(12, 2)
-  status        Boolean  @default(true)
-  createdById   String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id           String   @id
+  companyId    String
+  name         String
+  startTime    String   @default("09:00")
+  endTime      String   @default("18:00")
+  breakMinutes Int      @default(60)
+  workingHours Decimal  @default(8) @db.Decimal(12, 2)
+  status       Boolean  @default(true)
+  createdById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("ShiftCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@unique([companyId, name])
   @@index([companyId, status])
@@ -1005,6 +1110,11 @@ model LeaveRequest {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  approvedBy User?    @relation("LeaveRequestApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  createdBy  User?    @relation("LeaveRequestCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
   @@index([companyId, employeeId])
   @@index([companyId, status])
   @@index([companyId, startDate])
@@ -1022,26 +1132,33 @@ model Holiday {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("HolidayCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
   @@unique([companyId, title, holidayDate])
   @@index([companyId, holidayDate])
   @@index([companyId, status])
 }
 
 model Payroll {
-  id            String   @id
+  id            String    @id
   companyId     String
   employeeId    String
   payrollMonth  String
-  basicSalary   Decimal  @default(0) @db.Decimal(12, 2)
-  allowances    Decimal  @default(0) @db.Decimal(12, 2)
-  deductions    Decimal  @default(0) @db.Decimal(12, 2)
-  netSalary     Decimal  @default(0) @db.Decimal(12, 2)
-  paymentStatus String   @default("PENDING")
+  basicSalary   Decimal   @default(0) @db.Decimal(12, 2)
+  allowances    Decimal   @default(0) @db.Decimal(12, 2)
+  deductions    Decimal   @default(0) @db.Decimal(12, 2)
+  netSalary     Decimal   @default(0) @db.Decimal(12, 2)
+  paymentStatus String    @default("PENDING")
   paymentDate   DateTime?
   note          String?
   createdById   String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employee  Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation("PayrollCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@unique([companyId, employeeId, payrollMonth])
   @@index([companyId, paymentStatus])
@@ -1049,22 +1166,26 @@ model Payroll {
 }
 
 model Coupon {
-  id              String   @id
+  id              String    @id
   companyId       String
   code            String
   name            String
-  discountType    String   @default("PERCENTAGE")
-  discountValue   Decimal  @default(0) @db.Decimal(12, 2)
-  minimumPurchase Decimal  @default(0) @db.Decimal(12, 2)
-  maxDiscount     Decimal  @default(0) @db.Decimal(12, 2)
+  discountType    String    @default("PERCENTAGE")
+  discountValue   Decimal   @default(0) @db.Decimal(12, 2)
+  minimumPurchase Decimal   @default(0) @db.Decimal(12, 2)
+  maxDiscount     Decimal   @default(0) @db.Decimal(12, 2)
   startDate       DateTime?
   expiryDate      DateTime?
-  usageLimit      Int      @default(0)
-  usedCount       Int      @default(0)
-  status          Boolean  @default(true)
+  usageLimit      Int       @default(0)
+  usedCount       Int       @default(0)
+  status          Boolean   @default(true)
   createdById     String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("CouponCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  sales     Sale[]
 
   @@unique([companyId, code])
   @@index([companyId, status])
@@ -1072,17 +1193,21 @@ model Coupon {
 }
 
 model GiftCard {
-  id             String   @id
+  id             String    @id
   companyId      String
   cardNo         String
   holderName     String
-  initialBalance Decimal  @default(0) @db.Decimal(12, 2)
-  balance        Decimal  @default(0) @db.Decimal(12, 2)
+  initialBalance Decimal   @default(0) @db.Decimal(12, 2)
+  balance        Decimal   @default(0) @db.Decimal(12, 2)
   expiryDate     DateTime?
-  status         Boolean  @default(true)
+  status         Boolean   @default(true)
   createdById    String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("GiftCardCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  sales     Sale[]
 
   @@unique([companyId, cardNo])
   @@index([companyId, status])
@@ -1090,58 +1215,76 @@ model GiftCard {
 }
 
 model Discount {
-  id            String   @id
+  id            String    @id
   companyId     String
   code          String?
   name          String
-  discountType  String   @default("PERCENTAGE")
-  discountValue Decimal  @default(0) @db.Decimal(12, 2)
-  appliesTo     String   @default("ALL_PRODUCTS")
+  discountType  String    @default("PERCENTAGE")
+  discountValue Decimal   @default(0) @db.Decimal(12, 2)
+  appliesTo     String    @default("ALL_PRODUCTS")
+  categoryId    String?
+  productId     String?
   startDate     DateTime?
   expiryDate    DateTime?
-  status        Boolean  @default(true)
+  status        Boolean   @default(true)
   createdById   String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy User?     @relation("DiscountCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  category  Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  product   Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sales     Sale[]
 
   @@index([companyId, code])
   @@index([companyId, status])
   @@index([companyId, expiryDate])
+  @@index([companyId, categoryId])
+  @@index([companyId, productId])
 }
 
 model DeleteAccountRequest {
-  id           String   @id
+  id           String    @id
   companyId    String?
   userId       String?
-  userName     String   @default("")
-  userEmail    String   @default("")
+  userName     String    @default("")
+  userEmail    String    @default("")
   roleName     String?
   reason       String?
-  status       String   @default("PENDING")
+  status       String    @default("PENDING")
   reviewNote   String?
   reviewedById String?
   reviewedAt   DateTime?
-  requestedAt  DateTime @default(now())
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  requestedAt  DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  company    Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  user       User?    @relation("DeleteAccountRequestUser", fields: [userId], references: [id], onDelete: SetNull)
+  reviewedBy User?    @relation("DeleteAccountRequestReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@index([companyId, status])
   @@index([userId, requestedAt])
 }
 
 model UserNotification {
-  id          String   @id
+  id          String    @id
   companyId   String?
   userId      String?
-  title       String   @default("")
+  title       String    @default("")
   message     String?
-  type        String   @default("INFO")
+  type        String    @default("INFO")
   link        String?
-  isRead      Boolean  @default(false)
+  isRead      Boolean   @default(false)
   createdById String?
   readAt      DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User?    @relation("UserNotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation("UserNotificationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([companyId, userId])
   @@index([companyId, isRead])
@@ -1149,7 +1292,7 @@ model UserNotification {
 }
 
 model UserMessage {
-  id         String   @id
+  id         String    @id
   companyId  String?
   fromUserId String?
   fromName   String?
@@ -1157,13 +1300,17 @@ model UserMessage {
   toUserId   String?
   toName     String?
   toEmail    String?
-  subject    String   @default("")
+  subject    String    @default("")
   message    String?
-  isRead     Boolean  @default(false)
+  isRead     Boolean   @default(false)
   readAt     DateTime?
-  sentAt     DateTime @default(now())
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  sentAt     DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  company  Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  fromUser User?    @relation("UserMessageSender", fields: [fromUserId], references: [id], onDelete: SetNull)
+  toUser   User?    @relation("UserMessageRecipient", fields: [toUserId], references: [id], onDelete: SetNull)
 
   @@index([companyId, toUserId])
   @@index([companyId, fromUserId])
@@ -1172,17 +1319,20 @@ model UserMessage {
 }
 
 model PosScanSession {
-  id                String   @id
+  id                String    @id
   token             String
   companyId         String?
   createdById       String?
-  scanCount         Int      @default(0)
+  scanCount         Int       @default(0)
   lastScanId        String?
   lastScanCode      String?
   lastScanCreatedAt DateTime? @db.Timestamptz(6)
   expiresAt         DateTime  @db.Timestamptz(6)
   createdAt         DateTime  @default(now()) @db.Timestamptz(6)
   updatedAt         DateTime  @updatedAt @db.Timestamptz(6)
+
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation("PosScanSessionCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
 
   @@index([token])
   @@index([companyId, createdById])
@@ -1204,23 +1354,27 @@ model SuperAdminPackage {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  updatedBy User? @relation("SuperAdminPackageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
   @@index([status])
   @@index([packageCode])
 }
 
 model SuperAdminDomain {
-  id          String   @id
+  id          String    @id
   companyName String
   domain      String
   provider    String?
   plan        String?
-  sslStatus   String   @default("Active")
+  sslStatus   String    @default("Active")
   renewalDate DateTime?
-  status      String   @default("Connected")
+  status      String    @default("Connected")
   note        String?
   updatedById String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  updatedBy User? @relation("SuperAdminDomainUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([domain])
@@ -1228,20 +1382,22 @@ model SuperAdminDomain {
 }
 
 model SuperAdminPurchaseTransaction {
-  id            String   @id
+  id            String    @id
   transactionNo String
   companyName   String
   packageName   String
   paymentMethod String?
-  amount        Decimal  @default(0) @db.Decimal(12, 2)
-  currency      String   @default("USD")
-  status        String   @default("Paid")
-  purchaseDate  DateTime @default(now())
+  amount        Decimal   @default(0) @db.Decimal(12, 2)
+  currency      String    @default("USD")
+  status        String    @default("Paid")
+  purchaseDate  DateTime  @default(now())
   expiryDate    DateTime?
   note          String?
   updatedById   String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  updatedBy User? @relation("SuperAdminTransactionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([transactionNo])
@@ -1270,6 +1426,7 @@ model SuperAdminDeletedCompany {
   deletedById String?
   deletedAt   DateTime @default(now())
 
+  deletedBy User? @relation("SuperAdminDeletedCompanyActor", fields: [deletedById], references: [id], onDelete: SetNull)
+
   @@index([deletedAt])
 }
-
