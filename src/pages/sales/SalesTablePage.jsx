@@ -46,7 +46,7 @@ import DynamicFormModal from "@/components/common/DynamicFormModal";
 import {
   useSalesPage,
   SALES_VIEW_FIELDS,
-  SALES_STATUS_FORM_FIELDS,
+  getSalesStatusFormFields,
 } from "./logic/useSalesPage";
 import { useCurrency } from "@/context/CurrencyContext";
 import { printSaleDocument } from "@/lib/printTemplates";
@@ -119,6 +119,10 @@ export default function SalesTablePage({
         : field
     ),
     [formatMoney]
+  );
+  const statusFormFields = useMemo(
+    () => getSalesStatusFormFields(selectedItem?.status),
+    [selectedItem?.status]
   );
 
   return (
@@ -340,15 +344,17 @@ export default function SalesTablePage({
                         >
                           <Eye className="h-4 w-4" /> View
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="gap-2"
-                          onClick={() => {
-                            setSelectedItem(r);
-                            setEditOpen(true);
-                          }}
-                        >
-                          <Edit className="h-4 w-4" /> Update Status
-                        </DropdownMenuItem>
+                        {!["RETURNED", "CANCELLED", "VOID"].includes(r.status) && (
+                          <DropdownMenuItem
+                            className="gap-2"
+                            onClick={() => {
+                              setSelectedItem(r);
+                              setEditOpen(true);
+                            }}
+                          >
+                            <Edit className="h-4 w-4" /> Update Status
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                           className="gap-2"
                           onClick={() => printSaleDocument(r.raw || r, { format: "invoice", formatMoney })}
@@ -448,9 +454,9 @@ export default function SalesTablePage({
         open={editOpen}
         onOpenChange={setEditOpen}
         title="Update sale status"
-        description="Use Prisma enum values: COMPLETED, HOLD, DRAFT, RETURNED, CANCELLED, VOID."
+        description="Completed returns safely restore stock, refund payment records and reconcile applied promotions."
         initialData={selectedItem || {}}
-        fields={SALES_STATUS_FORM_FIELDS}
+        fields={statusFormFields}
         onSubmit={handleEditSave}
       />
 

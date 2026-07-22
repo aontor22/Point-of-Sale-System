@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 
-import { getSalesList, updateSaleStatus } from "@/services/salesService";
+import { getSalesList, returnSale, updateSaleStatus } from "@/services/salesService";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -21,23 +21,49 @@ export const SALES_VIEW_FIELDS = [
   { key: "paymentStatus", label: "Payment Status" },
   { key: "status", label: "Order Status" },
   { key: "date", label: "Date" },
+  { key: "returnReason", label: "Return Reason" },
+  { key: "returnedAt", label: "Returned At" },
+  { key: "returnedByName", label: "Returned By" },
 ];
 
-export const SALES_STATUS_FORM_FIELDS = [
+const STATUS_OPTIONS = {
+  DRAFT: [
+    { label: "Draft", value: "DRAFT" },
+    { label: "Hold", value: "HOLD" },
+    { label: "Cancelled", value: "CANCELLED" },
+    { label: "Void", value: "VOID" },
+  ],
+  HOLD: [
+    { label: "Hold", value: "HOLD" },
+    { label: "Draft", value: "DRAFT" },
+    { label: "Cancelled", value: "CANCELLED" },
+    { label: "Void", value: "VOID" },
+  ],
+  COMPLETED: [
+    { label: "Completed", value: "COMPLETED" },
+    { label: "Return and refund", value: "RETURNED" },
+  ],
+  RETURNED: [{ label: "Returned", value: "RETURNED" }],
+  CANCELLED: [{ label: "Cancelled", value: "CANCELLED" }],
+  VOID: [{ label: "Void", value: "VOID" }],
+};
+
+export const getSalesStatusFormFields = (currentStatus) => [
   {
     name: "status",
     label: "Order Status",
     type: "select",
     required: true,
     placeholder: "Select order status",
-    options: [
-      { label: "Completed", value: "COMPLETED" },
-      { label: "Hold", value: "HOLD" },
-      { label: "Draft", value: "DRAFT" },
-      { label: "Returned", value: "RETURNED" },
-      { label: "Cancelled", value: "CANCELLED" },
-      { label: "Void", value: "VOID" },
-    ],
+    options: STATUS_OPTIONS[currentStatus] || [],
+  },
+  {
+    name: "returnReason",
+    label: "Return Reason",
+    type: "text",
+    required: true,
+    placeholder: "Why is this sale being returned?",
+    showWhen: (form) => form.status === "RETURNED" && currentStatus !== "RETURNED",
   },
 ];
 
@@ -80,6 +106,9 @@ const mapSaleRow = (item) => {
     paymentStatus: joinUnique(payments.map((payment) => payment.status)),
     status: item.status || "-",
     date: formatDate(item.createdAt),
+    returnReason: item.returnReason || "-",
+    returnedAt: item.returnedAt ? formatDate(item.returnedAt) : "-",
+    returnedByName: item.returnedBy?.fullName || "-",
     raw: item,
   };
 };
@@ -110,7 +139,7 @@ export function useSalesPage({ endpoint }) {
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
 
-  const loadRows = async () => {
+  const loadRows = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -147,7 +176,7 @@ export function useSalesPage({ endpoint }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [endpoint, search, status, paymentStatus, paymentMethod, startDate, endDate]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -155,7 +184,7 @@ export function useSalesPage({ endpoint }) {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [endpoint, search, status, paymentStatus, paymentMethod, startDate, endDate]);
+  }, [loadRows]);
 
   const filtered = rows;
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
@@ -215,13 +244,26 @@ export function useSalesPage({ endpoint }) {
   const handleEditSave = async (updated) => {
     try {
       if (!selectedItem?.id) return;
-      const sale = await updateSaleStatus(selectedItem.id, {
-        status: updated.status,
-      });
+      const isNewReturn = updated.status === "RETURNED" && selectedItem.status !== "RETURNED";
+      const reason = String(updated.returnReason || "").trim();
+
+      if (isNewReturn && (reason.length < 3 || reason.length > 500)) {
+        appToast.error("Return reason must be between 3 and 500 characters");
+        return;
+      }
+
+      const sale = isNewReturn
+        ? await returnSale(selectedItem.id, { reason })
+        : await updateSaleStatus(selectedItem.id, { status: updated.status });
       const mapped = mapSaleRow(sale);
       setRows((prev) => prev.map((item) => (item.id === selectedItem.id ? mapped : item)));
-      appToast.info("Sale status updated successfully");
+      appToast.info(
+        isNewReturn
+          ? "Sale returned; inventory and payment records were reconciled"
+          : "Sale status updated successfully"
+      );
       setEditOpen(false);
+      await loadRows();
     } catch (error) {
       console.error("Failed to update sale status", error);
       appToast.error(error?.response?.data?.message || "Failed to update sale status");

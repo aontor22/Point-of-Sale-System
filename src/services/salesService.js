@@ -19,3 +19,8 @@ export const updateSaleStatus = async (id, payload) => {
   const response = await api.patch(`/sales/${id}/status`, payload);
   return response.data.data.sale;
 };
+
+export const returnSale = async (id, payload) => {
+  const response = await api.post(`/sales/${id}/return`, payload);
+  return response.data.data.sale;
+};
