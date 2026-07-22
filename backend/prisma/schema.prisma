@@ -220,6 +220,7 @@ model User {
 
   createdProducts               Product[]                       @relation("ProductCreatedBy")
   sales                         Sale[]
+  salesReturned                 Sale[]                          @relation("SaleReturnedBy")
   purchases                     Purchase[]
   appSettingsUpdated            AppSetting[]                    @relation("AppSettingUpdatedBy")
   productBatchesCreated         ProductBatch[]                  @relation("ProductBatchCreatedBy")
@@ -662,6 +663,9 @@ model Sale {
   dueAmount      Decimal    @default(0) @db.Decimal(12, 2)
   dueDate        DateTime?
   createdById    String?
+  returnReason   String?
+  returnedAt     DateTime?
+  returnedById   String?
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
@@ -670,6 +674,7 @@ model Sale {
   warehouse       Warehouse? @relation(fields: [warehouseId], references: [id])
   customer        Customer?  @relation(fields: [customerId], references: [id])
   createdBy       User?      @relation(fields: [createdById], references: [id])
+  returnedBy      User?      @relation("SaleReturnedBy", fields: [returnedById], references: [id], onDelete: SetNull)
   coupon          Coupon?    @relation(fields: [couponId], references: [id], onDelete: SetNull)
   appliedDiscount Discount?  @relation(fields: [discountId], references: [id], onDelete: SetNull)
   giftCard        GiftCard?  @relation(fields: [giftCardId], references: [id], onDelete: SetNull)
@@ -680,6 +685,8 @@ model Sale {
   @@index([companyId, couponId])
   @@index([companyId, discountId])
   @@index([companyId, giftCardId])
+  @@index([companyId, returnedAt])
+  @@index([returnedById])
 }
 
 model SaleItem {

@@ -12,6 +12,13 @@ const SALE_INCLUDE = {
       avatar: true,
     },
   },
+  returnedBy: {
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+    },
+  },
   items: {
     include: {
       product: true,
@@ -61,6 +68,30 @@ const SALE_PAGE_CONFIGS = {
     fixedStatuses: null,
     filterMultiplePayments: true,
   },
+};
+
+const SALE_STATUSES = new Set([
+  "DRAFT",
+  "HOLD",
+  "COMPLETED",
+  "VOID",
+  "CANCELLED",
+  "RETURNED",
+]);
+
+const SAFE_STATUS_TRANSITIONS = {
+  DRAFT: new Set(["DRAFT", "HOLD", "CANCELLED", "VOID"]),
+  HOLD: new Set(["HOLD", "DRAFT", "CANCELLED", "VOID"]),
+  COMPLETED: new Set(["COMPLETED"]),
+  RETURNED: new Set(["RETURNED"]),
+  CANCELLED: new Set(["CANCELLED"]),
+  VOID: new Set(["VOID"]),
+};
+
+const createHttpError = (statusCode, message) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
 };
 
 const MONTHS = [
@@ -536,14 +567,181 @@ const getSaleById = async (req, res, next) => {
   }
 };
 
-const updateSaleStatus = async (req, res, next) => {
+const returnSale = async (req, res, next) => {
   try {
-    const { status } = req.body;
+    const returnReason = String(req.body?.reason || "").trim();
 
-    if (!status) {
+    if (returnReason.length < 3 || returnReason.length > 500) {
       return res.status(400).json({
         success: false,
-        message: "Status is required",
+        message: "Return reason must be between 3 and 500 characters",
+      });
+    }
+
+    const returnedAt = new Date();
+    const companyId = req.user.companyId;
+
+    const sale = await prisma.$transaction(async (tx) => {
+      const existingSale = await tx.sale.findFirst({
+        where: {
+          id: req.params.id,
+          companyId,
+        },
+        include: {
+          items: true,
+          payments: true,
+        },
+      });
+
+      if (!existingSale) {
+        throw createHttpError(404, "Sale not found");
+      }
+
+      if (existingSale.status === "RETURNED") {
+        throw createHttpError(409, "Sale has already been returned");
+      }
+
+      if (existingSale.status !== "COMPLETED") {
+        throw createHttpError(409, "Only a completed sale can be returned");
+      }
+
+      const claimed = await tx.sale.updateMany({
+        where: {
+          id: existingSale.id,
+          companyId,
+          status: "COMPLETED",
+        },
+        data: {
+          status: "RETURNED",
+          returnReason,
+          returnedAt,
+          returnedById: req.user.id,
+        },
+      });
+
+      if (claimed.count !== 1) {
+        throw createHttpError(409, "Sale return is already being processed");
+      }
+
+      for (const item of existingSale.items) {
+        const productResult = await tx.product.updateMany({
+          where: {
+            id: item.productId,
+            companyId,
+          },
+          data: {
+            quantity: { increment: item.quantity },
+          },
+        });
+
+        if (productResult.count !== 1) {
+          throw createHttpError(409, "A returned product is no longer available in this company");
+        }
+
+        if (item.productBatchId) {
+          const batchResult = await tx.productBatch.updateMany({
+            where: {
+              id: item.productBatchId,
+              productId: item.productId,
+              companyId,
+            },
+            data: {
+              quantity: { increment: item.quantity },
+            },
+          });
+
+          if (batchResult.count !== 1) {
+            throw createHttpError(409, "The original product batch could not be restored");
+          }
+        }
+
+        await tx.stockMovement.create({
+          data: {
+            companyId,
+            productId: item.productId,
+            productBatchId: item.productBatchId || null,
+            warehouseId: existingSale.warehouseId || null,
+            storeId: existingSale.storeId || null,
+            type: "RETURN_IN",
+            quantity: item.quantity,
+            referenceNo: existingSale.invoiceNo,
+            note: `Full sale return: ${returnReason}`,
+            createdById: req.user.id,
+          },
+        });
+      }
+
+      await tx.payment.updateMany({
+        where: {
+          companyId,
+          saleId: existingSale.id,
+          status: { in: ["PAID", "PARTIAL", "PENDING"] },
+        },
+        data: { status: "REFUNDED" },
+      });
+
+      if (existingSale.giftCardId && Number(existingSale.giftCardAmount || 0) > 0) {
+        const giftCardResult = await tx.giftCard.updateMany({
+          where: {
+            id: existingSale.giftCardId,
+            companyId,
+          },
+          data: {
+            balance: { increment: existingSale.giftCardAmount },
+            status: true,
+          },
+        });
+
+        if (giftCardResult.count !== 1) {
+          throw createHttpError(409, "The gift card refund could not be restored");
+        }
+      }
+
+      if (existingSale.couponId) {
+        await tx.coupon.updateMany({
+          where: {
+            id: existingSale.couponId,
+            companyId,
+            usedCount: { gt: 0 },
+          },
+          data: { usedCount: { decrement: 1 } },
+        });
+      }
+
+      return tx.sale.findFirst({
+        where: {
+          id: existingSale.id,
+          companyId,
+        },
+        include: SALE_INCLUDE,
+      });
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Sale returned and inventory restored successfully",
+      data: { sale },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateSaleStatus = async (req, res, next) => {
+  try {
+    const status = String(req.body?.status || "").trim().toUpperCase();
+
+    if (!SALE_STATUSES.has(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid sale status is required",
+      });
+    }
+
+    if (status === "RETURNED") {
+      return res.status(400).json({
+        success: false,
+        message: "Use the protected sale return action so stock and refunds are restored safely",
       });
     }
 
@@ -561,9 +759,46 @@ const updateSaleStatus = async (req, res, next) => {
       });
     }
 
-    const sale = await prisma.sale.update({
-      where: { id: req.params.id },
-      data: { status },
+    const allowedTargets = SAFE_STATUS_TRANSITIONS[existingSale.status] || new Set();
+
+    if (!allowedTargets.has(status)) {
+      return res.status(409).json({
+        success: false,
+        message:
+          existingSale.status === "COMPLETED"
+            ? "Completed sales are final. Use the protected return action when a refund is required."
+            : "This status change would bypass required inventory or payment processing",
+      });
+    }
+
+    const updated = await prisma.sale.updateMany({
+      where: {
+        id: req.params.id,
+        companyId: req.user.companyId,
+        status: existingSale.status,
+      },
+      data: {
+        status,
+        ...(status !== "RETURNED" && {
+          returnReason: null,
+          returnedAt: null,
+          returnedById: null,
+        }),
+      },
+    });
+
+    if (updated.count !== 1) {
+      return res.status(409).json({
+        success: false,
+        message: "Sale status changed while this request was being processed",
+      });
+    }
+
+    const sale = await prisma.sale.findFirst({
+      where: {
+        id: req.params.id,
+        companyId: req.user.companyId,
+      },
       include: SALE_INCLUDE,
     });
 
@@ -590,5 +825,6 @@ module.exports = {
   getMultiPaymentSupport: getSalesListByConfig("multiPaymentSupport"),
 
   getSaleById,
+  returnSale,
   updateSaleStatus,
 };

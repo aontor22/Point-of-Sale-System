@@ -2219,6 +2219,20 @@ module.exports = {
           }
         }
       },
+      "SaleReturnPayload": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "example": "Customer returned the complete order"
+          }
+        }
+      },
       "SettingsPagePayload": {
         "type": "object",
         "properties": {
@@ -13320,9 +13334,67 @@ module.exports = {
         ]
       }
     },
+    "/sales/{id}/return": {
+      "post": {
+        "summary": "Safely return a completed sale",
+        "description": "Requires sales.update. Atomically marks one completed sale as returned, restores product and batch stock, writes RETURN_IN stock movements, marks sale payments refunded, restores used gift-card balance and releases one coupon use. Duplicate or non-completed returns are rejected.",
+        "tags": [
+          "Sales"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Completed sale ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleReturnPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sale returned and inventory restored successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid return reason"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires sales.update"
+          },
+          "404": {
+            "description": "Sale not found"
+          },
+          "409": {
+            "description": "Sale is not completed, was already returned or could not be reconciled safely"
+          }
+        }
+      }
+    },
     "/sales/{id}/status": {
       "patch": {
         "summary": "Update sale status",
+        "description": "Requires sales.update. Only safe non-financial transitions are accepted. Completed sales must use the protected return endpoint; generic status changes cannot bypass stock or payment processing.",
         "tags": [
           "Sales"
         ],

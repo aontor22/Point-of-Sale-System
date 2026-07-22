@@ -11,6 +11,7 @@ const {
   getReturnExchange,
   getMultiPaymentSupport,
   getSaleById,
+  returnSale,
   updateSaleStatus,
 } = require("./sale.controller");
 
@@ -49,6 +50,7 @@ router.get(
 );
 
 router.get("/:id", auth, permission("sales.view"), getSaleById);
+router.post("/:id/return", auth, permission("sales.update"), returnSale);
 router.patch("/:id/status", auth, permission("sales.update"), updateSaleStatus);
 
 module.exports = router;
