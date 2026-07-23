@@ -601,7 +601,13 @@ const exportCompanyBackup = async (req, res, next) => {
       prisma.purchase.findMany({
         where: { companyId },
         orderBy: { createdAt: "asc" },
-        include: { items: true, payments: true },
+        include: {
+          items: true,
+          payments: true,
+          returnOperations: {
+            include: { payments: true },
+          },
+        },
       }),
       prisma.purchaseOrder.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.purchaseReturn.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),

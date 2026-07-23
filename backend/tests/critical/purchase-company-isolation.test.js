@@ -24,7 +24,7 @@ const makePrismaMock = () => ({
     findMany: async () => [],
     count: async () => 0,
     aggregate: async () => ({
-      _sum: { totalAmount: null, paidAmount: null, dueAmount: null },
+      _sum: { netTotalAmount: null, paidAmount: null, dueAmount: null },
     }),
   },
   $transaction: async () => {
@@ -149,7 +149,7 @@ test("purchase listing caps page size and returns dataset-wide summary counts", 
   };
   prisma.purchase.aggregate = async () => ({
     _sum: {
-      totalAmount: 500,
+      netTotalAmount: 500,
       paidAmount: 200,
       dueAmount: 300,
     },
@@ -247,4 +247,43 @@ test("received purchases cannot be deleted without a return or adjustment", asyn
   assert.equal(res.statusCode, 400);
   assert.equal(transactionCalled, false);
   assert.match(res.body.message, /purchase return or stock adjustment/i);
+});
+
+
+test("partially returned purchases cannot be deleted or moved back to received", async () => {
+  const prisma = makePrismaMock();
+  prisma.purchase.findFirst = async () => ({
+    id: "purchase-a",
+    companyId: "company-a",
+    supplierId: "supplier-a",
+    storeId: "store-a",
+    warehouseId: "warehouse-a",
+    referenceNo: "PUR-1",
+    dueDate: null,
+    status: "PARTIALLY_RETURNED",
+    totalAmount: 100,
+    netTotalAmount: 50,
+    items: [],
+    payments: [],
+  });
+
+  const controller = loadWithPrismaMock(
+    "src/modules/purchase/purchase.controller.js",
+    prisma
+  );
+
+  const updateRes = await callController(controller.updatePurchase, {
+    params: { id: "purchase-a" },
+    user: { id: "user-a", companyId: "company-a" },
+    body: { deliveryStatus: "RECEIVED" },
+  });
+  assert.equal(updateRes.statusCode, 400);
+  assert.match(updateRes.body.message, /stock-managed purchase/i);
+
+  const deleteRes = await callController(controller.deletePurchase, {
+    params: { id: "purchase-a" },
+    user: { id: "user-a", companyId: "company-a" },
+  });
+  assert.equal(deleteRes.statusCode, 400);
+  assert.match(deleteRes.body.message, /cannot be deleted/i);
 });

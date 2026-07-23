@@ -220,7 +220,7 @@ const mapPurchaseTransaction = (purchase) => ({
   orderNo: purchase.referenceNo || purchase.id,
   avatar: purchase.supplier?.image || null,
   status: toTitleCase(purchase.status),
-  total: toNumber(purchase.totalAmount),
+  total: toNumber(purchase.netTotalAmount ?? purchase.totalAmount),
 });
 
 const mapExpenseTransaction = (expense) => ({
@@ -480,7 +480,8 @@ const getAdminDashboard = async (req, res, next) => {
       prisma.purchaseReturn.findMany({
         where: {
           companyId,
-          createdAt: { gte: dashboardRange.start, lte: dashboardRange.end },
+          status: "COMPLETED",
+          completedAt: { gte: dashboardRange.start, lte: dashboardRange.end },
         },
         include: { product: true, supplier: true },
         orderBy: { createdAt: "desc" },
@@ -563,7 +564,8 @@ const getAdminDashboard = async (req, res, next) => {
       prisma.purchaseReturn.findMany({
         where: {
           companyId,
-          createdAt: { gte: previousBounds.start, lte: previousBounds.end },
+          status: "COMPLETED",
+          completedAt: { gte: previousBounds.start, lte: previousBounds.end },
         },
         select: { id: true, refundAmount: true, createdAt: true },
       }),
@@ -640,7 +642,13 @@ const getAdminDashboard = async (req, res, next) => {
       : sales.filter((sale) => betweenDates(sale.createdAt, currentMonthBounds.start, currentMonthBounds.end));
     const currentComparePurchaseReturns = dashboardRange.hasDateFilter
       ? purchaseReturns
-      : purchaseReturns.filter((item) => betweenDates(item.createdAt, currentMonthBounds.start, currentMonthBounds.end));
+      : purchaseReturns.filter((item) =>
+          betweenDates(
+            item.completedAt || item.updatedAt || item.createdAt,
+            currentMonthBounds.start,
+            currentMonthBounds.end
+          )
+        );
     const currentCompareSaleReturns = dashboardRange.hasDateFilter
       ? saleReturns
       : saleReturns.filter((item) => betweenDates(item.createdAt, currentMonthBounds.start, currentMonthBounds.end));
@@ -749,7 +757,9 @@ const getAdminDashboard = async (req, res, next) => {
 
     purchasesForSalesPurchase.forEach((purchase) => {
       const index = getDateMonth(purchase.createdAt);
-      monthly[index].purchase += Math.round(toNumber(purchase.totalAmount) / 1000);
+      monthly[index].purchase += Math.round(
+        toNumber(purchase.netTotalAmount ?? purchase.totalAmount) / 1000
+      );
     });
 
     salesForSalesPurchase.forEach((sale) => {
@@ -776,7 +786,9 @@ const getAdminDashboard = async (req, res, next) => {
     });
 
     purchaseReturns.forEach((item) => {
-      const index = getDateMonth(item.createdAt);
+      const index = getDateMonth(
+        item.completedAt || item.updatedAt || item.createdAt
+      );
       statSeries.purchaseReturn[index] += toNumber(item.refundAmount);
     });
 

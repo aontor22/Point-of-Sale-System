@@ -2062,21 +2062,29 @@ const apiDocs = {
       "PurchaseReturnPayload": {
         "type": "object",
         "required": [
-          "purchaseOrderNo",
-          "supplierId",
-          "productId",
+          "purchaseId",
+          "purchaseItemId",
           "returnDate",
           "quantity",
-          "refundAmount"
+          "reason"
         ],
         "properties": {
           "returnNo": {
             "type": "string",
             "example": "PR-001"
           },
+          "purchaseId": {
+            "type": "string",
+            "example": "purchase-id"
+          },
+          "purchaseItemId": {
+            "type": "string",
+            "example": "purchase-item-id"
+          },
           "purchaseOrderNo": {
             "type": "string",
-            "example": "PO-001"
+            "example": "PUR-001",
+            "description": "Legacy/display reference. The server resolves the selected purchase by purchaseId."
           },
           "supplierId": {
             "type": "string",
@@ -2089,26 +2097,25 @@ const apiDocs = {
           "returnDate": {
             "type": "string",
             "format": "date",
-            "example": "2026-01-10"
+            "example": "2026-07-23"
           },
           "quantity": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 1,
             "example": 1
-          },
-          "refundAmount": {
-            "type": "number",
-            "minimum": 0,
-            "example": 100
           },
           "reason": {
             "type": "string",
+            "minLength": 3,
             "example": "Damaged item"
           },
           "status": {
             "type": "string",
+            "enum": ["PENDING", "APPROVED", "PROCESSING", "REJECTED"],
             "example": "PENDING"
           }
-        }
+        },
+        "description": "Creates or edits a pending purchase return. Unit cost and refund are always calculated by the server from the selected received purchase item."
       },
       "RoleClonePayload": {
         "type": "object",
@@ -11796,7 +11803,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create a validated company-scoped purchase return",
-        "description": "The purchase order, supplier and product must belong to the authenticated company. The supplier must match the selected purchase order, quantity must be a positive integer, refund cannot be negative and return date cannot precede the order date.",
+        "description": "Creates a pending return linked to a received purchase item. The server validates company ownership and remaining returnable quantity, and calculates the refund from the stored purchase cost.",
         "tags": [
           "Purchases"
         ],
@@ -11842,8 +11849,8 @@ const apiDocs = {
     },
     "/purchases/returns/{id}": {
       "put": {
-        "summary": "Update a validated company-scoped purchase return",
-        "description": "The return is updated only inside the authenticated company and the same purchase-order, supplier, product, date, quantity, refund and duplicate Return ID checks are applied.",
+        "summary": "Update a pending company-scoped purchase return",
+        "description": "Revalidates the linked received purchase item and server-calculated refund. Completed returns are immutable and must not be edited.",
         "tags": [
           "Purchases"
         ],
@@ -11908,7 +11915,8 @@ const apiDocs = {
         }
       },
       "delete": {
-        "summary": "Delete purchase return",
+        "summary": "Delete a non-completed purchase return",
+        "description": "Completed returns cannot be deleted because they preserve stock, supplier-refund, payment and audit history.",
         "tags": [
           "Purchases"
         ],
@@ -11954,6 +11962,77 @@ const apiDocs = {
             "description": "Record ID"
           }
         ]
+      }
+    },
+    "/purchases/returns/{id}/complete": {
+      "post": {
+        "summary": "Atomically complete and reconcile a purchase return",
+        "description": "Uses a Serializable Prisma transaction. It verifies remaining returnable quantity and batch stock, decrements product and batch stock, records RETURN_OUT movement, reduces purchase due first, records any remaining supplier refund, updates purchase lifecycle, and writes an audit log. Duplicate requestId retries are idempotent.",
+        "tags": [
+          "Purchases"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Purchase return ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["requestId", "refundMethod"],
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 120,
+                    "example": "purchase-return-4f6d8c10"
+                  },
+                  "refundMethod": {
+                    "type": "string",
+                    "enum": ["CASH", "CARD", "SCAN", "DEPOSIT", "CHEQUE", "BANK", "BKASH", "NAGAD", "ROCKET", "PAYPAL", "STRIPE"],
+                    "example": "CASH"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Purchase return completed and reconciled, or an identical idempotent retry was returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid requestId or refund method"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Purchase return not found"
+          },
+          "409": {
+            "description": "Return already completed, purchase or stock changed, insufficient stock, or duplicate request mismatch"
+          }
+        }
       }
     },
     "/reports/{reportKey}/export": {
