@@ -262,8 +262,15 @@ const getPurchaseReport = async (req, res, next) => {
         productImage: item.product?.image || null,
         category: item.product?.category?.name || "-",
         instockQty: Number(item.product?.quantity || 0),
-        purchaseQty: Number(item.quantity || 0),
-        purchaseAmount: toNumber(item.subtotal),
+        purchaseQty: Math.max(
+          Number(item.quantity || 0) - Number(item.returnedQuantity || 0),
+          0
+        ),
+        purchaseAmount:
+          Math.max(
+            Number(item.quantity || 0) - Number(item.returnedQuantity || 0),
+            0
+          ) * toNumber(item.costPrice),
       }))
       .filter((row) =>
         containsSearch(
@@ -423,7 +430,8 @@ const getSupplierReport = async (req, res, next) => {
     const rows = suppliers
       .map((supplier) => {
         const amount = supplier.purchases.reduce(
-          (sum, purchase) => sum + toNumber(purchase.totalAmount),
+          (sum, purchase) =>
+            sum + toNumber(purchase.netTotalAmount ?? purchase.totalAmount),
           0
         );
         const latest = supplier.purchases[0];
@@ -769,7 +777,7 @@ const getProfitLossReport = async (req, res, next) => {
       }),
       prisma.purchase.findMany({
         where: { companyId, createdAt: { gte: start, lte: end } },
-        select: { createdAt: true, totalAmount: true },
+        select: { createdAt: true, totalAmount: true, netTotalAmount: true },
       }),
       prisma.expense.findMany({
         where: { companyId, expenseDate: { gte: start, lte: end } },
@@ -798,7 +806,7 @@ const getProfitLossReport = async (req, res, next) => {
 
     purchases.forEach((purchase) => {
       rows[new Date(purchase.createdAt).getMonth()].purchases += toNumber(
-        purchase.totalAmount
+        purchase.netTotalAmount ?? purchase.totalAmount
       );
     });
 
@@ -851,7 +859,7 @@ const getAnnualReport = async (req, res, next) => {
       }),
       prisma.purchase.findMany({
         where: { companyId, createdAt: { gte: start, lte: end } },
-        select: { createdAt: true, totalAmount: true },
+        select: { createdAt: true, totalAmount: true, netTotalAmount: true },
       }),
       prisma.expense.findMany({
         where: { companyId, expenseDate: { gte: start, lte: end } },
@@ -882,7 +890,7 @@ const getAnnualReport = async (req, res, next) => {
 
     purchases.forEach((purchase) => {
       rows[new Date(purchase.createdAt).getMonth()].purchases += toNumber(
-        purchase.totalAmount
+        purchase.netTotalAmount ?? purchase.totalAmount
       );
     });
 

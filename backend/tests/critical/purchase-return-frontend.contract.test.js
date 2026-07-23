@@ -6,36 +6,22 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "../../..");
-const appSource = fs.readFileSync(
-  path.join(projectRoot, "src/App.jsx"),
-  "utf8"
-);
-const pageSource = fs.readFileSync(
-  path.join(projectRoot, "src/pages/purchase/PurchasesReturn.jsx"),
-  "utf8"
-);
-const hookSource = fs.readFileSync(
-  path.join(
-    projectRoot,
-    "src/pages/purchase/logic/usePurchasesReturn.js"
-  ),
-  "utf8"
-);
+const read = (file) => fs.readFileSync(path.join(projectRoot, file), "utf8");
+const appSource = read("src/App.jsx");
+const pageSource = read("src/pages/purchase/PurchasesReturn.jsx");
+const hookSource = read("src/pages/purchase/logic/usePurchasesReturn.js");
+const serviceSource = read("src/services/purchaseService.js");
+const dynamicFormSource = read("src/components/common/DynamicFormModal.jsx");
 
 test("purchase return route uses the connected page and real API hook", () => {
-  assert.match(
-    appSource,
-    /import\(["']\.\/pages\/purchase\/PurchasesReturn["']\)/
-  );
-  assert.match(
-    pageSource,
-    /usePurchasesReturn\s+from\s+["']\.\/logic\/usePurchasesReturn["']/
-  );
+  assert.match(appSource, /import\(["']\.\/pages\/purchase\/PurchasesReturn["']\)/);
+  assert.match(pageSource, /usePurchasesReturn\s+from\s+["']\.\/logic\/usePurchasesReturn["']/);
   assert.match(hookSource, /\bgetPurchaseReturns\b/);
   assert.match(hookSource, /\bgetPurchaseOptions\b/);
   assert.match(hookSource, /\bcreatePurchaseReturn\b/);
   assert.match(hookSource, /\bupdatePurchaseReturn\b/);
   assert.match(hookSource, /\bdeletePurchaseReturn\b/);
+  assert.match(hookSource, /\bcompletePurchaseReturn\b/);
 });
 
 test("purchase return hook uses server pagination instead of loading 500 rows", () => {
@@ -47,14 +33,19 @@ test("purchase return hook uses server pagination instead of loading 500 rows", 
   assert.doesNotMatch(hookSource, /\.slice\(startIndex,\s*endIndex\)/);
 });
 
-test("purchase return form selects purchase orders from company API options", () => {
-  assert.match(
-    pageSource,
-    /name:\s*["']purchaseOrderCode["'][\s\S]*type:\s*["']select["']/
-  );
-  assert.match(
-    pageSource,
-    /options\.purchaseOrders\.map/
-  );
+test("purchase return form selects a received purchase and exact product line", () => {
+  assert.match(pageSource, /name:\s*["']purchaseId["'][\s\S]*label:\s*["']Received Purchase["']/);
+  assert.match(pageSource, /name:\s*["']purchaseItemId["'][\s\S]*label:\s*["']Purchase Product Line["']/);
+  assert.match(pageSource, /options\.purchases/);
+  assert.match(dynamicFormSource, /typeof field\.options === "function"/);
   assert.doesNotMatch(pageSource, /PurchaseReturnData/);
+});
+
+test("frontend exposes atomic completion, idempotency and refreshed returnable options", () => {
+  assert.match(pageSource, /Complete & Reconcile/);
+  assert.match(pageSource, /Idempotency Request ID/);
+  assert.match(pageSource, /Supplier Refund Method/);
+  assert.match(serviceSource, /returns\/\$\{id\}\/complete/);
+  assert.match(hookSource, /requestId/);
+  assert.match(hookSource, /loadOptions\(\{ silent: true \}\)/);
 });

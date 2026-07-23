@@ -14,6 +14,7 @@ const {
   createPurchaseReturn,
   updatePurchaseReturn,
   deletePurchaseReturn,
+  completePurchaseReturn,
 } = require("./purchase.controller");
 
 const { auth } = require("../../middleware/auth.middleware");
@@ -31,6 +32,12 @@ router.delete("/orders/:id", auth, permission("purchases.delete"), deletePurchas
 router.get("/returns", auth, permission("purchases.view"), getPurchaseReturns);
 router.post("/returns", auth, permission("purchases.create"), createPurchaseReturn);
 router.put("/returns/:id", auth, permission("purchases.update"), updatePurchaseReturn);
+router.post(
+  "/returns/:id/complete",
+  auth,
+  permission("purchases.update"),
+  completePurchaseReturn
+);
 router.delete("/returns/:id", auth, permission("purchases.delete"), deletePurchaseReturn);
 
 router.get("/", auth, permission("purchases.view"), getPurchases);
