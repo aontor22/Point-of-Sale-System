@@ -112,6 +112,12 @@ const getActualRecordCounts = (data = {}) => ({
   billers: Array.isArray(data?.people?.billers) ? data.people.billers.length : 0,
   suppliers: Array.isArray(data?.people?.suppliers) ? data.people.suppliers.length : 0,
   sales: Array.isArray(data?.sales) ? data.sales.length : 0,
+  saleReturns: Array.isArray(data?.sales)
+    ? data.sales.reduce(
+        (sum, sale) => sum + (Array.isArray(sale?.returnOperations) ? sale.returnOperations.length : 0),
+        0
+      )
+    : 0,
   purchases: Array.isArray(data?.purchases?.purchases) ? data.purchases.purchases.length : 0,
   purchaseOrders: Array.isArray(data?.purchases?.purchaseOrders) ? data.purchases.purchaseOrders.length : 0,
   purchaseReturns: Array.isArray(data?.purchases?.purchaseReturns) ? data.purchases.purchaseReturns.length : 0,
@@ -580,7 +586,17 @@ const exportCompanyBackup = async (req, res, next) => {
       prisma.sale.findMany({
         where: { companyId },
         orderBy: { createdAt: "asc" },
-        include: { items: true, payments: true },
+        include: {
+          items: true,
+          payments: true,
+          returnOperations: {
+            include: {
+              returnItems: true,
+              exchangeItems: true,
+              payments: true,
+            },
+          },
+        },
       }),
       prisma.purchase.findMany({
         where: { companyId },

@@ -15,6 +15,11 @@ const {
   updateSaleStatus,
 } = require("./sale.controller");
 
+const {
+  getSaleReturnContext,
+  processSaleReturnExchange,
+} = require("./returnExchange.controller");
+
 const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
 
@@ -49,6 +54,18 @@ router.get(
   getMultiPaymentSupport
 );
 
+router.get(
+  "/:id/return-context",
+  auth,
+  permission("sales.view"),
+  getSaleReturnContext
+);
+router.post(
+  "/:id/return-exchange",
+  auth,
+  permission("sales.update"),
+  processSaleReturnExchange
+);
 router.get("/:id", auth, permission("sales.view"), getSaleById);
 router.post("/:id/return", auth, permission("sales.update"), returnSale);
 router.patch("/:id/status", auth, permission("sales.update"), updateSaleStatus);

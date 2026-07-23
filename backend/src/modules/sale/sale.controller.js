@@ -1,4 +1,5 @@
 const prisma = require("../../config/prisma");
+const { executeReturnExchange } = require("./returnExchange.service");
 
 const SALE_INCLUDE = {
   store: true,
@@ -22,6 +23,7 @@ const SALE_INCLUDE = {
   items: {
     include: {
       product: true,
+      productBatch: true,
     },
   },
   payments: true,
@@ -40,12 +42,12 @@ const SALE_PAGE_CONFIGS = {
   },
   invoices: {
     title: "Invoices",
-    fixedStatuses: ["COMPLETED", "RETURNED", "HOLD", "DRAFT", "CANCELLED", "VOID"],
+    fixedStatuses: ["COMPLETED", "PARTIALLY_RETURNED", "RETURNED", "HOLD", "DRAFT", "CANCELLED", "VOID"],
     filterMultiplePayments: false,
   },
   returns: {
     title: "Sales returns",
-    fixedStatuses: ["RETURNED"],
+    fixedStatuses: ["PARTIALLY_RETURNED", "RETURNED"],
     filterMultiplePayments: false,
   },
   quotations: {
@@ -60,7 +62,7 @@ const SALE_PAGE_CONFIGS = {
   },
   returnExchange: {
     title: "Return/Exchange",
-    fixedStatuses: ["RETURNED"],
+    fixedStatuses: ["COMPLETED", "PARTIALLY_RETURNED", "RETURNED"],
     filterMultiplePayments: false,
   },
   multiPaymentSupport: {
@@ -74,6 +76,7 @@ const SALE_STATUSES = new Set([
   "DRAFT",
   "HOLD",
   "COMPLETED",
+  "PARTIALLY_RETURNED",
   "VOID",
   "CANCELLED",
   "RETURNED",
@@ -83,6 +86,7 @@ const SAFE_STATUS_TRANSITIONS = {
   DRAFT: new Set(["DRAFT", "HOLD", "CANCELLED", "VOID"]),
   HOLD: new Set(["HOLD", "DRAFT", "CANCELLED", "VOID"]),
   COMPLETED: new Set(["COMPLETED"]),
+  PARTIALLY_RETURNED: new Set(["PARTIALLY_RETURNED"]),
   RETURNED: new Set(["RETURNED"]),
   CANCELLED: new Set(["CANCELLED"]),
   VOID: new Set(["VOID"]),
@@ -295,6 +299,7 @@ const getSalesDashboard = async (req, res, next) => {
       quotationSales,
       invoiceSales,
       saleItems,
+      saleExchangeItems,
       yearlySales,
       countrySales,
       salesAggregate,
@@ -335,7 +340,7 @@ const getSalesDashboard = async (req, res, next) => {
         where: {
           companyId,
           status: {
-            in: ["COMPLETED", "RETURNED", "HOLD", "DRAFT", "CANCELLED", "VOID"],
+            in: ["COMPLETED", "PARTIALLY_RETURNED", "RETURNED", "HOLD", "DRAFT", "CANCELLED", "VOID"],
           },
         },
         take: 4,
@@ -348,6 +353,15 @@ const getSalesDashboard = async (req, res, next) => {
           sale: {
             companyId,
           },
+        },
+        include: {
+          product: true,
+        },
+      }),
+
+      prisma.saleExchangeItem.findMany({
+        where: {
+          saleReturn: { companyId },
         },
         include: {
           product: true,
@@ -410,9 +424,28 @@ const getSalesDashboard = async (req, res, next) => {
         amount: 0,
       };
 
+      const netQuantity = Math.max(
+        Number(item.quantity || 0) - Number(item.returnedQuantity || 0),
+        0
+      );
+      existing.sales += netQuantity;
+      existing.amount += toNumber(item.price) * netQuantity;
+
+      bestSellerMap.set(productId, existing);
+    });
+
+    saleExchangeItems.forEach((item) => {
+      const productId = item.productId;
+      const existing = bestSellerMap.get(productId) || {
+        productId,
+        name: item.product?.name || "Unknown Product",
+        price: toNumber(item.product?.price || item.unitPrice),
+        image: item.product?.image || null,
+        sales: 0,
+        amount: 0,
+      };
       existing.sales += Number(item.quantity || 0);
       existing.amount += toNumber(item.subtotal);
-
       bestSellerMap.set(productId, existing);
     });
 
@@ -569,158 +602,31 @@ const getSaleById = async (req, res, next) => {
 
 const returnSale = async (req, res, next) => {
   try {
-    const returnReason = String(req.body?.reason || "").trim();
-
-    if (returnReason.length < 3 || returnReason.length > 500) {
-      return res.status(400).json({
-        success: false,
-        message: "Return reason must be between 3 and 500 characters",
-      });
-    }
-
-    const returnedAt = new Date();
-    const companyId = req.user.companyId;
-
-    const sale = await prisma.$transaction(async (tx) => {
-      const existingSale = await tx.sale.findFirst({
-        where: {
-          id: req.params.id,
-          companyId,
-        },
-        include: {
-          items: true,
-          payments: true,
-        },
-      });
-
-      if (!existingSale) {
-        throw createHttpError(404, "Sale not found");
-      }
-
-      if (existingSale.status === "RETURNED") {
-        throw createHttpError(409, "Sale has already been returned");
-      }
-
-      if (existingSale.status !== "COMPLETED") {
-        throw createHttpError(409, "Only a completed sale can be returned");
-      }
-
-      const claimed = await tx.sale.updateMany({
-        where: {
-          id: existingSale.id,
-          companyId,
-          status: "COMPLETED",
-        },
-        data: {
-          status: "RETURNED",
-          returnReason,
-          returnedAt,
-          returnedById: req.user.id,
-        },
-      });
-
-      if (claimed.count !== 1) {
-        throw createHttpError(409, "Sale return is already being processed");
-      }
-
-      for (const item of existingSale.items) {
-        const productResult = await tx.product.updateMany({
-          where: {
-            id: item.productId,
-            companyId,
-          },
-          data: {
-            quantity: { increment: item.quantity },
-          },
-        });
-
-        if (productResult.count !== 1) {
-          throw createHttpError(409, "A returned product is no longer available in this company");
-        }
-
-        if (item.productBatchId) {
-          const batchResult = await tx.productBatch.updateMany({
-            where: {
-              id: item.productBatchId,
-              productId: item.productId,
-              companyId,
-            },
-            data: {
-              quantity: { increment: item.quantity },
-            },
-          });
-
-          if (batchResult.count !== 1) {
-            throw createHttpError(409, "The original product batch could not be restored");
-          }
-        }
-
-        await tx.stockMovement.create({
-          data: {
-            companyId,
-            productId: item.productId,
-            productBatchId: item.productBatchId || null,
-            warehouseId: existingSale.warehouseId || null,
-            storeId: existingSale.storeId || null,
-            type: "RETURN_IN",
-            quantity: item.quantity,
-            referenceNo: existingSale.invoiceNo,
-            note: `Full sale return: ${returnReason}`,
-            createdById: req.user.id,
-          },
-        });
-      }
-
-      await tx.payment.updateMany({
-        where: {
-          companyId,
-          saleId: existingSale.id,
-          status: { in: ["PAID", "PARTIAL", "PENDING"] },
-        },
-        data: { status: "REFUNDED" },
-      });
-
-      if (existingSale.giftCardId && Number(existingSale.giftCardAmount || 0) > 0) {
-        const giftCardResult = await tx.giftCard.updateMany({
-          where: {
-            id: existingSale.giftCardId,
-            companyId,
-          },
-          data: {
-            balance: { increment: existingSale.giftCardAmount },
-            status: true,
-          },
-        });
-
-        if (giftCardResult.count !== 1) {
-          throw createHttpError(409, "The gift card refund could not be restored");
-        }
-      }
-
-      if (existingSale.couponId) {
-        await tx.coupon.updateMany({
-          where: {
-            id: existingSale.couponId,
-            companyId,
-            usedCount: { gt: 0 },
-          },
-          data: { usedCount: { decrement: 1 } },
-        });
-      }
-
-      return tx.sale.findFirst({
-        where: {
-          id: existingSale.id,
-          companyId,
-        },
-        include: SALE_INCLUDE,
-      });
+    const result = await executeReturnExchange({
+      companyId: req.user.companyId,
+      userId: req.user.id,
+      saleId: req.params.id,
+      requestId:
+        req.body?.requestId ||
+        req.get("Idempotency-Key") ||
+        `full-return:${req.params.id}`,
+      reason: req.body?.reason,
+      returnAll: true,
+      exchangeItems: [],
+      refundMethod: req.body?.refundMethod || "CASH",
+      additionalPaymentAmount: 0,
     });
 
     return res.status(200).json({
       success: true,
-      message: "Sale returned and inventory restored successfully",
-      data: { sale },
+      message: result.duplicate
+        ? "Sale return was already processed"
+        : "Sale returned and inventory restored successfully",
+      data: {
+        sale: result.sale,
+        returnOperation: result.operation,
+        duplicate: result.duplicate,
+      },
     });
   } catch (error) {
     next(error);

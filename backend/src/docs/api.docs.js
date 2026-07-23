@@ -1,4 +1,4 @@
-module.exports = {
+const apiDocs = {
   "tags": [
     {
       "name": "Audit Logs",
@@ -19353,3 +19353,73 @@ module.exports = {
     ]
   }
 };
+
+const saleIdParameter = {
+  in: "path",
+  name: "id",
+  required: true,
+  schema: { type: "string" },
+  description: "Sale ID",
+};
+
+apiDocs.paths["/sales/{id}/return-context"] = {
+  get: {
+    summary: "Get partial-return and exchange context",
+    description: "Returns company-scoped sale items, remaining returnable quantities, reconciled financial totals and complete return/exchange history.",
+    tags: ["Sales"],
+    parameters: [saleIdParameter],
+    responses: {
+      200: { description: "Return context fetched successfully", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } },
+      401: { description: "Unauthorized" },
+      403: { description: "Forbidden" },
+      404: { description: "Sale not found" },
+    },
+  },
+};
+
+apiDocs.paths["/sales/{id}/return-exchange"] = {
+  post: {
+    summary: "Process an atomic partial return or product exchange",
+    description: "Uses a Serializable Prisma transaction, company-scoped optimistic claims and a unique requestId to atomically restore returned stock, allocate exchange stock FIFO, calculate discount/tax/refund, reconcile payments and write the audit history. Any failed step rolls back the complete operation.",
+    tags: ["Sales"],
+    parameters: [saleIdParameter, { in: "header", name: "Idempotency-Key", required: false, schema: { type: "string" } }],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: ["requestId", "reason", "returnItems"],
+            properties: {
+              requestId: { type: "string", minLength: 8, maxLength: 120 },
+              reason: { type: "string", minLength: 3, maxLength: 500 },
+              returnItems: { type: "array", items: { type: "object", required: ["saleItemId", "quantity"], properties: { saleItemId: { type: "string" }, quantity: { type: "integer", minimum: 1 } } } },
+              exchangeItems: { type: "array", items: { type: "object", required: ["productId", "quantity"], properties: { productId: { type: "string" }, productBatchId: { type: "string", nullable: true }, quantity: { type: "integer", minimum: 1 } } } },
+              refundMethod: { type: "string" },
+              additionalPaymentMethod: { type: "string" },
+              additionalPaymentAmount: { type: "number", minimum: 0 },
+            },
+          },
+        },
+      },
+    },
+    responses: {
+      201: { description: "Return/exchange completed successfully", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } },
+      200: { description: "Idempotent duplicate returned the original result" },
+      400: { description: "Invalid quantities or payment data" },
+      401: { description: "Unauthorized" },
+      403: { description: "Forbidden" },
+      404: { description: "Sale not found" },
+      409: { description: "Concurrent stock, sale or duplicate-return conflict" },
+    },
+  },
+};
+
+apiDocs["x-documentation-audit"].routeOperations = 283;
+apiDocs["x-documentation-audit"].routePaths = 182;
+apiDocs["x-documentation-audit"].auditedAt = "2026-07-23";
+apiDocs["x-documentation-audit"].notes.push(
+  "Partial returns and product exchanges are documented as atomic, idempotent and company-scoped operations."
+);
+
+module.exports = apiDocs;

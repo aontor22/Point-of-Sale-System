@@ -16,6 +16,8 @@ const MONTHS = [
 ];
 
 const toNumber = (value) => Number(value || 0);
+const signedPaymentAmount = (payment) =>
+  toNumber(payment?.amount) * (payment?.direction === "REFUND" ? -1 : 1);
 
 const toTitleCase = (value = "") => {
   return String(value)
@@ -431,6 +433,8 @@ const getAdminDashboard = async (req, res, next) => {
       sales,
       purchases,
       purchaseReturns,
+      saleReturns,
+      saleExchangeItems,
       payments,
       expenses,
       incomes,
@@ -443,6 +447,7 @@ const getAdminDashboard = async (req, res, next) => {
       totalOrders,
       previousSales,
       previousPurchaseReturns,
+      previousSaleReturns,
       previousPayments,
     ] = await Promise.all([
       prisma.user.findUnique({
@@ -478,6 +483,28 @@ const getAdminDashboard = async (req, res, next) => {
           createdAt: { gte: dashboardRange.start, lte: dashboardRange.end },
         },
         include: { product: true, supplier: true },
+        orderBy: { createdAt: "desc" },
+      }),
+
+      prisma.saleReturn.findMany({
+        where: {
+          companyId,
+          createdAt: { gte: dashboardRange.start, lte: dashboardRange.end },
+        },
+        select: { id: true, returnAmount: true, createdAt: true },
+        orderBy: { createdAt: "desc" },
+      }),
+
+      prisma.saleExchangeItem.findMany({
+        where: {
+          saleReturn: {
+            companyId,
+            createdAt: { gte: dashboardRange.start, lte: dashboardRange.end },
+          },
+        },
+        include: {
+          product: { include: { category: true } },
+        },
         orderBy: { createdAt: "desc" },
       }),
 
@@ -540,12 +567,19 @@ const getAdminDashboard = async (req, res, next) => {
         },
         select: { id: true, refundAmount: true, createdAt: true },
       }),
+      prisma.saleReturn.findMany({
+        where: {
+          companyId,
+          createdAt: { gte: previousBounds.start, lte: previousBounds.end },
+        },
+        select: { id: true, returnAmount: true, createdAt: true },
+      }),
       prisma.payment.findMany({
         where: {
           companyId,
           paidAt: { gte: previousBounds.start, lte: previousBounds.end },
         },
-        select: { id: true, amount: true, saleId: true, paidAt: true },
+        select: { id: true, amount: true, direction: true, saleId: true, paidAt: true },
       }),
     ]);
 
@@ -575,6 +609,12 @@ const getAdminDashboard = async (req, res, next) => {
     const saleItemsForCategories = saleItems.filter((item) =>
       filterByWidgetRange(item.sale?.createdAt, categoryRange)
     );
+    const exchangeItemsForTopSelling = saleExchangeItems.filter((item) =>
+      filterByWidgetRange(item.createdAt, topSellingRange)
+    );
+    const exchangeItemsForCategories = saleExchangeItems.filter((item) =>
+      filterByWidgetRange(item.createdAt, categoryRange)
+    );
     const salesForHeatmap = sales.filter((sale) =>
       filterByWidgetRange(sale.createdAt, orderStatsRange)
     );
@@ -583,12 +623,13 @@ const getAdminDashboard = async (req, res, next) => {
     );
 
     const totalSalesBalance = sales.reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
-    const totalSalesReturn = sales
-      .filter((sale) => sale.status === "RETURNED")
-      .reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
+    const totalSalesReturn = saleReturns.reduce(
+      (sum, operation) => sum + toNumber(operation.returnAmount),
+      0
+    );
     const totalSalesPayment = payments
       .filter((payment) => payment.saleId)
-      .reduce((sum, payment) => sum + toNumber(payment.amount), 0);
+      .reduce((sum, payment) => sum + signedPaymentAmount(payment), 0);
     const totalPurchaseReturn = purchaseReturns.reduce(
       (sum, item) => sum + toNumber(item.refundAmount),
       0
@@ -600,24 +641,29 @@ const getAdminDashboard = async (req, res, next) => {
     const currentComparePurchaseReturns = dashboardRange.hasDateFilter
       ? purchaseReturns
       : purchaseReturns.filter((item) => betweenDates(item.createdAt, currentMonthBounds.start, currentMonthBounds.end));
+    const currentCompareSaleReturns = dashboardRange.hasDateFilter
+      ? saleReturns
+      : saleReturns.filter((item) => betweenDates(item.createdAt, currentMonthBounds.start, currentMonthBounds.end));
     const currentComparePayments = dashboardRange.hasDateFilter
       ? payments
       : payments.filter((payment) => betweenDates(payment.paidAt, currentMonthBounds.start, currentMonthBounds.end));
 
     const currentSalesBalance = currentCompareSales.reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
     const previousSalesBalance = previousSales.reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
-    const currentSalesReturn = currentCompareSales
-      .filter((sale) => sale.status === "RETURNED")
-      .reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
-    const previousSalesReturn = previousSales
-      .filter((sale) => sale.status === "RETURNED")
-      .reduce((sum, sale) => sum + toNumber(sale.grandTotal), 0);
+    const currentSalesReturn = currentCompareSaleReturns.reduce(
+      (sum, operation) => sum + toNumber(operation.returnAmount),
+      0
+    );
+    const previousSalesReturn = previousSaleReturns.reduce(
+      (sum, operation) => sum + toNumber(operation.returnAmount),
+      0
+    );
     const currentSalesPayment = currentComparePayments
       .filter((payment) => payment.saleId)
-      .reduce((sum, payment) => sum + toNumber(payment.amount), 0);
+      .reduce((sum, payment) => sum + signedPaymentAmount(payment), 0);
     const previousSalesPayment = previousPayments
       .filter((payment) => payment.saleId)
-      .reduce((sum, payment) => sum + toNumber(payment.amount), 0);
+      .reduce((sum, payment) => sum + signedPaymentAmount(payment), 0);
     const currentPurchaseReturn = currentComparePurchaseReturns.reduce(
       (sum, item) => sum + toNumber(item.refundAmount),
       0
@@ -664,6 +710,26 @@ const getAdminDashboard = async (req, res, next) => {
         revenue: 0,
       };
 
+      const netQuantity = Math.max(
+        Number(item.quantity || 0) - Number(item.returnedQuantity || 0),
+        0
+      );
+      existing.quantity += netQuantity;
+      existing.revenue += toNumber(item.price) * netQuantity;
+      topProductMap.set(item.productId, existing);
+    });
+
+    exchangeItemsForTopSelling.forEach((item) => {
+      if (!item.product) return;
+      const existing = topProductMap.get(item.productId) || {
+        id: item.productId,
+        name: item.product.name,
+        price: toNumber(item.product.price || item.unitPrice),
+        change: "25%",
+        thumb: item.product.image || null,
+        quantity: 0,
+        revenue: 0,
+      };
       existing.quantity += Number(item.quantity || 0);
       existing.revenue += toNumber(item.subtotal);
       topProductMap.set(item.productId, existing);
@@ -696,16 +762,17 @@ const getAdminDashboard = async (req, res, next) => {
       const saleAmount = toNumber(sale.grandTotal);
       monthly[index].revenue += Math.round(saleAmount / 1000);
       statSeries.salesBalance[index] += saleAmount;
+    });
 
-      if (sale.status === "RETURNED") {
-        statSeries.salesReturn[index] += saleAmount;
-      }
+    saleReturns.forEach((operation) => {
+      const index = getDateMonth(operation.createdAt);
+      statSeries.salesReturn[index] += toNumber(operation.returnAmount);
     });
 
     payments.forEach((payment) => {
       if (!payment.saleId) return;
       const index = getDateMonth(payment.paidAt);
-      statSeries.salesPayment[index] += toNumber(payment.amount);
+      statSeries.salesPayment[index] += signedPaymentAmount(payment);
     });
 
     purchaseReturns.forEach((item) => {
@@ -730,6 +797,21 @@ const getAdminDashboard = async (req, res, next) => {
         color: "#22c55e",
       };
 
+      existing.sales += Math.max(
+        Number(item.quantity || 0) - Number(item.returnedQuantity || 0),
+        0
+      );
+      categorySalesMap.set(category.id, existing);
+    });
+
+    exchangeItemsForCategories.forEach((item) => {
+      const category = item.product?.category;
+      if (!category) return;
+      const existing = categorySalesMap.get(category.id) || {
+        label: category.name,
+        sales: 0,
+        color: "#22c55e",
+      };
       existing.sales += Number(item.quantity || 0);
       categorySalesMap.set(category.id, existing);
     });
