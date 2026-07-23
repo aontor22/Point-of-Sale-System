@@ -723,14 +723,14 @@ const getTaxReport = async (req, res, next) => {
     });
 
     const rows = sales
-      .filter((sale) => toNumber(sale.tax) > 0)
+      .filter((sale) => toNumber(sale.netTax ?? sale.tax) > 0)
       .map((sale) => ({
         id: sale.id,
         date: formatDate(sale.createdAt),
         invoiceNo: sale.invoiceNo,
         customer: sale.customer?.name || "Walk-in Customer",
-        taxableAmount: toNumber(sale.subtotal),
-        taxAmount: toNumber(sale.tax),
+        taxableAmount: toNumber(sale.netSubtotal ?? sale.subtotal),
+        taxAmount: toNumber(sale.netTax ?? sale.tax),
         grandTotal: toNumber(sale.grandTotal),
         status: titleCase(sale.status),
       }))
