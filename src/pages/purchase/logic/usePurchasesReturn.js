@@ -3,6 +3,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import {
+  completePurchaseReturn,
   createPurchaseReturn,
   deletePurchaseReturn,
   getPurchaseOptions,
@@ -60,9 +61,13 @@ const mapReturnRow = (item = {}) => {
     id: item.id || item.returnID,
     returnID: item.returnID || item.id,
     returnCode: item.returnCode || item.returnNo || raw.returnNo || "-",
+    purchaseId: item.purchaseId || raw.purchaseId || "",
+    purchaseItemId: item.purchaseItemId || raw.purchaseItemId || "",
+    productBatchId: item.productBatchId || raw.productBatchId || "",
     purchaseOrderCode:
       item.purchaseOrderCode ||
       item.purchaseOrderNo ||
+      raw.purchase?.referenceNo ||
       raw.purchaseOrderNo ||
       "-",
     supplierId: item.supplierId || raw.supplierId || "",
@@ -74,9 +79,22 @@ const mapReturnRow = (item = {}) => {
     qtyReturned: Number(
       item.qtyReturned ?? item.quantity ?? raw.quantity ?? 0
     ),
+    batchNo:
+      item.batchNo || raw.productBatch?.batchNo || "-",
+    unitCost: Number(item.unitCost ?? raw.unitCost ?? 0),
     refundAmount: Number(
       item.refundAmount ?? raw.refundAmount ?? 0
     ),
+    dueCreditAmount: Number(
+      item.dueCreditAmount ?? raw.dueCreditAmount ?? 0
+    ),
+    cashRefundAmount: Number(
+      item.cashRefundAmount ?? raw.cashRefundAmount ?? 0
+    ),
+    refundMethod: item.refundMethod || raw.refundMethod || "-",
+    completedAt: item.completedAt || raw.completedAt || null,
+    completedBy:
+      item.completedBy || raw.completedBy?.fullName || "-",
     reason: item.reason || raw.reason || "-",
     status: toTitle(item.status || raw.status || "PENDING"),
     raw,
@@ -85,6 +103,9 @@ const mapReturnRow = (item = {}) => {
 
 const toApiPayload = (data = {}) => ({
   returnNo: String(data.returnCode || "").trim() || undefined,
+  purchaseId: String(data.purchaseId || "").trim() || undefined,
+  purchaseItemId:
+    String(data.purchaseItemId || "").trim() || undefined,
   purchaseOrderNo:
     String(data.purchaseOrderCode || "").trim() || undefined,
   supplierId: String(data.supplierId || "").trim() || undefined,
@@ -92,7 +113,6 @@ const toApiPayload = (data = {}) => ({
   returnDate:
     data.returnDateRaw || dateInputValue(data.returnDate) || undefined,
   quantity: Number(data.qtyReturned || 0),
-  refundAmount: Number(data.refundAmount || 0),
   reason: String(data.reason || "").trim() || undefined,
   status: String(data.status || "PENDING")
     .trim()
@@ -133,6 +153,8 @@ export default function usePurchasesReturn() {
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [completingId, setCompletingId] = useState(null);
   const [dateRange, setDateRange] = useState([null, null]);
   const [deletingId, setDeletingId] = useState(null);
   const [rows, setRows] = useState([]);
@@ -140,6 +162,7 @@ export default function usePurchasesReturn() {
     suppliers: [],
     products: [],
     purchaseOrders: [],
+    purchases: [],
   });
   const [summary, setSummary] = useState({
     totalReturns: 0,
@@ -172,42 +195,32 @@ export default function usePurchasesReturn() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
-    let active = true;
+  const loadOptions = useCallback(async ({ silent = false } = {}) => {
+    try {
+      const data = await getPurchaseOptions();
 
-    const loadOptions = async () => {
-      try {
-        const data = await getPurchaseOptions();
-        if (!active) return;
-
-        setOptions({
-          suppliers: Array.isArray(data?.suppliers)
-            ? data.suppliers
-            : [],
-          products: Array.isArray(data?.products)
-            ? data.products
-            : [],
-          purchaseOrders: Array.isArray(data?.purchaseOrders)
-            ? data.purchaseOrders
-            : [],
-        });
-      } catch (error) {
-        console.error("Failed to load purchase return options", error);
-        if (active) {
-          appToast.error(
-            error?.response?.data?.message ||
-              "Failed to load purchase return options."
-          );
-        }
+      setOptions({
+        suppliers: Array.isArray(data?.suppliers) ? data.suppliers : [],
+        products: Array.isArray(data?.products) ? data.products : [],
+        purchaseOrders: Array.isArray(data?.purchaseOrders)
+          ? data.purchaseOrders
+          : [],
+        purchases: Array.isArray(data?.purchases) ? data.purchases : [],
+      });
+    } catch (error) {
+      console.error("Failed to load purchase return options", error);
+      if (!silent) {
+        appToast.error(
+          error?.response?.data?.message ||
+            "Failed to load purchase return options."
+        );
       }
-    };
-
-    loadOptions();
-
-    return () => {
-      active = false;
-    };
+    }
   }, []);
+
+  useEffect(() => {
+    loadOptions();
+  }, [loadOptions]);
 
   const loadReturns = useCallback(async () => {
     const requestId = ++requestSequence.current;
@@ -282,23 +295,28 @@ export default function usePurchasesReturn() {
 
   const validateReturn = (data = {}) => {
     const quantity = Number(data.qtyReturned || 0);
-    const refundAmount = Number(data.refundAmount || 0);
-    const purchaseOrderNo = String(
-      data.purchaseOrderCode || ""
-    ).trim();
+    const purchaseId = String(data.purchaseId || "").trim();
+    const purchaseItemId = String(data.purchaseItemId || "").trim();
+    const reason = String(data.reason || "").trim();
 
-    if (!purchaseOrderNo) {
-      appToast.error("Purchase order is required");
+    if (!purchaseId) {
+      appToast.error("A received purchase is required");
       return false;
     }
 
-    if (!data.supplierId) {
-      appToast.error("Supplier is required");
+    const selectedPurchase = options.purchases.find(
+      (purchase) => purchase.id === purchaseId
+    );
+    if (!selectedPurchase) {
+      appToast.error("Select a valid received purchase");
       return false;
     }
 
-    if (!data.productId) {
-      appToast.error("Product is required");
+    const selectedItem = selectedPurchase.items?.find(
+      (item) => item.id === purchaseItemId
+    );
+    if (!selectedItem) {
+      appToast.error("Select a valid product line from the purchase");
       return false;
     }
 
@@ -312,33 +330,23 @@ export default function usePurchasesReturn() {
       return false;
     }
 
-    if (!Number.isFinite(refundAmount) || refundAmount < 0) {
-      appToast.error("Refund amount cannot be negative");
-      return false;
-    }
-
-    const selectedOrder = options.purchaseOrders.find(
-      (order) => order.orderNo === purchaseOrderNo
-    );
-
-    if (
-      selectedOrder?.supplierId &&
-      selectedOrder.supplierId !== data.supplierId
-    ) {
+    if (quantity > Number(selectedItem.returnableQuantity || 0)) {
       appToast.error(
-        "Selected supplier does not match the purchase order"
+        `Only ${Number(selectedItem.returnableQuantity || 0)} item(s) remain returnable`
       );
       return false;
     }
 
+    if (reason.length < 3) {
+      appToast.error("A clear return reason is required");
+      return false;
+    }
+
     if (
-      selectedOrder?.orderDate &&
-      new Date(data.returnDateRaw) <
-        new Date(selectedOrder.orderDate)
+      selectedPurchase.createdAt &&
+      new Date(data.returnDateRaw) < new Date(selectedPurchase.createdAt)
     ) {
-      appToast.error(
-        "Return date cannot be before the purchase order date"
-      );
+      appToast.error("Return date cannot be before the purchase date");
       return false;
     }
 
@@ -431,6 +439,43 @@ export default function usePurchasesReturn() {
     }
   };
 
+  const handleComplete = async (data = {}) => {
+    if (!selectedReturn?.id || completingId) return;
+
+    const requestId = String(data.requestId || "").trim();
+    const refundMethod = String(data.refundMethod || "CASH")
+      .trim()
+      .toUpperCase();
+
+    if (requestId.length < 8) {
+      appToast.error("A valid request ID is required");
+      return;
+    }
+
+    try {
+      setCompletingId(selectedReturn.id);
+      await completePurchaseReturn(selectedReturn.id, {
+        requestId,
+        refundMethod,
+      });
+      setCompleteOpen(false);
+      setSelectedReturn(null);
+      await Promise.all([
+        loadReturns(),
+        loadOptions({ silent: true }),
+      ]);
+      appToast.success("Purchase return completed and reconciled successfully");
+    } catch (error) {
+      console.error("Complete purchase return failed", error);
+      appToast.error(
+        error?.response?.data?.message ||
+          "Failed to complete purchase return."
+      );
+    } finally {
+      setCompletingId(null);
+    }
+  };
+
   const filtered = rows;
   const paginatedRows = rows;
   const totalReturns = Number(
@@ -486,7 +531,7 @@ export default function usePurchasesReturn() {
     () =>
       paginatedRows.map((item) => ({
         "Return ID": item.returnCode,
-        "Purchase Order": item.purchaseOrderCode,
+        "Purchase Reference": item.purchaseOrderCode,
         Supplier: item.supplier,
         "Return Date": item.returnDate,
         Product: item.product,
@@ -542,7 +587,7 @@ export default function usePurchasesReturn() {
     autoTable(doc, {
       head: [[
         "Return ID",
-        "Purchase Order",
+        "Purchase Reference",
         "Supplier",
         "Return Date",
         "Product",
@@ -553,7 +598,7 @@ export default function usePurchasesReturn() {
       ]],
       body: exportRows.map((item) => [
         item["Return ID"],
-        item["Purchase Order"],
+        item["Purchase Reference"],
         item.Supplier,
         item["Return Date"],
         item.Product,
@@ -615,6 +660,9 @@ export default function usePurchasesReturn() {
     setEditOpen,
     addOpen,
     setAddOpen,
+    completeOpen,
+    setCompleteOpen,
+    completingId,
     dateRange,
     setDateRange,
     deletingId,
@@ -642,6 +690,7 @@ export default function usePurchasesReturn() {
     handleEditSave,
     handleAddSave,
     handleDelete,
+    handleComplete,
     handleExportCurrentCsv,
     handleExportCurrentPdf,
     handleExportCurrentXls,

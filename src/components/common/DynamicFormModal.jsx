@@ -119,6 +119,11 @@ export default function DynamicFormModal({
                                 {field.type === "select" ? (
                                     <Select
                                         value={value ? String(value) : ""}
+                                        disabled={
+                                            typeof field.disabled === "function"
+                                                ? field.disabled(formData)
+                                                : Boolean(field.disabled)
+                                        }
                                         onValueChange={(selectedValue) =>
                                             handleValueChange(field.name, selectedValue)
                                         }
@@ -132,7 +137,11 @@ export default function DynamicFormModal({
                                         </SelectTrigger>
 
                                         <SelectContent>
-                                            {(field.options || []).map((option) => (
+                                            {(
+                                                typeof field.options === "function"
+                                                    ? field.options(formData)
+                                                    : field.options || []
+                                            ).map((option) => (
                                                 <SelectItem
                                                     key={String(option.value)}
                                                     value={String(option.value)}
@@ -155,6 +164,23 @@ export default function DynamicFormModal({
                                         type={field.type || "text"}
                                         value={value}
                                         required={field.required}
+                                        disabled={
+                                            typeof field.disabled === "function"
+                                                ? field.disabled(formData)
+                                                : Boolean(field.disabled)
+                                        }
+                                        readOnly={Boolean(field.readOnly)}
+                                        min={
+                                            typeof field.min === "function"
+                                                ? field.min(formData)
+                                                : field.min
+                                        }
+                                        max={
+                                            typeof field.max === "function"
+                                                ? field.max(formData)
+                                                : field.max
+                                        }
+                                        step={field.step}
                                         placeholder={field.placeholder ? t(field.placeholder) : ""}
                                         onChange={handleChange}
                                     />

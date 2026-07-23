@@ -34,6 +34,7 @@ import {
     MoreHorizontal,
     Upload,
     Plus,
+    CheckCircle2,
 } from "lucide-react";
 
 import ProductsDate from "@/components/ui/ProductsDate";
@@ -48,14 +49,20 @@ import { useCurrency } from "@/context/CurrencyContext";
 
 const RETURN_VIEW_FIELDS = [
     { key: "returnCode", label: "Return ID" },
-    { key: "purchaseOrderCode", label: "Purchase Order" },
+    { key: "purchaseOrderCode", label: "Purchase Reference" },
     { key: "supplier", label: "Supplier" },
     { key: "returnDate", label: "Return Date" },
     { key: "product", label: "Product" },
+    { key: "batchNo", label: "Batch" },
     { key: "qtyReturned", label: "Qty Returned" },
-    { key: "refundAmount", label: "Refund Amount" },
+    { key: "unitCost", label: "Unit Cost" },
+    { key: "refundAmount", label: "Return Credit" },
+    { key: "dueCreditAmount", label: "Due Reduced" },
+    { key: "cashRefundAmount", label: "Supplier Refund" },
+    { key: "refundMethod", label: "Refund Method" },
     { key: "reason", label: "Reason" },
     { key: "status", label: "Status" },
+    { key: "completedBy", label: "Completed By" },
 ];
 
 const statusClass = (status) => {
@@ -78,6 +85,15 @@ const reasonClass = (reason) => {
     return "bg-slate-100 text-slate-600";
 };
 
+
+const newRequestId = () => {
+    if (globalThis.crypto?.randomUUID) {
+        return globalThis.crypto.randomUUID();
+    }
+
+    return `purchase-return-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+};
+
 export default function PurchasesReturn() {
     const {
         search,
@@ -97,6 +113,9 @@ export default function PurchasesReturn() {
         setEditOpen,
         addOpen,
         setAddOpen,
+        completeOpen,
+        setCompleteOpen,
+        completingId,
         dateRange,
         setDateRange,
         deletingId,
@@ -122,6 +141,7 @@ export default function PurchasesReturn() {
         handleEditSave,
         handleAddSave,
         handleDelete,
+        handleComplete,
         handleExportCurrentCsv,
         handleExportCurrentPdf,
         handleExportCurrentXls,
@@ -132,7 +152,12 @@ export default function PurchasesReturn() {
     const { formatMoney } = useCurrency();
     const viewFields = useMemo(
         () => RETURN_VIEW_FIELDS.map((field) =>
-            field.key === "refundAmount"
+            [
+                "unitCost",
+                "refundAmount",
+                "dueCreditAmount",
+                "cashRefundAmount",
+            ].includes(field.key)
                 ? { ...field, render: (value) => formatMoney(value) }
                 : field
         ),
@@ -148,42 +173,160 @@ export default function PurchasesReturn() {
                 placeholder: "Auto-generated when empty",
             },
             {
-                name: "purchaseOrderCode",
-                label: "Purchase Order",
+                name: "purchaseId",
+                label: "Received Purchase",
                 type: "select",
                 required: true,
-                options: options.purchaseOrders.map((item) => ({
-                    label: item.orderNo,
-                    value: item.orderNo,
-                })),
+                options: options.purchases
+                    .filter((purchase) =>
+                        purchase.items?.some(
+                            (item) => Number(item.returnableQuantity || 0) > 0
+                        )
+                    )
+                    .map((purchase) => {
+                        const item = purchase.items?.find(
+                            (row) => Number(row.returnableQuantity || 0) > 0
+                        );
+                        return {
+                            label: `${purchase.referenceNo} — ${item?.product?.name || "Product"} (${Number(item?.returnableQuantity || 0)} returnable)`,
+                            value: purchase.id,
+                        };
+                    }),
+                onChangeValue: (value, previous) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === value
+                    );
+                    const purchaseItem = purchase?.items?.find(
+                        (item) => Number(item.returnableQuantity || 0) > 0
+                    );
+
+                    return {
+                        ...previous,
+                        purchaseId: value,
+                        purchaseItemId: purchaseItem?.id || "",
+                        purchaseOrderCode: purchase?.referenceNo || "",
+                        supplierId: purchase?.supplierId || "",
+                        productId: purchaseItem?.productId || "",
+                        qtyReturned: purchaseItem ? 1 : 0,
+                        refundAmount: Number(purchaseItem?.costPrice || 0),
+                    };
+                },
+            },
+            {
+                name: "purchaseItemId",
+                label: "Purchase Product Line",
+                type: "select",
+                required: true,
+                options: (formData) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === formData.purchaseId
+                    );
+
+                    return (purchase?.items || [])
+                        .filter(
+                            (item) =>
+                                Number(item.returnableQuantity || 0) > 0 ||
+                                item.id === formData.purchaseItemId
+                        )
+                        .map((item) => ({
+                            label: `${item.product?.name || "Product"} — ${item.batchNo || item.productBatch?.batchNo || "No batch"} (${Number(item.returnableQuantity || 0)} returnable)`,
+                            value: item.id,
+                        }));
+                },
+                onChangeValue: (value, previous) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === previous.purchaseId
+                    );
+                    const purchaseItem = purchase?.items?.find(
+                        (item) => item.id === value
+                    );
+
+                    return {
+                        ...previous,
+                        purchaseItemId: value,
+                        productId: purchaseItem?.productId || "",
+                        qtyReturned: purchaseItem ? 1 : 0,
+                        refundAmount: Number(purchaseItem?.costPrice || 0),
+                    };
+                },
             },
             {
                 name: "supplierId",
                 label: "Supplier",
                 type: "select",
                 required: true,
+                disabled: true,
                 options: options.suppliers.map((item) => ({
                     label: item.name,
                     value: item.id,
                 })),
             },
-            { name: "returnDateRaw", label: "Return Date", type: "date", required: true },
             {
                 name: "productId",
                 label: "Product",
                 type: "select",
                 required: true,
+                disabled: true,
                 options: options.products.map((item) => ({
                     label: item.name,
                     value: item.id,
                 })),
             },
-            { name: "qtyReturned", label: "Qty Returned", type: "number", required: true },
-            { name: "refundAmount", label: "Refund Amount", type: "number", required: true },
+            {
+                name: "returnDateRaw",
+                label: "Return Date",
+                type: "date",
+                required: true,
+            },
+            {
+                name: "qtyReturned",
+                label: "Qty Returned",
+                type: "number",
+                required: true,
+                min: 1,
+                max: (formData) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === formData.purchaseId
+                    );
+                    const purchaseItem = purchase?.items?.find(
+                        (item) => item.id === formData.purchaseItemId
+                    );
+                    return Number(purchaseItem?.returnableQuantity || 1);
+                },
+                onChangeValue: (value, previous) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === previous.purchaseId
+                    );
+                    const purchaseItem = purchase?.items?.find(
+                        (item) => item.id === previous.purchaseItemId
+                    );
+                    const quantity = Number(value || 0);
+
+                    return {
+                        ...previous,
+                        qtyReturned: value,
+                        refundAmount:
+                            Math.round(
+                                (quantity * Number(purchaseItem?.costPrice || 0) +
+                                    Number.EPSILON) *
+                                    100
+                            ) / 100,
+                    };
+                },
+            },
+            {
+                name: "refundAmount",
+                label: "Server-calculated Return Credit",
+                type: "number",
+                disabled: true,
+                readOnly: true,
+                step: "0.01",
+            },
             {
                 name: "reason",
                 label: "Reason",
                 type: "select",
+                required: true,
                 options: [
                     { label: "Defective Units", value: "Defective Units" },
                     { label: "Wrong Model", value: "Wrong Model" },
@@ -202,12 +345,43 @@ export default function PurchasesReturn() {
                     { label: "Pending", value: "Pending" },
                     { label: "Approved", value: "Approved" },
                     { label: "Processing", value: "Processing" },
-                    { label: "Completed", value: "Completed" },
                     { label: "Rejected", value: "Rejected" },
                 ],
             },
         ],
-        [options.suppliers, options.products, options.purchaseOrders]
+        [options.purchases, options.suppliers, options.products]
+    );
+
+    const completeFields = useMemo(
+        () => [
+            {
+                name: "requestId",
+                label: "Idempotency Request ID",
+                type: "text",
+                required: true,
+                readOnly: true,
+            },
+            {
+                name: "refundMethod",
+                label: "Supplier Refund Method",
+                type: "select",
+                required: true,
+                options: [
+                    "CASH",
+                    "CARD",
+                    "SCAN",
+                    "DEPOSIT",
+                    "CHEQUE",
+                    "BANK",
+                    "BKASH",
+                    "NAGAD",
+                    "ROCKET",
+                    "PAYPAL",
+                    "STRIPE",
+                ].map((method) => ({ label: method, value: method })),
+            },
+        ],
+        []
     );
 
     return (
@@ -436,23 +610,45 @@ export default function PurchasesReturn() {
                                                     >
                                                         <Eye className="h-4 w-4" /> View
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className="gap-2"
-                                                        onClick={() => {
-                                                            setSelectedReturn(r);
-                                                            setEditOpen(true);
-                                                        }}
-                                                    >
-                                                        <Edit className="h-4 w-4" /> Edit
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className="gap-2 text-destructive"
-                                                        disabled={deletingId === r.returnID}
-                                                        onClick={() => handleDelete(r.returnID, r.returnCode)}
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                        {deletingId === r.returnID ? "Deleting..." : "Delete"}
-                                                    </DropdownMenuItem>
+                                                    {r.status !== "Completed" && (
+                                                        <DropdownMenuItem
+                                                            className="gap-2"
+                                                            onClick={() => {
+                                                                setSelectedReturn(r);
+                                                                setEditOpen(true);
+                                                            }}
+                                                        >
+                                                            <Edit className="h-4 w-4" /> Edit
+                                                        </DropdownMenuItem>
+                                                    )}
+                                                    {!["Completed", "Rejected"].includes(r.status) && (
+                                                        <DropdownMenuItem
+                                                            className="gap-2 text-green-700"
+                                                            disabled={completingId === r.returnID}
+                                                            onClick={() => {
+                                                                setSelectedReturn({
+                                                                    ...r,
+                                                                    completionRequestId: newRequestId(),
+                                                                });
+                                                                setCompleteOpen(true);
+                                                            }}
+                                                        >
+                                                            <CheckCircle2 className="h-4 w-4" />
+                                                            {completingId === r.returnID
+                                                                ? "Completing..."
+                                                                : "Complete & Reconcile"}
+                                                        </DropdownMenuItem>
+                                                    )}
+                                                    {r.status !== "Completed" && (
+                                                        <DropdownMenuItem
+                                                            className="gap-2 text-destructive"
+                                                            disabled={deletingId === r.returnID}
+                                                            onClick={() => handleDelete(r.returnID, r.returnCode)}
+                                                        >
+                                                            <Trash2 className="h-4 w-4" />
+                                                            {deletingId === r.returnID ? "Deleting..." : "Delete"}
+                                                        </DropdownMenuItem>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -525,9 +721,11 @@ export default function PurchasesReturn() {
                 open={addOpen}
                 onOpenChange={setAddOpen}
                 title="Create purchase return"
-                description="Create a new purchase return."
+                description="Create a pending return. Stock and supplier refund change only after Complete & Reconcile."
                 initialData={{
                     returnCode: "",
+                    purchaseId: "",
+                    purchaseItemId: "",
                     purchaseOrderCode: "",
                     supplierId: "",
                     returnDateRaw: new Date().toISOString().slice(0, 10),
@@ -545,10 +743,23 @@ export default function PurchasesReturn() {
                 open={editOpen}
                 onOpenChange={setEditOpen}
                 title="Edit purchase return"
-                description="Update purchase return information."
+                description="Update pending return information. Completed returns are immutable."
                 initialData={selectedReturn || {}}
                 fields={formFields}
                 onSubmit={handleEditSave}
+            />
+
+            <DynamicFormModal
+                open={completeOpen}
+                onOpenChange={setCompleteOpen}
+                title="Complete & reconcile purchase return"
+                description="This atomic operation reduces the original batch and product stock, reduces purchase due first, records any remaining supplier refund, and writes audit history."
+                initialData={{
+                    requestId: selectedReturn?.completionRequestId || "",
+                    refundMethod: "CASH",
+                }}
+                fields={completeFields}
+                onSubmit={handleComplete}
             />
 
             <Footer />

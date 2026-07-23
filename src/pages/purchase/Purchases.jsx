@@ -57,6 +57,8 @@ const paymentClass = (status) => {
 
 const deliveryClass = (status) => {
     if (status === "Delivered") return "bg-emerald-100 text-green-600";
+    if (status === "Partially Returned") return "bg-orange-100 text-orange-700";
+    if (status === "Returned") return "bg-purple-100 text-purple-700";
     if (status === "In Transit") return "bg-blue-100 text-blue-600";
     if (status === "Processing") return "bg-amber-100 text-amber-600";
     return "bg-slate-200 text-slate-600";
@@ -356,14 +358,20 @@ export default function Purchases() {
                                                     >
                                                         <Edit className="h-4 w-4" /> Edit
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className="gap-2 text-destructive"
-                                                        disabled={deletingId === r.poID}
-                                                        onClick={() => handleDelete(r.poID, r.poCode)}
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                        {deletingId === r.poID ? "Deleting..." : "Delete"}
-                                                    </DropdownMenuItem>
+                                                    {![
+                                                        "RECEIVED",
+                                                        "PARTIALLY_RETURNED",
+                                                        "RETURNED",
+                                                    ].includes(r.raw?.status) && (
+                                                        <DropdownMenuItem
+                                                            className="gap-2 text-destructive"
+                                                            disabled={deletingId === r.poID}
+                                                            onClick={() => handleDelete(r.poID, r.poCode)}
+                                                        >
+                                                            <Trash2 className="h-4 w-4" />
+                                                            {deletingId === r.poID ? "Deleting..." : "Delete"}
+                                                        </DropdownMenuItem>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
