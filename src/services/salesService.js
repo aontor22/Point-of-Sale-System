@@ -21,6 +21,21 @@ export const updateSaleStatus = async (id, payload) => {
 };
 
 export const returnSale = async (id, payload) => {
-  const response = await api.post(`/sales/${id}/return`, payload);
+  const requestId = payload.requestId || `full-return:${id}`;
+  const response = await api.post(`/sales/${id}/return`, { ...payload, requestId }, {
+    headers: { "Idempotency-Key": requestId },
+  });
   return response.data.data.sale;
+};
+
+export const getSaleReturnContext = async (id) => {
+  const response = await api.get(`/sales/${id}/return-context`);
+  return response.data.data;
+};
+
+export const processSaleReturnExchange = async (id, payload) => {
+  const response = await api.post(`/sales/${id}/return-exchange`, payload, {
+    headers: { "Idempotency-Key": payload.requestId },
+  });
+  return response.data.data;
 };

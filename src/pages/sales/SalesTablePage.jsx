@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +34,7 @@ import {
   RefreshCcw,
   Printer,
   ReceiptText,
+  ArrowLeftRight,
 } from "lucide-react";
 
 import ProductHeader from "@/components/ui/ProductHeader";
@@ -42,6 +43,7 @@ import Footer from "@/components/ui/Footer";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
+import ReturnExchangeModal from "./ReturnExchangeModal";
 
 import {
   useSalesPage,
@@ -66,6 +68,7 @@ export default function SalesTablePage({
   endpoint,
   fixedStatusFilter = false,
   hidePaymentMethodFilter = false,
+  enableReturnExchange = false,
 }) {
   const {
     search,
@@ -112,6 +115,7 @@ export default function SalesTablePage({
   } = useSalesPage({ endpoint });
 
   const { formatMoney } = useCurrency();
+  const [returnExchangeOpen, setReturnExchangeOpen] = useState(false);
   const moneyViewFields = useMemo(
     () => SALES_VIEW_FIELDS.map((field) =>
       ["grandTotal", "subtotal", "paidAmount", "dueAmount"].includes(field.key)
@@ -202,6 +206,7 @@ export default function SalesTablePage({
                   <SelectItem value="COMPLETED">Completed</SelectItem>
                   <SelectItem value="DRAFT">Draft</SelectItem>
                   <SelectItem value="HOLD">Hold</SelectItem>
+                  <SelectItem value="PARTIALLY_RETURNED">Partially Returned</SelectItem>
                   <SelectItem value="RETURNED">Returned</SelectItem>
                   <SelectItem value="CANCELLED">Cancelled</SelectItem>
                   <SelectItem value="VOID">Void</SelectItem>
@@ -344,7 +349,19 @@ export default function SalesTablePage({
                         >
                           <Eye className="h-4 w-4" /> View
                         </DropdownMenuItem>
-                        {!["RETURNED", "CANCELLED", "VOID"].includes(r.status) && (
+                        {enableReturnExchange &&
+                          ["COMPLETED", "PARTIALLY_RETURNED"].includes(r.status) && (
+                            <DropdownMenuItem
+                              className="gap-2"
+                              onClick={() => {
+                                setSelectedItem(r);
+                                setReturnExchangeOpen(true);
+                              }}
+                            >
+                              <ArrowLeftRight className="h-4 w-4" /> Return / Exchange
+                            </DropdownMenuItem>
+                          )}
+                        {!["PARTIALLY_RETURNED", "RETURNED", "CANCELLED", "VOID"].includes(r.status) && (
                           <DropdownMenuItem
                             className="gap-2"
                             onClick={() => {
@@ -440,6 +457,13 @@ export default function SalesTablePage({
           </Button>
         </div>
       </div>
+
+      <ReturnExchangeModal
+        open={returnExchangeOpen}
+        onOpenChange={setReturnExchangeOpen}
+        sale={selectedItem?.raw || selectedItem}
+        onCompleted={handleRefresh}
+      />
 
       <DynamicViewModal
         open={viewOpen}

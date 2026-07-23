@@ -8,6 +8,7 @@ export default function ReturnExchange() {
       breadcrumbLabel="Return/Exchange"
       endpoint="/sales/pos/return-exchange"
       fixedStatusFilter
+      enableReturnExchange
     />
   );
 }
