@@ -181,6 +181,9 @@ export default function SupplierPage() {
         { key: "phone", label: "Phone" },
         { key: "country", label: "Country" },
         { key: "address", label: "Address" },
+        { key: "openingBalance", label: "Opening Balance", render: (value) => Number(value || 0).toFixed(2) },
+        { key: "creditLimit", label: "Credit Limit", render: (value) => value === null || value === undefined || value === "" ? "Unlimited" : Number(value).toFixed(2) },
+        { key: "paymentTermsDays", label: "Payment Terms", render: (value) => `${Number(value || 0)} day(s)` },
         {
             key: "status",
             label: "Status",
@@ -215,6 +218,26 @@ export default function SupplierPage() {
         {
             name: "address",
             label: "Address",
+        },
+        {
+            name: "openingBalance",
+            label: "Opening Balance (negative = advance)",
+            type: "number",
+            step: "0.01",
+        },
+        {
+            name: "creditLimit",
+            label: "Credit Limit (blank = unlimited)",
+            type: "number",
+            step: "0.01",
+            min: "0",
+        },
+        {
+            name: "paymentTermsDays",
+            label: "Payment Terms (Days)",
+            type: "number",
+            min: "0",
+            step: "1",
         },
         {
             name: "image",
@@ -254,6 +277,9 @@ export default function SupplierPage() {
             phone: data.phone?.trim() || null,
             country: data.country?.trim() || null,
             address: data.address?.trim() || null,
+            openingBalance: Number(data.openingBalance || 0),
+            creditLimit: data.creditLimit === "" || data.creditLimit === null || data.creditLimit === undefined ? null : Number(data.creditLimit),
+            paymentTermsDays: Number(data.paymentTermsDays || 0),
             status: Boolean(data.status),
         });
 
@@ -743,6 +769,9 @@ export default function SupplierPage() {
                     phone: "",
                     country: "",
                     address: "",
+                    openingBalance: 0,
+                    creditLimit: "",
+                    paymentTermsDays: 0,
                     imageUrl: "",
                     status: true,
                 }}

@@ -46,7 +46,8 @@ import {
     Globe,
     Monitor,
     Smartphone,
-    Bolt
+    Bolt,
+    BookOpenCheck
 } from 'lucide-react';
 
 import { MdOutlineOtherHouses } from "react-icons/md";
@@ -192,6 +193,7 @@ export const sidebarData = [
             { name: "Trial Balance", icon: Info, path: "/finance/trial-balance" },
             { name: "Cash Flow", icon: LiaSearchDollarSolid, path: "/finance/cash-flow" },
             { name: "Account Statement", icon: TbFileInfinity, path: "/finance/account-statement" },
+            { name: "Party Ledger", icon: BookOpenCheck, path: "/finance/party-ledger" },
         ]
     },
     {
