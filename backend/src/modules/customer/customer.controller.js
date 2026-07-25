@@ -1,4 +1,5 @@
 const prisma = require("../../config/prisma");
+const { createAuditLog } = require("../../utils/auditLog");
 const {
   deleteManagedImageAfterRecordDelete,
   getBodyImageValue,
@@ -6,6 +7,18 @@ const {
   persistWithManagedImage,
 } = require("../../utils/cloudinaryEntityImage");
 
+
+const toMoney = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.round((parsed + Number.EPSILON) * 100) / 100 : fallback;
+};
+
+const toNonNegativeInt = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
+};
 const toBoolean = (value, fallback = true) => {
   if (value === undefined || value === null || value === "") return fallback;
   if (typeof value === "boolean") return value;
@@ -103,7 +116,7 @@ const getCustomerById = async (req, res, next) => {
 
 const createCustomer = async (req, res, next) => {
   try {
-    const { code, name, email, phone, country, address, status } = req.body;
+    const { code, name, email, phone, country, address, openingBalance, creditLimit, paymentTermsDays, status } = req.body;
 
     if (!name) {
       return res.status(400).json({
@@ -146,9 +159,26 @@ const createCustomer = async (req, res, next) => {
             country,
             image,
             address,
+            openingBalance: toMoney(openingBalance, 0),
+            creditLimit: creditLimit === undefined || creditLimit === null || creditLimit === "" ? null : Math.max(toMoney(creditLimit, 0), 0),
+            paymentTermsDays: toNonNegativeInt(paymentTermsDays, 0),
             status: toBoolean(status, true),
           },
         }),
+    });
+
+    await createAuditLog({
+      req,
+      module: "customers",
+      action: "CUSTOMER_FINANCIAL_PROFILE_CREATED",
+      entityType: "Customer",
+      entityId: customer.id,
+      description: `Customer ${customer.code} created with ledger settings`,
+      metadata: {
+        openingBalance: Number(customer.openingBalance || 0),
+        creditLimit: customer.creditLimit === null ? null : Number(customer.creditLimit),
+        paymentTermsDays: customer.paymentTermsDays,
+      },
     });
 
     return res.status(201).json({
@@ -164,7 +194,7 @@ const createCustomer = async (req, res, next) => {
 const updateCustomer = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { code, name, email, phone, country, address, status } = req.body;
+    const { code, name, email, phone, country, address, openingBalance, creditLimit, paymentTermsDays, status } = req.body;
 
     const existingCustomer = await prisma.customer.findFirst({
       where: {
@@ -198,6 +228,23 @@ const updateCustomer = async (req, res, next) => {
       }
     }
 
+    if (
+      openingBalance !== undefined &&
+      toMoney(openingBalance, Number(existingCustomer.openingBalance || 0)) !==
+        toMoney(existingCustomer.openingBalance, 0)
+    ) {
+      const [documentCount, settlementCount] = await Promise.all([
+        prisma.sale.count({ where: { companyId: req.user.companyId, customerId: id } }),
+        prisma.partySettlement.count({ where: { companyId: req.user.companyId, customerId: id } }),
+      ]);
+      if (documentCount > 0 || settlementCount > 0) {
+        return res.status(409).json({
+          success: false,
+          message: "Opening balance cannot change after ledger activity. Record a ledger adjustment instead",
+        });
+      }
+    }
+
     const customer = await persistWithManagedImage({
       file: getUploadedFile(req, ["image"]),
       bodyImage: getBodyImageValue(req.body),
@@ -220,10 +267,36 @@ const updateCustomer = async (req, res, next) => {
             ...(country !== undefined && { country }),
             ...(imageChanged && { image }),
             ...(address !== undefined && { address }),
+            ...(openingBalance !== undefined && { openingBalance: toMoney(openingBalance, Number(existingCustomer.openingBalance || 0)) }),
+            ...(creditLimit !== undefined && { creditLimit: creditLimit === null || creditLimit === "" ? null : Math.max(toMoney(creditLimit, 0), 0) }),
+            ...(paymentTermsDays !== undefined && { paymentTermsDays: toNonNegativeInt(paymentTermsDays, existingCustomer.paymentTermsDays || 0) }),
             ...(status !== undefined && { status: toBoolean(status) }),
           },
         }),
     });
+
+    if (openingBalance !== undefined || creditLimit !== undefined || paymentTermsDays !== undefined) {
+      await createAuditLog({
+        req,
+        module: "customers",
+        action: "CUSTOMER_FINANCIAL_PROFILE_UPDATED",
+        entityType: "Customer",
+        entityId: customer.id,
+        description: `Customer ${customer.code} ledger settings updated`,
+        metadata: {
+          before: {
+            openingBalance: Number(existingCustomer.openingBalance || 0),
+            creditLimit: existingCustomer.creditLimit === null ? null : Number(existingCustomer.creditLimit),
+            paymentTermsDays: existingCustomer.paymentTermsDays,
+          },
+          after: {
+            openingBalance: Number(customer.openingBalance || 0),
+            creditLimit: customer.creditLimit === null ? null : Number(customer.creditLimit),
+            paymentTermsDays: customer.paymentTermsDays,
+          },
+        },
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -253,17 +326,25 @@ const deleteCustomer = async (req, res, next) => {
       });
     }
 
-    const relatedSales = await prisma.sale.count({
-      where: {
-        customerId: id,
-        companyId: req.user.companyId,
-      },
-    });
+    const [relatedSales, relatedSettlements] = await Promise.all([
+      prisma.sale.count({
+        where: {
+          customerId: id,
+          companyId: req.user.companyId,
+        },
+      }),
+      prisma.partySettlement.count({
+        where: {
+          customerId: id,
+          companyId: req.user.companyId,
+        },
+      }),
+    ]);
 
-    if (relatedSales > 0) {
-      return res.status(400).json({
+    if (relatedSales > 0 || relatedSettlements > 0) {
+      return res.status(409).json({
         success: false,
-        message: "This customer has related sales. You cannot delete this customer",
+        message: "This customer has ledger activity. Deactivate the customer instead of deleting it",
       });
     }
 

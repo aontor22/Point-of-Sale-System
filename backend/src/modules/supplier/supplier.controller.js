@@ -1,4 +1,5 @@
 const prisma = require("../../config/prisma");
+const { createAuditLog } = require("../../utils/auditLog");
 const {
   deleteManagedImageAfterRecordDelete,
   getBodyImageValue,
@@ -6,6 +7,18 @@ const {
   persistWithManagedImage,
 } = require("../../utils/cloudinaryEntityImage");
 
+
+const toMoney = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.round((parsed + Number.EPSILON) * 100) / 100 : fallback;
+};
+
+const toNonNegativeInt = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
+};
 const toBoolean = (value, fallback = true) => {
   if (value === undefined || value === null || value === "") return fallback;
   if (typeof value === "boolean") return value;
@@ -88,6 +101,7 @@ const getSupplierById = async (req, res, next) => {
             purchases: true,
             purchaseOrders: true,
             purchaseReturns: true,
+            partySettlements: true,
           },
         },
       },
@@ -112,7 +126,7 @@ const getSupplierById = async (req, res, next) => {
 
 const createSupplier = async (req, res, next) => {
   try {
-    const { code, name, email, phone, country, status } = req.body;
+    const { code, name, email, phone, country, openingBalance, creditLimit, paymentTermsDays, status } = req.body;
 
     if (!name) {
       return res.status(400).json({
@@ -154,9 +168,26 @@ const createSupplier = async (req, res, next) => {
             phone,
             country,
             image,
+            openingBalance: toMoney(openingBalance, 0),
+            creditLimit: creditLimit === undefined || creditLimit === null || creditLimit === "" ? null : Math.max(toMoney(creditLimit, 0), 0),
+            paymentTermsDays: toNonNegativeInt(paymentTermsDays, 0),
             status: toBoolean(status, true),
           },
         }),
+    });
+
+    await createAuditLog({
+      req,
+      module: "suppliers",
+      action: "SUPPLIER_FINANCIAL_PROFILE_CREATED",
+      entityType: "Supplier",
+      entityId: supplier.id,
+      description: `Supplier ${supplier.code} created with ledger settings`,
+      metadata: {
+        openingBalance: Number(supplier.openingBalance || 0),
+        creditLimit: supplier.creditLimit === null ? null : Number(supplier.creditLimit),
+        paymentTermsDays: supplier.paymentTermsDays,
+      },
     });
 
     return res.status(201).json({
@@ -172,7 +203,7 @@ const createSupplier = async (req, res, next) => {
 const updateSupplier = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { code, name, email, phone, country, status } = req.body;
+    const { code, name, email, phone, country, openingBalance, creditLimit, paymentTermsDays, status } = req.body;
 
     const existingSupplier = await prisma.supplier.findFirst({
       where: {
@@ -206,6 +237,23 @@ const updateSupplier = async (req, res, next) => {
       }
     }
 
+    if (
+      openingBalance !== undefined &&
+      toMoney(openingBalance, Number(existingSupplier.openingBalance || 0)) !==
+        toMoney(existingSupplier.openingBalance, 0)
+    ) {
+      const [documentCount, settlementCount] = await Promise.all([
+        prisma.purchase.count({ where: { companyId: req.user.companyId, supplierId: id } }),
+        prisma.partySettlement.count({ where: { companyId: req.user.companyId, supplierId: id } }),
+      ]);
+      if (documentCount > 0 || settlementCount > 0) {
+        return res.status(409).json({
+          success: false,
+          message: "Opening balance cannot change after ledger activity. Record a ledger adjustment instead",
+        });
+      }
+    }
+
     const supplier = await persistWithManagedImage({
       file: getUploadedFile(req, ["image"]),
       bodyImage: getBodyImageValue(req.body),
@@ -227,10 +275,36 @@ const updateSupplier = async (req, res, next) => {
             ...(phone !== undefined && { phone }),
             ...(country !== undefined && { country }),
             ...(imageChanged && { image }),
+            ...(openingBalance !== undefined && { openingBalance: toMoney(openingBalance, Number(existingSupplier.openingBalance || 0)) }),
+            ...(creditLimit !== undefined && { creditLimit: creditLimit === null || creditLimit === "" ? null : Math.max(toMoney(creditLimit, 0), 0) }),
+            ...(paymentTermsDays !== undefined && { paymentTermsDays: toNonNegativeInt(paymentTermsDays, existingSupplier.paymentTermsDays || 0) }),
             ...(status !== undefined && { status: toBoolean(status) }),
           },
         }),
     });
+
+    if (openingBalance !== undefined || creditLimit !== undefined || paymentTermsDays !== undefined) {
+      await createAuditLog({
+        req,
+        module: "suppliers",
+        action: "SUPPLIER_FINANCIAL_PROFILE_UPDATED",
+        entityType: "Supplier",
+        entityId: supplier.id,
+        description: `Supplier ${supplier.code} ledger settings updated`,
+        metadata: {
+          before: {
+            openingBalance: Number(existingSupplier.openingBalance || 0),
+            creditLimit: existingSupplier.creditLimit === null ? null : Number(existingSupplier.creditLimit),
+            paymentTermsDays: existingSupplier.paymentTermsDays,
+          },
+          after: {
+            openingBalance: Number(supplier.openingBalance || 0),
+            creditLimit: supplier.creditLimit === null ? null : Number(supplier.creditLimit),
+            paymentTermsDays: supplier.paymentTermsDays,
+          },
+        },
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -272,13 +346,14 @@ const deleteSupplier = async (req, res, next) => {
     const hasRelatedRecords =
       existingSupplier._count.purchases > 0 ||
       existingSupplier._count.purchaseOrders > 0 ||
-      existingSupplier._count.purchaseReturns > 0;
+      existingSupplier._count.purchaseReturns > 0 ||
+      existingSupplier._count.partySettlements > 0;
 
     if (hasRelatedRecords) {
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
         message:
-          "This supplier has related purchase records. You cannot delete this supplier",
+          "This supplier has ledger activity. Deactivate the supplier instead of deleting it",
       });
     }
 

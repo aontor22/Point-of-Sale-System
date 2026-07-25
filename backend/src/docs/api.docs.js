@@ -49,6 +49,10 @@ const apiDocs = {
       "description": "Production liveness, readiness and protected operational health APIs"
     },
     {
+      "name": "Party Ledgers",
+      "description": "Customer and supplier balances, statements, aging and atomic settlement APIs"
+    },
+    {
       "name": "HRM",
       "description": "Human resource management APIs"
     },
@@ -5705,6 +5709,102 @@ const apiDocs = {
           "403": {
             "description": "Forbidden - requires users.delete permission"
           }
+        }
+      }
+    },
+    "/ledgers/options": {
+      "get": {
+        "summary": "Get party ledger options",
+        "description": "Returns company-scoped customers, suppliers, payment methods and statement transaction types.",
+        "tags": ["Party Ledgers"],
+        "responses": {
+          "200": {"description": "Ledger options fetched successfully", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiSuccessResponse"}}}},
+          "401": {"description": "Unauthorized"},
+          "403": {"description": "Forbidden"}
+        }
+      }
+    },
+    "/ledgers/parties": {
+      "get": {
+        "summary": "Get customer or supplier ledger balances",
+        "description": "Returns paginated company-scoped party balances, advances, overdue totals, aging and credit-limit warnings.",
+        "tags": ["Party Ledgers"],
+        "parameters": [
+          {"in": "query", "name": "partyType", "required": true, "schema": {"type": "string", "enum": ["CUSTOMER", "SUPPLIER"]}},
+          {"in": "query", "name": "search", "schema": {"type": "string"}},
+          {"in": "query", "name": "status", "schema": {"type": "string"}},
+          {"in": "query", "name": "page", "schema": {"type": "integer", "minimum": 1}},
+          {"in": "query", "name": "limit", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}
+        ],
+        "responses": {
+          "200": {"description": "Party balances fetched successfully", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiSuccessResponse"}}}},
+          "400": {"description": "Invalid party type"},
+          "401": {"description": "Unauthorized"},
+          "403": {"description": "Forbidden"}
+        }
+      }
+    },
+    "/ledgers/statement": {
+      "get": {
+        "summary": "Get a customer or supplier statement",
+        "description": "Builds a running ledger from opening balance, invoices, bills, payments, returns, exchanges and manual settlements. Includes aging, advance and credit-limit status.",
+        "tags": ["Party Ledgers"],
+        "parameters": [
+          {"in": "query", "name": "partyType", "required": true, "schema": {"type": "string", "enum": ["CUSTOMER", "SUPPLIER"]}},
+          {"in": "query", "name": "partyId", "required": true, "schema": {"type": "string"}},
+          {"in": "query", "name": "startDate", "schema": {"type": "string", "format": "date"}},
+          {"in": "query", "name": "endDate", "schema": {"type": "string", "format": "date"}},
+          {"in": "query", "name": "transactionType", "schema": {"type": "string"}},
+          {"in": "query", "name": "page", "schema": {"type": "integer", "minimum": 1}},
+          {"in": "query", "name": "limit", "schema": {"type": "integer", "minimum": 1, "maximum": 200}}
+        ],
+        "responses": {
+          "200": {"description": "Party statement fetched successfully", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiSuccessResponse"}}}},
+          "400": {"description": "Invalid filters"},
+          "401": {"description": "Unauthorized"},
+          "403": {"description": "Forbidden"},
+          "404": {"description": "Party not found"}
+        }
+      }
+    },
+    "/ledgers/settlements": {
+      "post": {
+        "summary": "Create an atomic customer or supplier settlement",
+        "description": "Requires finance.create. Uses a Serializable Prisma transaction, requestId idempotency, optimistic invoice claims, FIFO or explicit due allocation, unapplied advance tracking, payment reconciliation and audit history.",
+        "tags": ["Party Ledgers"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["partyType", "partyId", "type", "amount", "requestId"],
+                "properties": {
+                  "partyType": {"type": "string", "enum": ["CUSTOMER", "SUPPLIER"]},
+                  "partyId": {"type": "string"},
+                  "type": {"type": "string", "enum": ["CUSTOMER_RECEIPT", "CUSTOMER_REFUND", "SUPPLIER_PAYMENT", "SUPPLIER_REFUND", "ADJUSTMENT"]},
+                  "amount": {"type": "number", "exclusiveMinimum": 0},
+                  "adjustmentImpact": {"type": "number", "description": "Signed balance impact required for ADJUSTMENT."},
+                  "paymentMethod": {"type": "string"},
+                  "referenceNo": {"type": "string"},
+                  "note": {"type": "string"},
+                  "effectiveAt": {"type": "string", "format": "date-time"},
+                  "autoAllocate": {"type": "boolean", "default": true},
+                  "requestId": {"type": "string", "minLength": 8},
+                  "allocations": {"type": "array", "items": {"type": "object", "additionalProperties": true}}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {"description": "Settlement processed successfully", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiSuccessResponse"}}}},
+          "200": {"description": "Idempotent duplicate returned"},
+          "400": {"description": "Invalid settlement"},
+          "401": {"description": "Unauthorized"},
+          "403": {"description": "Forbidden"},
+          "404": {"description": "Party not found"},
+          "409": {"description": "Duplicate payload mismatch or concurrent invoice change"}
         }
       }
     },

@@ -957,6 +957,17 @@ const updatePurchase = async (req, res, next) => {
       "RETURNED",
     ]);
     const inventoryLocked = inventoryLockedStatuses.has(existing.status);
+    const hasLedgerSettlement = existing.payments.some(
+      (payment) => payment.partySettlementId
+    );
+
+    if (paymentStatus && hasLedgerSettlement) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Purchase payment status cannot be rewritten after a supplier ledger settlement. Record another ledger settlement or adjustment instead.",
+      });
+    }
 
     if (inventoryLocked && nextDeliveryStatus !== existing.status) {
       return res.status(400).json({
@@ -1050,7 +1061,11 @@ const updatePurchase = async (req, res, next) => {
 
       if (paymentStatus) {
         await tx.payment.deleteMany({
-          where: { purchaseId: id, purchaseReturnId: null },
+          where: {
+            purchaseId: id,
+            purchaseReturnId: null,
+            partySettlementId: null,
+          },
         });
 
         if (
