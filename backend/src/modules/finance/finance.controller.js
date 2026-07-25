@@ -1,5 +1,6 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const { createAtomicMoneyTransfer } = require("./financeOperations.service");
 
 const toNumber = (value) => Number(value || 0);
 const toDate = (value) => (value ? new Date(value) : new Date());
@@ -491,74 +492,120 @@ const getBankAccounts = async (req, res, next) => {
 
 const createBankAccount = async (req, res, next) => {
   try {
-    await ensureFinanceTables();
-    const payload = {
-      id: randomUUID(),
-      companyId: req.user.companyId,
-      accountName: req.body.accountName || "Bank Account",
-      bankName: req.body.bankName || "Bank",
-      accountNo: req.body.accountNo || `ACC-${Date.now()}`,
-      branch: req.body.branch || null,
-      accountType: req.body.accountType || "CURRENT",
-      openingBalance: toNumber(req.body.openingBalance),
-      currentBalance: req.body.currentBalance !== undefined ? toNumber(req.body.currentBalance) : toNumber(req.body.openingBalance),
-      status: req.body.status === undefined ? true : req.body.status === true || req.body.status === "true" || req.body.status === "ACTIVE" || req.body.status === "Active",
-      createdById: req.user.id,
-    };
-
-    const rows = await prisma.$queryRawUnsafe(
-      `INSERT INTO "BankAccount" ("id","companyId","accountName","bankName","accountNo","branch","accountType","openingBalance","currentBalance","status","createdById","createdAt","updatedAt")
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW(),NOW()) RETURNING *`,
-      payload.id,
-      payload.companyId,
-      payload.accountName,
-      payload.bankName,
-      payload.accountNo,
-      payload.branch,
-      payload.accountType,
-      payload.openingBalance,
-      payload.currentBalance,
-      payload.status,
-      payload.createdById
-    );
-
-    return res.status(201).json({ success: true, message: "Bank account created successfully", data: { bankAccount: normalizeRow(rows[0]) } });
+    const openingBalance = toNumber(req.body.openingBalance);
+    if (openingBalance < 0) {
+      return res.status(400).json({ success: false, message: "Opening balance cannot be negative" });
+    }
+    const accountName = String(req.body.accountName || "").trim();
+    const bankName = String(req.body.bankName || "").trim();
+    const accountNo = String(req.body.accountNo || "").trim();
+    if (!accountName || !bankName || !accountNo) {
+      return res.status(400).json({ success: false, message: "Account name, bank name and account number are required" });
+    }
+    const bankAccount = await prisma.$transaction(async (tx) => {
+      const account = await tx.bankAccount.create({
+        data: {
+          id: randomUUID(),
+          companyId: req.user.companyId,
+          accountName,
+          bankName,
+          accountNo,
+          branch: req.body.branch || null,
+          accountType: String(req.body.accountType || "CURRENT").toUpperCase(),
+          openingBalance,
+          currentBalance: openingBalance,
+          status: req.body.status === undefined ? true : req.body.status === true || req.body.status === "true" || req.body.status === "ACTIVE",
+          createdById: req.user.id,
+        },
+      });
+      if (openingBalance > 0) {
+        await tx.bankTransaction.create({
+          data: {
+            companyId: req.user.companyId,
+            bankAccountId: account.id,
+            requestId: `OPENING:${account.id}`,
+            type: "OPENING",
+            amount: openingBalance,
+            impact: openingBalance,
+            balanceAfter: openingBalance,
+            sourceType: "BANK_ACCOUNT",
+            sourceId: account.id,
+            note: "Opening bank balance",
+            createdById: req.user.id,
+          },
+        });
+      }
+      await tx.auditLog.create({
+        data: {
+          companyId: req.user.companyId,
+          userId: req.user.id,
+          module: "finance",
+          action: "BANK_ACCOUNT_CREATED",
+          method: "POST",
+          path: "/finance/bank-accounts",
+          entityType: "BankAccount",
+          entityId: account.id,
+          description: `${account.accountName} created`,
+          metadata: { openingBalance },
+        },
+      });
+      return account;
+    });
+    return res.status(201).json({ success: true, message: "Bank account created successfully", data: { bankAccount: normalizeRow(bankAccount) } });
   } catch (error) {
+    if (error?.code === "P2002") return res.status(409).json({ success: false, message: "Bank account number already exists" });
     next(error);
   }
 };
 
 const updateBankAccount = async (req, res, next) => {
   try {
-    await ensureFinanceTables();
-    const status = req.body.status === undefined ? true : req.body.status === true || req.body.status === "true" || req.body.status === "ACTIVE" || req.body.status === "Active";
-    const rows = await prisma.$queryRawUnsafe(
-      `UPDATE "BankAccount" SET "accountName"=$1,"bankName"=$2,"accountNo"=$3,"branch"=$4,"accountType"=$5,"openingBalance"=$6,"currentBalance"=$7,"status"=$8,"updatedAt"=NOW()
-       WHERE "id"=$9 AND "companyId"=$10 RETURNING *`,
-      req.body.accountName || "Bank Account",
-      req.body.bankName || "Bank",
-      req.body.accountNo || `ACC-${Date.now()}`,
-      req.body.branch || null,
-      req.body.accountType || "CURRENT",
-      toNumber(req.body.openingBalance),
-      toNumber(req.body.currentBalance),
-      status,
-      req.params.id,
-      req.user.companyId
-    );
-
-    if (!rows[0]) return res.status(404).json({ success: false, message: "Bank account not found" });
-    return res.status(200).json({ success: true, message: "Bank account updated successfully", data: { bankAccount: normalizeRow(rows[0]) } });
+    const existing = await prisma.bankAccount.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+    if (!existing) return res.status(404).json({ success: false, message: "Bank account not found" });
+    const transactionCount = await prisma.bankTransaction.count({ where: { companyId: req.user.companyId, bankAccountId: existing.id } });
+    const openingChanged = req.body.openingBalance !== undefined && toNumber(req.body.openingBalance) !== toNumber(existing.openingBalance);
+    const currentChanged = req.body.currentBalance !== undefined && toNumber(req.body.currentBalance) !== toNumber(existing.currentBalance);
+    if ((openingChanged || currentChanged) && transactionCount > 0) {
+      return res.status(409).json({ success: false, message: "Balances cannot be edited after bank transactions exist; use a journal adjustment" });
+    }
+    if (currentChanged && !openingChanged) {
+      return res.status(409).json({ success: false, message: "Current balance is server-calculated; use a journal adjustment" });
+    }
+    const data = {
+      ...(req.body.accountName !== undefined && { accountName: String(req.body.accountName || "").trim() }),
+      ...(req.body.bankName !== undefined && { bankName: String(req.body.bankName || "").trim() }),
+      ...(req.body.accountNo !== undefined && { accountNo: String(req.body.accountNo || "").trim() }),
+      ...(req.body.branch !== undefined && { branch: req.body.branch || null }),
+      ...(req.body.accountType !== undefined && { accountType: String(req.body.accountType || "CURRENT").toUpperCase() }),
+      ...(req.body.status !== undefined && { status: req.body.status === true || req.body.status === "true" || req.body.status === "ACTIVE" }),
+    };
+    if (openingChanged) {
+      const openingBalance = toNumber(req.body.openingBalance);
+      if (openingBalance < 0) return res.status(400).json({ success: false, message: "Opening balance cannot be negative" });
+      data.openingBalance = openingBalance;
+      data.currentBalance = openingBalance;
+    }
+    const bankAccount = await prisma.bankAccount.update({ where: { id: existing.id }, data });
+    return res.status(200).json({ success: true, message: "Bank account updated successfully", data: { bankAccount: normalizeRow(bankAccount) } });
   } catch (error) {
+    if (error?.code === "P2002") return res.status(409).json({ success: false, message: "Bank account number already exists" });
     next(error);
   }
 };
 
 const deleteBankAccount = async (req, res, next) => {
   try {
-    await ensureFinanceTables();
-    const rows = await prisma.$queryRawUnsafe(`DELETE FROM "BankAccount" WHERE "id"=$1 AND "companyId"=$2 RETURNING "id"`, req.params.id, req.user.companyId);
-    if (!rows[0]) return res.status(404).json({ success: false, message: "Bank account not found" });
+    const existing = await prisma.bankAccount.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+    if (!existing) return res.status(404).json({ success: false, message: "Bank account not found" });
+    const [transactionCount, transferCount, journalLineCount] = await Promise.all([
+      prisma.bankTransaction.count({ where: { companyId: req.user.companyId, bankAccountId: existing.id } }),
+      prisma.moneyTransfer.count({ where: { companyId: req.user.companyId, OR: [{ fromAccountId: existing.id }, { toAccountId: existing.id }] } }),
+      prisma.journalLine.count({ where: { companyId: req.user.companyId, bankAccountId: existing.id } }),
+    ]);
+    if (transactionCount || transferCount || journalLineCount || toNumber(existing.currentBalance) !== 0) {
+      return res.status(409).json({ success: false, message: "Deactivate this bank account instead of deleting financial history" });
+    }
+    await prisma.bankAccount.delete({ where: { id: existing.id } });
     return res.status(200).json({ success: true, message: "Bank account deleted successfully" });
   } catch (error) {
     next(error);
@@ -625,40 +672,16 @@ const getMoneyTransfers = async (req, res, next) => {
 
 const createMoneyTransfer = async (req, res, next) => {
   try {
-    await ensureFinanceTables();
-    const payload = {
-      id: randomUUID(),
+    const result = await createAtomicMoneyTransfer({
       companyId: req.user.companyId,
-      transferNo: req.body.transferNo || `MT-${Date.now()}`,
-      fromAccountId: req.body.fromAccountId || null,
-      toAccountId: req.body.toAccountId || null,
-      fromAccount: req.body.fromAccount || null,
-      toAccount: req.body.toAccount || null,
-      amount: toNumber(req.body.amount),
-      transferDate: toDate(req.body.transferDate || req.body.date),
-      status: String(req.body.status || "COMPLETED").toUpperCase(),
-      note: req.body.note || null,
-      createdById: req.user.id,
-    };
-
-    const rows = await prisma.$queryRawUnsafe(
-      `INSERT INTO "MoneyTransfer" ("id","companyId","transferNo","fromAccountId","toAccountId","fromAccount","toAccount","amount","transferDate","status","note","createdById","createdAt","updatedAt")
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW(),NOW()) RETURNING *`,
-      payload.id,
-      payload.companyId,
-      payload.transferNo,
-      payload.fromAccountId,
-      payload.toAccountId,
-      payload.fromAccount,
-      payload.toAccount,
-      payload.amount,
-      payload.transferDate,
-      payload.status,
-      payload.note,
-      payload.createdById
-    );
-
-    return res.status(201).json({ success: true, message: "Money transfer created successfully", data: { moneyTransfer: normalizeRow(rows[0]) } });
+      userId: req.user.id,
+      payload: req.body,
+    });
+    return res.status(result.duplicate ? 200 : 201).json({
+      success: true,
+      message: result.duplicate ? "Money transfer already processed" : "Money transfer created successfully",
+      data: { moneyTransfer: normalizeRow(result.moneyTransfer), duplicate: result.duplicate },
+    });
   } catch (error) {
     next(error);
   }
@@ -666,24 +689,69 @@ const createMoneyTransfer = async (req, res, next) => {
 
 const updateMoneyTransfer = async (req, res, next) => {
   try {
-    await ensureFinanceTables();
-    const rows = await prisma.$queryRawUnsafe(
-      `UPDATE "MoneyTransfer" SET "transferNo"=$1,"fromAccountId"=$2,"toAccountId"=$3,"fromAccount"=$4,"toAccount"=$5,"amount"=$6,"transferDate"=$7,"status"=$8,"note"=$9,"updatedAt"=NOW()
-       WHERE "id"=$10 AND "companyId"=$11 RETURNING *`,
-      req.body.transferNo || `MT-${Date.now()}`,
-      req.body.fromAccountId || null,
-      req.body.toAccountId || null,
-      req.body.fromAccount || null,
-      req.body.toAccount || null,
-      toNumber(req.body.amount),
-      toDate(req.body.transferDate || req.body.date),
-      String(req.body.status || "COMPLETED").toUpperCase(),
-      req.body.note || null,
-      req.params.id,
-      req.user.companyId
-    );
-    if (!rows[0]) return res.status(404).json({ success: false, message: "Money transfer not found" });
-    return res.status(200).json({ success: true, message: "Money transfer updated successfully", data: { moneyTransfer: normalizeRow(rows[0]) } });
+    const existing = await prisma.moneyTransfer.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+    if (!existing) return res.status(404).json({ success: false, message: "Money transfer not found" });
+    if (existing.status === "COMPLETED") {
+      return res.status(409).json({ success: false, message: "Completed transfers are immutable; post a reversing transfer instead" });
+    }
+    if (String(req.body.status || existing.status).toUpperCase() === "COMPLETED") {
+      return res.status(409).json({ success: false, message: "Create a new completed transfer with an idempotency requestId" });
+    }
+
+    const nextFromAccountId = req.body.fromAccountId !== undefined ? req.body.fromAccountId : existing.fromAccountId;
+    const nextToAccountId = req.body.toAccountId !== undefined ? req.body.toAccountId : existing.toAccountId;
+    const nextAmount = req.body.amount !== undefined ? toNumber(req.body.amount) : toNumber(existing.amount);
+    const nextTransferNo = req.body.transferNo !== undefined
+      ? String(req.body.transferNo || "").trim()
+      : existing.transferNo;
+
+    if (!nextTransferNo) {
+      return res.status(400).json({ success: false, message: "Transfer number is required" });
+    }
+    if (!nextFromAccountId || !nextToAccountId || nextFromAccountId === nextToAccountId) {
+      return res.status(400).json({ success: false, message: "Select two different company bank accounts" });
+    }
+    if (!Number.isFinite(nextAmount) || nextAmount <= 0) {
+      return res.status(400).json({ success: false, message: "Transfer amount must be greater than zero" });
+    }
+
+    const [accountCount, duplicateTransferNo] = await Promise.all([
+      prisma.bankAccount.count({
+        where: {
+          companyId: req.user.companyId,
+          id: { in: [nextFromAccountId, nextToAccountId] },
+        },
+      }),
+      prisma.moneyTransfer.findFirst({
+        where: {
+          companyId: req.user.companyId,
+          transferNo: nextTransferNo,
+          id: { not: existing.id },
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (accountCount !== 2) {
+      return res.status(400).json({ success: false, message: "One or more bank accounts are invalid for this company" });
+    }
+    if (duplicateTransferNo) {
+      return res.status(409).json({ success: false, message: "Transfer number already exists" });
+    }
+
+    const moneyTransfer = await prisma.moneyTransfer.update({
+      where: { id: existing.id },
+      data: {
+        transferNo: nextTransferNo,
+        fromAccountId: nextFromAccountId,
+        toAccountId: nextToAccountId,
+        amount: nextAmount,
+        ...(req.body.transferDate !== undefined && { transferDate: toDate(req.body.transferDate) }),
+        ...(req.body.status !== undefined && { status: String(req.body.status).toUpperCase() }),
+        ...(req.body.note !== undefined && { note: req.body.note || null }),
+      },
+    });
+    return res.status(200).json({ success: true, message: "Pending transfer updated successfully", data: { moneyTransfer: normalizeRow(moneyTransfer) } });
   } catch (error) {
     next(error);
   }
@@ -691,10 +759,13 @@ const updateMoneyTransfer = async (req, res, next) => {
 
 const deleteMoneyTransfer = async (req, res, next) => {
   try {
-    await ensureFinanceTables();
-    const rows = await prisma.$queryRawUnsafe(`DELETE FROM "MoneyTransfer" WHERE "id"=$1 AND "companyId"=$2 RETURNING "id"`, req.params.id, req.user.companyId);
-    if (!rows[0]) return res.status(404).json({ success: false, message: "Money transfer not found" });
-    return res.status(200).json({ success: true, message: "Money transfer deleted successfully" });
+    const existing = await prisma.moneyTransfer.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+    if (!existing) return res.status(404).json({ success: false, message: "Money transfer not found" });
+    if (existing.status === "COMPLETED") {
+      return res.status(409).json({ success: false, message: "Completed transfers cannot be deleted; create a reversing transfer" });
+    }
+    await prisma.moneyTransfer.delete({ where: { id: existing.id } });
+    return res.status(200).json({ success: true, message: "Pending money transfer deleted successfully" });
   } catch (error) {
     next(error);
   }

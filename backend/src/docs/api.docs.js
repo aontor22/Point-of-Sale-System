@@ -19594,11 +19594,94 @@ apiDocs.paths["/sales/{id}/return-exchange"] = {
   },
 };
 
-apiDocs["x-documentation-audit"].routeOperations = 283;
-apiDocs["x-documentation-audit"].routePaths = 182;
-apiDocs["x-documentation-audit"].auditedAt = "2026-07-23";
+
+const financeOperationResponses = {
+  200: { description: "Operation completed", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } },
+  201: { description: "Record created", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } },
+  400: { description: "Invalid finance operation payload" },
+  401: { description: "Unauthorized" },
+  403: { description: "Forbidden" },
+  404: { description: "Finance record not found" },
+  409: { description: "Concurrent, duplicate or lifecycle conflict" },
+};
+const financeIdParameter = { in: "path", name: "id", required: true, schema: { type: "string" } };
+const requestIdProperty = { type: "string", minLength: 8, maxLength: 120, description: "Company-scoped idempotency key" };
+
+apiDocs.paths["/finance/operations/options"] = {
+  get: { summary: "Get finance operation options", tags: ["Finance & Accounts"], responses: financeOperationResponses },
+};
+apiDocs.paths["/finance/cash-registers"] = {
+  get: { summary: "List company cash registers", tags: ["Finance & Accounts"], responses: financeOperationResponses },
+  post: {
+    summary: "Create a cash register",
+    tags: ["Finance & Accounts"],
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["name", "code"], properties: { name: { type: "string" }, code: { type: "string" }, storeId: { type: "string", nullable: true }, openingFloat: { type: "number", minimum: 0 } } } } } },
+    responses: financeOperationResponses,
+  },
+};
+apiDocs.paths["/finance/cash-registers/{id}"] = {
+  put: { summary: "Update cash register metadata or status", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: financeOperationResponses },
+};
+apiDocs.paths["/finance/cash-sessions"] = {
+  get: { summary: "List cash register sessions", tags: ["Finance & Accounts"], responses: financeOperationResponses },
+};
+apiDocs.paths["/finance/cash-sessions/open"] = {
+  post: {
+    summary: "Open an idempotent cash register session",
+    description: "Uses a Serializable transaction and prevents more than one open session per register.",
+    tags: ["Finance & Accounts"],
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["requestId", "cashRegisterId", "openingCash"], properties: { requestId: requestIdProperty, cashRegisterId: { type: "string" }, businessDate: { type: "string", format: "date" }, openingCash: { type: "number", minimum: 0 }, note: { type: "string" } } } } } },
+    responses: financeOperationResponses,
+  },
+};
+apiDocs.paths["/finance/cash-sessions/{id}/movements"] = {
+  post: {
+    summary: "Record idempotent cash in, cash out or adjustment",
+    tags: ["Finance & Accounts"], parameters: [financeIdParameter],
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["requestId", "type", "amount"], properties: { requestId: requestIdProperty, type: { type: "string", enum: ["CASH_IN", "CASH_OUT", "ADJUSTMENT"] }, amount: { type: "number", exclusiveMinimum: 0 }, impact: { type: "number" }, note: { type: "string" } } } } } },
+    responses: financeOperationResponses,
+  },
+};
+apiDocs.paths["/finance/cash-sessions/{id}/close"] = {
+  post: {
+    summary: "Atomically close and reconcile a cash session",
+    description: "Calculates server-side cash activity, stores expected/count/variance and creates an immutable daily-closing snapshot in one Serializable transaction.",
+    tags: ["Finance & Accounts"], parameters: [financeIdParameter],
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["requestId", "countedCash"], properties: { requestId: requestIdProperty, countedCash: { type: "number", minimum: 0 }, note: { type: "string" } } } } } },
+    responses: financeOperationResponses,
+  },
+};
+apiDocs.paths["/finance/daily-closings/preview"] = {
+  get: { summary: "Preview server-calculated daily closing", tags: ["Finance & Accounts"], parameters: [{ in: "query", name: "cashSessionId", required: true, schema: { type: "string" } }], responses: financeOperationResponses },
+};
+apiDocs.paths["/finance/daily-closings"] = {
+  get: { summary: "List immutable daily closings", tags: ["Finance & Accounts"], responses: financeOperationResponses },
+  post: { summary: "Close a cash session through the daily-closing endpoint", tags: ["Finance & Accounts"], responses: financeOperationResponses },
+};
+apiDocs.paths["/finance/bank-transactions"] = {
+  get: { summary: "List immutable bank-account transactions", tags: ["Finance & Accounts"], responses: financeOperationResponses },
+};
+apiDocs.paths["/finance/journal-entries"] = {
+  get: { summary: "List double-entry journals", tags: ["Finance & Accounts"], responses: financeOperationResponses },
+  post: {
+    summary: "Create an idempotent balanced journal draft",
+    tags: ["Finance & Accounts"],
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["requestId", "entryDate", "description", "lines"], properties: { requestId: requestIdProperty, entryNo: { type: "string" }, entryDate: { type: "string", format: "date-time" }, description: { type: "string" }, lines: { type: "array", minItems: 2, items: { type: "object", required: ["accountType", "accountCode", "accountName"], properties: { accountType: { type: "string" }, accountCode: { type: "string" }, accountName: { type: "string" }, bankAccountId: { type: "string", nullable: true }, cashSessionId: { type: "string", nullable: true }, debit: { type: "number", minimum: 0 }, credit: { type: "number", minimum: 0 } } } } } } } } },
+    responses: financeOperationResponses,
+  },
+};
+apiDocs.paths["/finance/journal-entries/{id}/post"] = {
+  post: { summary: "Post a balanced journal and apply bank/cash impacts atomically", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: financeOperationResponses },
+};
+apiDocs.paths["/finance/journal-entries/{id}/void"] = {
+  post: { summary: "Void a posted journal through an automatic reversing entry", tags: ["Finance & Accounts"], parameters: [financeIdParameter], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["requestId"], properties: { requestId: requestIdProperty, reason: { type: "string" } } } } } }, responses: financeOperationResponses },
+};
+
+apiDocs["x-documentation-audit"].routeOperations = 304;
+apiDocs["x-documentation-audit"].routePaths = 200;
+apiDocs["x-documentation-audit"].auditedAt = "2026-07-25";
 apiDocs["x-documentation-audit"].notes.push(
-  "Partial returns and product exchanges are documented as atomic, idempotent and company-scoped operations."
+  "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations."
 );
 
 module.exports = apiDocs;

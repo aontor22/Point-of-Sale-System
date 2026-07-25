@@ -141,6 +141,48 @@ enum IncomeStatus {
   PROCESSING
 }
 
+
+enum CashSessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum CashMovementType {
+  CASH_IN
+  CASH_OUT
+  JOURNAL
+  ADJUSTMENT
+}
+
+enum JournalEntryStatus {
+  DRAFT
+  POSTED
+  VOID
+}
+
+enum JournalAccountType {
+  CASH
+  BANK
+  RECEIVABLE
+  PAYABLE
+  REVENUE
+  EXPENSE
+  EQUITY
+  INVENTORY
+  COGS
+  OTHER
+}
+
+enum BankTransactionType {
+  OPENING
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER_IN
+  TRANSFER_OUT
+  JOURNAL
+  ADJUSTMENT
+}
+
 enum EmploymentType {
   FULL_TIME
   PART_TIME
@@ -220,6 +262,13 @@ model Company {
   messages              UserMessage[]
   posScanSessions       PosScanSession[]
   partySettlements      PartySettlement[]
+  cashRegisters         CashRegister[]
+  cashRegisterSessions  CashRegisterSession[]
+  cashMovements         CashMovement[]
+  journalEntries        JournalEntry[]
+  journalLines          JournalLine[]
+  dailyClosings         DailyClosing[]
+  bankTransactions      BankTransaction[]
 }
 
 model User {
@@ -283,6 +332,15 @@ model User {
   superAdminTransactionsUpdated SuperAdminPurchaseTransaction[] @relation("SuperAdminTransactionUpdatedBy")
   deletedCompanies              SuperAdminDeletedCompany[]      @relation("SuperAdminDeletedCompanyActor")
   partySettlementsCreated       PartySettlement[]                @relation("PartySettlementCreatedBy")
+  cashRegistersCreated          CashRegister[]                  @relation("CashRegisterCreatedBy")
+  cashSessionsOpened            CashRegisterSession[]            @relation("CashSessionOpenedBy")
+  cashSessionsClosed            CashRegisterSession[]            @relation("CashSessionClosedBy")
+  cashMovementsCreated          CashMovement[]                   @relation("CashMovementCreatedBy")
+  journalEntriesCreated         JournalEntry[]                   @relation("JournalEntryCreatedBy")
+  journalEntriesPosted          JournalEntry[]                   @relation("JournalEntryPostedBy")
+  journalEntriesVoided          JournalEntry[]                   @relation("JournalEntryVoidedBy")
+  dailyClosingsCreated          DailyClosing[]                   @relation("DailyClosingCreatedBy")
+  bankTransactionsCreated       BankTransaction[]                @relation("BankTransactionCreatedBy")
 
   @@unique([companyId, userNo])
 }
@@ -393,6 +451,8 @@ model Store {
   purchases        Purchase[]
   stockMovements   StockMovement[]
   stockAdjustments StockAdjustment[]
+  cashRegisters   CashRegister[]
+
 }
 
 model Warehouse {
@@ -1284,6 +1344,8 @@ model BankAccount {
   createdBy         User?           @relation("BankAccountCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   outgoingTransfers MoneyTransfer[] @relation("MoneyTransferFromAccount")
   incomingTransfers MoneyTransfer[] @relation("MoneyTransferToAccount")
+  transactions      BankTransaction[]
+  journalLines      JournalLine[]
 
   @@unique([companyId, accountNo])
   @@index([companyId, status])
@@ -1293,6 +1355,9 @@ model MoneyTransfer {
   id            String   @id
   companyId     String
   transferNo    String
+  requestId     String?
+  requestHash   String?
+  completedAt   DateTime?
   fromAccountId String?
   toAccountId   String?
   fromAccount   String?
@@ -1311,8 +1376,211 @@ model MoneyTransfer {
   createdBy       User?        @relation("MoneyTransferCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@unique([companyId, transferNo])
+  @@unique([companyId, requestId])
   @@index([companyId, transferDate])
   @@index([companyId, status])
+}
+
+
+model CashRegister {
+  id           String   @id @default(uuid())
+  companyId    String
+  storeId      String?
+  code         String
+  name         String
+  openingFloat Decimal  @default(0) @db.Decimal(12, 2)
+  status       Boolean  @default(true)
+  createdById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company    Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  store      Store?                @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  createdBy  User?                 @relation("CashRegisterCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  sessions      CashRegisterSession[]
+  dailyClosings DailyClosing[]
+
+  @@unique([companyId, code])
+  @@index([companyId, status])
+  @@index([companyId, storeId])
+}
+
+model CashRegisterSession {
+  id             String            @id @default(uuid())
+  companyId      String
+  cashRegisterId String
+  requestId      String
+  requestHash    String
+  closeRequestId String?
+  businessDate   DateTime          @db.Date
+  status         CashSessionStatus @default(OPEN)
+  openingCash    Decimal           @default(0) @db.Decimal(12, 2)
+  expectedCash   Decimal?          @db.Decimal(12, 2)
+  countedCash    Decimal?          @db.Decimal(12, 2)
+  variance       Decimal?          @db.Decimal(12, 2)
+  openedAt       DateTime          @default(now())
+  closedAt       DateTime?
+  openedById     String?
+  closedById     String?
+  note           String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  company      Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  cashRegister CashRegister @relation(fields: [cashRegisterId], references: [id], onDelete: Restrict)
+  openedBy     User?        @relation("CashSessionOpenedBy", fields: [openedById], references: [id], onDelete: SetNull)
+  closedBy     User?        @relation("CashSessionClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  movements    CashMovement[]
+  journalLines JournalLine[]
+  dailyClosing DailyClosing?
+
+  @@unique([companyId, requestId])
+  @@unique([companyId, closeRequestId])
+  @@index([companyId, status, openedAt])
+  @@index([cashRegisterId, businessDate])
+}
+
+model CashMovement {
+  id            String           @id @default(uuid())
+  companyId     String
+  cashSessionId String
+  requestId     String
+  requestHash   String
+  type          CashMovementType
+  amount        Decimal          @db.Decimal(12, 2)
+  impact        Decimal          @db.Decimal(12, 2)
+  referenceType String?
+  referenceId   String?
+  note          String?
+  occurredAt    DateTime         @default(now())
+  createdById   String?
+  createdAt     DateTime         @default(now())
+
+  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  cashSession CashRegisterSession @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  createdBy   User?               @relation("CashMovementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, requestId])
+  @@index([companyId, cashSessionId, occurredAt])
+}
+
+model BankTransaction {
+  id            String              @id @default(uuid())
+  companyId     String
+  bankAccountId String
+  requestId     String
+  type          BankTransactionType
+  amount        Decimal             @db.Decimal(12, 2)
+  impact        Decimal             @db.Decimal(12, 2)
+  balanceAfter  Decimal             @db.Decimal(12, 2)
+  sourceType    String?
+  sourceId      String?
+  note          String?
+  transactionAt DateTime            @default(now())
+  createdById   String?
+  createdAt     DateTime            @default(now())
+
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  bankAccount BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  createdBy   User?       @relation("BankTransactionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, requestId])
+  @@index([companyId, bankAccountId, transactionAt])
+}
+
+model JournalEntry {
+  id          String             @id @default(uuid())
+  companyId   String
+  entryNo     String
+  requestId   String
+  requestHash String
+  entryDate   DateTime
+  description String
+  status      JournalEntryStatus @default(DRAFT)
+  sourceType  String?
+  sourceId    String?
+  totalDebit  Decimal            @default(0) @db.Decimal(12, 2)
+  totalCredit Decimal            @default(0) @db.Decimal(12, 2)
+  postedAt    DateTime?
+  postedById  String?
+  voidedAt    DateTime?
+  voidedById  String?
+  reversalOfId String?
+  createdById String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  company    Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy  User?          @relation("JournalEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  postedBy   User?          @relation("JournalEntryPostedBy", fields: [postedById], references: [id], onDelete: SetNull)
+  voidedBy   User?          @relation("JournalEntryVoidedBy", fields: [voidedById], references: [id], onDelete: SetNull)
+  reversalOf JournalEntry?  @relation("JournalReversal", fields: [reversalOfId], references: [id], onDelete: SetNull)
+  reversals  JournalEntry[] @relation("JournalReversal")
+  lines      JournalLine[]
+
+  @@unique([companyId, entryNo])
+  @@unique([companyId, requestId])
+  @@index([companyId, status, entryDate])
+  @@index([companyId, sourceType, sourceId])
+}
+
+model JournalLine {
+  id            String             @id @default(uuid())
+  companyId     String
+  journalEntryId String
+  accountType   JournalAccountType
+  accountCode   String
+  accountName   String
+  bankAccountId String?
+  cashSessionId String?
+  debit         Decimal            @default(0) @db.Decimal(12, 2)
+  credit        Decimal            @default(0) @db.Decimal(12, 2)
+  memo          String?
+  createdAt     DateTime           @default(now())
+
+  company      Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  journalEntry JournalEntry         @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  bankAccount  BankAccount?         @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  cashSession  CashRegisterSession? @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, accountType, accountCode])
+  @@index([journalEntryId])
+}
+
+model DailyClosing {
+  id             String   @id @default(uuid())
+  companyId      String
+  cashSessionId  String   @unique
+  cashRegisterId String
+  requestId      String
+  requestHash    String
+  businessDate   DateTime @db.Date
+  openingCash    Decimal  @db.Decimal(12, 2)
+  cashSales      Decimal  @default(0) @db.Decimal(12, 2)
+  cashRefunds    Decimal  @default(0) @db.Decimal(12, 2)
+  cashIncome     Decimal  @default(0) @db.Decimal(12, 2)
+  cashExpenses   Decimal  @default(0) @db.Decimal(12, 2)
+  manualCashIn   Decimal  @default(0) @db.Decimal(12, 2)
+  manualCashOut  Decimal  @default(0) @db.Decimal(12, 2)
+  expectedCash   Decimal  @db.Decimal(12, 2)
+  countedCash    Decimal  @db.Decimal(12, 2)
+  variance       Decimal  @db.Decimal(12, 2)
+  nonCashSales   Decimal  @default(0) @db.Decimal(12, 2)
+  totalSales     Decimal  @default(0) @db.Decimal(12, 2)
+  snapshot       Json     @default("{}")
+  note           String?
+  closedAt       DateTime @default(now())
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  company      Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  cashSession  CashRegisterSession @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  cashRegister CashRegister        @relation(fields: [cashRegisterId], references: [id], onDelete: Restrict)
+  createdBy    User?               @relation("DailyClosingCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, requestId])
+  @@index([companyId, businessDate])
+  @@index([companyId, cashRegisterId, businessDate])
 }
 
 model Shift {

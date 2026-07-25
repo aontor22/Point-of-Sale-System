@@ -25,9 +25,52 @@ const {
   getAccountStatement,
 } = require("./finance.controller");
 
+
+const {
+  getOperationsOptions,
+  getCashRegisters,
+  createCashRegister,
+  updateCashRegister,
+  getCashSessions,
+  openCashSession,
+  addCashMovement,
+  previewCashSession,
+  closeCashSession,
+  getDailyClosings,
+  createDailyClosing,
+  getBankTransactions,
+  getJournalEntries,
+  createJournalEntry,
+  postJournalEntry,
+  voidJournalEntry,
+} = require("./financeOperations.controller");
+
 const router = express.Router();
 
 router.get("/options", auth, permission("finance.view"), getFinanceOptions);
+
+router.get("/operations/options", auth, permission("finance.view"), getOperationsOptions);
+
+router.get("/cash-registers", auth, permission("finance.view"), getCashRegisters);
+router.post("/cash-registers", auth, permission("finance.create"), createCashRegister);
+router.put("/cash-registers/:id", auth, permission("finance.update"), updateCashRegister);
+
+router.get("/cash-sessions", auth, permission("finance.view"), getCashSessions);
+router.post("/cash-sessions/open", auth, permission("finance.create"), openCashSession);
+router.post("/cash-sessions/:id/movements", auth, permission("finance.create"), addCashMovement);
+router.post("/cash-sessions/:id/close", auth, permission("finance.update"), closeCashSession);
+
+router.get("/daily-closings/preview", auth, permission("finance.view"), previewCashSession);
+router.get("/daily-closings", auth, permission("finance.view"), getDailyClosings);
+router.post("/daily-closings", auth, permission("finance.update"), createDailyClosing);
+
+router.get("/bank-transactions", auth, permission("finance.view"), getBankTransactions);
+
+router.get("/journal-entries", auth, permission("finance.view"), getJournalEntries);
+router.post("/journal-entries", auth, permission("finance.create"), createJournalEntry);
+router.post("/journal-entries/:id/post", auth, permission("finance.update"), postJournalEntry);
+router.post("/journal-entries/:id/void", auth, permission("finance.update"), voidJournalEntry);
+
 
 router.get("/expenses", auth, permission("finance.view"), getExpenses);
 router.post("/expenses", auth, permission("finance.create"), createExpense);
