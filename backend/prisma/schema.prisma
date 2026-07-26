@@ -173,6 +173,26 @@ enum JournalAccountType {
   OTHER
 }
 
+
+enum AccountCategory {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum AccountNormalBalance {
+  DEBIT
+  CREDIT
+}
+
+enum FiscalPeriodStatus {
+  OPEN
+  CLOSED
+  LOCKED
+}
+
 enum BankTransactionType {
   OPENING
   DEPOSIT
@@ -269,6 +289,8 @@ model Company {
   journalLines          JournalLine[]
   dailyClosings         DailyClosing[]
   bankTransactions      BankTransaction[]
+  chartOfAccounts       ChartOfAccount[]
+  fiscalPeriods         FiscalPeriod[]
 }
 
 model User {
@@ -1499,6 +1521,9 @@ model JournalEntry {
   status      JournalEntryStatus @default(DRAFT)
   sourceType  String?
   sourceId    String?
+  sourceKey   String?
+  isAutomatic Boolean            @default(false)
+  fiscalPeriodId String?
   totalDebit  Decimal            @default(0) @db.Decimal(12, 2)
   totalCredit Decimal            @default(0) @db.Decimal(12, 2)
   postedAt    DateTime?
@@ -1514,13 +1539,16 @@ model JournalEntry {
   createdBy  User?          @relation("JournalEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   postedBy   User?          @relation("JournalEntryPostedBy", fields: [postedById], references: [id], onDelete: SetNull)
   voidedBy   User?          @relation("JournalEntryVoidedBy", fields: [voidedById], references: [id], onDelete: SetNull)
-  reversalOf JournalEntry?  @relation("JournalReversal", fields: [reversalOfId], references: [id], onDelete: SetNull)
-  reversals  JournalEntry[] @relation("JournalReversal")
-  lines      JournalLine[]
+  reversalOf   JournalEntry?  @relation("JournalReversal", fields: [reversalOfId], references: [id], onDelete: SetNull)
+  reversals    JournalEntry[] @relation("JournalReversal")
+  fiscalPeriod FiscalPeriod?  @relation(fields: [fiscalPeriodId], references: [id], onDelete: Restrict)
+  lines        JournalLine[]
 
   @@unique([companyId, entryNo])
   @@unique([companyId, requestId])
+  @@unique([companyId, sourceKey])
   @@index([companyId, status, entryDate])
+  @@index([companyId, fiscalPeriodId, status])
   @@index([companyId, sourceType, sourceId])
 }
 
@@ -1528,6 +1556,7 @@ model JournalLine {
   id            String             @id @default(uuid())
   companyId     String
   journalEntryId String
+  accountId      String?
   accountType   JournalAccountType
   accountCode   String
   accountName   String
@@ -1540,10 +1569,12 @@ model JournalLine {
 
   company      Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
   journalEntry JournalEntry         @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  account      ChartOfAccount?      @relation(fields: [accountId], references: [id], onDelete: Restrict)
   bankAccount  BankAccount?         @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
   cashSession  CashRegisterSession? @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
 
   @@index([companyId, accountType, accountCode])
+  @@index([companyId, accountId])
   @@index([journalEntryId])
 }
 
@@ -1581,6 +1612,58 @@ model DailyClosing {
   @@unique([companyId, requestId])
   @@index([companyId, businessDate])
   @@index([companyId, cashRegisterId, businessDate])
+}
+
+
+model ChartOfAccount {
+  id            String               @id @default(uuid())
+  companyId     String
+  code          String
+  name          String
+  category      AccountCategory
+  normalBalance AccountNormalBalance
+  accountType   JournalAccountType   @default(OTHER)
+  systemKey     String?
+  description   String?
+  parentId      String?
+  allowManual   Boolean              @default(true)
+  active        Boolean              @default(true)
+  createdById   String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  company  Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  parent   ChartOfAccount?  @relation("AccountTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children ChartOfAccount[] @relation("AccountTree")
+  lines    JournalLine[]
+
+  @@unique([companyId, code])
+  @@unique([companyId, systemKey])
+  @@index([companyId, category, active])
+  @@index([companyId, parentId])
+}
+
+model FiscalPeriod {
+  id          String             @id @default(uuid())
+  companyId   String
+  name        String
+  startDate   DateTime           @db.Date
+  endDate     DateTime           @db.Date
+  status      FiscalPeriodStatus @default(OPEN)
+  closedAt    DateTime?
+  closedById  String?
+  lockedAt    DateTime?
+  lockedById  String?
+  createdById String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  company Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  journals JournalEntry[]
+
+  @@unique([companyId, name])
+  @@unique([companyId, startDate, endDate])
+  @@index([companyId, status, startDate, endDate])
 }
 
 model Shift {
