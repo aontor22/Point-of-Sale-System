@@ -243,6 +243,27 @@ enum AttendanceStatus {
   HALF_DAY
 }
 
+enum FixedAssetStatus {
+  ACTIVE
+  FULLY_DEPRECIATED
+  DISPOSED
+}
+
+enum DepreciationMethod {
+  STRAIGHT_LINE
+}
+
+enum BudgetStatus {
+  DRAFT
+  APPROVED
+  LOCKED
+}
+
+enum BudgetControlMode {
+  WARN
+  BLOCK
+}
+
 model Company {
   id        String   @id @default(uuid())
   name      String
@@ -313,6 +334,10 @@ model Company {
   taxCodes              TaxCode[]
   bankReconciliations   BankReconciliation[]
   bankStatementLines    BankStatementLine[]
+  fixedAssets           FixedAsset[]
+  depreciationEntries   DepreciationEntry[]
+  budgets               Budget[]
+  budgetLines           BudgetLine[]
 }
 
 model User {
@@ -1661,6 +1686,10 @@ model ChartOfAccount {
   children ChartOfAccount[] @relation("AccountTree")
   lines    JournalLine[]
   taxCodes TaxCode[]
+  fixedAssetAccounts FixedAsset[] @relation("FixedAssetAccount")
+  accumulatedDepreciationAccounts FixedAsset[] @relation("AccumulatedDepreciationAccount")
+  depreciationExpenseAccounts FixedAsset[] @relation("DepreciationExpenseAccount")
+  budgetLines BudgetLine[]
 
   @@unique([companyId, code])
   @@unique([companyId, systemKey])
@@ -1772,6 +1801,98 @@ model BankStatementLine {
   @@index([matchedBankTransactionId])
 }
 
+model FixedAsset {
+  id String @id @default(uuid())
+  companyId String
+  assetNo String
+  name String
+  category String?
+  purchaseDate DateTime @db.Date
+  placedInServiceDate DateTime @db.Date
+  cost Decimal @db.Decimal(14, 2)
+  salvageValue Decimal @default(0) @db.Decimal(14, 2)
+  usefulLifeMonths Int
+  depreciationMethod DepreciationMethod @default(STRAIGHT_LINE)
+  accumulatedDepreciation Decimal @default(0) @db.Decimal(14, 2)
+  carryingValue Decimal @db.Decimal(14, 2)
+  status FixedAssetStatus @default(ACTIVE)
+  assetAccountId String
+  accumulatedDepreciationAccountId String
+  depreciationExpenseAccountId String
+  acquisitionJournalId String?
+  disposalDate DateTime? @db.Date
+  disposalProceeds Decimal? @db.Decimal(14, 2)
+  disposalJournalId String?
+  note String?
+  createdById String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  assetAccount ChartOfAccount @relation("FixedAssetAccount", fields: [assetAccountId], references: [id], onDelete: Restrict)
+  accumulatedDepreciationAccount ChartOfAccount @relation("AccumulatedDepreciationAccount", fields: [accumulatedDepreciationAccountId], references: [id], onDelete: Restrict)
+  depreciationExpenseAccount ChartOfAccount @relation("DepreciationExpenseAccount", fields: [depreciationExpenseAccountId], references: [id], onDelete: Restrict)
+  depreciationEntries DepreciationEntry[]
+  @@unique([companyId, assetNo])
+  @@index([companyId, status, placedInServiceDate])
+}
+
+model DepreciationEntry {
+  id String @id @default(uuid())
+  companyId String
+  fixedAssetId String
+  periodDate DateTime @db.Date
+  amount Decimal @db.Decimal(14, 2)
+  accumulatedAfter Decimal @db.Decimal(14, 2)
+  carryingValueAfter Decimal @db.Decimal(14, 2)
+  journalEntryId String
+  requestId String
+  createdById String?
+  createdAt DateTime @default(now())
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  fixedAsset FixedAsset @relation(fields: [fixedAssetId], references: [id], onDelete: Restrict)
+  @@unique([companyId, requestId])
+  @@unique([fixedAssetId, periodDate])
+  @@index([companyId, periodDate])
+}
+
+model Budget {
+  id String @id @default(uuid())
+  companyId String
+  name String
+  fiscalYear Int
+  startDate DateTime @db.Date
+  endDate DateTime @db.Date
+  status BudgetStatus @default(DRAFT)
+  controlMode BudgetControlMode @default(WARN)
+  approvedAt DateTime?
+  approvedById String?
+  lockedAt DateTime?
+  createdById String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  lines BudgetLine[]
+  @@unique([companyId, name])
+  @@index([companyId, fiscalYear, status])
+}
+
+model BudgetLine {
+  id String @id @default(uuid())
+  companyId String
+  budgetId String
+  accountId String
+  month Int
+  amount Decimal @db.Decimal(14, 2)
+  note String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  account ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  @@unique([budgetId, accountId, month])
+  @@index([companyId, accountId, month])
+}
+
 model Shift {
   id           String   @id
   companyId    String
@@ -1848,6 +1969,13 @@ model Payroll {
   netSalary     Decimal   @default(0) @db.Decimal(12, 2)
   paymentStatus String    @default("PENDING")
   paymentDate   DateTime?
+  accountingStatus String @default("UNPOSTED")
+  accrualJournalId String?
+  paymentJournalId String?
+  accruedAt DateTime?
+  accountingPaidAt DateTime?
+  paymentMethod String?
+  bankAccountId String?
   note          String?
   createdById   String?
   createdAt     DateTime  @default(now())

@@ -1,6 +1,7 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
 const accounting = require("./accounting.service");
+const planning = require("./planning.service");
 const { createAtomicMoneyTransfer } = require("./financeOperations.service");
 
 const toNumber = (value) => Number(value || 0);
@@ -274,7 +275,9 @@ const getExpenses = async (req, res, next) => {
 const createExpense = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
-    await accounting.assertPeriodEditable({ companyId, entryDate: req.body.expenseDate || req.body.date || new Date() });
+    const expenseDate = req.body.expenseDate || req.body.date || new Date();
+    await accounting.assertPeriodEditable({ companyId, entryDate: expenseDate });
+    const budgetControl = await planning.assertBudgetAvailable({ companyId, accountSystemKey: "OPERATING_EXPENSE", entryDate: expenseDate, amount: toNumber(req.body.amount) });
     const categoryId = req.body.categoryId || (await getOrCreateExpenseCategory(companyId, req.body.category));
 
     const expense = await prisma.expense.create({
@@ -292,7 +295,7 @@ const createExpense = async (req, res, next) => {
       include: { category: true },
     });
 
-    return res.status(201).json({ success: true, message: "Expense created successfully", data: { expense: normalizeRow(expense) } });
+    return res.status(201).json({ success: true, message: "Expense created successfully", data: { expense: normalizeRow(expense), budgetWarning: budgetControl.warning ? budgetControl : null } });
   } catch (error) {
     next(error);
   }

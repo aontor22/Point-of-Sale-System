@@ -75,7 +75,22 @@ const {
   getPeriodClosePreview,
 } = require("./compliance.controller");
 
+const { getFixedAssets, createFixedAsset, depreciateAsset, disposeAsset, getBudgets, createBudget, updateBudget, approveBudget, getBudgetVariance, getPayrollAccounting, accruePayroll, payPayroll } = require("./planning.controller");
+
 const router = express.Router();
+
+router.get("/fixed-assets", auth, permission("finance.view"), getFixedAssets);
+router.post("/fixed-assets", auth, permission("finance.create"), createFixedAsset);
+router.post("/fixed-assets/:id/depreciate", auth, permission("finance.update"), depreciateAsset);
+router.post("/fixed-assets/:id/dispose", auth, permission("finance.update"), disposeAsset);
+router.get("/budgets", auth, permission("finance.view"), getBudgets);
+router.post("/budgets", auth, permission("finance.create"), createBudget);
+router.put("/budgets/:id", auth, permission("finance.update"), updateBudget);
+router.post("/budgets/:id/approve", auth, permission("finance.update"), approveBudget);
+router.get("/budget-variance", auth, permission("finance.view"), getBudgetVariance);
+router.get("/payroll-accounting", auth, permission("finance.view"), getPayrollAccounting);
+router.post("/payroll-accounting/:id/accrue", auth, permission("finance.update"), accruePayroll);
+router.post("/payroll-accounting/:id/pay", auth, permission("finance.update"), payPayroll);
 
 router.get("/tax-codes", auth, permission("finance.view"), getTaxCodes);
 router.post("/tax-codes", auth, permission("finance.create"), createTaxCode);

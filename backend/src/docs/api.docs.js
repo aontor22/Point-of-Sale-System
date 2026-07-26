@@ -19742,13 +19742,25 @@ apiDocs.paths["/finance/fiscal-periods/{id}/close-preview"] = {
   get: { summary: "Preview draft journals, tax controls and period net income before closing", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
 };
 
-apiDocs["x-documentation-audit"].routeOperations = 327;
-apiDocs["x-documentation-audit"].routePaths = 219;
+apiDocs.paths["/finance/fixed-assets"] = { get: { summary: "List fixed assets and depreciation history", tags: ["Finance & Accounts"], responses: accountingResponses }, post: { summary: "Acquire and automatically post a fixed asset", tags: ["Finance & Accounts"], responses: accountingResponses } };
+apiDocs.paths["/finance/fixed-assets/{id}/depreciate"] = { post: { summary: "Post idempotent straight-line depreciation", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
+apiDocs.paths["/finance/fixed-assets/{id}/dispose"] = { post: { summary: "Dispose an asset and post gain or loss", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
+apiDocs.paths["/finance/budgets"] = { get: { summary: "List annual budgets and account-month lines", tags: ["Finance & Accounts"], responses: accountingResponses }, post: { summary: "Create a draft account-level budget", tags: ["Finance & Accounts"], responses: accountingResponses } };
+apiDocs.paths["/finance/budgets/{id}"] = { put: { summary: "Update a draft budget", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
+apiDocs.paths["/finance/budgets/{id}/approve"] = { post: { summary: "Approve or permanently lock a budget", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
+apiDocs.paths["/finance/budget-variance"] = { get: { summary: "Compare budget lines with posted actual journals", tags: ["Finance & Accounts"], responses: accountingResponses } };
+apiDocs.paths["/finance/payroll-accounting"] = { get: { summary: "List payroll accrual and payment status", tags: ["Finance & Accounts"], responses: accountingResponses } };
+apiDocs.paths["/finance/payroll-accounting/{id}/accrue"] = { post: { summary: "Accrue gross payroll, deductions and net payable", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
+apiDocs.paths["/finance/payroll-accounting/{id}/pay"] = { post: { summary: "Pay accrued payroll and clear salary payable", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
+
+apiDocs["x-documentation-audit"].routeOperations = 339;
+apiDocs["x-documentation-audit"].routePaths = 229;
 apiDocs["x-documentation-audit"].auditedAt = "2026-07-26";
 apiDocs["x-documentation-audit"].notes.push(
   "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations.",
   "Chart of accounts, automatic source posting, fiscal-period locking and journal-backed financial statements are documented.",
-  "VAT/tax controls, bank reconciliation, period-end closing entries and retained earnings transfer are documented."
+  "VAT/tax controls, bank reconciliation, period-end closing entries and retained earnings transfer are documented.",
+  "Fixed assets, depreciation, payroll accounting and account-month budget controls are documented."
 );
 
 module.exports = apiDocs;

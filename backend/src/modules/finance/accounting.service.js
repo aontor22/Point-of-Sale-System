@@ -51,6 +51,13 @@ const DEFAULT_ACCOUNTS = [
   ["5000", "Cost of Goods Sold", "EXPENSE", "DEBIT", "COGS", "COGS"],
   ["6000", "Operating Expense", "EXPENSE", "DEBIT", "EXPENSE", "OPERATING_EXPENSE"],
   ["6100", "Cash Variance", "EXPENSE", "DEBIT", "EXPENSE", "CASH_VARIANCE"],
+  ["1300", "Fixed Assets", "ASSET", "DEBIT", "OTHER", "FIXED_ASSETS"],
+  ["1350", "Accumulated Depreciation", "ASSET", "CREDIT", "OTHER", "ACCUMULATED_DEPRECIATION"],
+  ["2300", "Payroll Payable", "LIABILITY", "CREDIT", "PAYABLE", "PAYROLL_PAYABLE"],
+  ["4200", "Gain on Asset Disposal", "REVENUE", "CREDIT", "REVENUE", "ASSET_DISPOSAL_GAIN"],
+  ["6200", "Depreciation Expense", "EXPENSE", "DEBIT", "EXPENSE", "DEPRECIATION_EXPENSE"],
+  ["6300", "Payroll Expense", "EXPENSE", "DEBIT", "EXPENSE", "PAYROLL_EXPENSE"],
+  ["6400", "Loss on Asset Disposal", "EXPENSE", "DEBIT", "EXPENSE", "ASSET_DISPOSAL_LOSS"],
 ];
 
 const ACCOUNT_CATEGORIES = new Set(["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"]);
@@ -61,7 +68,7 @@ const ensureDefaultAccounts = async (tx, companyId, userId = null) => {
   await tx.chartOfAccount.createMany({
     data: DEFAULT_ACCOUNTS.map(([code, name, category, normalBalance, accountType, systemKey]) => ({
       id: crypto.randomUUID(), companyId, code, name, category, normalBalance, accountType, systemKey,
-      allowManual: !["ACCOUNTS_RECEIVABLE", "ACCOUNTS_PAYABLE", "SALES_TAX_PAYABLE", "INPUT_TAX_RECEIVABLE", "WITHHOLDING_TAX_PAYABLE", "RETAINED_EARNINGS", "INCOME_SUMMARY"].includes(systemKey),
+      allowManual: !["ACCOUNTS_RECEIVABLE", "ACCOUNTS_PAYABLE", "SALES_TAX_PAYABLE", "INPUT_TAX_RECEIVABLE", "WITHHOLDING_TAX_PAYABLE", "RETAINED_EARNINGS", "INCOME_SUMMARY", "ACCUMULATED_DEPRECIATION", "PAYROLL_PAYABLE"].includes(systemKey),
       createdById: userId,
     })),
     skipDuplicates: true,

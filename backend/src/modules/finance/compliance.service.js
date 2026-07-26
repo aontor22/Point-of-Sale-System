@@ -362,7 +362,12 @@ const periodClosePreviewTx = async (tx, { companyId, period }) => {
   const revenue = money(rawRevenue - pendingTaxReclassification);
   const netIncome = money(revenue - expenses);
   const draftReconciliations = await tx.bankReconciliation.count({ where: { companyId, status: "DRAFT", statementEndDate: { lte: period.endDate } } });
-  return { items, drafts, rawRevenue, revenue, expenses, netIncome, expectedOutputVat, postedOutputVat, pendingTaxReclassification, draftReconciliations, canClose: drafts === 0 && draftReconciliations === 0 };
+  const startMonth = `${period.startDate.getUTCFullYear()}-${String(period.startDate.getUTCMonth() + 1).padStart(2, "0")}`;
+  const endMonth = `${period.endDate.getUTCFullYear()}-${String(period.endDate.getUTCMonth() + 1).padStart(2, "0")}`;
+  const depreciationPeriod = new Date(Date.UTC(period.endDate.getUTCFullYear(), period.endDate.getUTCMonth() + 1, 0));
+  const unpostedPayrolls = tx.payroll?.count ? await tx.payroll.count({ where: { companyId, accountingStatus: "UNPOSTED", payrollMonth: { gte: startMonth, lte: endMonth } } }) : 0;
+  const pendingDepreciationAssets = tx.fixedAsset?.count ? await tx.fixedAsset.count({ where: { companyId, status: "ACTIVE", placedInServiceDate: { lte: depreciationPeriod }, depreciationEntries: { none: { periodDate: depreciationPeriod } } } }) : 0;
+  return { items, drafts, rawRevenue, revenue, expenses, netIncome, expectedOutputVat, postedOutputVat, pendingTaxReclassification, draftReconciliations, unpostedPayrolls, pendingDepreciationAssets, canClose: drafts === 0 && draftReconciliations === 0 && unpostedPayrolls === 0 && pendingDepreciationAssets === 0 };
 };
 
 const getPeriodClosePreview = async ({ companyId, id }) => runSerializable(async (tx) => {
@@ -380,7 +385,7 @@ const closeFiscalPeriod = async ({ companyId, userId, id }) => {
     if (period.status === "CLOSED") return { fiscalPeriod: period, duplicate: true };
     await syncTaxAccountingTx(tx, { companyId, userId, period });
     const preview = await periodClosePreviewTx(tx, { companyId, period });
-    if (!preview.canClose) throw httpError(409, `Resolve ${preview.drafts} draft journal(s) and ${preview.draftReconciliations} draft bank reconciliation(s) before closing this period`);
+    if (!preview.canClose) throw httpError(409, `Resolve ${preview.drafts} draft journal(s), ${preview.draftReconciliations} draft bank reconciliation(s), ${preview.unpostedPayrolls} unposted payroll(s), and ${preview.pendingDepreciationAssets} pending asset depreciation(s) before closing this period`);
     const accounts = await systemAccountMap(tx, companyId, userId);
     const closeLines = [];
     let closeDebit = 0; let closeCredit = 0;
@@ -407,7 +412,7 @@ const closeFiscalPeriod = async ({ companyId, userId, id }) => {
       }
     }
     const fiscalPeriod = await tx.fiscalPeriod.update({
-      where: { id }, data: { status: "CLOSED", closedAt: new Date(), closedById: userId || null, closingJournalId: closingJournal?.id || null, retainedEarningsJournalId: retainedJournal?.id || null, closedNetIncome: preview.netIncome, closeSnapshot: { revenue: preview.revenue, expenses: preview.expenses, netIncome: preview.netIncome, tax: await getTaxSummaryTx(tx, companyId, period.startDate, period.endDate) } },
+      where: { id }, data: { status: "CLOSED", closedAt: new Date(), closedById: userId || null, closingJournalId: closingJournal?.id || null, retainedEarningsJournalId: retainedJournal?.id || null, closedNetIncome: preview.netIncome, closeSnapshot: { revenue: preview.revenue, expenses: preview.expenses, netIncome: preview.netIncome, unpostedPayrolls: preview.unpostedPayrolls, pendingDepreciationAssets: preview.pendingDepreciationAssets, tax: await getTaxSummaryTx(tx, companyId, period.startDate, period.endDate) } },
     });
     return { fiscalPeriod, closingJournal, retainedEarningsJournal: retainedJournal, duplicate: false };
   });

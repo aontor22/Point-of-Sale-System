@@ -158,6 +158,13 @@ const ensureHrmTables = async () => {
       "netSalary" NUMERIC(12,2) NOT NULL DEFAULT 0,
       "paymentStatus" TEXT NOT NULL DEFAULT 'PENDING',
       "paymentDate" TIMESTAMP NULL,
+      "accountingStatus" TEXT NOT NULL DEFAULT 'UNPOSTED',
+      "accrualJournalId" TEXT NULL,
+      "paymentJournalId" TEXT NULL,
+      "accruedAt" TIMESTAMP NULL,
+      "accountingPaidAt" TIMESTAMP NULL,
+      "paymentMethod" TEXT NULL,
+      "bankAccountId" TEXT NULL,
       "note" TEXT NULL,
       "createdById" TEXT NULL,
       "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -904,6 +911,9 @@ const createPayroll = async (req, res, next) => {
 const updatePayroll = async (req, res, next) => {
   try {
     await ensureHrmTables();
+    const existingRows = await prisma.$queryRawUnsafe(`SELECT "accountingStatus" FROM "Payroll" WHERE "id"=$1 AND "companyId"=$2 LIMIT 1`, req.params.id, req.user.companyId);
+    if (!existingRows.length) return res.status(404).json({ success: false, message: "Payroll not found" });
+    if (existingRows[0].accountingStatus && existingRows[0].accountingStatus !== "UNPOSTED") return res.status(409).json({ success: false, message: "Posted payroll cannot be edited; use accounting reversal instead" });
     const basicSalary = req.body.basicSalary !== undefined ? Number(req.body.basicSalary) : null;
     const allowances = req.body.allowances !== undefined ? Number(req.body.allowances) : null;
     const deductions = req.body.deductions !== undefined ? Number(req.body.deductions) : null;
@@ -927,6 +937,17 @@ const updatePayroll = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+const deletePayroll = async (req, res, next) => {
+  try {
+    await ensureHrmTables();
+    const rows = await prisma.$queryRawUnsafe(`SELECT "accountingStatus" FROM "Payroll" WHERE "id"=$1 AND "companyId"=$2 LIMIT 1`, req.params.id, req.user.companyId);
+    if (!rows.length) return res.status(404).json({ success: false, message: "Payroll not found" });
+    if (rows[0].accountingStatus && rows[0].accountingStatus !== "UNPOSTED") return res.status(409).json({ success: false, message: "Posted payroll cannot be deleted" });
+    await prisma.$executeRawUnsafe(`DELETE FROM "Payroll" WHERE "id"=$1 AND "companyId"=$2`, req.params.id, req.user.companyId);
+    return res.status(200).json({ success: true, message: "Payroll deleted successfully" });
+  } catch (error) { next(error); }
 };
 
 module.exports = {
@@ -962,5 +983,5 @@ module.exports = {
   getPayrolls,
   createPayroll,
   updatePayroll,
-  deletePayroll: deleteRaw("Payroll", "Payroll"),
+  deletePayroll,
 };
