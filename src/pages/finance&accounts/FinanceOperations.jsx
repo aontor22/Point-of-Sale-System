@@ -42,14 +42,14 @@ const statusBadge = (status) => {
   return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{normalized || "-"}</span>;
 };
 
-const emptyLine = () => ({ accountType: "OTHER", accountCode: "", accountName: "", bankAccountId: "", cashSessionId: "", debit: "", credit: "", memo: "" });
+const emptyLine = () => ({ accountId: "", accountType: "OTHER", accountCode: "", accountName: "", bankAccountId: "", cashSessionId: "", debit: "", credit: "", memo: "" });
 
 export default function FinanceOperations() {
   const { formatMoney } = useCurrency();
   const [tab, setTab] = useState("cash");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [options, setOptions] = useState({ cashRegisters: [], openSessions: [], bankAccounts: [], stores: [] });
+  const [options, setOptions] = useState({ cashRegisters: [], openSessions: [], bankAccounts: [], stores: [], chartAccounts: [] });
   const [registers, setRegisters] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [bankTransactions, setBankTransactions] = useState([]);
@@ -272,9 +272,9 @@ export default function FinanceOperations() {
             <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
               <div className="grid gap-3 md:grid-cols-3"><div><Label>Entry No</Label><Input placeholder="Auto if blank" value={journalForm.entryNo} onChange={(e) => setJournalForm({ ...journalForm, entryNo: e.target.value })} /></div><div><Label>Entry Date</Label><Input type="date" value={journalForm.entryDate} onChange={(e) => setJournalForm({ ...journalForm, entryDate: e.target.value })} /></div><div><Label>Description</Label><Input value={journalForm.description} onChange={(e) => setJournalForm({ ...journalForm, description: e.target.value })} /></div></div>
               <div className="overflow-auto rounded-xl border"><Table><TableHeader><TableRow><TableHead>Type</TableHead><TableHead>Code</TableHead><TableHead>Account</TableHead><TableHead>Physical Account</TableHead><TableHead>Debit</TableHead><TableHead>Credit</TableHead></TableRow></TableHeader><TableBody>{journalForm.lines.map((line, index) => <TableRow key={index}>
-                <TableCell><Select value={line.accountType} onValueChange={(value) => updateJournalLine(index, "accountType", value)}><SelectTrigger className="min-w-32"><SelectValue /></SelectTrigger><SelectContent>{["CASH","BANK","RECEIVABLE","PAYABLE","REVENUE","EXPENSE","EQUITY","INVENTORY","COGS","OTHER"].map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}</SelectContent></Select></TableCell>
-                <TableCell><Input className="min-w-28" value={line.accountCode} onChange={(e) => updateJournalLine(index, "accountCode", e.target.value)} /></TableCell>
-                <TableCell><Input className="min-w-40" value={line.accountName} onChange={(e) => updateJournalLine(index, "accountName", e.target.value)} /></TableCell>
+                <TableCell>{line.accountType}</TableCell>
+                <TableCell className="font-mono">{line.accountCode || "-"}</TableCell>
+                <TableCell><Select value={line.accountId} onValueChange={(value) => { const account = (options.chartAccounts || []).find((item) => item.id === value); if (!account) return; setJournalForm((current) => ({ ...current, lines: current.lines.map((item, lineIndex) => lineIndex === index ? { ...item, accountId: account.id, accountType: account.accountType, accountCode: account.code, accountName: account.name, bankAccountId: account.accountType === "BANK" ? item.bankAccountId : "", cashSessionId: account.accountType === "CASH" ? item.cashSessionId : "" } : item) })); }}><SelectTrigger className="min-w-56"><SelectValue placeholder="Select chart account" /></SelectTrigger><SelectContent>{(options.chartAccounts || []).filter((account) => account.allowManual).map((account) => <SelectItem key={account.id} value={account.id}>{account.code} — {account.name}</SelectItem>)}</SelectContent></Select></TableCell>
                 <TableCell>{line.accountType === "BANK" ? <Select value={line.bankAccountId} onValueChange={(value) => updateJournalLine(index, "bankAccountId", value)}><SelectTrigger className="min-w-44"><SelectValue placeholder="Bank account" /></SelectTrigger><SelectContent>{(options.bankAccounts || []).map((account) => <SelectItem key={account.id} value={account.id}>{account.accountName}</SelectItem>)}</SelectContent></Select> : line.accountType === "CASH" ? <Select value={line.cashSessionId} onValueChange={(value) => updateJournalLine(index, "cashSessionId", value)}><SelectTrigger className="min-w-44"><SelectValue placeholder="Cash session" /></SelectTrigger><SelectContent>{openSessions.map((session) => <SelectItem key={session.id} value={session.id}>{session.cashRegister?.name}</SelectItem>)}</SelectContent></Select> : <span className="text-xs text-slate-400">Ledger only</span>}</TableCell>
                 <TableCell><Input className="min-w-28" type="number" min="0" step="0.01" value={line.debit} onChange={(e) => updateJournalLine(index, "debit", e.target.value)} /></TableCell>
                 <TableCell><Input className="min-w-28" type="number" min="0" step="0.01" value={line.credit} onChange={(e) => updateJournalLine(index, "credit", e.target.value)} /></TableCell>
