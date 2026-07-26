@@ -88,8 +88,8 @@ test("OpenAPI documents every mounted Express route exactly once", () => {
   assert.equal(new Set(actual).size, actual.length, "Duplicate Express route operations found");
   assert.equal(new Set(documented).size, documented.length, "Duplicate documented operations found");
   assert.deepEqual(documented, actual);
-  assert.equal(documented.length, 339);
-  assert.equal(Object.keys(apiDocs.paths || {}).length, 229);
+  assert.equal(documented.length, 341);
+  assert.equal(Object.keys(apiDocs.paths || {}).length, 231);
 });
 
 test("all local schema references resolve", () => {
@@ -105,6 +105,7 @@ test("public routes override global bearer authentication", () => {
   assert.deepEqual(swaggerSpec.paths["/auth/login"].post.security, []);
   assert.deepEqual(swaggerSpec.paths["/auth/login-preview"].get.security, []);
   assert.deepEqual(swaggerSpec.paths["/auth/logout"].post.security, []);
+  assert.deepEqual(swaggerSpec.paths["/settings/public/website"].get.security, []);
 });
 
 test("managed-image entity create and update APIs document JSON and multipart inputs", () => {

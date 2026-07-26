@@ -1,5 +1,6 @@
 const prisma = require("../../config/prisma");
 const { createAuditLog } = require("../../utils/auditLog");
+const { getSettingsValues } = require("../../utils/settingsPolicy");
 
 const toInt = (value, fallback) => {
   const parsed = Number.parseInt(value, 10);
@@ -151,7 +152,17 @@ const deleteAuditLog = async (req, res, next) => {
 
 const pruneAuditLogs = async (req, res, next) => {
   try {
-    const days = Math.max(toInt(req.body?.olderThanDays || req.query?.olderThanDays, 90), 1);
+    const configured = await getSettingsValues({
+      companyId: req.user?.companyId,
+      section: "system",
+      page: "audit-log",
+      defaults: { auditRetentionDays: 90 },
+    });
+    const requestedDays = req.body?.olderThanDays ?? req.query?.olderThanDays;
+    const days = Math.max(
+      toInt(requestedDays, toInt(configured.auditRetentionDays, 90)),
+      1
+    );
     const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     const where = {
       createdAt: { lt: cutoff },

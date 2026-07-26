@@ -1,6 +1,11 @@
 const prisma = require("../../config/prisma");
 const { executeReturnExchange } = require("./returnExchange.service");
 const accounting = require("../finance/accounting.service");
+const {
+  clampNumber,
+  getSettingsValues,
+  toBoolean,
+} = require("../../utils/settingsPolicy");
 
 const SALE_INCLUDE = {
   store: true,
@@ -115,6 +120,46 @@ const MONTHS = [
 ];
 
 const toNumber = (value) => Number(value || 0);
+
+const getInvoicePaymentPolicy = async (companyId) => {
+  const values = await getSettingsValues({
+    companyId,
+    section: "financial",
+    page: "invoice-payment",
+    defaults: {
+      paymentDueDays: 7,
+      lateFeeEnabled: false,
+      lateFeePercent: 0,
+      autoPaymentReminder: true,
+    },
+  });
+
+  return {
+    lateFeeEnabled: toBoolean(values.lateFeeEnabled, false),
+    lateFeePercent: clampNumber(values.lateFeePercent, 0, 0, 100),
+  };
+};
+
+const withInvoicePaymentState = (sale, policy, now = new Date()) => {
+  const dueAmount = toNumber(sale?.dueAmount);
+  const dueDate = sale?.dueDate ? new Date(sale.dueDate) : null;
+  const isOverdue =
+    dueAmount > 0 &&
+    dueDate &&
+    !Number.isNaN(dueDate.getTime()) &&
+    dueDate.getTime() < now.getTime();
+  const lateFeeAmount =
+    isOverdue && policy.lateFeeEnabled
+      ? Number((dueAmount * (policy.lateFeePercent / 100)).toFixed(2))
+      : 0;
+
+  return {
+    ...sale,
+    isOverdue: Boolean(isOverdue),
+    lateFeeAmount,
+    amountDueWithLateFee: Number((dueAmount + lateFeeAmount).toFixed(2)),
+  };
+};
 
 const toTitleCase = (value = "") => {
   return String(value)
@@ -529,7 +574,7 @@ const getSalesListByConfig = (configKey) => async (req, res, next) => {
 
     const where = buildSalesWhere(req, pageConfig);
 
-    const [sales, total, aggregate] = await Promise.all([
+    const [sales, total, aggregate, invoicePaymentPolicy] = await Promise.all([
       prisma.sale.findMany({
         where,
         skip,
@@ -548,13 +593,16 @@ const getSalesListByConfig = (configKey) => async (req, res, next) => {
           dueAmount: true,
         },
       }),
+      getInvoicePaymentPolicy(req.user.companyId),
     ]);
 
     return res.status(200).json({
       success: true,
       message: `${pageConfig.title || "Sales"} fetched successfully`,
       data: {
-        sales,
+        sales: sales.map((sale) =>
+          withInvoicePaymentState(sale, invoicePaymentPolicy)
+        ),
         summary: {
           totalOrders: total,
           grandTotal: toNumber(aggregate._sum.grandTotal),
@@ -576,13 +624,16 @@ const getSalesListByConfig = (configKey) => async (req, res, next) => {
 
 const getSaleById = async (req, res, next) => {
   try {
-    const sale = await prisma.sale.findFirst({
-      where: {
-        id: req.params.id,
-        companyId: req.user.companyId,
-      },
-      include: SALE_INCLUDE,
-    });
+    const [sale, invoicePaymentPolicy] = await Promise.all([
+      prisma.sale.findFirst({
+        where: {
+          id: req.params.id,
+          companyId: req.user.companyId,
+        },
+        include: SALE_INCLUDE,
+      }),
+      getInvoicePaymentPolicy(req.user.companyId),
+    ]);
 
     if (!sale) {
       return res.status(404).json({
@@ -594,7 +645,7 @@ const getSaleById = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Sale fetched successfully",
-      data: { sale },
+      data: { sale: withInvoicePaymentState(sale, invoicePaymentPolicy) },
     });
   } catch (error) {
     next(error);

@@ -14448,6 +14448,38 @@ const apiDocs = {
         ]
       }
     },
+    "/settings/public/website": {
+      "get": {
+        "summary": "Get public website settings",
+        "description": "Public, read-only allowlisted website settings for the company resolved by companyId or request domain. Secret and internal settings are never returned.",
+        "tags": [
+          "Settings"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "companyId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional public company identifier. A deployment may instead set PUBLIC_WEBSITE_COMPANY_ID."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public website settings fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/settings": {
       "get": {
         "summary": "Get all settings",
@@ -14520,6 +14552,54 @@ const apiDocs = {
           },
           "504": {
             "description": "Cloudinary Admin API timed out"
+          }
+        }
+      }
+    },
+    "/settings/system/email/test": {
+      "post": {
+        "summary": "Test company SMTP settings",
+        "description": "Requires settings.update permission. Verifies the stored company SMTP configuration and sends a test message without exposing the SMTP password.",
+        "tags": [
+          "Settings"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "testEmail": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Optional recipient. Defaults to the authenticated user's email."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Test email sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing company scope or invalid SMTP configuration"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.update permission"
           }
         }
       }

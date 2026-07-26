@@ -51,6 +51,7 @@ const auditLogMiddleware = (req, res, next) => {
       entityType,
       entityId,
       description: `${action} ${module} ${status.toLowerCase()}`,
+      trackingKind: "data",
       metadata: {
         durationMs: Date.now() - startedAt,
         params: sanitizeValue(req.params || {}),

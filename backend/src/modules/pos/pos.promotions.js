@@ -1,4 +1,4 @@
-const POS_TAX_RATE = 0.075;
+const DEFAULT_POS_TAX_RATE = 5;
 
 const makeHttpError = (statusCode, message) => {
   const error = new Error(message);
@@ -9,6 +9,27 @@ const makeHttpError = (statusCode, message) => {
 const roundMoney = (value) => Number((Number(value || 0) + Number.EPSILON).toFixed(2));
 
 const normalizeCode = (value) => String(value || "").trim().toUpperCase();
+
+const normalizeTaxPolicy = (settings = {}) => {
+  const enabled =
+    settings.enableTax === undefined
+      ? true
+      : ["true", "1", "yes", "on", "enabled"].includes(
+          String(settings.enableTax).toLowerCase()
+        ) || settings.enableTax === true;
+  const rate = Number(settings.defaultTaxRate);
+  const inclusive =
+    ["true", "1", "yes", "on", "enabled"].includes(
+      String(settings.taxInclusive).toLowerCase()
+    ) || settings.taxInclusive === true;
+
+  return {
+    enabled,
+    rate: enabled && Number.isFinite(rate) ? Math.min(Math.max(rate, 0), 100) : 0,
+    inclusive,
+    name: String(settings.taxName || "VAT").trim() || "VAT",
+  };
+};
 
 const assertActiveWindow = (record, label, now = new Date()) => {
   if (!record?.status) throw makeHttpError(400, `${label} is inactive`);
@@ -97,7 +118,22 @@ const loadAuthoritativeSaleItems = async (db, { companyId, items, requireStock =
 
 const resolvePromotionPricing = async (
   db,
-  { companyId, saleItems, productMap, couponCode, discountId, giftCardNo, giftCardAmount, now = new Date() }
+  {
+    companyId,
+    saleItems,
+    productMap,
+    couponCode,
+    discountId,
+    giftCardNo,
+    giftCardAmount,
+    taxSettings = {
+      enableTax: true,
+      defaultTaxRate: DEFAULT_POS_TAX_RATE,
+      taxInclusive: false,
+      taxName: "VAT",
+    },
+    now = new Date(),
+  }
 ) => {
   const normalizedCouponCode = normalizeCode(couponCode);
   const normalizedDiscountId = String(discountId || "").trim();
@@ -161,9 +197,20 @@ const resolvePromotionPricing = async (
     promotionLabel = discount.name;
   }
 
-  const tax = roundMoney(subtotal * POS_TAX_RATE);
+  const taxPolicy = normalizeTaxPolicy(taxSettings);
+  const taxRate = taxPolicy.rate / 100;
+  const tax = roundMoney(
+    taxPolicy.inclusive && taxRate > 0
+      ? subtotal - subtotal / (1 + taxRate)
+      : subtotal * taxRate
+  );
   const shipping = 0;
-  const grandTotal = roundMoney(Math.max(subtotal + tax + shipping - discountAmount, 0));
+  const grandTotal = roundMoney(
+    Math.max(
+      subtotal + (taxPolicy.inclusive ? 0 : tax) + shipping - discountAmount,
+      0
+    )
+  );
   let giftCard = null;
   let appliedGiftCardAmount = 0;
 
@@ -196,6 +243,9 @@ const resolvePromotionPricing = async (
   return {
     subtotal,
     tax,
+    taxRate: taxPolicy.rate,
+    taxName: taxPolicy.name,
+    taxInclusive: taxPolicy.inclusive,
     shipping,
     discount: discountAmount,
     grandTotal,
@@ -209,10 +259,11 @@ const resolvePromotionPricing = async (
 };
 
 module.exports = {
-  POS_TAX_RATE,
+  DEFAULT_POS_TAX_RATE,
   calculateDiscountAmount,
   loadAuthoritativeSaleItems,
   makeHttpError,
+  normalizeTaxPolicy,
   resolvePromotionPricing,
   roundMoney,
 };

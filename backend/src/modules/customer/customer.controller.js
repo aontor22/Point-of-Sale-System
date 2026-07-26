@@ -6,6 +6,10 @@ const {
   getUploadedFile,
   persistWithManagedImage,
 } = require("../../utils/cloudinaryEntityImage");
+const {
+  normalizeConfiguredCustomFields,
+} = require("../../utils/customFields");
+const { getCustomFieldPolicy } = require("../../utils/settingsPolicy");
 
 
 const toMoney = (value, fallback = 0) => {
@@ -116,7 +120,7 @@ const getCustomerById = async (req, res, next) => {
 
 const createCustomer = async (req, res, next) => {
   try {
-    const { code, name, email, phone, country, address, openingBalance, creditLimit, paymentTermsDays, status } = req.body;
+    const { code, name, email, phone, country, address, openingBalance, creditLimit, paymentTermsDays, customFields, status } = req.body;
 
     if (!name) {
       return res.status(400).json({
@@ -141,6 +145,10 @@ const createCustomer = async (req, res, next) => {
         data: { customer: existingCustomer },
       });
     }
+    const customFieldPolicy = await getCustomFieldPolicy(
+      req.user.companyId,
+      "customer"
+    );
 
     const customer = await persistWithManagedImage({
       file: getUploadedFile(req, ["image"]),
@@ -162,6 +170,10 @@ const createCustomer = async (req, res, next) => {
             openingBalance: toMoney(openingBalance, 0),
             creditLimit: creditLimit === undefined || creditLimit === null || creditLimit === "" ? null : Math.max(toMoney(creditLimit, 0), 0),
             paymentTermsDays: toNonNegativeInt(paymentTermsDays, 0),
+            customFields: normalizeConfiguredCustomFields(customFields, {
+              ...customFieldPolicy,
+              entityName: "customer",
+            }),
             status: toBoolean(status, true),
           },
         }),
@@ -194,7 +206,7 @@ const createCustomer = async (req, res, next) => {
 const updateCustomer = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { code, name, email, phone, country, address, openingBalance, creditLimit, paymentTermsDays, status } = req.body;
+    const { code, name, email, phone, country, address, openingBalance, creditLimit, paymentTermsDays, customFields, status } = req.body;
 
     const existingCustomer = await prisma.customer.findFirst({
       where: {
@@ -244,6 +256,10 @@ const updateCustomer = async (req, res, next) => {
         });
       }
     }
+    const customFieldPolicy = await getCustomFieldPolicy(
+      req.user.companyId,
+      "customer"
+    );
 
     const customer = await persistWithManagedImage({
       file: getUploadedFile(req, ["image"]),
@@ -270,6 +286,12 @@ const updateCustomer = async (req, res, next) => {
             ...(openingBalance !== undefined && { openingBalance: toMoney(openingBalance, Number(existingCustomer.openingBalance || 0)) }),
             ...(creditLimit !== undefined && { creditLimit: creditLimit === null || creditLimit === "" ? null : Math.max(toMoney(creditLimit, 0), 0) }),
             ...(paymentTermsDays !== undefined && { paymentTermsDays: toNonNegativeInt(paymentTermsDays, existingCustomer.paymentTermsDays || 0) }),
+            ...(customFields !== undefined && {
+              customFields: normalizeConfiguredCustomFields(customFields, {
+                ...customFieldPolicy,
+                entityName: "customer",
+              }),
+            }),
             ...(status !== undefined && { status: toBoolean(status) }),
           },
         }),

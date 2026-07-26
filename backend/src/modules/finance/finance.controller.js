@@ -3,6 +3,11 @@ const prisma = require("../../config/prisma");
 const accounting = require("./accounting.service");
 const planning = require("./planning.service");
 const { createAtomicMoneyTransfer } = require("./financeOperations.service");
+const {
+  clampNumber,
+  getSettingsValues,
+  toBoolean,
+} = require("../../utils/settingsPolicy");
 
 const toNumber = (value) => Number(value || 0);
 const toDate = (value) => (value ? new Date(value) : new Date());
@@ -276,19 +281,65 @@ const createExpense = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
     const expenseDate = req.body.expenseDate || req.body.date || new Date();
+    const amount = Number(req.body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Expense amount must be greater than zero",
+      });
+    }
+
+    const expenseSettings = await getSettingsValues({
+      companyId,
+      section: "financial",
+      page: "expense",
+      defaults: {
+        expenseApproval: true,
+        defaultExpenseCategory: "Office",
+        expenseLimit: 10000,
+        allowRecurringExpense: true,
+      },
+    });
+    const approvalRequired = toBoolean(expenseSettings.expenseApproval, true);
+    const approvalLimit = clampNumber(expenseSettings.expenseLimit, 10000, 0, 1_000_000_000);
+    const requestedStatus = req.body.status
+      ? normalizeExpenseStatus(req.body.status)
+      : "APPROVED";
+    const status =
+      approvalRequired && amount > approvalLimit
+        ? "PENDING"
+        : requestedStatus === "PENDING"
+          ? "APPROVED"
+          : requestedStatus;
+
+    if (
+      (req.body.recurring === true || req.body.recurrence) &&
+      !toBoolean(expenseSettings.allowRecurringExpense, true)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Recurring expenses are disabled in settings",
+      });
+    }
+
     await accounting.assertPeriodEditable({ companyId, entryDate: expenseDate });
-    const budgetControl = await planning.assertBudgetAvailable({ companyId, accountSystemKey: "OPERATING_EXPENSE", entryDate: expenseDate, amount: toNumber(req.body.amount) });
-    const categoryId = req.body.categoryId || (await getOrCreateExpenseCategory(companyId, req.body.category));
+    const budgetControl = await planning.assertBudgetAvailable({ companyId, accountSystemKey: "OPERATING_EXPENSE", entryDate: expenseDate, amount });
+    const categoryId =
+      req.body.categoryId ||
+      (await getOrCreateExpenseCategory(
+        companyId,
+        req.body.category || expenseSettings.defaultExpenseCategory || "Office"
+      ));
 
     const expense = await prisma.expense.create({
       data: {
         companyId,
         categoryId,
-        amount: toNumber(req.body.amount),
+        amount,
         description: req.body.description || null,
         paymentMethod: normalizePaymentMethod(req.body.paymentMethod),
         vendor: req.body.vendor || null,
-        status: normalizeExpenseStatus(req.body.status),
+        status,
         expenseDate: toDate(req.body.expenseDate || req.body.date),
         createdById: req.user.id,
       },

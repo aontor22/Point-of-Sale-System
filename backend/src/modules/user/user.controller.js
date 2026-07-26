@@ -6,6 +6,10 @@ const {
   getUploadedFile,
   persistWithManagedImage,
 } = require("../../utils/cloudinaryEntityImage");
+const {
+  getSecurityPolicy,
+  validatePasswordAgainstPolicy,
+} = require("../../utils/settingsPolicy");
 
 const USER_INCLUDE = {
   company: true,
@@ -271,6 +275,12 @@ const createUser = async (req, res, next) => {
       }
     }
 
+    const passwordPolicy = await getSecurityPolicy(req.user.companyId);
+    const passwordError = validatePasswordAgainstPolicy(password, passwordPolicy);
+    if (passwordError) {
+      return res.status(400).json({ success: false, message: passwordError });
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
     const finalUserNo = userNo || (await generateUserNo(req.user.companyId));
 
@@ -374,6 +384,11 @@ const updateUser = async (req, res, next) => {
     }
 
     if (password) {
+      const passwordPolicy = await getSecurityPolicy(existing.companyId);
+      const passwordError = validatePasswordAgainstPolicy(password, passwordPolicy);
+      if (passwordError) {
+        return res.status(400).json({ success: false, message: passwordError });
+      }
       data.password = await bcrypt.hash(password, 10);
     }
 

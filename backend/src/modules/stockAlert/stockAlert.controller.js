@@ -1,5 +1,9 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const {
+  getSettingsBundle,
+  toBoolean,
+} = require("../../utils/settingsPolicy");
 
 const includeProduct = {
   warehouse: true,
@@ -210,6 +214,41 @@ const generateStockNotifications = async (req, res, next) => {
 
     const companyId = req.user.companyId;
     const userId = req.user.id;
+    const notificationPolicy = await getSettingsBundle({
+      companyId,
+      pages: [
+        {
+          name: "general",
+          section: "general",
+          page: "notifications",
+          defaults: { lowStockAlert: true },
+        },
+        {
+          name: "push",
+          section: "app",
+          page: "push-notifications",
+          defaults: { enablePush: true, notifyStock: true },
+        },
+      ],
+    });
+
+    if (
+      !toBoolean(notificationPolicy.push.enablePush, true) ||
+      !toBoolean(notificationPolicy.push.notifyStock, true)
+    ) {
+      return res.status(200).json({
+        success: true,
+        message: "Stock notifications are disabled in settings",
+        data: {
+          created: 0,
+          skipped: 0,
+          lowStockProducts: 0,
+          expiredBatches: 0,
+          expiringSoonBatches: 0,
+        },
+      });
+    }
+
     const now = new Date();
     const expiringUntil = new Date(now);
     expiringUntil.setDate(expiringUntil.getDate() + 30);
@@ -253,9 +292,18 @@ const generateStockNotifications = async (req, res, next) => {
       }),
     ]);
 
-    const lowStockProducts = products
-      .filter((product) => Number(product.quantity || 0) <= Number(product.quantityAlert || 0))
-      .slice(0, 100);
+    const lowStockProducts = toBoolean(
+      notificationPolicy.general.lowStockAlert,
+      true
+    )
+      ? products
+          .filter(
+            (product) =>
+              Number(product.quantity || 0) <=
+              Number(product.quantityAlert || 0)
+          )
+          .slice(0, 100)
+      : [];
 
     const expiredBatches = batches.filter((batch) => batch.expiryDate && new Date(batch.expiryDate) < now);
     const expiringSoonBatches = batches.filter((batch) => batch.expiryDate && new Date(batch.expiryDate) >= now);
