@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const prisma = require("../config/prisma");
+const { getSettingsValues, toBoolean } = require("../utils/settingsPolicy");
 
 const AUTH_COOKIE_NAME =
   process.env.AUTH_COOKIE_NAME || "zensoft_pos_token";
@@ -118,6 +119,37 @@ const auth = async (req, res, next) => {
     }
 
     req.user = user;
+
+    if (user.companyId && String(user.roleType || "").toUpperCase() !== "SUPER_ADMIN") {
+      const maintenance = await getSettingsValues({
+        companyId: user.companyId,
+        section: "system",
+        page: "maintenance",
+        defaults: {
+          maintenanceMode: false,
+          maintenanceMessage: "System is under maintenance",
+          allowedAdminOnly: true,
+          maintenanceEndTime: "",
+        },
+      });
+      const maintenanceMode = toBoolean(maintenance.maintenanceMode, false);
+      const allowedAdminOnly = toBoolean(maintenance.allowedAdminOnly, true);
+      const isAdmin = String(user.roleType || "").toUpperCase() === "ADMIN";
+
+      if (maintenanceMode && !(allowedAdminOnly && isAdmin)) {
+        return res.status(503).json({
+          success: false,
+          code: "MAINTENANCE_MODE",
+          message:
+            String(maintenance.maintenanceMessage || "").trim() ||
+            "System is under maintenance",
+          data: {
+            maintenanceEndTime:
+              String(maintenance.maintenanceEndTime || "").trim() || null,
+          },
+        });
+      }
+    }
 
     next();
   } catch (error) {

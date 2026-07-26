@@ -3,6 +3,7 @@ const {
   completePurchaseReturn: completePurchaseReturnOperation,
 } = require("./purchaseReturn.service");
 const accounting = require("../finance/accounting.service");
+const { scheduleCompanyWebhook } = require("../../utils/webhook");
 
 const PURCHASE_INCLUDE = {
   supplier: true,
@@ -904,6 +905,22 @@ const createPurchase = async (req, res, next) => {
       return created;
     });
 
+    scheduleCompanyWebhook({
+      companyId: req.user.companyId,
+      event: "purchase.created",
+      data: {
+        id: purchase.id,
+        referenceNo: purchase.referenceNo,
+        supplierId: purchase.supplierId,
+        status: purchase.status,
+        totalAmount: Number(purchase.totalAmount || 0),
+        paidAmount: Number(purchase.paidAmount || 0),
+        dueAmount: Number(purchase.dueAmount || 0),
+        dueDate: purchase.dueDate,
+        createdAt: purchase.createdAt,
+      },
+    });
+
     return res.status(201).json({
       success: true,
       message: "Purchase created successfully",
@@ -1415,6 +1432,22 @@ const createPurchaseOrder = async (req, res, next) => {
       email: req.user.email,
       avatar: req.user.avatar,
     };
+
+    scheduleCompanyWebhook({
+      companyId: req.user.companyId,
+      event: "purchase_order.created",
+      data: {
+        id: order.id,
+        orderNo: order.orderNo,
+        supplierId: order.supplierId,
+        status: order.status,
+        priority: order.priority,
+        totalItems: order.totalItems,
+        totalAmount: Number(order.totalAmount || 0),
+        expectedDelivery: order.expectedDelivery,
+        createdAt: order.createdAt,
+      },
+    });
 
     return res.status(201).json({
       success: true,

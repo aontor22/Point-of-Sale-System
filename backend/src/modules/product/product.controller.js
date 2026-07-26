@@ -5,6 +5,10 @@ const {
   getUploadedFile,
   persistWithManagedImage,
 } = require("../../utils/cloudinaryEntityImage");
+const {
+  normalizeConfiguredCustomFields,
+} = require("../../utils/customFields");
+const { getCustomFieldPolicy } = require("../../utils/settingsPolicy");
 
 const normalizeNullable = (value) => {
   if (value === undefined) return undefined;
@@ -330,6 +334,7 @@ const createProduct = async (req, res, next) => {
       manufacturer,
       manufacturedDate,
       expiryDate,
+      customFields,
       status,
     } = body;
 
@@ -372,6 +377,10 @@ const createProduct = async (req, res, next) => {
     }
 
     const finalSlug = slug ? generateSlug(slug) : generateSlug(finalName);
+    const customFieldPolicy = await getCustomFieldPolicy(
+      req.user.companyId,
+      "product"
+    );
 
     const product = await persistWithManagedImage({
       file: getUploadedFile(req, ["image"]),
@@ -414,6 +423,10 @@ const createProduct = async (req, res, next) => {
         manufacturer: normalizeNullable(manufacturer),
         manufacturedDate: manufacturedDate ? new Date(manufacturedDate) : null,
         expiryDate: expiryDate ? new Date(expiryDate) : null,
+        customFields: normalizeConfiguredCustomFields(customFields, {
+          ...customFieldPolicy,
+          entityName: "product",
+        }),
         status: normalizeBoolean(status, true),
         createdById: req.user.id,
       },
@@ -502,6 +515,7 @@ const updateProduct = async (req, res, next) => {
       manufacturer,
       manufacturedDate,
       expiryDate,
+      customFields,
       status,
     } = body;
 
@@ -547,6 +561,10 @@ const updateProduct = async (req, res, next) => {
     } else if (finalName !== undefined) {
       finalSlug = generateSlug(finalName);
     }
+    const customFieldPolicy = await getCustomFieldPolicy(
+      req.user.companyId,
+      "product"
+    );
 
     const product = await persistWithManagedImage({
       file: getUploadedFile(req, ["image"]),
@@ -609,6 +627,12 @@ const updateProduct = async (req, res, next) => {
         }),
         ...(expiryDate !== undefined && {
           expiryDate: expiryDate ? new Date(expiryDate) : null,
+        }),
+        ...(customFields !== undefined && {
+          customFields: normalizeConfiguredCustomFields(customFields, {
+            ...customFieldPolicy,
+            entityName: "product",
+          }),
         }),
         ...(status !== undefined && { status: normalizeBoolean(status, existingProduct.status) }),
         createdById: req.user.id,

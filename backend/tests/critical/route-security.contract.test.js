@@ -16,6 +16,7 @@ const PUBLIC_ROUTES = new Set([
   "health/health.routes.js:GET:/live",
   "health/health.routes.js:GET:/ready",
   "pos/pos.routes.js:POST:/scan-sessions/:sessionId/scans",
+  "settings/settings.routes.js:GET:/public/website",
 ]);
 
 const walk = (directory) =>

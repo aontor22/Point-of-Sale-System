@@ -6,6 +6,10 @@ const {
   getUploadedFile,
   persistWithManagedImage,
 } = require("../../utils/cloudinaryEntityImage");
+const {
+  getSecurityPolicy,
+  validatePasswordAgainstPolicy,
+} = require("../../utils/settingsPolicy");
 
 const PROFILE_INCLUDE = {
   company: true,
@@ -174,17 +178,16 @@ const updateProfilePassword = async (req, res, next) => {
       });
     }
 
-    if (String(newPassword).length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: "New password must be at least 6 characters",
-      });
-    }
-
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
 
     if (!user) {
       return res.status(404).json({ success: false, message: "Profile not found" });
+    }
+
+    const passwordPolicy = await getSecurityPolicy(user.companyId);
+    const passwordError = validatePasswordAgainstPolicy(newPassword, passwordPolicy);
+    if (passwordError) {
+      return res.status(400).json({ success: false, message: passwordError });
     }
 
     const matched = await bcrypt.compare(currentPassword, user.password);

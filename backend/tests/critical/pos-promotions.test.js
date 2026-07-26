@@ -118,15 +118,21 @@ test("coupon and gift-card preview uses company-scoped records and server totals
     productMap: new Map([["product-1", { id: "product-1", categoryId: "category-1" }]]),
     couponCode: "save10",
     giftCardNo: "gc-1",
+    taxSettings: {
+      enableTax: true,
+      defaultTaxRate: 5,
+      taxInclusive: false,
+      taxName: "VAT",
+    },
     now,
   });
 
   assert.equal(result.subtotal, 1000);
   assert.equal(result.discount, 100);
-  assert.equal(result.tax, 75);
-  assert.equal(result.grandTotal, 975);
+  assert.equal(result.tax, 50);
+  assert.equal(result.grandTotal, 950);
   assert.equal(result.giftCardAmount, 500);
-  assert.equal(result.remainingPayable, 475);
+  assert.equal(result.remainingPayable, 450);
 });
 
 test("POS promotion checkout is connected in the backend and updated atomically", () => {

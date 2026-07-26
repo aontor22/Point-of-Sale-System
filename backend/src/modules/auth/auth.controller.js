@@ -3,6 +3,10 @@ const jwt = require("jsonwebtoken");
 const prisma = require("../../config/prisma");
 const { getUserPermissionKeys } = require("../../middleware/permission.middleware");
 const { createAuditLog } = require("../../utils/auditLog");
+const {
+  getPosRuntimePolicy,
+  getSecurityPolicy,
+} = require("../../utils/settingsPolicy");
 const { AUTH_COOKIE_NAME } = require("../../middleware/auth.middleware");
 const {
   loginSchema,
@@ -127,73 +131,10 @@ const getUserInclude = {
 };
 
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync("zensoft-invalid-login", 10);
-
-const DEFAULT_SECURITY_POLICY = Object.freeze({
-  maxLoginAttempts: 5,
-  loginLockoutMinutes: 15,
-});
-
-const normalizeSettingKey = (value = "") =>
-  String(value || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
-
-const parseStoredSetting = (value) => {
-  if (value === null || value === undefined || value === "") return value;
-
-  try {
-    return JSON.parse(value);
-  } catch (_error) {
-    return value;
-  }
-};
-
-const clampInteger = (value, fallback, min, max) => {
-  const parsed = Number.parseInt(value, 10);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(max, Math.max(min, parsed));
-};
-
-const getSecurityPolicy = async (companyId) => {
-  if (!companyId) return DEFAULT_SECURITY_POLICY;
-
-  try {
-    const rows = await prisma.appSetting.findMany({
-      where: {
-        companyId,
-        section: "system",
-        page: "security",
-      },
-      select: {
-        key: true,
-        value: true,
-      },
-    });
-
-    const values = rows.reduce((acc, row) => {
-      acc[normalizeSettingKey(row.key)] = parseStoredSetting(row.value);
-      return acc;
-    }, {});
-
-    return {
-      maxLoginAttempts: clampInteger(
-        values.maxloginattempts,
-        DEFAULT_SECURITY_POLICY.maxLoginAttempts,
-        3,
-        20
-      ),
-      loginLockoutMinutes: clampInteger(
-        values.loginlockoutminutes,
-        DEFAULT_SECURITY_POLICY.loginLockoutMinutes,
-        1,
-        1440
-      ),
-    };
-  } catch (_error) {
-    return DEFAULT_SECURITY_POLICY;
-  }
-};
+const isMobileUserAgent = (value = "") =>
+  /android|iphone|ipad|ipod|mobile|opera mini|iemobile/i.test(
+    String(value || "")
+  );
 
 const getLoginLockoutState = async (user, policy, now = new Date()) => {
   const lockoutMs = policy.loginLockoutMinutes * 60 * 1000;
@@ -302,6 +243,7 @@ const login = async (req, res, next) => {
         entityType: "user",
         entityId: user.id,
         description: "Invalid login attempt",
+        requiredForSecurity: true,
         metadata: {
           email: user.email,
           failedAttempt: lockoutState.failedCount + 1,
@@ -334,6 +276,17 @@ const login = async (req, res, next) => {
         success: false,
         message: "Your company account is inactive",
       });
+    }
+
+    if (isMobileUserAgent(req.get?.("user-agent"))) {
+      const runtimePolicy = await getPosRuntimePolicy(user.companyId);
+      if (!runtimePolicy.mobile.mobileLogin) {
+        return res.status(403).json({
+          success: false,
+          code: "MOBILE_LOGIN_DISABLED",
+          message: "Mobile login is disabled for this company",
+        });
+      }
     }
 
     const updatedUser = await prisma.user.update({

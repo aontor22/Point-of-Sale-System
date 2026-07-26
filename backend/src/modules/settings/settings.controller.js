@@ -6,13 +6,27 @@ const {
   isCloudinaryConfigured,
 } = require("../../config/cloudinary");
 const { getFolderPrefix, sanitizePathSegment } = require("../../utils/cloudinaryStorage");
+const { sendCompanyEmail } = require("../../utils/mailer");
+const {
+  SECRET_MASK,
+  encryptSettingSecret,
+  isSecretSetting,
+  shouldPreserveSecret,
+} = require("../../utils/settingsSecrets");
+const { toBoolean } = require("../../utils/settingsPolicy");
 
 const CLOUDINARY_USAGE_CACHE_MS = 60_000;
 const CLOUDINARY_ADMIN_TIMEOUT_MS = 15_000;
 const CLOUDINARY_MAX_PAGES = 10;
 const cloudinaryUsageCache = new Map();
 
-const getCompanyScope = (req) => req.user?.companyId || "global";
+const getCompanyScope = (req) => {
+  if (req.user?.companyId) return req.user.companyId;
+  if (String(req.user?.roleType || "").toUpperCase() === "SUPER_ADMIN") {
+    return String(req.query?.companyId || req.body?.companyId || "").trim() || null;
+  }
+  return null;
+};
 
 const toPositiveInt = (value, fallback) => {
   const parsed = Number.parseInt(value, 10);
@@ -121,20 +135,26 @@ const safeJsonParse = (value, fallback = null) => {
   }
 };
 
-const normalizeRow = (row) => ({
-  id: row.id,
-  companyId: row.companyId,
-  section: row.section,
-  page: row.page,
-  key: row.key,
-  label: row.label,
-  type: row.type,
-  value: safeJsonParse(row.value, ""),
-  meta: row.meta || {},
-  updatedById: row.updatedById,
-  createdAt: row.createdAt,
-  updatedAt: row.updatedAt,
-});
+const normalizeRow = (row) => {
+  const parsedValue = safeJsonParse(row.value, "");
+  return {
+    id: row.id,
+    companyId: row.companyId,
+    section: row.section,
+    page: row.page,
+    key: row.key,
+    label: row.label,
+    type: row.type,
+    value:
+      isSecretSetting(row.key) && parsedValue
+        ? SECRET_MASK
+        : parsedValue,
+    meta: row.meta || {},
+    updatedById: row.updatedById,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+};
 
 const buildSettingsMap = (rows = []) => {
   const settings = {};
@@ -152,6 +172,12 @@ const buildSettingsMap = (rows = []) => {
 const getAllSettings = async (req, res, next) => {
   try {
     const companyId = getCompanyScope(req);
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        message: "A company scope is required",
+      });
+    }
     const { section = "", page = "" } = req.query;
     const where = { companyId };
 
@@ -187,6 +213,12 @@ const getAllSettings = async (req, res, next) => {
 const getSettingsPage = async (req, res, next) => {
   try {
     const companyId = getCompanyScope(req);
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        message: "A company scope is required",
+      });
+    }
     const section = normalizeSlug(req.params.section);
     const page = normalizeSlug(req.params.page);
 
@@ -222,6 +254,12 @@ const getSettingsPage = async (req, res, next) => {
 const updateSettingsPage = async (req, res, next) => {
   try {
     const companyId = getCompanyScope(req);
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        message: "A company scope is required",
+      });
+    }
     const section = normalizeSlug(req.params.section);
     const page = normalizeSlug(req.params.page);
     const settings = req.body?.settings || req.body?.values || {};
@@ -241,9 +279,23 @@ const updateSettingsPage = async (req, res, next) => {
       });
     }
 
+    if (
+      section === "system" &&
+      page === "security" &&
+      toBoolean(settings.twoFactorLogin ?? settings.twofactorlogin, false)
+    ) {
+      return res.status(422).json({
+        success: false,
+        code: "TWO_FACTOR_PROVIDER_REQUIRED",
+        message:
+          "Two-factor login cannot be enabled until an OTP email/SMS provider and verification flow are configured",
+      });
+    }
+
     for (const [rawKey, rawValue] of Object.entries(settings)) {
       const key = normalizeSlug(rawKey);
       if (!key) continue;
+      if (isSecretSetting(key) && shouldPreserveSecret(rawValue)) continue;
 
       const meta = fieldMeta.find((item) => normalizeSlug(item?.key) === key) || {};
       const label = meta.label || key;
@@ -254,7 +306,11 @@ const updateSettingsPage = async (req, res, next) => {
         group: meta.group || "",
       };
 
-      const value = JSON.stringify(rawValue ?? "");
+      const value = JSON.stringify(
+        isSecretSetting(key)
+          ? encryptSettingSecret(rawValue)
+          : rawValue ?? ""
+      );
 
       await prisma.appSetting.upsert({
         where: {
@@ -311,6 +367,12 @@ const updateSettingsPage = async (req, res, next) => {
 const resetSettingsPage = async (req, res, next) => {
   try {
     const companyId = getCompanyScope(req);
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        message: "A company scope is required",
+      });
+    }
     const section = normalizeSlug(req.params.section);
     const page = normalizeSlug(req.params.page);
 
@@ -329,6 +391,129 @@ const resetSettingsPage = async (req, res, next) => {
       success: true,
       message: "Settings reset successfully",
       data: { section, page, settings: {} },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const normalizeHost = (value = "") => {
+  const raw = String(value || "").trim().toLowerCase();
+  if (!raw) return "";
+
+  try {
+    return new URL(raw.includes("://") ? raw : `https://${raw}`).hostname
+      .replace(/^www\./, "");
+  } catch (_error) {
+    return raw.split(":")[0].replace(/^www\./, "");
+  }
+};
+
+const PUBLIC_WEBSITE_PAGES = new Set([
+  "seo",
+  "theme",
+  "homepage",
+  "social-links",
+  "footer",
+]);
+
+const getPublicWebsiteSettings = async (req, res, next) => {
+  try {
+    const requestedCompanyId = String(
+      req.query?.companyId || process.env.PUBLIC_WEBSITE_COMPANY_ID || ""
+    ).trim();
+    const requestHost = normalizeHost(
+      req.get?.("origin") || req.hostname || req.get?.("host")
+    );
+    const company = requestedCompanyId
+      ? await prisma.company.findFirst({
+          where: { id: requestedCompanyId, status: true },
+          select: { id: true, name: true, email: true, phone: true, domain: true },
+        })
+      : requestHost
+        ? await prisma.company.findMany({
+            where: {
+              status: true,
+              domain: { not: null },
+            },
+            take: 100,
+            select: { id: true, name: true, email: true, phone: true, domain: true },
+          }).then((candidates) =>
+            candidates.find(
+              (candidate) => normalizeHost(candidate?.domain) === requestHost
+            ) || null
+          )
+        : null;
+
+    if (!company) {
+      return res.status(200).json({
+        success: true,
+        message: "Public website settings fetched successfully",
+        data: { company: null, pages: {}, integrations: {} },
+      });
+    }
+
+    const rows = await prisma.appSetting.findMany({
+      where: {
+        companyId: company.id,
+        OR: [
+          { section: "website", page: { in: [...PUBLIC_WEBSITE_PAGES] } },
+          { section: "other", page: "integrations" },
+        ],
+      },
+      select: { section: true, page: true, key: true, value: true },
+    });
+
+    const pages = {};
+    const integrations = {};
+    rows.forEach((row) => {
+      const value = safeJsonParse(row.value, "");
+      if (row.section === "website" && PUBLIC_WEBSITE_PAGES.has(row.page)) {
+        if (!pages[row.page]) pages[row.page] = {};
+        pages[row.page][row.key] = value;
+      } else if (
+        row.section === "other" &&
+        ["googleanalytics", "facebookpixel"].includes(normalizeSlug(row.key))
+      ) {
+        integrations[row.key] = value;
+      }
+    });
+
+    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    return res.status(200).json({
+      success: true,
+      message: "Public website settings fetched successfully",
+      data: { company, pages, integrations },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const testSettingsEmail = async (req, res, next) => {
+  try {
+    const companyId = getCompanyScope(req);
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        message: "A company scope is required",
+      });
+    }
+
+    const recipient = String(req.body?.testEmail || req.user?.email || "").trim();
+    const result = await sendCompanyEmail({
+      companyId,
+      to: recipient,
+      subject: "Zensoft POS SMTP test",
+      text: "Your company SMTP settings are working.",
+      html: "<p>Your company SMTP settings are working.</p>",
+      verifyFirst: true,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Test email sent successfully",
+      data: result,
     });
   } catch (error) {
     next(error);
@@ -472,4 +657,6 @@ module.exports = {
   updateSettingsPage,
   resetSettingsPage,
   getCloudinaryUsage,
+  getPublicWebsiteSettings,
+  testSettingsEmail,
 };

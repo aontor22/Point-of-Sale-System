@@ -5,6 +5,15 @@ const {
   resolvePromotionPricing,
   roundMoney,
 } = require("./pos.promotions");
+const {
+  evaluateBusinessHours,
+  getPosRuntimePolicy,
+  isPaymentMethodEnabled,
+} = require("../../utils/settingsPolicy");
+const { scheduleCompanyWebhook } = require("../../utils/webhook");
+const {
+  normalizeConfiguredCustomFields,
+} = require("../../utils/customFields");
 
 const PRODUCT_INCLUDE = {
   category: { select: { id: true, name: true } },
@@ -27,8 +36,17 @@ const SALE_INCLUDE = {
 
 const toNumber = (value) => Number(value || 0);
 
-const makeInvoiceNo = () => `POS-${Date.now()}`;
-const makeTransactionNo = () => `TXN-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+const normalizeDocumentPrefix = (value, fallback) =>
+  String(value || fallback)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]+/g, "")
+    .slice(0, 16) || fallback;
+
+const makeInvoiceNo = (prefix = "INV") =>
+  `${normalizeDocumentPrefix(prefix, "INV")}-${Date.now()}`;
+const makeTransactionNo = (prefix = "RCPT") =>
+  `${normalizeDocumentPrefix(prefix, "RCPT")}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
 
 const allocateFifoBatches = async (tx, { companyId, productId, quantity, warehouseId, storeId, requestedBatchId }) => {
@@ -155,6 +173,14 @@ const serializeScanSession = (session) => ({
 
 const createPosScanSession = async (req, res, next) => {
   try {
+    const runtimePolicy = await getPosRuntimePolicy(req.user.companyId);
+    if (!runtimePolicy.mobile.cameraScanner) {
+      return res.status(403).json({
+        success: false,
+        message: "Camera scanner is disabled in mobile settings",
+      });
+    }
+
     await cleanupScanSessions();
 
     const sessionId = makeScanSessionId();
@@ -199,6 +225,14 @@ const getPosScanSession = async (req, res, next) => {
 
     if (session.companyId !== req.user.companyId) {
       return res.status(403).json({ success: false, message: "Forbidden scanner session" });
+    }
+
+    const runtimePolicy = await getPosRuntimePolicy(session.companyId);
+    if (!runtimePolicy.mobile.cameraScanner) {
+      return res.status(403).json({
+        success: false,
+        message: "Camera scanner is disabled in mobile settings",
+      });
     }
 
     setScanNoStoreHeaders(res);
@@ -294,7 +328,7 @@ const getPosOptions = async (req, res, next) => {
     const todayEnd = new Date();
     todayEnd.setHours(23, 59, 59, 999);
 
-    const [categories, customers, stores, warehouses, discounts, todaySales, totalOrders, lowStockCount, lastSale] =
+    const [categories, customers, stores, warehouses, discounts, todaySales, totalOrders, lowStockCount, lastSale, runtimeSettings] =
       await Promise.all([
         prisma.category.findMany({
           where: { companyId, status: true },
@@ -366,6 +400,7 @@ const getPosOptions = async (req, res, next) => {
           orderBy: { createdAt: "desc" },
           select: { customer: { select: { name: true } } },
         }),
+        getPosRuntimePolicy(companyId),
       ]);
 
     return res.status(200).json({
@@ -377,6 +412,7 @@ const getPosOptions = async (req, res, next) => {
         stores,
         warehouses,
         discounts,
+        runtimeSettings,
         summary: {
           todaySales: toNumber(todaySales._sum.grandTotal),
           totalOrders,
@@ -431,6 +467,17 @@ const getPosProducts = async (req, res, next) => {
 
 const previewPosPromotions = async (req, res, next) => {
   try {
+    const runtimePolicy = await getPosRuntimePolicy(req.user.companyId);
+    if (
+      !runtimePolicy.pos.allowDiscountAtPos &&
+      (req.body?.couponCode || req.body?.discountId)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Discounts are disabled in POS settings",
+      });
+    }
+
     const { saleItems, productMap } = await loadAuthoritativeSaleItems(prisma, {
       companyId: req.user.companyId,
       items: req.body?.items,
@@ -444,6 +491,7 @@ const previewPosPromotions = async (req, res, next) => {
       discountId: req.body?.discountId,
       giftCardNo: req.body?.giftCardNo,
       giftCardAmount: req.body?.giftCardAmount,
+      taxSettings: runtimePolicy.tax,
     });
 
     return res.status(200).json({
@@ -453,6 +501,9 @@ const previewPosPromotions = async (req, res, next) => {
         pricing: {
           subtotal: pricing.subtotal,
           tax: pricing.tax,
+          taxRate: pricing.taxRate,
+          taxName: pricing.taxName,
+          taxInclusive: pricing.taxInclusive,
           shipping: pricing.shipping,
           discount: pricing.discount,
           grandTotal: pricing.grandTotal,
@@ -497,6 +548,7 @@ const createPosOrder = async (req, res, next) => {
       giftCardAmount,
       items = [],
       clientOrderId,
+      customFields,
     } = req.body;
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -506,10 +558,59 @@ const createPosOrder = async (req, res, next) => {
       });
     }
 
+    const runtimePolicy = await getPosRuntimePolicy(req.user.companyId);
+
     const allowedStatuses = ["DRAFT", "HOLD", "COMPLETED", "VOID", "CANCELLED", "RETURNED"];
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({ success: false, message: "Invalid POS order status" });
+    }
+
+    if (status === "HOLD" && !runtimePolicy.pos.allowHoldBill) {
+      return res.status(403).json({
+        success: false,
+        message: "Hold bill is disabled in POS settings",
+      });
+    }
+
+    if (
+      status === "COMPLETED" &&
+      runtimePolicy.pos.requireCustomerForSale &&
+      !customerId
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Customer is required for this sale",
+      });
+    }
+
+    if (
+      !runtimePolicy.pos.allowDiscountAtPos &&
+      (couponCode || discountId)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Discounts are disabled in POS settings",
+      });
+    }
+
+    if (status === "COMPLETED") {
+      const hoursState = evaluateBusinessHours({
+        businessHours: runtimePolicy.businessHours,
+        localization: runtimePolicy.localization,
+      });
+
+      if (!hoursState.allowed) {
+        const message =
+          hoursState.reason === "weekly-holiday"
+            ? `Sales are disabled on the configured weekly holiday (${runtimePolicy.businessHours.weeklyHoliday})`
+            : "Store is closed. Sales are not allowed outside configured business hours";
+        return res.status(403).json({
+          success: false,
+          code: "OUTSIDE_BUSINESS_HOURS",
+          message,
+        });
+      }
     }
 
     const allowedPaymentMethods = [
@@ -565,6 +666,15 @@ const createPosOrder = async (req, res, next) => {
       if (!allowedPaymentMethods.includes(payment.paymentMethod)) {
         return res.status(400).json({ success: false, message: "Invalid split payment method" });
       }
+      if (
+        status === "COMPLETED" &&
+        !isPaymentMethodEnabled(payment.paymentMethod, runtimePolicy.paymentMethods)
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: `${payment.paymentMethod} payment is disabled in settings`,
+        });
+      }
     }
 
     if (paymentMethod === "MULTIPLE" && normalizedSplitPayments.length === 0) {
@@ -584,6 +694,7 @@ const createPosOrder = async (req, res, next) => {
       discountId,
       giftCardNo,
       giftCardAmount,
+      taxSettings: runtimePolicy.tax,
     });
 
     const {
@@ -617,8 +728,27 @@ const createPosOrder = async (req, res, next) => {
       });
     }
 
+    if (
+      status === "COMPLETED" &&
+      regularPaidAmount > 0 &&
+      normalizedSplitPayments.length === 0 &&
+      !isPaymentMethodEnabled(paymentMethod, runtimePolicy.paymentMethods)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: `${paymentMethod} payment is disabled in settings`,
+      });
+    }
+
     const finalPaidAmount = roundMoney(effectiveGiftCardAmount + regularPaidAmount);
     const dueAmount = roundMoney(Math.max(grandTotal - finalPaidAmount, 0));
+    const dueDate =
+      status === "COMPLETED" && dueAmount > 0
+        ? new Date(
+            Date.now() +
+              runtimePolicy.invoicePayment.paymentDueDays * 24 * 60 * 60 * 1000
+          )
+        : null;
     const paymentStatus = dueAmount > 0 ? "PARTIAL" : "PAID";
     const paymentRows = [];
 
@@ -638,7 +768,9 @@ const createPosOrder = async (req, res, next) => {
           companyId: req.user.companyId,
           paymentMethod: item.paymentMethod,
           amount: roundMoney(item.amount),
-          referenceNo: item.referenceNo || makeTransactionNo(),
+          referenceNo:
+            item.referenceNo ||
+            makeTransactionNo(runtimePolicy.invoiceReceipt.receiptPrefix),
           status: paymentStatus,
         }))
       );
@@ -647,7 +779,7 @@ const createPosOrder = async (req, res, next) => {
         companyId: req.user.companyId,
         paymentMethod,
         amount: roundMoney(regularPaidAmount),
-        referenceNo: makeTransactionNo(),
+        referenceNo: makeTransactionNo(runtimePolicy.invoiceReceipt.receiptPrefix),
         status: paymentStatus,
       });
     }
@@ -703,8 +835,8 @@ const createPosOrder = async (req, res, next) => {
           storeId: storeId || null,
           warehouseId: warehouseId || null,
           customerId: customerId || null,
-          invoiceNo: makeInvoiceNo(),
-          transactionNo: makeTransactionNo(),
+          invoiceNo: makeInvoiceNo(runtimePolicy.invoiceReceipt.invoicePrefix),
+          transactionNo: makeTransactionNo(runtimePolicy.invoiceReceipt.receiptPrefix),
           clientOrderId: normalizedClientOrderId || null,
           couponId: pricing.coupon?.id || null,
           discountId: pricing.configuredDiscount?.id || null,
@@ -721,6 +853,12 @@ const createPosOrder = async (req, res, next) => {
           grandTotal,
           paidAmount: finalPaidAmount,
           dueAmount,
+          dueDate,
+          customFields: normalizeConfiguredCustomFields(customFields, {
+            enabled: runtimePolicy.customFields.enableCustomFields,
+            label: runtimePolicy.customFields.invoiceCustomField,
+            entityName: "invoice",
+          }),
           createdById: req.user.id,
           payments:
             paymentRows.length > 0
@@ -850,6 +988,30 @@ const createPosOrder = async (req, res, next) => {
         where: { id: createdSale.id },
         include: SALE_INCLUDE,
       });
+    });
+
+    scheduleCompanyWebhook({
+      companyId: req.user.companyId,
+      event: "sale.created",
+      data: {
+        id: sale.id,
+        invoiceNo: sale.invoiceNo,
+        transactionNo: sale.transactionNo,
+        status: sale.status,
+        customerId: sale.customerId,
+        subtotal: Number(sale.subtotal || 0),
+        tax: Number(sale.tax || 0),
+        discount: Number(sale.discount || 0),
+        grandTotal: Number(sale.grandTotal || 0),
+        paidAmount: Number(sale.paidAmount || 0),
+        dueAmount: Number(sale.dueAmount || 0),
+        createdAt: sale.createdAt,
+        items: (sale.items || []).map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: Number(item.price || 0),
+        })),
+      },
     });
 
     return res.status(201).json({

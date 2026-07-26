@@ -1,13 +1,15 @@
 const prisma = require("../config/prisma");
+const { getSettingsValues, toBoolean } = require("./settingsPolicy");
 
 const SENSITIVE_KEYS = new Set([
   "password",
-  "oldPassword",
-  "newPassword",
-  "confirmPassword",
+  "oldpassword",
+  "newpassword",
+  "confirmpassword",
+  "smtppassword",
   "token",
-  "accessToken",
-  "refreshToken",
+  "accesstoken",
+  "refreshtoken",
   "authorization",
   "secret",
   "jwt",
@@ -75,16 +77,40 @@ const createAuditLog = async ({
   entityId,
   description,
   metadata = {},
+  trackingKind = "user",
+  requiredForSecurity = false,
 } = {}) => {
   try {
     const actor = getActor(req || {}, user);
+    const finalCompanyId = companyId || actor.companyId || null;
+
+    if (finalCompanyId && !requiredForSecurity) {
+      const auditSettings = await getSettingsValues({
+        companyId: finalCompanyId,
+        section: "system",
+        page: "audit-log",
+        defaults: {
+          enableAuditLog: true,
+          trackUserActions: true,
+          trackDataChanges: true,
+        },
+      });
+      const enabled = toBoolean(auditSettings.enableAuditLog, true);
+      const shouldTrack =
+        trackingKind === "data"
+          ? toBoolean(auditSettings.trackDataChanges, true)
+          : toBoolean(auditSettings.trackUserActions, true);
+
+      if (!enabled || !shouldTrack) return null;
+    }
+
     const requestPath = req?.originalUrl || req?.url || "";
     const finalModule = safeString(module) || inferModuleFromPath(requestPath);
     const finalAction = safeString(action) || inferActionFromMethod(req?.method);
 
-    await prisma.auditLog.create({
+    return await prisma.auditLog.create({
       data: {
-        companyId: companyId || actor.companyId || null,
+        companyId: finalCompanyId,
         userId: actor.userId || null,
         userName: actor.userName || null,
         roleName: actor.roleName || null,
@@ -104,6 +130,7 @@ const createAuditLog = async ({
     });
   } catch (_error) {
     // Audit logging must never break the main business flow.
+    return null;
   }
 };
 

@@ -1,5 +1,9 @@
 const prisma = require("../config/prisma");
 const { createSystemNotification } = require("../utils/notification");
+const {
+  getSettingsBundle,
+  toBoolean,
+} = require("../utils/settingsPolicy");
 
 const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const SKIP_PREFIXES = ["/api/auth", "/api/docs", "/api/health"];
@@ -414,21 +418,65 @@ const isImportantEventRoute = (req) => {
 const buildImportantNotifications = async (req, body) => {
   const parts = extractPathParts(req);
   let notifications = [];
+  const preferences = await getSettingsBundle({
+    companyId: req.user?.companyId,
+    pages: [
+      {
+        name: "general",
+        section: "general",
+        page: "notifications",
+        defaults: {
+          lowStockAlert: true,
+          saleAlert: true,
+          purchaseAlert: true,
+        },
+      },
+      {
+        name: "push",
+        section: "app",
+        page: "push-notifications",
+        defaults: {
+          enablePush: true,
+          notifyNewOrder: true,
+          notifyPayments: true,
+          notifyStock: true,
+        },
+      },
+    ],
+  });
 
-  if (parts[0] === "products") {
+  if (!toBoolean(preferences.push.enablePush, true)) return [];
+
+  const stockEnabled =
+    toBoolean(preferences.general.lowStockAlert, true) &&
+    toBoolean(preferences.push.notifyStock, true);
+  const saleEnabled = toBoolean(preferences.general.saleAlert, true);
+  const purchaseEnabled = toBoolean(preferences.general.purchaseAlert, true);
+  const orderEnabled = toBoolean(preferences.push.notifyNewOrder, true);
+  const paymentEnabled = toBoolean(preferences.push.notifyPayments, true);
+
+  if (parts[0] === "products" && stockEnabled) {
     notifications = notifications.concat(buildProductImportNotifications(body), buildExpiryNotifications(body));
   }
 
-  if (["products", "stock", "pos", "purchases"].includes(parts[0])) {
+  if (stockEnabled && ["products", "stock", "pos", "purchases"].includes(parts[0])) {
     notifications = notifications.concat(await buildStockNotifications(req, body));
   }
 
-  if (parts[0] === "pos" || parts[0] === "sales") {
-    notifications = notifications.concat(buildSaleNotifications(req, body));
+  if (saleEnabled && (parts[0] === "pos" || parts[0] === "sales")) {
+    const saleNotifications = buildSaleNotifications(req, body).filter((item) => {
+      const isPaymentNotice = /payment|due/i.test(item.title);
+      return isPaymentNotice ? paymentEnabled : orderEnabled;
+    });
+    notifications = notifications.concat(saleNotifications);
   }
 
-  if (parts[0] === "purchases") {
-    notifications = notifications.concat(buildPurchaseNotifications(req, body));
+  if (purchaseEnabled && parts[0] === "purchases") {
+    const purchaseNotifications = buildPurchaseNotifications(req, body).filter((item) => {
+      const isPaymentNotice = /payment|due/i.test(item.title);
+      return isPaymentNotice ? paymentEnabled : orderEnabled;
+    });
+    notifications = notifications.concat(purchaseNotifications);
   }
 
   if (parts[0] === "users" || parts[0] === "roles") {
