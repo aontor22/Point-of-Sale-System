@@ -19709,12 +19709,46 @@ apiDocs.paths["/finance/general-ledger"] = {
   get: { summary: "Get account-level journal lines with running balance", tags: ["Finance & Accounts"], responses: accountingResponses },
 };
 
-apiDocs["x-documentation-audit"].routeOperations = 315;
-apiDocs["x-documentation-audit"].routePaths = 209;
+apiDocs.paths["/finance/tax-codes"] = {
+  get: { summary: "List company VAT and tax codes", tags: ["Finance & Accounts"], responses: accountingResponses },
+  post: { summary: "Create a VAT or tax code linked to a ledger account", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+apiDocs.paths["/finance/tax-codes/{id}"] = {
+  put: { summary: "Update a VAT or tax code", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
+};
+apiDocs.paths["/finance/tax-summary"] = {
+  get: { summary: "Get output VAT, input VAT, withholding and net tax payable", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+apiDocs.paths["/finance/tax-adjustments"] = {
+  post: { summary: "Post an idempotent double-entry tax adjustment", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+apiDocs.paths["/finance/tax-accounting/sync"] = {
+  post: { summary: "Reclassify gross sales tax into output VAT for an open fiscal period", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+apiDocs.paths["/finance/bank-reconciliations"] = {
+  get: { summary: "List bank reconciliations and statement lines", tags: ["Finance & Accounts"], responses: accountingResponses },
+  post: { summary: "Create an idempotent bank reconciliation from signed statement lines", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+apiDocs.paths["/finance/bank-reconciliations/{id}/auto-match"] = {
+  post: { summary: "Auto-match statement lines to book transactions by amount and date", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
+};
+apiDocs.paths["/finance/bank-reconciliations/{id}/lines/{lineId}/match"] = {
+  post: { summary: "Match, unmatch or review a bank statement line", tags: ["Finance & Accounts"], parameters: [financeIdParameter, { in: "path", name: "lineId", required: true, schema: { type: "string" } }], responses: accountingResponses },
+};
+apiDocs.paths["/finance/bank-reconciliations/{id}/complete"] = {
+  post: { summary: "Complete a balanced bank reconciliation and freeze its snapshot", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
+};
+apiDocs.paths["/finance/fiscal-periods/{id}/close-preview"] = {
+  get: { summary: "Preview draft journals, tax controls and period net income before closing", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
+};
+
+apiDocs["x-documentation-audit"].routeOperations = 327;
+apiDocs["x-documentation-audit"].routePaths = 219;
 apiDocs["x-documentation-audit"].auditedAt = "2026-07-26";
 apiDocs["x-documentation-audit"].notes.push(
   "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations.",
-  "Chart of accounts, automatic source posting, fiscal-period locking and journal-backed financial statements are documented."
+  "Chart of accounts, automatic source posting, fiscal-period locking and journal-backed financial statements are documented.",
+  "VAT/tax controls, bank reconciliation, period-end closing entries and retained earnings transfer are documented."
 );
 
 module.exports = apiDocs;
