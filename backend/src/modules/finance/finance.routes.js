@@ -60,8 +60,36 @@ const {
   getGeneralLedger,
 } = require("./accounting.controller");
 
+const {
+  getTaxCodes,
+  createTaxCode,
+  updateTaxCode,
+  getTaxSummary,
+  createTaxAdjustment,
+  syncTaxAccounting,
+  getBankReconciliations,
+  createBankReconciliation,
+  autoMatchBankReconciliation,
+  matchBankStatementLine,
+  completeBankReconciliation,
+  getPeriodClosePreview,
+} = require("./compliance.controller");
+
 const router = express.Router();
 
+router.get("/tax-codes", auth, permission("finance.view"), getTaxCodes);
+router.post("/tax-codes", auth, permission("finance.create"), createTaxCode);
+router.put("/tax-codes/:id", auth, permission("finance.update"), updateTaxCode);
+router.get("/tax-summary", auth, permission("finance.view"), getTaxSummary);
+router.post("/tax-adjustments", auth, permission("finance.create"), createTaxAdjustment);
+router.post("/tax-accounting/sync", auth, permission("finance.update"), syncTaxAccounting);
+
+router.get("/bank-reconciliations", auth, permission("finance.view"), getBankReconciliations);
+router.post("/bank-reconciliations", auth, permission("finance.bank.manage"), createBankReconciliation);
+router.post("/bank-reconciliations/:id/auto-match", auth, permission("finance.bank.manage"), autoMatchBankReconciliation);
+router.post("/bank-reconciliations/:id/lines/:lineId/match", auth, permission("finance.bank.manage"), matchBankStatementLine);
+router.post("/bank-reconciliations/:id/complete", auth, permission("finance.bank.manage"), completeBankReconciliation);
+router.get("/fiscal-periods/:id/close-preview", auth, permission("finance.view"), getPeriodClosePreview);
 
 router.get("/accounts", auth, permission("finance.view"), getAccounts);
 router.post("/accounts", auth, permission("finance.create"), createAccount);
