@@ -1,30 +1,377 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Boxes, BadgeDollarSign, WalletCards, Loader2, Plus, RefreshCw } from "lucide-react";
+import { BadgeDollarSign, Boxes, Loader2, Plus, RefreshCw, WalletCards } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getFixedAssets, createFixedAsset, depreciateFixedAsset, disposeFixedAsset, getBudgets, createBudget, approveBudget, getBudgetVariance, getPayrollAccounting, accruePayrollAccounting, payPayrollAccounting } from "@/services/accountingService";
+import {
+  accruePayrollAccounting,
+  approveBudget,
+  createBudget,
+  createFixedAsset,
+  depreciateFixedAsset,
+  disposeFixedAsset,
+  getBudgetVariance,
+  getBudgets,
+  getFixedAssets,
+  getPayrollAccounting,
+  payPayrollAccounting,
+} from "@/services/accountingService";
+import { getFinanceOperationsOptions } from "@/services/financeOperationsService";
 
-const localDate = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,10); };
+const localDate = () => {
+  const date = new Date();
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
+function PaymentTargetFields({ value, onChange, options, allowCredit = false }) {
+  const methods = allowCredit ? ["BANK", "CASH", "CREDIT"] : ["BANK", "CASH"];
+  return (
+    <div className="space-y-2">
+      <Select
+        value={value.paymentMethod}
+        onValueChange={(paymentMethod) => onChange({
+          ...value,
+          paymentMethod,
+          bankAccountId: "",
+          cashSessionId: "",
+        })}
+      >
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {methods.map((method) => <SelectItem key={method} value={method}>{method === "CREDIT" ? "Supplier Credit" : method === "BANK" ? "Bank" : "Cash"}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      {value.paymentMethod === "BANK" && (
+        <Select value={value.bankAccountId || ""} onValueChange={(bankAccountId) => onChange({ ...value, bankAccountId })}>
+          <SelectTrigger><SelectValue placeholder="Select bank account" /></SelectTrigger>
+          <SelectContent>
+            {(options.bankAccounts || []).map((account) => (
+              <SelectItem key={account.id} value={account.id}>
+                {account.accountName} — {account.bankName} ({account.accountNo})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      {value.paymentMethod === "CASH" && (
+        <Select value={value.cashSessionId || ""} onValueChange={(cashSessionId) => onChange({ ...value, cashSessionId })}>
+          <SelectTrigger><SelectValue placeholder="Select open cash session" /></SelectTrigger>
+          <SelectContent>
+            {(options.openSessions || []).map((session) => (
+              <SelectItem key={session.id} value={session.id}>
+                {session.cashRegister?.name || "Cash Register"} — {new Date(session.openedAt).toLocaleString()}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </div>
+  );
+}
 
 export default function PlanningControls({ accounts = [], formatMoney }) {
-  const [tab,setTab]=useState("assets"),[loading,setLoading]=useState(false),[assets,setAssets]=useState({items:[],summary:{}}),[budgets,setBudgets]=useState([]),[variance,setVariance]=useState(null),[payroll,setPayroll]=useState({items:[],summary:{}});
-  const [assetForm,setAssetForm]=useState({assetNo:"",name:"",category:"Equipment",purchaseDate:localDate(),placedInServiceDate:localDate(),cost:"",salvageValue:"0",usefulLifeMonths:"60",paymentMethod:"BANK"});
-  const year=new Date().getFullYear();
-  const [budgetForm,setBudgetForm]=useState({name:`Budget ${year}`,fiscalYear:String(year),controlMode:"WARN",accountId:"",month:String(new Date().getMonth()+1),amount:""}),[lines,setLines]=useState([]);
-  const budgetAccounts=useMemo(()=>accounts.filter(a=>a.active&&["ASSET","REVENUE","EXPENSE"].includes(a.category)),[accounts]);
-  const load=useCallback(async()=>{setLoading(true);try{const[a,b,p]=await Promise.all([getFixedAssets({limit:100}),getBudgets(),getPayrollAccounting()]);setAssets(a);setBudgets(b.items||[]);setPayroll(p);}catch(e){appToast.error(e?.response?.data?.message||"Failed to load Phase 13 data");}finally{setLoading(false);}},[]);
-  useEffect(()=>{load();},[load]);
-  const run=async(fn,msg)=>{setLoading(true);try{await fn();appToast.success(msg);await load();}catch(e){appToast.error(e?.response?.data?.message||e.message||"Operation failed");}finally{setLoading(false);}};
-  const addLine=()=>{const a=budgetAccounts.find(x=>x.id===budgetForm.accountId),amount=Number(budgetForm.amount),month=Number(budgetForm.month);if(!a||amount<0||month<1||month>12)return appToast.error("Select account, month and amount");setLines(rows=>[...rows.filter(x=>!(x.accountId===a.id&&x.month===month)),{accountId:a.id,accountCode:a.code,accountName:a.name,month,amount}]);setBudgetForm(f=>({...f,amount:""}));};
-  return <div className="space-y-5">
-    <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-2">{[["assets","Fixed Assets",Boxes],["budgets","Budgets",BadgeDollarSign],["payroll","Payroll Accounting",WalletCards]].map(([k,l,I])=><Button key={k} variant={tab===k?"default":"ghost"} onClick={()=>setTab(k)}><I className="mr-2 h-4 w-4"/>{l}</Button>)}<Button className="ml-auto" variant="outline" onClick={load}><RefreshCw className="mr-2 h-4 w-4"/>Refresh</Button></div>
-    {loading&&<div className="flex justify-center"><Loader2 className="h-6 w-6 animate-spin"/></div>}
-    {tab==="assets"&&<><div className="grid gap-3 sm:grid-cols-3">{[["Asset Cost",assets.summary.totalCost],["Accumulated Depreciation",assets.summary.accumulatedDepreciation],["Carrying Value",assets.summary.carryingValue]].map(([l,v])=><div key={l} className="rounded-xl border bg-white p-4"><p className="text-xs uppercase text-slate-500">{l}</p><b className="text-xl">{formatMoney(v||0)}</b></div>)}</div><div className="grid gap-5 xl:grid-cols-[380px_1fr]"><section className="space-y-3 rounded-2xl border bg-white p-5"><h2 className="font-semibold">Acquire Fixed Asset</h2><div className="grid grid-cols-2 gap-2"><div><Label>Asset No</Label><Input value={assetForm.assetNo} onChange={e=>setAssetForm({...assetForm,assetNo:e.target.value})}/></div><div><Label>Category</Label><Input value={assetForm.category} onChange={e=>setAssetForm({...assetForm,category:e.target.value})}/></div></div><div><Label>Name</Label><Input value={assetForm.name} onChange={e=>setAssetForm({...assetForm,name:e.target.value})}/></div><div className="grid grid-cols-2 gap-2"><div><Label>Purchase Date</Label><Input type="date" value={assetForm.purchaseDate} onChange={e=>setAssetForm({...assetForm,purchaseDate:e.target.value,placedInServiceDate:e.target.value})}/></div><div><Label>In Service</Label><Input type="date" value={assetForm.placedInServiceDate} onChange={e=>setAssetForm({...assetForm,placedInServiceDate:e.target.value})}/></div></div><div className="grid grid-cols-3 gap-2"><Input type="number" placeholder="Cost" value={assetForm.cost} onChange={e=>setAssetForm({...assetForm,cost:e.target.value})}/><Input type="number" placeholder="Salvage" value={assetForm.salvageValue} onChange={e=>setAssetForm({...assetForm,salvageValue:e.target.value})}/><Input type="number" placeholder="Life months" value={assetForm.usefulLifeMonths} onChange={e=>setAssetForm({...assetForm,usefulLifeMonths:e.target.value})}/></div><Select value={assetForm.paymentMethod} onValueChange={v=>setAssetForm({...assetForm,paymentMethod:v})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="BANK">Bank</SelectItem><SelectItem value="CASH">Cash</SelectItem><SelectItem value="CREDIT">Credit</SelectItem></SelectContent></Select><Button className="w-full" onClick={()=>run(()=>createFixedAsset({...assetForm,cost:Number(assetForm.cost),salvageValue:Number(assetForm.salvageValue),usefulLifeMonths:Number(assetForm.usefulLifeMonths)}),"Asset created and posted")}><Plus className="mr-2 h-4 w-4"/>Create & Post</Button></section><section className="overflow-hidden rounded-2xl border bg-white"><Table><TableHeader><TableRow><TableHead>Asset</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Cost</TableHead><TableHead className="text-right">Book Value</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{assets.items.map(x=><TableRow key={x.id}><TableCell><b>{x.assetNo} — {x.name}</b><p className="text-xs text-slate-500">{x.usefulLifeMonths} months</p></TableCell><TableCell>{x.status}</TableCell><TableCell className="text-right">{formatMoney(x.cost)}</TableCell><TableCell className="text-right">{formatMoney(x.carryingValue)}</TableCell><TableCell><div className="flex justify-end gap-2">{x.status!=="DISPOSED"&&<Button size="sm" variant="outline" onClick={()=>run(()=>depreciateFixedAsset(x.id,{periodDate:localDate()}),"Depreciation posted")}>Depreciate</Button>}{x.status!=="DISPOSED"&&<Button size="sm" variant="destructive" onClick={()=>{const p=window.prompt("Disposal proceeds","0");if(p!==null)run(()=>disposeFixedAsset(x.id,{disposalDate:localDate(),proceeds:Number(p),paymentMethod:"BANK"}),"Asset disposed");}}>Dispose</Button>}</div></TableCell></TableRow>)}</TableBody></Table></section></div></>}
-    {tab==="budgets"&&<div className="grid gap-5 xl:grid-cols-[420px_1fr]"><section className="space-y-3 rounded-2xl border bg-white p-5"><h2 className="font-semibold">Create Annual Budget</h2><div className="grid grid-cols-2 gap-2"><Input value={budgetForm.name} onChange={e=>setBudgetForm({...budgetForm,name:e.target.value})}/><Input type="number" value={budgetForm.fiscalYear} onChange={e=>setBudgetForm({...budgetForm,fiscalYear:e.target.value})}/></div><Select value={budgetForm.controlMode} onValueChange={v=>setBudgetForm({...budgetForm,controlMode:v})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="WARN">Warn only</SelectItem><SelectItem value="BLOCK">Block over-budget</SelectItem></SelectContent></Select><div className="grid grid-cols-[1fr_75px_100px] gap-2"><Select value={budgetForm.accountId} onValueChange={v=>setBudgetForm({...budgetForm,accountId:v})}><SelectTrigger><SelectValue placeholder="Account"/></SelectTrigger><SelectContent>{budgetAccounts.map(a=><SelectItem key={a.id} value={a.id}>{a.code} — {a.name}</SelectItem>)}</SelectContent></Select><Input type="number" value={budgetForm.month} onChange={e=>setBudgetForm({...budgetForm,month:e.target.value})}/><Input type="number" placeholder="Amount" value={budgetForm.amount} onChange={e=>setBudgetForm({...budgetForm,amount:e.target.value})}/></div><Button variant="outline" onClick={addLine}>Add Line</Button><div className="max-h-40 overflow-auto rounded border p-2 text-sm">{lines.map(x=><div key={`${x.accountId}:${x.month}`} className="flex justify-between"><span>M{x.month} {x.accountCode} {x.accountName}</span><b>{formatMoney(x.amount)}</b></div>)}</div><Button onClick={()=>run(()=>{const y=Number(budgetForm.fiscalYear);return createBudget({name:budgetForm.name,fiscalYear:y,startDate:`${y}-01-01`,endDate:`${y}-12-31`,controlMode:budgetForm.controlMode,lines:lines.map(({accountCode,accountName,...x})=>x)});},"Budget created")}>Create Budget</Button></section><section className="overflow-hidden rounded-2xl border bg-white"><Table><TableHeader><TableRow><TableHead>Budget</TableHead><TableHead>Status</TableHead><TableHead>Mode</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{budgets.map(b=><TableRow key={b.id}><TableCell><b>{b.name}</b><p className="text-xs">{b.lines.length} lines</p></TableCell><TableCell>{b.status}</TableCell><TableCell>{b.controlMode}</TableCell><TableCell className="text-right">{formatMoney(b.lines.reduce((s,x)=>s+Number(x.amount),0))}</TableCell><TableCell><div className="flex justify-end gap-2">{b.status==="DRAFT"&&<Button size="sm" onClick={()=>run(()=>approveBudget(b.id),"Budget approved")}>Approve</Button>}{b.status==="APPROVED"&&<Button size="sm" variant="outline" onClick={()=>run(()=>approveBudget(b.id,true),"Budget locked")}>Lock</Button>}<Button size="sm" variant="outline" onClick={async()=>{setVariance(await getBudgetVariance(b.id));}}>Variance</Button></div></TableCell></TableRow>)}</TableBody></Table>{variance&&<div className="grid grid-cols-4 gap-2 border-t p-4 text-sm"><span>Budget <b>{formatMoney(variance.summary.budget)}</b></span><span>Actual <b>{formatMoney(variance.summary.actual)}</b></span><span>Variance <b>{formatMoney(variance.summary.variance)}</b></span><span>Over <b>{variance.summary.overBudgetLines}</b></span></div>}</section></div>}
-    {tab==="payroll"&&<><div className="grid gap-3 sm:grid-cols-4">{[["Payrolls",payroll.summary.total],["Unposted",payroll.summary.unposted],["Accrued",payroll.summary.accrued],["Paid",payroll.summary.paid]].map(([l,v])=><div key={l} className="rounded-xl border bg-white p-4"><p className="text-xs uppercase text-slate-500">{l}</p><b className="text-xl">{v||0}</b></div>)}</div><section className="overflow-hidden rounded-2xl border bg-white"><Table><TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Month</TableHead><TableHead className="text-right">Net</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{payroll.items.map(p=><TableRow key={p.id}><TableCell>{p.employee?.fullName||p.employeeId}</TableCell><TableCell>{p.payrollMonth}</TableCell><TableCell className="text-right">{formatMoney(p.netSalary)}</TableCell><TableCell>{p.accountingStatus}</TableCell><TableCell><div className="flex justify-end gap-2">{p.accountingStatus==="UNPOSTED"&&<Button size="sm" onClick={()=>run(()=>accruePayrollAccounting(p.id,{entryDate:`${p.payrollMonth}-28`}),"Payroll accrued")}>Accrue</Button>}{p.accountingStatus==="ACCRUED"&&<Button size="sm" variant="outline" onClick={()=>run(()=>payPayrollAccounting(p.id,{paymentDate:localDate(),paymentMethod:"BANK"}),"Payroll paid")}>Pay</Button>}</div></TableCell></TableRow>)}</TableBody></Table></section></>}
-  </div>;
+  const [tab, setTab] = useState("assets");
+  const [loading, setLoading] = useState(false);
+  const [assets, setAssets] = useState({ items: [], summary: {} });
+  const [budgets, setBudgets] = useState([]);
+  const [variance, setVariance] = useState(null);
+  const [payroll, setPayroll] = useState({ items: [], summary: {} });
+  const [options, setOptions] = useState({ bankAccounts: [], openSessions: [] });
+
+  const [assetForm, setAssetForm] = useState({
+    assetNo: "",
+    name: "",
+    category: "Equipment",
+    purchaseDate: localDate(),
+    placedInServiceDate: localDate(),
+    cost: "",
+    salvageValue: "0",
+    usefulLifeMonths: "60",
+    paymentMethod: "BANK",
+    bankAccountId: "",
+    cashSessionId: "",
+  });
+  const [disposalForm, setDisposalForm] = useState({
+    paymentMethod: "BANK",
+    bankAccountId: "",
+    cashSessionId: "",
+  });
+  const [payrollPayment, setPayrollPayment] = useState({
+    paymentMethod: "BANK",
+    bankAccountId: "",
+    cashSessionId: "",
+  });
+
+  const year = new Date().getFullYear();
+  const [budgetForm, setBudgetForm] = useState({
+    name: `Budget ${year}`,
+    fiscalYear: String(year),
+    controlMode: "WARN",
+    accountId: "",
+    month: String(new Date().getMonth() + 1),
+    amount: "",
+  });
+  const [lines, setLines] = useState([]);
+  const budgetAccounts = useMemo(
+    () => accounts.filter((account) => account.active && ["ASSET", "REVENUE", "EXPENSE"].includes(account.category)),
+    [accounts],
+  );
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [assetData, budgetData, payrollData, operationOptions] = await Promise.all([
+        getFixedAssets({ limit: 100 }),
+        getBudgets(),
+        getPayrollAccounting(),
+        getFinanceOperationsOptions(),
+      ]);
+      setAssets(assetData);
+      setBudgets(budgetData.items || []);
+      setPayroll(payrollData);
+      setOptions(operationOptions || { bankAccounts: [], openSessions: [] });
+    } catch (error) {
+      appToast.error(error?.response?.data?.message || "Failed to load Phase 13 data");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const run = async (operation, successMessage) => {
+    setLoading(true);
+    try {
+      await operation();
+      appToast.success(successMessage);
+      await load();
+    } catch (error) {
+      appToast.error(error?.response?.data?.message || error.message || "Operation failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addLine = () => {
+    const account = budgetAccounts.find((item) => item.id === budgetForm.accountId);
+    const amount = Number(budgetForm.amount);
+    const month = Number(budgetForm.month);
+    if (!account || amount < 0 || month < 1 || month > 12) {
+      appToast.error("Select account, month and amount");
+      return;
+    }
+    setLines((rows) => [
+      ...rows.filter((item) => !(item.accountId === account.id && item.month === month)),
+      { accountId: account.id, accountCode: account.code, accountName: account.name, month, amount },
+    ]);
+    setBudgetForm((current) => ({ ...current, amount: "" }));
+  };
+
+  const dispose = (asset) => {
+    const raw = window.prompt(`Disposal proceeds for ${asset.assetNo}`, "0");
+    if (raw === null) return;
+    const proceeds = Number(raw);
+    if (!Number.isFinite(proceeds) || proceeds < 0) {
+      appToast.error("Disposal proceeds must be zero or greater");
+      return;
+    }
+    run(
+      () => disposeFixedAsset(asset.id, {
+        disposalDate: localDate(),
+        proceeds,
+        ...disposalForm,
+      }),
+      "Asset depreciated through disposal and disposed",
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-2">
+        {[
+          ["assets", "Fixed Assets", Boxes],
+          ["budgets", "Budgets", BadgeDollarSign],
+          ["payroll", "Payroll Accounting", WalletCards],
+        ].map(([key, label, Icon]) => (
+          <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}>
+            <Icon className="mr-2 h-4 w-4" />{label}
+          </Button>
+        ))}
+        <Button className="ml-auto" variant="outline" onClick={load}>
+          <RefreshCw className="mr-2 h-4 w-4" />Refresh
+        </Button>
+      </div>
+
+      {loading && <div className="flex justify-center"><Loader2 className="h-6 w-6 animate-spin" /></div>}
+
+      {tab === "assets" && (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              ["Asset Cost", assets.summary.totalCost],
+              ["Accumulated Depreciation", assets.summary.accumulatedDepreciation],
+              ["Carrying Value", assets.summary.carryingValue],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl border bg-white p-4">
+                <p className="text-xs uppercase text-slate-500">{label}</p>
+                <b className="text-xl">{formatMoney(value || 0)}</b>
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-5 xl:grid-cols-[400px_1fr]">
+            <section className="space-y-3 rounded-2xl border bg-white p-5">
+              <h2 className="font-semibold">Acquire Fixed Asset</h2>
+              <div className="grid grid-cols-2 gap-2">
+                <div><Label>Asset No</Label><Input value={assetForm.assetNo} onChange={(event) => setAssetForm({ ...assetForm, assetNo: event.target.value })} /></div>
+                <div><Label>Category</Label><Input value={assetForm.category} onChange={(event) => setAssetForm({ ...assetForm, category: event.target.value })} /></div>
+              </div>
+              <div><Label>Name</Label><Input value={assetForm.name} onChange={(event) => setAssetForm({ ...assetForm, name: event.target.value })} /></div>
+              <div className="grid grid-cols-2 gap-2">
+                <div><Label>Purchase Date</Label><Input type="date" value={assetForm.purchaseDate} onChange={(event) => setAssetForm({ ...assetForm, purchaseDate: event.target.value, placedInServiceDate: event.target.value })} /></div>
+                <div><Label>In Service</Label><Input type="date" value={assetForm.placedInServiceDate} onChange={(event) => setAssetForm({ ...assetForm, placedInServiceDate: event.target.value })} /></div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <Input type="number" placeholder="Cost" value={assetForm.cost} onChange={(event) => setAssetForm({ ...assetForm, cost: event.target.value })} />
+                <Input type="number" placeholder="Salvage" value={assetForm.salvageValue} onChange={(event) => setAssetForm({ ...assetForm, salvageValue: event.target.value })} />
+                <Input type="number" placeholder="Life months" value={assetForm.usefulLifeMonths} onChange={(event) => setAssetForm({ ...assetForm, usefulLifeMonths: event.target.value })} />
+              </div>
+              <PaymentTargetFields value={assetForm} onChange={setAssetForm} options={options} allowCredit />
+              <Button
+                className="w-full"
+                onClick={() => run(
+                  () => createFixedAsset({
+                    ...assetForm,
+                    cost: Number(assetForm.cost),
+                    salvageValue: Number(assetForm.salvageValue),
+                    usefulLifeMonths: Number(assetForm.usefulLifeMonths),
+                  }),
+                  "Asset created, paid and posted",
+                )}
+              >
+                <Plus className="mr-2 h-4 w-4" />Create & Post
+              </Button>
+            </section>
+
+            <section className="overflow-hidden rounded-2xl border bg-white">
+              <div className="space-y-2 border-b p-4">
+                <Label>Disposal proceeds destination</Label>
+                <PaymentTargetFields value={disposalForm} onChange={setDisposalForm} options={options} />
+                <p className="text-xs text-slate-500">Disposal automatically posts all missing monthly depreciation through the disposal month.</p>
+              </div>
+              <Table>
+                <TableHeader><TableRow><TableHead>Asset</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Cost</TableHead><TableHead className="text-right">Book Value</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {assets.items.map((asset) => (
+                    <TableRow key={asset.id}>
+                      <TableCell><b>{asset.assetNo} — {asset.name}</b><p className="text-xs text-slate-500">{asset.usefulLifeMonths} months</p></TableCell>
+                      <TableCell>{asset.status}</TableCell>
+                      <TableCell className="text-right">{formatMoney(asset.cost)}</TableCell>
+                      <TableCell className="text-right">{formatMoney(asset.carryingValue)}</TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-2">
+                          {asset.status !== "DISPOSED" && <Button size="sm" variant="outline" onClick={() => run(() => depreciateFixedAsset(asset.id, { periodDate: localDate() }), "Depreciation posted")}>Depreciate</Button>}
+                          {asset.status !== "DISPOSED" && <Button size="sm" variant="destructive" onClick={() => dispose(asset)}>Dispose</Button>}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </section>
+          </div>
+        </>
+      )}
+
+      {tab === "budgets" && (
+        <div className="grid gap-5 xl:grid-cols-[420px_1fr]">
+          <section className="space-y-3 rounded-2xl border bg-white p-5">
+            <h2 className="font-semibold">Create Annual Budget</h2>
+            <div className="grid grid-cols-2 gap-2">
+              <Input value={budgetForm.name} onChange={(event) => setBudgetForm({ ...budgetForm, name: event.target.value })} />
+              <Input type="number" value={budgetForm.fiscalYear} onChange={(event) => setBudgetForm({ ...budgetForm, fiscalYear: event.target.value })} />
+            </div>
+            <Select value={budgetForm.controlMode} onValueChange={(controlMode) => setBudgetForm({ ...budgetForm, controlMode })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="WARN">Warn only</SelectItem><SelectItem value="BLOCK">Block over-budget</SelectItem></SelectContent>
+            </Select>
+            <div className="grid grid-cols-[1fr_75px_100px] gap-2">
+              <Select value={budgetForm.accountId} onValueChange={(accountId) => setBudgetForm({ ...budgetForm, accountId })}>
+                <SelectTrigger><SelectValue placeholder="Account" /></SelectTrigger>
+                <SelectContent>{budgetAccounts.map((account) => <SelectItem key={account.id} value={account.id}>{account.code} — {account.name}</SelectItem>)}</SelectContent>
+              </Select>
+              <Input type="number" value={budgetForm.month} onChange={(event) => setBudgetForm({ ...budgetForm, month: event.target.value })} />
+              <Input type="number" placeholder="Amount" value={budgetForm.amount} onChange={(event) => setBudgetForm({ ...budgetForm, amount: event.target.value })} />
+            </div>
+            <Button variant="outline" onClick={addLine}>Add Line</Button>
+            <div className="max-h-40 overflow-auto rounded border p-2 text-sm">
+              {lines.map((item) => <div key={`${item.accountId}:${item.month}`} className="flex justify-between"><span>M{item.month} {item.accountCode} {item.accountName}</span><b>{formatMoney(item.amount)}</b></div>)}
+            </div>
+            <Button onClick={() => run(() => {
+              const fiscalYear = Number(budgetForm.fiscalYear);
+              return createBudget({
+                name: budgetForm.name,
+                fiscalYear,
+                startDate: `${fiscalYear}-01-01`,
+                endDate: `${fiscalYear}-12-31`,
+                controlMode: budgetForm.controlMode,
+                lines: lines.map(({ accountCode, accountName, ...item }) => item),
+              });
+            }, "Budget created")}>Create Budget</Button>
+          </section>
+          <section className="overflow-hidden rounded-2xl border bg-white">
+            <Table>
+              <TableHeader><TableRow><TableHead>Budget</TableHead><TableHead>Status</TableHead><TableHead>Mode</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {budgets.map((budget) => (
+                  <TableRow key={budget.id}>
+                    <TableCell><b>{budget.name}</b><p className="text-xs">{budget.lines.length} lines</p></TableCell>
+                    <TableCell>{budget.status}</TableCell><TableCell>{budget.controlMode}</TableCell>
+                    <TableCell className="text-right">{formatMoney(budget.lines.reduce((sum, item) => sum + Number(item.amount), 0))}</TableCell>
+                    <TableCell><div className="flex justify-end gap-2">{budget.status === "DRAFT" && <Button size="sm" onClick={() => run(() => approveBudget(budget.id), "Budget approved")}>Approve</Button>}{budget.status === "APPROVED" && <Button size="sm" variant="outline" onClick={() => run(() => approveBudget(budget.id, true), "Budget locked")}>Lock</Button>}<Button size="sm" variant="outline" onClick={async () => setVariance(await getBudgetVariance(budget.id))}>Variance</Button></div></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {variance && <div className="grid grid-cols-4 gap-2 border-t p-4 text-sm"><span>Budget <b>{formatMoney(variance.summary.budget)}</b></span><span>Actual <b>{formatMoney(variance.summary.actual)}</b></span><span>Variance <b>{formatMoney(variance.summary.variance)}</b></span><span>Over <b>{variance.summary.overBudgetLines}</b></span></div>}
+          </section>
+        </div>
+      )}
+
+      {tab === "payroll" && (
+        <>
+          <div className="grid gap-3 sm:grid-cols-4">
+            {[
+              ["Payrolls", payroll.summary.total],
+              ["Unposted", payroll.summary.unposted],
+              ["Accrued", payroll.summary.accrued],
+              ["Paid", payroll.summary.paid],
+            ].map(([label, value]) => <div key={label} className="rounded-xl border bg-white p-4"><p className="text-xs uppercase text-slate-500">{label}</p><b className="text-xl">{value || 0}</b></div>)}
+          </div>
+          <section className="overflow-hidden rounded-2xl border bg-white">
+            <div className="space-y-2 border-b p-4">
+              <Label>Payroll payment source</Label>
+              <PaymentTargetFields value={payrollPayment} onChange={setPayrollPayment} options={options} />
+            </div>
+            <Table>
+              <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Month</TableHead><TableHead className="text-right">Net</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {payroll.items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>{item.employee?.fullName || item.employeeId}</TableCell>
+                    <TableCell>{item.payrollMonth}</TableCell>
+                    <TableCell className="text-right">{formatMoney(item.netSalary)}</TableCell>
+                    <TableCell>{item.accountingStatus}</TableCell>
+                    <TableCell><div className="flex justify-end gap-2">{item.accountingStatus === "UNPOSTED" && <Button size="sm" onClick={() => run(() => accruePayrollAccounting(item.id, { entryDate: `${item.payrollMonth}-28` }), "Payroll accrued")}>Accrue</Button>}{item.accountingStatus === "ACCRUED" && <Button size="sm" variant="outline" onClick={() => run(() => payPayrollAccounting(item.id, { paymentDate: localDate(), ...payrollPayment }), "Payroll paid and reconciled")}>Pay</Button>}</div></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </section>
+        </>
+      )}
+    </div>
+  );
 }
