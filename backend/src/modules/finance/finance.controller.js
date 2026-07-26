@@ -1,5 +1,6 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const accounting = require("./accounting.service");
 const { createAtomicMoneyTransfer } = require("./financeOperations.service");
 
 const toNumber = (value) => Number(value || 0);
@@ -273,6 +274,7 @@ const getExpenses = async (req, res, next) => {
 const createExpense = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
+    await accounting.assertPeriodEditable({ companyId, entryDate: req.body.expenseDate || req.body.date || new Date() });
     const categoryId = req.body.categoryId || (await getOrCreateExpenseCategory(companyId, req.body.category));
 
     const expense = await prisma.expense.create({
@@ -300,6 +302,9 @@ const updateExpense = async (req, res, next) => {
   try {
     const existing = await prisma.expense.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Expense not found" });
+    await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.expenseDate });
+    await accounting.assertSourceMutable({ companyId: req.user.companyId, sourceType: "EXPENSE", sourceId: existing.id });
+    if (req.body.expenseDate || req.body.date) await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: req.body.expenseDate || req.body.date });
 
     const categoryId = req.body.categoryId || (await getOrCreateExpenseCategory(req.user.companyId, req.body.category));
     const data = {
@@ -323,6 +328,8 @@ const deleteExpense = async (req, res, next) => {
   try {
     const existing = await prisma.expense.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Expense not found" });
+    await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.expenseDate });
+    await accounting.assertSourceMutable({ companyId: req.user.companyId, sourceType: "EXPENSE", sourceId: existing.id });
     await prisma.expense.delete({ where: { id: req.params.id } });
     return res.status(200).json({ success: true, message: "Expense deleted successfully" });
   } catch (error) {
@@ -386,6 +393,7 @@ const getIncomes = async (req, res, next) => {
 const createIncome = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
+    await accounting.assertPeriodEditable({ companyId, entryDate: req.body.incomeDate || req.body.date || new Date() });
     const categoryId = req.body.categoryId || (await getOrCreateIncomeCategory(companyId, req.body.category));
 
     const income = await prisma.income.create({
@@ -413,6 +421,9 @@ const updateIncome = async (req, res, next) => {
   try {
     const existing = await prisma.income.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Income not found" });
+    await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.incomeDate });
+    await accounting.assertSourceMutable({ companyId: req.user.companyId, sourceType: "INCOME", sourceId: existing.id });
+    if (req.body.incomeDate || req.body.date) await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: req.body.incomeDate || req.body.date });
 
     const categoryId = req.body.categoryId || (await getOrCreateIncomeCategory(req.user.companyId, req.body.category));
     const data = {
@@ -436,6 +447,8 @@ const deleteIncome = async (req, res, next) => {
   try {
     const existing = await prisma.income.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Income not found" });
+    await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.incomeDate });
+    await accounting.assertSourceMutable({ companyId: req.user.companyId, sourceType: "INCOME", sourceId: existing.id });
     await prisma.income.delete({ where: { id: req.params.id } });
     return res.status(200).json({ success: true, message: "Income deleted successfully" });
   } catch (error) {
@@ -791,140 +804,32 @@ const getFinanceBase = async (companyId, startDate, endDate) => {
 
 const getBalanceSheet = async (req, res, next) => {
   try {
-    const { startDate, endDate } = req.query;
-    const base = await getFinanceBase(req.user.companyId, startDate, endDate);
-    const receivables = toNumber(base.salesAgg._sum.dueAmount);
-    const payables = toNumber(base.purchaseAgg._sum.dueAmount);
-    const assets = base.bankBalance + receivables;
-    const liabilities = payables;
-    const equity = assets - liabilities;
-
-    const items = [
-      { id: "assets-cash", section: "Assets", account: "Cash & Bank", amount: base.bankBalance },
-      { id: "assets-receivable", section: "Assets", account: "Accounts Receivable", amount: receivables },
-      { id: "liabilities-payable", section: "Liabilities", account: "Accounts Payable", amount: payables },
-      { id: "equity-retained", section: "Equity", account: "Retained Earnings", amount: equity },
-    ];
-
-    return res.status(200).json({
-      success: true,
-      message: "Balance sheet fetched successfully",
-      data: { items, summary: { assets, liabilities, equity, balanced: Math.round(assets) === Math.round(liabilities + equity) } },
-    });
-  } catch (error) {
-    next(error);
-  }
+    const statements = await accounting.getFinancialStatements({ companyId: req.user.companyId, userId: req.user.id, ...req.query, autoSync: true });
+    return res.status(200).json({ success: true, message: "Balance sheet fetched successfully", data: statements.balanceSheet });
+  } catch (error) { next(error); }
 };
 
 const getTrialBalance = async (req, res, next) => {
   try {
-    const { startDate, endDate } = req.query;
-    const base = await getFinanceBase(req.user.companyId, startDate, endDate);
-    const revenue = base.income;
-    const expenses = base.expense;
-    const cash = base.bankBalance;
-    const payables = toNumber(base.purchaseAgg._sum.dueAmount);
-    const receivables = toNumber(base.salesAgg._sum.dueAmount);
-
-    const items = [
-      { id: "cash", accountCode: "1001", accountName: "Cash & Bank", debit: cash, credit: 0 },
-      { id: "receivable", accountCode: "1100", accountName: "Accounts Receivable", debit: receivables, credit: 0 },
-      { id: "payable", accountCode: "2001", accountName: "Accounts Payable", debit: 0, credit: payables },
-      { id: "revenue", accountCode: "4001", accountName: "Revenue", debit: 0, credit: revenue },
-      { id: "expense", accountCode: "5001", accountName: "Expenses & Purchases", debit: expenses, credit: 0 },
-    ];
-
-    const totalDebit = items.reduce((sum, item) => sum + toNumber(item.debit), 0);
-    const totalCredit = items.reduce((sum, item) => sum + toNumber(item.credit), 0);
-
-    return res.status(200).json({ success: true, message: "Trial balance fetched successfully", data: { items, summary: { totalDebit, totalCredit, difference: totalDebit - totalCredit } } });
-  } catch (error) {
-    next(error);
-  }
+    const statements = await accounting.getFinancialStatements({ companyId: req.user.companyId, userId: req.user.id, ...req.query, autoSync: true });
+    return res.status(200).json({ success: true, message: "Trial balance fetched successfully", data: statements.trialBalance });
+  } catch (error) { next(error); }
 };
 
 const getCashFlow = async (req, res, next) => {
   try {
-    const { startDate, endDate } = req.query;
-    const base = await getFinanceBase(req.user.companyId, startDate, endDate);
-    const operatingInflow = toNumber(base.salesAgg._sum.paidAmount) + toNumber(base.incomeAgg._sum.amount);
-    const operatingOutflow = toNumber(base.purchaseAgg._sum.paidAmount) + toNumber(base.expenseAgg._sum.amount);
-    const netOperating = operatingInflow - operatingOutflow;
-
-    const items = [
-      { id: "cash-sales", type: "Inflow", activity: "Sales receipts", amount: toNumber(base.salesAgg._sum.paidAmount) },
-      { id: "cash-income", type: "Inflow", activity: "Other income", amount: toNumber(base.incomeAgg._sum.amount) },
-      { id: "cash-purchases", type: "Outflow", activity: "Purchase payments", amount: toNumber(base.purchaseAgg._sum.paidAmount) },
-      { id: "cash-expenses", type: "Outflow", activity: "Operating expenses", amount: toNumber(base.expenseAgg._sum.amount) },
-    ];
-
-    return res.status(200).json({ success: true, message: "Cash flow fetched successfully", data: { items, summary: { inflow: operatingInflow, outflow: operatingOutflow, netCashFlow: netOperating } } });
-  } catch (error) {
-    next(error);
-  }
+    const statements = await accounting.getFinancialStatements({ companyId: req.user.companyId, userId: req.user.id, ...req.query, autoSync: true });
+    return res.status(200).json({ success: true, message: "Cash flow fetched successfully", data: statements.cashFlow });
+  } catch (error) { next(error); }
 };
 
 const getAccountStatement = async (req, res, next) => {
   try {
-    const { search = "", startDate, endDate, page = 1, limit = 10 } = req.query;
-    const companyId = req.user.companyId;
-    const safePage = Math.max(Number(page || 1), 1);
-    const safeLimit = Math.max(Number(limit || 10), 1);
-    const offset = (safePage - 1) * safeLimit;
-
-    const start = startDate ? new Date(startDate) : new Date("1970-01-01");
-    const end = endDate ? new Date(endDate) : new Date("2999-12-31");
-    end.setHours(23, 59, 59, 999);
-    const pattern = `%${search}%`;
-
-    const rows = await prisma.$queryRawUnsafe(
-      `
-      WITH ledger AS (
-        SELECT "id", "incomeDate" AS "date", "source" AS "description", 'Income' AS "type", "amount" AS "credit", 0::numeric AS "debit" FROM "Income" WHERE "companyId"=$1 AND "incomeDate" BETWEEN $2 AND $3
-        UNION ALL
-        SELECT "id", "expenseDate" AS "date", COALESCE("description", "vendor", 'Expense') AS "description", 'Expense' AS "type", 0::numeric AS "credit", "amount" AS "debit" FROM "Expense" WHERE "companyId"=$1 AND "expenseDate" BETWEEN $2 AND $3
-        UNION ALL
-        SELECT "id", "createdAt" AS "date", COALESCE("invoiceNo", "transactionNo", 'Sale') AS "description", 'Sale' AS "type", "grandTotal" AS "credit", 0::numeric AS "debit" FROM "Sale" WHERE "companyId"=$1 AND "createdAt" BETWEEN $2 AND $3
-        UNION ALL
-        SELECT "id", "createdAt" AS "date", COALESCE("referenceNo", 'Purchase') AS "description", 'Purchase' AS "type", 0::numeric AS "credit", "totalAmount" AS "debit" FROM "Purchase" WHERE "companyId"=$1 AND "createdAt" BETWEEN $2 AND $3
-      )
-      SELECT * FROM ledger WHERE "description" ILIKE $4 OR "type" ILIKE $4 ORDER BY "date" DESC LIMIT $5 OFFSET $6
-      `,
-      companyId,
-      start,
-      end,
-      pattern,
-      safeLimit,
-      offset
-    );
-
-    const countRows = await prisma.$queryRawUnsafe(
-      `
-      WITH ledger AS (
-        SELECT "id", "incomeDate" AS "date", "source" AS "description", 'Income' AS "type", "amount" AS "credit", 0::numeric AS "debit" FROM "Income" WHERE "companyId"=$1 AND "incomeDate" BETWEEN $2 AND $3
-        UNION ALL
-        SELECT "id", "expenseDate" AS "date", COALESCE("description", "vendor", 'Expense') AS "description", 'Expense' AS "type", 0::numeric AS "credit", "amount" AS "debit" FROM "Expense" WHERE "companyId"=$1 AND "expenseDate" BETWEEN $2 AND $3
-        UNION ALL
-        SELECT "id", "createdAt" AS "date", COALESCE("invoiceNo", "transactionNo", 'Sale') AS "description", 'Sale' AS "type", "grandTotal" AS "credit", 0::numeric AS "debit" FROM "Sale" WHERE "companyId"=$1 AND "createdAt" BETWEEN $2 AND $3
-        UNION ALL
-        SELECT "id", "createdAt" AS "date", COALESCE("referenceNo", 'Purchase') AS "description", 'Purchase' AS "type", 0::numeric AS "credit", "totalAmount" AS "debit" FROM "Purchase" WHERE "companyId"=$1 AND "createdAt" BETWEEN $2 AND $3
-      )
-      SELECT COUNT(*)::int AS total, COALESCE(SUM("debit"),0)::numeric AS debit, COALESCE(SUM("credit"),0)::numeric AS credit FROM ledger WHERE "description" ILIKE $4 OR "type" ILIKE $4
-      `,
-      companyId,
-      start,
-      end,
-      pattern
-    );
-
-    const items = rows.map(normalizeRow);
-    const totalDebit = toNumber(countRows?.[0]?.debit);
-    const totalCredit = toNumber(countRows?.[0]?.credit);
-
-    return res.status(200).json({ success: true, message: "Account statement fetched successfully", data: { items, summary: { totalDebit, totalCredit, balance: totalCredit - totalDebit }, pagination: getPagination(safePage, safeLimit, Number(countRows?.[0]?.total || 0)) } });
-  } catch (error) {
-    next(error);
-  }
+    await accounting.syncAccounting({ companyId: req.user.companyId, userId: req.user.id, limit: 1000 });
+    const ledger = await accounting.getGeneralLedger({ companyId: req.user.companyId, ...req.query });
+    const items = ledger.items.map((item) => ({ ...item, type: item.sourceType || "Journal", description: `${item.entryNo} - ${item.description}` }));
+    return res.status(200).json({ success: true, message: "Account statement fetched successfully", data: { ...ledger, items } });
+  } catch (error) { next(error); }
 };
 
 module.exports = {

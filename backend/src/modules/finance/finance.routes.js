@@ -45,7 +45,35 @@ const {
   voidJournalEntry,
 } = require("./financeOperations.controller");
 
+
+const {
+  getAccounts,
+  createAccount,
+  updateAccount,
+  getFiscalPeriods,
+  createFiscalPeriod,
+  closeFiscalPeriod,
+  reopenFiscalPeriod,
+  lockFiscalPeriod,
+  syncAccounting,
+  getStatements,
+  getGeneralLedger,
+} = require("./accounting.controller");
+
 const router = express.Router();
+
+
+router.get("/accounts", auth, permission("finance.view"), getAccounts);
+router.post("/accounts", auth, permission("finance.create"), createAccount);
+router.put("/accounts/:id", auth, permission("finance.update"), updateAccount);
+router.get("/fiscal-periods", auth, permission("finance.view"), getFiscalPeriods);
+router.post("/fiscal-periods", auth, permission("finance.create"), createFiscalPeriod);
+router.post("/fiscal-periods/:id/close", auth, permission("finance.update"), closeFiscalPeriod);
+router.post("/fiscal-periods/:id/reopen", auth, permission("finance.update"), reopenFiscalPeriod);
+router.post("/fiscal-periods/:id/lock", auth, permission("finance.update"), lockFiscalPeriod);
+router.post("/accounting/sync", auth, permission("finance.update"), syncAccounting);
+router.get("/financial-statements", auth, permission("finance.view"), getStatements);
+router.get("/general-ledger", auth, permission("finance.view"), getGeneralLedger);
 
 router.get("/options", auth, permission("finance.view"), getFinanceOptions);
 
