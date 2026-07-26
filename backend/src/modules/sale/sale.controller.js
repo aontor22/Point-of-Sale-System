@@ -1,5 +1,6 @@
 const prisma = require("../../config/prisma");
 const { executeReturnExchange } = require("./returnExchange.service");
+const accounting = require("../finance/accounting.service");
 
 const SALE_INCLUDE = {
   store: true,
@@ -664,6 +665,8 @@ const updateSaleStatus = async (req, res, next) => {
         message: "Sale not found",
       });
     }
+
+    await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existingSale.createdAt });
 
     const allowedTargets = SAFE_STATUS_TRANSITIONS[existingSale.status] || new Set();
 

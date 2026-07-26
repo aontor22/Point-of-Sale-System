@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const prisma = require("../../config/prisma");
+const accounting = require("../finance/accounting.service");
 
 const money = (value) => Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
 const asPositiveInt = (value) => {
@@ -236,6 +237,7 @@ const executeReturnExchange = async ({
   returnAll = false,
 }) => {
   const normalizedRequestId = String(requestId || "").trim();
+  await accounting.assertPeriodEditable({ companyId, entryDate: new Date() });
   const normalizedReason = String(reason || "").trim();
   if (normalizedRequestId.length < 8 || normalizedRequestId.length > 120) {
     throw createHttpError(400, "A valid requestId between 8 and 120 characters is required");
