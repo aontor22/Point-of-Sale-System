@@ -7,8 +7,8 @@ The application covers POS checkout, FIFO inventory, sales, purchases, finance, 
 ## Live Deployment
 
 - Frontend: [point-of-sale-system-hazel.vercel.app](https://point-of-sale-system-hazel.vercel.app/)
-- Backend: [point-of-sale-system-edrv.onrender.com](https://point-of-sale-system-edrv.onrender.com/)
-- Readiness: [point-of-sale-system-edrv.onrender.com/api/health/ready](https://point-of-sale-system-edrv.onrender.com/api/health/ready)
+- Backend: [point-of-sale-system-edrw.onrender.com](https://point-of-sale-system-edrw.onrender.com/)
+- Readiness: [point-of-sale-system-edrw.onrender.com/api/health/ready](https://point-of-sale-system-edrw.onrender.com/api/health/ready)
 
 Production API documentation is disabled by default. Run the backend locally to use Swagger at http://localhost:5000/api/docs.
 
