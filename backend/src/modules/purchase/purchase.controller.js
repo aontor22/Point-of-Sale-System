@@ -2,6 +2,7 @@ const prisma = require("../../config/prisma");
 const {
   completePurchaseReturn: completePurchaseReturnOperation,
 } = require("./purchaseReturn.service");
+const accounting = require("../finance/accounting.service");
 
 const PURCHASE_INCLUDE = {
   supplier: true,
@@ -938,6 +939,7 @@ const updatePurchase = async (req, res, next) => {
         message: "Purchase not found",
       });
     }
+    await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.createdAt });
 
     const nextSupplierId =
       supplierId !== undefined ? supplierId || null : existing.supplierId;
@@ -1182,6 +1184,7 @@ const deletePurchase = async (req, res, next) => {
       select: {
         id: true,
         status: true,
+        createdAt: true,
       },
     });
 
@@ -1191,6 +1194,8 @@ const deletePurchase = async (req, res, next) => {
         message: "Purchase not found",
       });
     }
+
+    await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.createdAt });
 
     if (["RECEIVED", "PARTIALLY_RETURNED", "RETURNED"].includes(existing.status)) {
       return res.status(400).json({
@@ -1873,6 +1878,8 @@ const updatePurchaseReturn = async (req, res, next) => {
         message: "A completed purchase return cannot be edited",
       });
     }
+    await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.returnDate });
+    if (req.body.returnDate) await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: req.body.returnDate });
 
     const nextStatus = req.body.status
       ? normalizePurchaseReturnStatus(req.body.status)
@@ -1987,6 +1994,7 @@ const deletePurchaseReturn = async (req, res, next) => {
           "A completed purchase return cannot be deleted because it has stock, payment and audit history",
       });
     }
+    await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.returnDate });
 
     await prisma.purchaseReturn.delete({ where: { id: req.params.id } });
     return res.status(200).json({
@@ -2000,6 +2008,8 @@ const deletePurchaseReturn = async (req, res, next) => {
 
 const completePurchaseReturn = async (req, res, next) => {
   try {
+    const pendingReturn = await prisma.purchaseReturn.findFirst({ where: { id: req.params.id, companyId: req.user.companyId }, select: { returnDate: true } });
+    if (pendingReturn) await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: pendingReturn.returnDate });
     const result = await completePurchaseReturnOperation({
       companyId: req.user.companyId,
       userId: req.user.id,
