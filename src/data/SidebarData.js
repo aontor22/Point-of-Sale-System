@@ -196,6 +196,7 @@ export const sidebarData = [
             { name: "Account Statement", icon: TbFileInfinity, path: "/finance/account-statement" },
             { name: "Party Ledger", icon: BookOpenCheck, path: "/finance/party-ledger" },
             { name: "Finance Operations", icon: WalletCards, path: "/finance/operations" },
+            { name: "Accounting Control", icon: BookOpenCheck, path: "/finance/accounting" },
         ]
     },
     {
