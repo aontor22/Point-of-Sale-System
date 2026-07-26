@@ -137,6 +137,13 @@ export default function POS2() {
     setWarehouseId,
     paymentMethod,
     setPaymentMethod,
+    paymentMethods,
+    posSettings,
+    taxSettings,
+    mobileSettings,
+    customFieldSettings,
+    invoiceCustomFieldValue,
+    setInvoiceCustomFieldValue,
     orderType,
     setOrderType,
     cartArray,
@@ -307,15 +314,17 @@ export default function POS2() {
                     {item.label}
                   </Button>
                 ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-10 gap-2 border-blue-200 text-blue-600 hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/40"
-                  onClick={openScanner}
-                >
-                  <Barcode className="h-4 w-4" />
-                  Scan
-                </Button>
+                {mobileSettings.cameraScanner ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 gap-2 border-blue-200 text-blue-600 hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/40"
+                    onClick={openScanner}
+                  >
+                    <Barcode className="h-4 w-4" />
+                    Scan
+                  </Button>
+                ) : null}
               </div>
             </div>
           </div>
@@ -409,6 +418,13 @@ export default function POS2() {
           clearPromotions={clearPromotions}
           paymentMethod={paymentMethod}
           setPaymentMethod={setPaymentMethod}
+          paymentMethods={paymentMethods}
+          posSettings={posSettings}
+          taxSettings={taxSettings}
+          mobileSettings={mobileSettings}
+          customFieldSettings={customFieldSettings}
+          invoiceCustomFieldValue={invoiceCustomFieldValue}
+          setInvoiceCustomFieldValue={setInvoiceCustomFieldValue}
           saving={saving}
           incrementQty={incrementQty}
           decrementQty={decrementQty}
@@ -418,12 +434,14 @@ export default function POS2() {
         />
       </div>
 
-      <PosScannerModal
-        open={scannerOpen}
-        onClose={() => setScannerOpen(false)}
-        onScanSuccess={handleScanResult}
-        revealKey={scannerRevealKey}
-      />
+      {mobileSettings.cameraScanner ? (
+        <PosScannerModal
+          open={scannerOpen}
+          onClose={() => setScannerOpen(false)}
+          onScanSuccess={handleScanResult}
+          revealKey={scannerRevealKey}
+        />
+      ) : null}
 
       <Footer />
     </div>

@@ -10,6 +10,7 @@ import PosSyncStatus from "@/components/ui/pos/PosSyncStatus";
 import CategoryCard from "@/components/ui/pos/Pos2Card";
 import ProductCard from "@/components/ui/pos/Pos3ProductCard";
 import { usePosRegister } from "./logic/usePosRegister";
+import { formatAppDate } from "@/utils/dateTime";
 
 export default function POS3() {
   const [scannerOpen, setScannerOpen] = React.useState(false);
@@ -45,6 +46,13 @@ export default function POS3() {
     setWarehouseId,
     paymentMethod,
     setPaymentMethod,
+    paymentMethods,
+    posSettings,
+    taxSettings,
+    mobileSettings,
+    customFieldSettings,
+    invoiceCustomFieldValue,
+    setInvoiceCustomFieldValue,
     cartArray,
     productCount,
     subTotal,
@@ -68,11 +76,7 @@ export default function POS3() {
   } = usePosRegister();
 
   const name = "Udoy Chowdhury";
-  const currentdate = new Date().toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const currentdate = formatAppDate();
 
   return (
     <div className="space-y-6">
@@ -111,12 +115,14 @@ export default function POS3() {
               onClick={() => setActiveCategoryIndex(0)}
             />
 
-            <ButtonComponent
-              title="Scan"
-              className="ml-2 bg-blue-600 text-white gap-2 hover:bg-orange-600"
-              icon={<Barcode size={16} />}
-              onClick={openScanner}
-            />
+            {mobileSettings.cameraScanner ? (
+              <ButtonComponent
+                title="Scan"
+                className="ml-2 bg-blue-600 text-white gap-2 hover:bg-orange-600"
+                icon={<Barcode size={16} />}
+                onClick={openScanner}
+              />
+            ) : null}
           </div>
 
           <div className="flex flex-wrap gap-3">
@@ -172,6 +178,13 @@ export default function POS3() {
             setWarehouseId={setWarehouseId}
             paymentMethod={paymentMethod}
             setPaymentMethod={setPaymentMethod}
+            paymentMethods={paymentMethods}
+            posSettings={posSettings}
+            taxSettings={taxSettings}
+            mobileSettings={mobileSettings}
+            customFieldSettings={customFieldSettings}
+            invoiceCustomFieldValue={invoiceCustomFieldValue}
+            setInvoiceCustomFieldValue={setInvoiceCustomFieldValue}
             cartArray={cartArray}
             productCount={productCount}
             subTotal={subTotal}
@@ -195,12 +208,14 @@ export default function POS3() {
         </div>
       </div>
 
-      <PosScannerModal
-        open={scannerOpen}
-        onClose={() => setScannerOpen(false)}
-        onScanSuccess={handleScanResult}
-        revealKey={scannerRevealKey}
-      />
+      {mobileSettings.cameraScanner ? (
+        <PosScannerModal
+          open={scannerOpen}
+          onClose={() => setScannerOpen(false)}
+          onScanSuccess={handleScanResult}
+          revealKey={scannerRevealKey}
+        />
+      ) : null}
 
       <Footer />
     </div>

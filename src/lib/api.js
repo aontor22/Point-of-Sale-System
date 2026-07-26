@@ -16,7 +16,7 @@ export const getApiOrigin = () => {
 
   try {
     return new URL(apiBaseUrl, typeof window !== "undefined" ? window.location.origin : undefined).origin;
-  } catch (_error) {
+  } catch {
     return "";
   }
 };
@@ -80,7 +80,7 @@ const getRequestPath = (config = {}) => {
   try {
     const parsed = new URL(url, config.baseURL || window.location.origin);
     return parsed.pathname.replace(/^\/api/, "");
-  } catch (_error) {
+  } catch {
     return url.split("?")[0].replace(/^\/api/, "");
   }
 };
@@ -140,6 +140,25 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
+    if (
+      error.response?.status === 503 &&
+      error.response?.data?.code === "MAINTENANCE_MODE" &&
+      typeof window !== "undefined"
+    ) {
+      const maintenance = {
+        message: error.response?.data?.message || "The system is under maintenance.",
+        endTime: error.response?.data?.endTime || "",
+      };
+      window.sessionStorage.setItem(
+        "zensoft:maintenance",
+        JSON.stringify(maintenance)
+      );
+
+      if (window.location.pathname !== "/maintenance") {
+        window.location.replace("/maintenance");
+      }
+    }
+
     if (error.response?.status === 401) {
       localStorage.removeItem("zensoft_pos_token");
       localStorage.removeItem("zensoft_pos_user");

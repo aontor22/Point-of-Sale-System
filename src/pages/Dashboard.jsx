@@ -3,7 +3,7 @@ import AlertBar from "@/components/ui/AlertBar";
 import OverallInformation from "@/components/view/OverallInformationView";
 import StatsGrid from "@/components/ui/StatsGrid";
 import SalesPurchaseCard from "@/components/ui/SalesPurchaseCard";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ProductsView from "@/components/view/ProductsView";
 import Footer from "@/components/ui/Footer";
@@ -12,6 +12,7 @@ import SalesStaticsCard from "@/components/ui/SalesStaticsCard";
 import RecentTransactionsCard from "@/components/ui/RecentTransactionsCard";
 import { getAdminDashboard } from "@/services/dashboardService";
 import ProductsDate from "@/components/ui/ProductsDate";
+import { useDashboardAutoRefresh } from "@/hooks/useDashboardAutoRefresh";
 
 const transactionRoutes = {
   Sale: "/sales/sales/online-orders",
@@ -26,6 +27,16 @@ const statsRoutes = {
   salesReturn: "/sales/sales-return",
   salesPayment: "/sales/invoice",
   purchaseReturn: "/purchases/purchases-return",
+};
+
+const formatDateParam = (date) => {
+  if (!date) return undefined;
+
+  const yearValue = date.getFullYear();
+  const monthValue = String(date.getMonth() + 1).padStart(2, "0");
+  const dayValue = String(date.getDate()).padStart(2, "0");
+
+  return `${yearValue}-${monthValue}-${dayValue}`;
 };
 
 const Dashboard = () => {
@@ -45,17 +56,7 @@ const Dashboard = () => {
   const [dateRange, setDateRange] = useState([null, null]);
   const [startDate, endDate] = dateRange;
 
-  const formatDateParam = (date) => {
-    if (!date) return undefined;
-
-    const yearValue = date.getFullYear();
-    const monthValue = String(date.getMonth() + 1).padStart(2, "0");
-    const dayValue = String(date.getDate()).padStart(2, "0");
-
-    return `${yearValue}-${monthValue}-${dayValue}`;
-  };
-
-  const loadDashboard = async () => {
+  const loadDashboard = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -78,10 +79,6 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadDashboard();
   }, [
     year,
     salesPurchaseRange,
@@ -93,6 +90,12 @@ const Dashboard = () => {
     startDate,
     endDate,
   ]);
+
+  useDashboardAutoRefresh(loadDashboard);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   const header = dashboardData.header || {};
   const products = dashboardData.products || {};

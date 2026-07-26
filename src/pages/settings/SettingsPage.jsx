@@ -13,6 +13,7 @@ import {
   Activity,
   FileCheck2,
   History,
+  MailCheck,
   RefreshCw,
   RotateCcw,
   Save,
@@ -31,6 +32,7 @@ import {
   getSettingsPage,
   getCloudinaryUsage,
   resetSettingsPage,
+  testSettingsEmail,
   updateSettingsPage,
 } from "@/services/settingsService";
 import { useCurrency } from "@/context/CurrencyContext";
@@ -71,7 +73,7 @@ const toBooleanValue = (value, fallback = false) => {
 const cacheFooterSettings = (settings = {}) => {
   try {
     window.localStorage.setItem(FOOTER_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-  } catch (_error) {
+  } catch {
     // Local storage is optional; the API remains the source of truth.
   }
 };
@@ -81,6 +83,7 @@ const isCurrencySettingsPage = (sectionKey, pageKey) => sectionKey === "financia
 const isLocalizationSettingsPage = (sectionKey, pageKey) => sectionKey === "general" && pageKey === "localization";
 const isBackupSettingsPage = (sectionKey, pageKey) => sectionKey === "system" && pageKey === "backup";
 const isCloudinaryUsagePage = (sectionKey, pageKey) => sectionKey === "system" && pageKey === "cloudinary-usage";
+const isEmailSettingsPage = (sectionKey, pageKey) => sectionKey === "system" && pageKey === "email";
 
 const formatBytes = (value) => {
   const bytes = Number(value || 0);
@@ -441,6 +444,7 @@ export default function SettingsPage() {
   const [values, setValues] = useState(() => getDefaultValues(page));
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [testingEmail, setTestingEmail] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
   const [backupCompanies, setBackupCompanies] = useState([]);
   const [selectedBackupCompanyId, setSelectedBackupCompanyId] = useState("");
@@ -820,6 +824,42 @@ export default function SettingsPage() {
     }
   };
 
+  const handleTestEmail = async () => {
+    if (!canUpdateSettings) {
+      appToast.error(t("You do not have permission to update settings"));
+      return;
+    }
+
+    try {
+      setTestingEmail(true);
+      const payloadValues = normalizeSettingsForPage(
+        fields,
+        values,
+        getDefaultValues(page)
+      );
+      const response = await updateSettingsPage(section.key, page.key, {
+        settings: payloadValues,
+        fields,
+      });
+      setValues(
+        normalizeSettingsForPage(
+          fields,
+          response?.settings || payloadValues,
+          getDefaultValues(page)
+        )
+      );
+      await testSettingsEmail();
+      appToast.success(t("SMTP settings saved and test email sent"));
+    } catch (error) {
+      console.error("Failed to test SMTP settings", error);
+      appToast.error(
+        error?.response?.data?.message || t("Failed to send SMTP test email")
+      );
+    } finally {
+      setTestingEmail(false);
+    }
+  };
+
   const handleReset = async () => {
     if (!canUpdateSettings) {
       appToast.error(t("You do not have permission to reset settings"));
@@ -900,6 +940,18 @@ export default function SettingsPage() {
                 className="hidden"
               />
             </label>
+          )}
+
+          {isEmailSettingsPage(section.key, page.key) && canUpdateSettings && (
+            <button
+              type="button"
+              onClick={handleTestEmail}
+              disabled={loading || saving || testingEmail}
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-900/60 dark:bg-slate-900"
+            >
+              <MailCheck className={`h-4 w-4 ${testingEmail ? "animate-pulse" : ""}`} />
+              {testingEmail ? t("Testing SMTP...") : t("Save & Test Email")}
+            </button>
           )}
 
           {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (

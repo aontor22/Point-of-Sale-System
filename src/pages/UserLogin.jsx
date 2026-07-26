@@ -12,6 +12,8 @@ import logo from "@/assets/image1.png";
 import user from "@/assets/user.svg";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getLoginUserPreview, loginUser } from "../services/authService";
+import { getSettingsPage } from "@/services/settingsService";
+import { getDefaultLandingPath } from "@/utils/runtimeSettings";
 
 export default function UserLogin() {
   const navigate = useNavigate();
@@ -21,11 +23,11 @@ export default function UserLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(location.state?.message || "");
   const [showPassword, setShowPassword] = useState(false);
   const [loginPreviewUser, setLoginPreviewUser] = useState(null);
 
-  const redirectTo = location.state?.from?.pathname || "/dashboard/admin";
+  const requestedRedirect = location.state?.from?.pathname || "";
 
   const previewAvatar = useMemo(
     () => loginPreviewUser?.avatar || user,
@@ -75,7 +77,7 @@ export default function UserLogin() {
         if (isActive) {
           setLoginPreviewUser(previewUser);
         }
-      } catch (_error) {
+      } catch {
         if (isActive) {
           setLoginPreviewUser(null);
         }
@@ -107,7 +109,23 @@ export default function UserLogin() {
 
       await loginUser(email.trim(), password);
 
-      navigate(redirectTo, { replace: true });
+      let redirectTo = requestedRedirect;
+      if (!redirectTo) {
+        try {
+          const [basic, pos] = await Promise.all([
+            getSettingsPage("app", "basic"),
+            getSettingsPage("app", "pos-settings"),
+          ]);
+          redirectTo = getDefaultLandingPath(
+            basic?.settings || {},
+            pos?.settings || {}
+          );
+        } catch {
+          redirectTo = "/dashboard/admin";
+        }
+      }
+
+      navigate(redirectTo || "/dashboard/admin", { replace: true });
     } catch (err) {
       setError(
         err.response?.data?.message ||

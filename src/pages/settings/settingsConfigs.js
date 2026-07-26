@@ -222,6 +222,8 @@ export const SETTINGS_SECTIONS = [
         { key: "smtpPort", label: "SMTP Port", type: "number", defaultValue: 587 },
         { key: "smtpUsername", label: "SMTP Username", type: "text", defaultValue: "" },
         { key: "smtpPassword", label: "SMTP Password", type: "password", defaultValue: "" },
+        { key: "smtpFromName", label: "From Name", type: "text", defaultValue: "Zensoft POS" },
+        { key: "smtpFromEmail", label: "From Email", type: "email", defaultValue: "" },
       ] }] },
       { key: "audit-log", title: "Audit Log", description: "Control audit tracking and retention.", groups: [{ title: "Audit", fields: [
         { key: "enableAuditLog", label: "Enable Audit Log", type: "switch", defaultValue: true },

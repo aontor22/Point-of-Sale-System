@@ -3,6 +3,7 @@ import {
   Routes,
   Route,
   useLocation,
+  useNavigate,
   Navigate,
   Outlet,
 } from "react-router-dom";
@@ -19,6 +20,13 @@ import { CurrencyProvider } from "@/context/CurrencyContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 
 import { logoutUser } from "@/services/authService";
+import { getSettingsPage } from "@/services/settingsService";
+import {
+  mergeRuntimeSettings,
+  toSettingBoolean,
+  toSettingNumber,
+} from "@/utils/runtimeSettings";
+import { setLocaleSettings } from "@/utils/dateTime";
 
 import { Toaster } from "sonner";
 import AppErrorBoundary from "@/components/common/AppErrorBoundary";
@@ -164,7 +172,168 @@ function LogoutHandler() {
 
 function AppLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [appSettings, setAppSettings] = useState({
+    basic: {
+      appName: "Zensoft POS",
+      sessionTimeout: 60,
+      autoRefreshDashboard: true,
+    },
+    appearance: {
+      defaultTheme: "Light",
+      sidebarMode: "Expanded",
+      compactTable: false,
+      showAnimations: true,
+    },
+  });
   const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadAppSettings = async () => {
+      try {
+        const [basicResponse, appearanceResponse, localizationResponse] =
+          await Promise.all([
+            getSettingsPage("app", "basic"),
+            getSettingsPage("app", "appearance"),
+            getSettingsPage("general", "localization"),
+          ]);
+
+        if (!mounted) return;
+
+        const basicValues = mergeRuntimeSettings(
+          basicResponse?.settings || {},
+          {
+            appName: "Zensoft POS",
+            defaultLanding: "Dashboard",
+            sessionTimeout: 60,
+            autoRefreshDashboard: true,
+          }
+        );
+        const appearanceValues = mergeRuntimeSettings(
+          appearanceResponse?.settings || {},
+          {
+            defaultTheme: "Light",
+            sidebarMode: "Expanded",
+            compactTable: false,
+            showAnimations: true,
+          }
+        );
+        const basic = {
+          appName: String(basicValues.appName || "Zensoft POS"),
+          defaultLanding: basicValues.defaultLanding || "Dashboard",
+          sessionTimeout: toSettingNumber(
+            basicValues.sessionTimeout,
+            60,
+            1,
+            1440
+          ),
+          autoRefreshDashboard: toSettingBoolean(
+            basicValues.autoRefreshDashboard,
+            true
+          ),
+        };
+        const appearance = {
+          defaultTheme: appearanceValues.defaultTheme || "Light",
+          sidebarMode: appearanceValues.sidebarMode || "Expanded",
+          compactTable: toSettingBoolean(
+            appearanceValues.compactTable,
+            false
+          ),
+          showAnimations: toSettingBoolean(
+            appearanceValues.showAnimations,
+            true
+          ),
+        };
+        const nextSettings = { basic, appearance };
+
+        setAppSettings(nextSettings);
+        setSidebarCollapsed(appearance.sidebarMode === "Collapsed");
+        setLocaleSettings(localizationResponse?.settings || {});
+
+        document.title = basic.appName;
+        document.documentElement.classList.toggle(
+          "app-compact-tables",
+          appearance.compactTable
+        );
+        document.documentElement.classList.toggle(
+          "app-no-animations",
+          !appearance.showAnimations
+        );
+
+        const configuredTheme = String(appearance.defaultTheme).toLowerCase();
+        document.documentElement.dataset.defaultTheme = configuredTheme;
+        if (!window.localStorage.getItem("theme")) {
+          const dark =
+            configuredTheme === "dark" ||
+            (configuredTheme === "system" &&
+              window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", Boolean(dark));
+        }
+
+        window.__zensoftAppSettings = nextSettings;
+        window.dispatchEvent(
+          new CustomEvent("zensoft:app-settings", {
+            detail: nextSettings,
+          })
+        );
+      } catch (error) {
+        console.error("Failed to load app runtime settings", error);
+      }
+    };
+
+    loadAppSettings();
+    window.addEventListener("zensoft:settings-refresh", loadAppSettings);
+
+    return () => {
+      mounted = false;
+      window.removeEventListener("zensoft:settings-refresh", loadAppSettings);
+    };
+  }, []);
+
+  useEffect(() => {
+    let idleTimer;
+    let loggingOut = false;
+    const timeoutMs =
+      Number(appSettings.basic.sessionTimeout || 60) * 60 * 1000;
+
+    const expireSession = async () => {
+      if (loggingOut) return;
+      loggingOut = true;
+      try {
+        await logoutUser();
+      } finally {
+        navigate("/login", {
+          replace: true,
+          state: { message: "Your session expired due to inactivity." },
+        });
+      }
+    };
+
+    const resetIdleTimer = () => {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(expireSession, timeoutMs);
+    };
+
+    const activityEvents = [
+      "pointerdown",
+      "keydown",
+      "touchstart",
+      "scroll",
+    ];
+    activityEvents.forEach((eventName) =>
+      window.addEventListener(eventName, resetIdleTimer, { passive: true })
+    );
+    resetIdleTimer();
+
+    return () => {
+      window.clearTimeout(idleTimer);
+      activityEvents.forEach((eventName) =>
+        window.removeEventListener(eventName, resetIdleTimer)
+      );
+    };
+  }, [appSettings.basic.sessionTimeout, navigate]);
 
   const POS_LAYOUT_PATHS = [
     "/sales/pos/pos-1",

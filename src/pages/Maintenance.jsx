@@ -6,6 +6,15 @@ import { useNavigate } from "react-router-dom";
 
 export default function MaintenancePage() {
     const navigate = useNavigate();
+    let maintenance = {};
+
+    try {
+        maintenance = JSON.parse(
+            window.sessionStorage.getItem("zensoft:maintenance") || "{}"
+        );
+    } catch {
+        maintenance = {};
+    }
 
     const handleDashboard = (e) => {
         e.preventDefault();
@@ -29,10 +38,14 @@ export default function MaintenancePage() {
                             We are Under Maintenance
                         </h2>
                         <p className="text-slate-600 text-base font-medium font-['Nunito_Sans'] leading-6">
-                            Sorry for any inconvenience caused, we have almost done
-                            <br />
-                            Will get back soon!
+                            {maintenance.message ||
+                                "We are improving the system. Please check back soon."}
                         </p>
+                        {maintenance.endTime ? (
+                            <p className="text-sm font-medium text-slate-500">
+                                Expected end time: {maintenance.endTime}
+                            </p>
+                        ) : null}
 
                         <Button
                             onClick={handleDashboard}

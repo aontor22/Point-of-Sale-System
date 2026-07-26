@@ -12,6 +12,11 @@ import {
   getCreateProductOptions,
 } from "@/services/productService";
 import { appToast } from "@/components/ui/AppToast";
+import { getSettingsPage } from "@/services/settingsService";
+import {
+  mergeRuntimeSettings,
+  toSettingBoolean,
+} from "@/utils/runtimeSettings";
 
 
 const appendFormValue = (formData, key, value) => {
@@ -19,7 +24,17 @@ const appendFormValue = (formData, key, value) => {
   formData.append(key, value);
 };
 
-const buildProductPayload = (productInfo, pricing, customs, images) => {
+const buildProductPayload = (
+  productInfo,
+  pricing,
+  customs,
+  images,
+  customFieldSettings
+) => {
+  const { customFieldValue, ...operationalCustoms } = customs;
+  const customFieldLabel = String(
+    customFieldSettings.productCustomField || ""
+  ).trim();
   const payload = {
     ...productInfo,
     ...pricing,
@@ -28,8 +43,16 @@ const buildProductPayload = (productInfo, pricing, customs, images) => {
     costPrice: Number(pricing.costPrice || 0),
     price: Number(pricing.price || 0),
     discountValue: pricing.discountValue || null,
-    ...customs,
+    ...operationalCustoms,
     warrantyId: customs.warrantyId || null,
+    customFields:
+      customFieldSettings.enableCustomFields &&
+      customFieldLabel &&
+      String(customFieldValue || "").trim()
+        ? JSON.stringify({
+            [customFieldLabel]: String(customFieldValue).trim(),
+          })
+        : null,
     status: true,
   };
 
@@ -90,6 +113,11 @@ export default function AddProductView() {
     manufacturer: "",
     manufacturedDate: "",
     expiryDate: "",
+    customFieldValue: "",
+  });
+  const [customFieldSettings, setCustomFieldSettings] = useState({
+    enableCustomFields: false,
+    productCustomField: "",
   });
 
   const [options, setOptions] = useState({
@@ -109,8 +137,25 @@ export default function AddProductView() {
     const loadOptions = async () => {
       try {
         setOptionsLoading(true);
-        const data = await getCreateProductOptions();
+        const [data, customFieldResponse] = await Promise.all([
+          getCreateProductOptions(),
+          getSettingsPage("other", "custom-fields").catch(() => null),
+        ]);
         setOptions(data);
+        const customFields = mergeRuntimeSettings(
+          customFieldResponse?.settings || {},
+          {
+            enableCustomFields: false,
+            productCustomField: "",
+          }
+        );
+        setCustomFieldSettings({
+          enableCustomFields: toSettingBoolean(
+            customFields.enableCustomFields,
+            false
+          ),
+          productCustomField: String(customFields.productCustomField || "").trim(),
+        });
       } catch (error) {
         console.error("Failed to load product options", error);
       } finally {
@@ -134,7 +179,13 @@ export default function AddProductView() {
   const onSubmit = async (e) => {
     e.preventDefault();
 
-    const payload = buildProductPayload(productInfo, pricing, customs, images);
+    const payload = buildProductPayload(
+      productInfo,
+      pricing,
+      customs,
+      images,
+      customFieldSettings
+    );
 
     try {
       setLoading(true);
@@ -169,6 +220,8 @@ export default function AddProductView() {
         onChange={setCustoms}
         warranties={options.warranties}
         optionsLoading={optionsLoading}
+        enableConfiguredField={customFieldSettings.enableCustomFields}
+        configuredFieldLabel={customFieldSettings.productCustomField}
       />
 
       <div className="flex items-center justify-end gap-3">

@@ -124,6 +124,21 @@
   display: none;
 }
 
+.app-compact-tables table th,
+.app-compact-tables table td {
+  padding-top: 0.4rem !important;
+  padding-bottom: 0.4rem !important;
+}
+
+.app-no-animations *,
+.app-no-animations *::before,
+.app-no-animations *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+
 
 /* Toasts animation */
 

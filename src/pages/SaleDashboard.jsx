@@ -5,8 +5,9 @@ import SalesAnalyticsCard from "@/components/ui/SalesAnalyticsCard";
 import SalesByCountriesCard from "@/components/ui/SalesByCountriesCard";
 import { getSalesDashboard } from "@/services/salesService";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useDashboardAutoRefresh } from "@/hooks/useDashboardAutoRefresh";
 
 const transactionRoutes = {
   Sale: "/sales/sales/online-orders",
@@ -37,7 +38,7 @@ const SaleDashboard = () => {
     },
   });
 
-  const loadDashboard = async () => {
+  const loadDashboard = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -62,11 +63,13 @@ const SaleDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedYear, countryRange]);
+
+  useDashboardAutoRefresh(loadDashboard);
 
   useEffect(() => {
     loadDashboard();
-  }, [selectedYear, countryRange]);
+  }, [loadDashboard]);
 
   const handleBestSellerViewAll = () => {
     navigate("/products");

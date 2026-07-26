@@ -50,6 +50,13 @@ export default function POS1() {
     setWarehouseId,
     paymentMethod,
     setPaymentMethod,
+    paymentMethods,
+    posSettings,
+    taxSettings,
+    mobileSettings,
+    customFieldSettings,
+    invoiceCustomFieldValue,
+    setInvoiceCustomFieldValue,
     cartArray,
     productCount,
     subTotal,
@@ -122,12 +129,14 @@ export default function POS1() {
               onClick={loadProducts}
             />
 
-            <ButtonComponent
-              title="Scan"
-              className="bg-slate-900 text-white gap-2 hover:bg-orange-600 dark:bg-blue-600"
-              icon={<Barcode size={16} />}
-              onClick={openScanner}
-            />
+            {mobileSettings.cameraScanner ? (
+              <ButtonComponent
+                title="Scan"
+                className="bg-slate-900 text-white gap-2 hover:bg-orange-600 dark:bg-blue-600"
+                icon={<Barcode size={16} />}
+                onClick={openScanner}
+              />
+            ) : null}
           </div>
 
           <div className="border-b border-gray-200 py-4 dark:border-slate-700">
@@ -228,6 +237,13 @@ export default function POS1() {
             setWarehouseId={setWarehouseId}
             paymentMethod={paymentMethod}
             setPaymentMethod={setPaymentMethod}
+            paymentMethods={paymentMethods}
+            posSettings={posSettings}
+            taxSettings={taxSettings}
+            mobileSettings={mobileSettings}
+            customFieldSettings={customFieldSettings}
+            invoiceCustomFieldValue={invoiceCustomFieldValue}
+            setInvoiceCustomFieldValue={setInvoiceCustomFieldValue}
             cartArray={cartArray}
             productCount={productCount}
             subTotal={subTotal}
@@ -251,12 +267,14 @@ export default function POS1() {
         </div>
       </div>
 
-      <PosScannerModal
-        open={scannerOpen}
-        onClose={() => setScannerOpen(false)}
-        onScanSuccess={handleScanResult}
-        revealKey={scannerRevealKey}
-      />
+      {mobileSettings.cameraScanner ? (
+        <PosScannerModal
+          open={scannerOpen}
+          onClose={() => setScannerOpen(false)}
+          onScanSuccess={handleScanResult}
+          revealKey={scannerRevealKey}
+        />
+      ) : null}
 
       <Footer />
     </div>

@@ -19,6 +19,8 @@ export default function CustomFieldsSection({
   onChange,
   warranties = [],
   optionsLoading = false,
+  enableConfiguredField = false,
+  configuredFieldLabel = "",
 }) {
   const [tabs, setTabs] = useState({
     warranties: true,
@@ -101,6 +103,18 @@ export default function CustomFieldsSection({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {enableConfiguredField && configuredFieldLabel ? (
+              <div className="space-y-2">
+                <Label>{configuredFieldLabel}</Label>
+                <Input
+                  maxLength={1000}
+                  placeholder={`Enter ${configuredFieldLabel}`}
+                  value={values.customFieldValue || ""}
+                  onChange={(e) => set("customFieldValue", e.target.value)}
+                />
+              </div>
+            ) : null}
+
             {tabs.warranties && (
               <div className="space-y-2">
                 <Label>Warranty</Label>

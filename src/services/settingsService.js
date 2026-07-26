@@ -10,6 +10,15 @@ export const getSettingsPage = async (section, page) => {
   return response.data.data;
 };
 
+export const getPublicWebsiteSettings = async () => {
+  const companyId = String(import.meta.env.VITE_PUBLIC_COMPANY_ID || "").trim();
+  const response = await api.get("/settings/public/website", {
+    params: companyId ? { companyId } : {},
+    withCredentials: false,
+  });
+  return response.data.data;
+};
+
 export const updateSettingsPage = async (section, page, payload) => {
   const response = await api.put(`/settings/${section}/${page}`, payload);
   return response.data.data;
@@ -17,6 +26,13 @@ export const updateSettingsPage = async (section, page, payload) => {
 
 export const resetSettingsPage = async (section, page) => {
   const response = await api.delete(`/settings/${section}/${page}`);
+  return response.data.data;
+};
+
+export const testSettingsEmail = async (testEmail = "") => {
+  const response = await api.post("/settings/system/email/test", {
+    ...(testEmail ? { testEmail } : {}),
+  });
   return response.data.data;
 };
 

@@ -1,4 +1,10 @@
 import { getSettingsPage } from "@/services/settingsService";
+import { mergeRuntimeSettings } from "@/utils/runtimeSettings";
+import {
+  formatAppDateTime,
+  setLocaleSettings,
+} from "@/utils/dateTime";
+import zensoftLogo from "@/assets/image.png";
 
 const DEFAULT_COMPANY = {
   companyName: "Zensoft POS",
@@ -15,15 +21,25 @@ const DEFAULT_INVOICE = {
 };
 
 const DEFAULT_PRINTER = {
+  defaultPrinter: "Thermal Printer",
   paperSize: "80mm",
   defaultPrintTemplate: "Thermal Receipt",
   printCopies: 1,
   showQrOnPrint: true,
+  autoPrintReceipt: false,
+  printLogo: true,
 };
 
 const DEFAULT_TERMS = {
   saleTerms: "Please keep this invoice for future reference.",
   showTermsOnInvoice: true,
+};
+
+const DEFAULT_LOCALIZATION = {
+  timezone: "Asia/Dhaka",
+  dateFormat: "MM/DD/YYYY",
+  timeFormat: "12 Hour",
+  language: "English (BD)",
 };
 
 const escapeHtml = (value = "") =>
@@ -50,14 +66,7 @@ const toBoolean = (value, fallback = false) => {
 const formatDateTime = (value) => {
   const date = value ? new Date(value) : new Date();
   if (Number.isNaN(date.getTime())) return "-";
-
-  return date.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatAppDateTime(date) || "-";
 };
 
 const fallbackMoney = (value) => `৳${toNumber(value).toFixed(2)}`;
@@ -72,6 +81,37 @@ const uniqueText = (items = [], fallback = "-") => {
 
 const getPaymentStatus = (payments = []) => uniqueText(payments.map((item) => item.status));
 const getPaymentMethods = (payments = []) => uniqueText(payments.map((item) => item.paymentMethod));
+
+const normalizeCustomFieldValues = (value) => {
+  if (!value) return {};
+
+  let parsed = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+
+  return Object.fromEntries(
+    Object.entries(parsed).filter(
+      ([key, fieldValue]) =>
+        key &&
+        ["string", "number", "boolean"].includes(typeof fieldValue),
+    ),
+  );
+};
+
+const renderInvoiceCustomFields = (customFields = {}) =>
+  Object.entries(customFields)
+    .map(
+      ([key, value]) =>
+        `<p><strong>${escapeHtml(key)}:</strong> ${escapeHtml(value)}</p>`,
+    )
+    .join("");
 
 const normalizeSale = (sale = {}) => {
   const raw = sale.raw || sale;
@@ -101,6 +141,7 @@ const normalizeSale = (sale = {}) => {
     dueAmount: toNumber(raw.dueAmount ?? sale.dueAmount),
     paymentMethods: getPaymentMethods(payments) || sale.paymentMethods || "-",
     paymentStatus: getPaymentStatus(payments) || sale.paymentStatus || "-",
+    customFields: normalizeCustomFieldValues(raw.customFields ?? sale.customFields),
     payments,
     items: items.map((item, index) => {
       const product = item.product || {};
@@ -121,17 +162,36 @@ const normalizeSale = (sale = {}) => {
 };
 
 const fetchPrintSettings = async () => {
-  const [company, invoice, printer, terms] = await Promise.allSettled([
+  const [company, invoice, printer, terms, localization] = await Promise.allSettled([
     getSettingsPage("general", "company-profile"),
     getSettingsPage("general", "invoice-receipt"),
     getSettingsPage("other", "printer"),
     getSettingsPage("other", "terms"),
+    getSettingsPage("general", "localization"),
   ]);
 
-  const companySettings = { ...DEFAULT_COMPANY, ...(company.value?.settings || {}) };
-  const invoiceSettings = { ...DEFAULT_INVOICE, ...(invoice.value?.settings || {}) };
-  const printerSettings = { ...DEFAULT_PRINTER, ...(printer.value?.settings || {}) };
-  const termsSettings = { ...DEFAULT_TERMS, ...(terms.value?.settings || {}) };
+  const companySettings = mergeRuntimeSettings(
+    company.value?.settings || {},
+    DEFAULT_COMPANY,
+  );
+  const invoiceSettings = mergeRuntimeSettings(
+    invoice.value?.settings || {},
+    DEFAULT_INVOICE,
+  );
+  const printerSettings = mergeRuntimeSettings(
+    printer.value?.settings || {},
+    DEFAULT_PRINTER,
+  );
+  const termsSettings = mergeRuntimeSettings(
+    terms.value?.settings || {},
+    DEFAULT_TERMS,
+  );
+  setLocaleSettings(
+    mergeRuntimeSettings(
+      localization.value?.settings || {},
+      DEFAULT_LOCALIZATION,
+    ),
+  );
 
   return {
     company: companySettings,
@@ -142,6 +202,15 @@ const fetchPrintSettings = async () => {
     printer: {
       ...printerSettings,
       showQrOnPrint: toBoolean(printerSettings.showQrOnPrint, DEFAULT_PRINTER.showQrOnPrint),
+      autoPrintReceipt: toBoolean(
+        printerSettings.autoPrintReceipt,
+        DEFAULT_PRINTER.autoPrintReceipt,
+      ),
+      printLogo: toBoolean(printerSettings.printLogo, DEFAULT_PRINTER.printLogo),
+      printCopies: Math.min(
+        Math.max(Number.parseInt(printerSettings.printCopies, 10) || 1, 1),
+        5,
+      ),
     },
     terms: {
       ...termsSettings,
@@ -197,6 +266,12 @@ const buildDocumentShell = ({ title, css, body }) => `<!doctype html>
 <body>${body}</body>
 </html>`;
 
+const repeatPrintBody = (body, copies = 1) =>
+  Array.from(
+    { length: Math.min(Math.max(Number.parseInt(copies, 10) || 1, 1), 5) },
+    () => `<div class="print-copy">${body}</div>`,
+  ).join("");
+
 const buildInvoiceCss = (settings) => `
   @page { size: A4; margin: 14mm; }
   * { box-sizing: border-box; }
@@ -204,6 +279,7 @@ const buildInvoiceCss = (settings) => `
   .doc { max-width: 900px; margin: 0 auto; }
   .top { display: flex; justify-content: space-between; gap: 24px; border-bottom: 3px solid ${settings.company.primaryColor || "#2563eb"}; padding-bottom: 18px; }
   .brand h1 { margin: 0; font-size: 30px; color: ${settings.company.primaryColor || "#2563eb"}; }
+  .brand-logo { width: 48px; height: 48px; margin-bottom: 8px; object-fit: contain; }
   .brand p, .meta p, .party p { margin: 4px 0; color: #475569; font-size: 13px; }
   .badge { display: inline-block; margin-bottom: 8px; border-radius: 999px; background: #eff6ff; color: ${settings.company.primaryColor || "#2563eb"}; padding: 6px 12px; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
   .meta { text-align: right; min-width: 230px; }
@@ -222,15 +298,22 @@ const buildInvoiceCss = (settings) => `
   .footer { display: flex; justify-content: space-between; gap: 18px; margin-top: 28px; color: #475569; font-size: 12px; }
   .qr { width: 82px; height: 82px; border: 1px solid #cbd5e1; }
   .signature { margin-top: 38px; border-top: 1px solid #94a3b8; padding-top: 6px; text-align: center; width: 190px; color: #64748b; }
+  .print-copy + .print-copy { break-before: page; page-break-before: always; }
   @media print { .no-print { display: none !important; } body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 `;
 
-const buildReceiptCss = () => `
-  @page { size: 80mm auto; margin: 4mm; }
+const buildReceiptCss = (settings) => {
+  const configuredPaper = String(settings.printer.paperSize || "80mm");
+  const paperSize = configuredPaper === "58mm" ? "58mm" : "80mm";
+  const contentWidth = paperSize === "58mm" ? "50mm" : "72mm";
+
+  return `
+  @page { size: ${paperSize} auto; margin: 4mm; }
   * { box-sizing: border-box; }
   body { margin: 0; color: #111827; font-family: "Courier New", monospace; background: #fff; }
-  .receipt { width: 72mm; margin: 0 auto; }
+  .receipt { width: ${contentWidth}; margin: 0 auto; }
   .center { text-align: center; }
+  .brand-logo { width: 38px; height: 38px; margin: 0 auto 4px; object-fit: contain; }
   h1 { margin: 0 0 4px; font-size: 17px; }
   p { margin: 2px 0; font-size: 11px; }
   .line { border-top: 1px dashed #111827; margin: 8px 0; }
@@ -239,8 +322,10 @@ const buildReceiptCss = () => `
   .item-name { font-size: 11px; font-weight: 700; }
   .total { font-weight: 800; font-size: 13px; }
   .qr { width: 56px; height: 56px; margin-top: 6px; }
+  .print-copy + .print-copy { break-before: page; page-break-before: always; }
   @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 `;
+};
 
 const renderA4Invoice = ({ sale, settings, formatMoney }) => {
   const money = getMoneyFormatter(formatMoney);
@@ -254,6 +339,7 @@ const renderA4Invoice = ({ sale, settings, formatMoney }) => {
       <section class="top">
         <div class="brand">
           <span class="badge">SALE INVOICE</span>
+          ${settings.printer.printLogo ? `<img class="brand-logo" src="${escapeHtml(zensoftLogo)}" alt="" />` : ""}
           <h1>${escapeHtml(settings.company.companyName)}</h1>
           <p>${escapeHtml(settings.company.businessAddress)}</p>
           <p>${escapeHtml(settings.company.businessPhone)} · ${escapeHtml(settings.company.businessEmail)}</p>
@@ -278,6 +364,7 @@ const renderA4Invoice = ({ sale, settings, formatMoney }) => {
           <p><strong>Store:</strong> ${escapeHtml(sale.storeName)}</p>
           <p><strong>Warehouse:</strong> ${escapeHtml(sale.warehouseName)}</p>
           <p><strong>Payment:</strong> ${escapeHtml(sale.paymentMethods)} (${escapeHtml(sale.paymentStatus)})</p>
+          ${renderInvoiceCustomFields(sale.customFields)}
         </div>
       </section>
 
@@ -331,7 +418,11 @@ const renderA4Invoice = ({ sale, settings, formatMoney }) => {
     </main>
   `;
 
-  return buildDocumentShell({ title, css: buildInvoiceCss(settings), body });
+  return buildDocumentShell({
+    title,
+    css: buildInvoiceCss(settings),
+    body: repeatPrintBody(body, settings.printer.printCopies),
+  });
 };
 
 const renderThermalReceipt = ({ sale, settings, formatMoney }) => {
@@ -344,6 +435,7 @@ const renderThermalReceipt = ({ sale, settings, formatMoney }) => {
   const body = `
     <main class="receipt">
       <section class="center">
+        ${settings.printer.printLogo ? `<img class="brand-logo" src="${escapeHtml(zensoftLogo)}" alt="" />` : ""}
         <h1>${escapeHtml(settings.company.companyName)}</h1>
         <p>${escapeHtml(settings.company.businessAddress)}</p>
         <p>${escapeHtml(settings.company.businessPhone)}</p>
@@ -353,6 +445,7 @@ const renderThermalReceipt = ({ sale, settings, formatMoney }) => {
       <p><strong>Date:</strong> ${escapeHtml(formatDateTime(sale.createdAt))}</p>
       <p><strong>Customer:</strong> ${escapeHtml(sale.customerName)}</p>
       <p><strong>Payment:</strong> ${escapeHtml(sale.paymentMethods)}</p>
+      ${renderInvoiceCustomFields(sale.customFields)}
       <div class="line"></div>
       ${items.map((item) => `
         <div class="item">
@@ -377,7 +470,11 @@ const renderThermalReceipt = ({ sale, settings, formatMoney }) => {
     </main>
   `;
 
-  return buildDocumentShell({ title, css: buildReceiptCss(settings), body });
+  return buildDocumentShell({
+    title,
+    css: buildReceiptCss(settings),
+    body: repeatPrintBody(body, settings.printer.printCopies),
+  });
 };
 
 export const createPrintPreviewWindow = (title = "Print") => {
@@ -397,14 +494,22 @@ export const printSaleDocument = async (saleLike, options = {}) => {
   if (typeof window === "undefined") return false;
 
   const sale = normalizeSale(saleLike);
-  const format = options.format === "invoice" ? "invoice" : "receipt";
-  const title = `${format === "invoice" ? "Invoice" : "Receipt"} ${sale.invoiceNo}`;
+  const requestedFormat =
+    options.format === "invoice" || options.format === "receipt"
+      ? options.format
+      : null;
+  const title = `Print ${sale.invoiceNo}`;
   const printWindow = options.printWindow || createPrintPreviewWindow(title);
 
   if (!printWindow) return false;
 
   try {
     const settings = await fetchPrintSettings();
+    const format =
+      requestedFormat ||
+      (settings.printer.defaultPrintTemplate === "A4 Invoice"
+        ? "invoice"
+        : "receipt");
     const html = format === "invoice"
       ? renderA4Invoice({ sale, settings, formatMoney: options.formatMoney })
       : renderThermalReceipt({ sale, settings, formatMoney: options.formatMoney });

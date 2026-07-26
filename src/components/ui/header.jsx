@@ -36,6 +36,7 @@ import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
+import { formatAppDateTime } from "@/utils/dateTime";
 
 const getInitials = (name = "") => {
     const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
@@ -122,20 +123,16 @@ const getRoleLabel = (user) => {
 };
 
 const formatTime = (value) => {
-    if (!value) return "";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleString("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-    });
+    return value ? formatAppDateTime(value) : "";
 };
 
-const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
+const Header = () => {
     const [isFullscreen, setIsFullscreen] = useState(false);
-    const [theme, setTheme] = useState("light");
+    const [theme, setTheme] = useState(() => {
+        const stored = localStorage.getItem("theme");
+        if (stored === "dark" || stored === "light") return stored;
+        return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    });
     const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
     const [notifications, setNotifications] = useState([]);
     const [notificationUnread, setNotificationUnread] = useState(0);
@@ -168,9 +165,26 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
         const stored = localStorage.getItem("theme");
         if (stored === "dark" || stored === "light") {
             setTheme(stored);
-        } else if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) {
-            setTheme("dark");
+            return undefined;
         }
+
+        const applyDefaultTheme = (event) => {
+            const configured = String(
+                event?.detail?.appearance?.defaultTheme ||
+                document.documentElement.dataset.defaultTheme ||
+                "System"
+            ).toLowerCase();
+            setTheme(
+                configured === "dark" ||
+                (configured === "system" && window.matchMedia?.("(prefers-color-scheme: dark)").matches)
+                    ? "dark"
+                    : "light"
+            );
+        };
+
+        applyDefaultTheme();
+        window.addEventListener("zensoft:app-settings", applyDefaultTheme);
+        return () => window.removeEventListener("zensoft:app-settings", applyDefaultTheme);
     }, []);
 
     useEffect(() => {
@@ -179,7 +193,6 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
         } else {
             document.documentElement.classList.remove("dark");
         }
-        localStorage.setItem("theme", theme);
     }, [theme]);
 
     useEffect(() => {
@@ -216,7 +229,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
             setNotificationUnread(Number(notificationData?.unreadCount || 0));
             setMessages(messageData?.messages || []);
             setMessageUnread(Number(messageData?.unreadCount || 0));
-        } catch (_error) {
+        } catch {
             // Keep header silent if the topbar data is temporarily unavailable.
         }
     }, []);
@@ -248,7 +261,11 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
     };
 
     const toggleTheme = () => {
-        setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+        setTheme((prev) => {
+            const nextTheme = prev === "dark" ? "light" : "dark";
+            localStorage.setItem("theme", nextTheme);
+            return nextTheme;
+        });
     };
 
     const handleLogout = async () => {
