@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const prisma = require("../../config/prisma");
+const accounting = require("./accounting.service");
 
 const money = (value) =>
   Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
@@ -208,6 +209,7 @@ const openCashSession = async ({ companyId, userId, payload }) => {
         select: { id: true },
       });
       if (active) throw createHttpError(409, "This cash register already has an open session");
+      await accounting.assertPeriodEditable({ companyId, entryDate: normalizedPayload.businessDate, db: tx });
       const session = await tx.cashRegisterSession.create({
         data: {
           companyId,
@@ -287,6 +289,7 @@ const addCashMovement = async ({ companyId, userId, sessionId, payload }) => {
       }
       const session = await tx.cashRegisterSession.findFirst({ where: { id: sessionId, companyId, status: "OPEN" } });
       if (!session) throw createHttpError(409, "Open cash session not found");
+      await accounting.assertPeriodEditable({ companyId, entryDate: payload.occurredAt || new Date(), db: tx });
       const movement = await tx.cashMovement.create({
         data: {
           companyId,
@@ -517,6 +520,7 @@ const closeCashSession = async ({ companyId, userId, sessionId, payload }) => {
       if (!session) throw createHttpError(404, "Cash session not found");
       if (session.dailyClosing) return { closing: session.dailyClosing, duplicate: true };
       if (session.status !== "OPEN") throw createHttpError(409, "Cash session is already closed");
+      await accounting.assertPeriodEditable({ companyId, entryDate: session.businessDate, db: tx });
       const closedAt = new Date();
       const summary = await calculateSessionSummary(tx, session, closedAt);
       const variance = money(countedCash - summary.expectedCash);
@@ -646,6 +650,7 @@ const normalizeJournalLines = (lines) => {
     totalDebit = money(totalDebit + debit);
     totalCredit = money(totalCredit + credit);
     return {
+      accountId: line.accountId || null,
       accountType,
       accountCode: String(line.accountCode).trim(),
       accountName: String(line.accountName).trim(),
@@ -663,6 +668,11 @@ const normalizeJournalLines = (lines) => {
 };
 
 const validateJournalTargets = async (db, companyId, lines) => {
+  const accountIds = [...new Set(lines.map((line) => line.accountId).filter(Boolean))];
+  if (accountIds.length) {
+    const count = await db.chartOfAccount.count({ where: { companyId, id: { in: accountIds }, active: true } });
+    if (count !== accountIds.length) throw createHttpError(409, "One or more chart accounts are invalid or inactive");
+  }
   const bankIds = [...new Set(lines.map((line) => line.bankAccountId).filter(Boolean))];
   const cashIds = [...new Set(lines.map((line) => line.cashSessionId).filter(Boolean))];
   if (bankIds.length) {
@@ -776,6 +786,24 @@ const applyPhysicalJournalLines = async (tx, { companyId, userId, entry, lines, 
   }
 };
 
+const linkJournalAccounts = async (tx, companyId, lines) => {
+  await accounting.ensureDefaultAccounts(tx, companyId);
+  const accounts = await tx.chartOfAccount.findMany({ where: { companyId, active: true } });
+  const byId = new Map(accounts.map((item) => [item.id, item]));
+  const byCode = new Map(accounts.map((item) => [item.code, item]));
+  const linked = [];
+  for (const line of lines) {
+    const account = (line.accountId && byId.get(line.accountId)) || byCode.get(line.accountCode);
+    if (!account) throw createHttpError(409, `Chart account ${line.accountCode} is missing or inactive`);
+    if (!account.allowManual) throw createHttpError(409, `Account ${account.code} does not allow manual journal posting`);
+    if (line.accountId !== account.id || line.accountCode !== account.code || line.accountName !== account.name || line.accountType !== account.accountType) {
+      await tx.journalLine.update({ where: { id: line.id }, data: { accountId: account.id, accountCode: account.code, accountName: account.name, accountType: account.accountType } });
+    }
+    linked.push({ ...line, accountId: account.id, accountCode: account.code, accountName: account.name, accountType: account.accountType });
+  }
+  return linked;
+};
+
 const postJournalEntry = async ({ companyId, userId, id }) =>
   runSerializable(async (tx) => {
     const entry = await tx.journalEntry.findFirst({ where: { id, companyId }, include: { lines: true } });
@@ -786,13 +814,15 @@ const postJournalEntry = async ({ companyId, userId, id }) =>
     if (money(entry.totalDebit) !== normalized.totalDebit || money(entry.totalCredit) !== normalized.totalCredit) {
       throw createHttpError(409, "Journal totals changed and are no longer balanced");
     }
-    await validateJournalTargets(tx, companyId, entry.lines);
+    const period = await accounting.assertPeriodOpen(tx, { companyId, entryDate: entry.entryDate, userId });
+    const linkedLines = await linkJournalAccounts(tx, companyId, entry.lines);
+    await validateJournalTargets(tx, companyId, linkedLines);
     const claimed = await tx.journalEntry.updateMany({
       where: { id, companyId, status: "DRAFT", updatedAt: entry.updatedAt },
-      data: { status: "POSTED", postedAt: new Date(), postedById: userId || null },
+      data: { status: "POSTED", postedAt: new Date(), postedById: userId || null, fiscalPeriodId: period.id },
     });
     if (claimed.count !== 1) throw createHttpError(409, "Journal entry changed while posting");
-    await applyPhysicalJournalLines(tx, { companyId, userId, entry, lines: entry.lines });
+    await applyPhysicalJournalLines(tx, { companyId, userId, entry, lines: linkedLines });
     await tx.auditLog.create({
       data: {
         companyId,
@@ -822,7 +852,11 @@ const voidJournalEntry = async ({ companyId, userId, id, payload }) => {
       return { journalEntry: reversal || entry, duplicate: true };
     }
     if (entry.status !== "POSTED") throw createHttpError(409, "Only posted journal entries can be voided");
-    const reversedLines = entry.lines.map((line) => ({
+    const reversalDate = new Date();
+    const period = await accounting.assertPeriodOpen(tx, { companyId, entryDate: reversalDate, userId });
+    const linkedOriginalLines = await linkJournalAccounts(tx, companyId, entry.lines);
+    const reversedLines = linkedOriginalLines.map((line) => ({
+      accountId: line.accountId,
       accountType: line.accountType,
       accountCode: line.accountCode,
       accountName: line.accountName,
@@ -839,11 +873,13 @@ const voidJournalEntry = async ({ companyId, userId, id, payload }) => {
         entryNo: `${entry.entryNo}-REV-${Date.now()}`,
         requestId,
         requestHash: makeRequestHash({ id, requestId }),
-        entryDate: new Date(),
+        entryDate: reversalDate,
         description: String(payload.reason || `Reversal of ${entry.entryNo}`).trim(),
         status: "POSTED",
         sourceType: "JOURNAL_REVERSAL",
         sourceId: entry.id,
+        sourceKey: `JOURNAL_REVERSAL:${entry.id}:${requestId}`,
+        fiscalPeriodId: period.id,
         totalDebit: entry.totalCredit,
         totalCredit: entry.totalDebit,
         postedAt: new Date(),
@@ -941,6 +977,7 @@ const createAtomicMoneyTransfer = async ({ companyId, userId, payload }) => {
       }
       const accounts = await tx.bankAccount.findMany({ where: { companyId, id: { in: [payload.fromAccountId, payload.toAccountId] }, status: true } });
       if (accounts.length !== 2) throw createHttpError(404, "One or more active bank accounts were not found");
+      await accounting.assertPeriodEditable({ companyId, entryDate: payload.transferDate || new Date(), db: tx });
       const transfer = await tx.moneyTransfer.create({
         data: {
           id: crypto.randomUUID(),
@@ -1072,13 +1109,14 @@ const listBankTransactions = async ({ companyId, bankAccountId, type, startDate,
 };
 
 const getFinanceOperationsOptions = async ({ companyId }) => {
-  const [cashRegisters, openSessions, bankAccounts, stores] = await Promise.all([
+  const [cashRegisters, openSessions, bankAccounts, stores, chartAccounts] = await Promise.all([
     prisma.cashRegister.findMany({ where: { companyId, status: true }, orderBy: { name: "asc" }, include: { store: true } }),
     prisma.cashRegisterSession.findMany({ where: { companyId, status: "OPEN" }, orderBy: { openedAt: "desc" }, include: { cashRegister: true } }),
     prisma.bankAccount.findMany({ where: { companyId, status: true }, orderBy: { accountName: "asc" } }),
     prisma.store.findMany({ where: { companyId, status: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    accounting.listAccounts({ companyId, active: "true", limit: 250 }).then((result) => result.accounts),
   ]);
-  return { cashRegisters, openSessions, bankAccounts, stores };
+  return { cashRegisters, openSessions, bankAccounts, stores, chartAccounts };
 };
 
 module.exports = {

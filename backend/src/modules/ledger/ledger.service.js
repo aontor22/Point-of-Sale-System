@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const prisma = require("../../config/prisma");
+const accounting = require("../finance/accounting.service");
 
 const money = (value) =>
   Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
@@ -747,6 +748,7 @@ const createSettlement = async ({ companyId, userId, payload }) => {
   }
   const requestedEffectiveAt = normalizeDate(payload.effectiveAt);
   const effectiveAt = requestedEffectiveAt || new Date();
+  await accounting.assertPeriodEditable({ companyId, entryDate: effectiveAt });
   const allocatable =
     (partyType === "CUSTOMER" && type === "CUSTOMER_RECEIPT") ||
     (partyType === "SUPPLIER" && type === "SUPPLIER_PAYMENT");
