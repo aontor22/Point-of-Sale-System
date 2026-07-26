@@ -25,3 +25,16 @@ export const autoMatchBankReconciliation = async (id) => (await api.post(`/finan
 export const matchBankStatementLine = async (id, lineId, payload) => (await api.post(`/finance/bank-reconciliations/${id}/lines/${lineId}/match`, payload)).data.data.line;
 export const completeBankReconciliation = async (id) => (await api.post(`/finance/bank-reconciliations/${id}/complete`)).data.data;
 export const getPeriodClosePreview = async (id) => (await api.get(`/finance/fiscal-periods/${id}/close-preview`)).data.data;
+
+export const getFixedAssets = async (params = {}) => (await api.get("/finance/fixed-assets", { params })).data.data;
+export const createFixedAsset = async (payload) => (await api.post("/finance/fixed-assets", payload)).data.data.fixedAsset;
+export const depreciateFixedAsset = async (id, payload = {}) => (await api.post(`/finance/fixed-assets/${id}/depreciate`, { ...payload, requestId: payload.requestId || requestId("ASSET-DEP") })).data.data;
+export const disposeFixedAsset = async (id, payload = {}) => (await api.post(`/finance/fixed-assets/${id}/dispose`, payload)).data.data;
+export const getBudgets = async (params = {}) => (await api.get("/finance/budgets", { params })).data.data;
+export const createBudget = async (payload) => (await api.post("/finance/budgets", payload)).data.data.budget;
+export const updateBudget = async (id, payload) => (await api.put(`/finance/budgets/${id}`, payload)).data.data.budget;
+export const approveBudget = async (id, lock = false) => (await api.post(`/finance/budgets/${id}/approve`, { lock })).data.data.budget;
+export const getBudgetVariance = async (budgetId) => (await api.get("/finance/budget-variance", { params: { budgetId } })).data.data;
+export const getPayrollAccounting = async (params = {}) => (await api.get("/finance/payroll-accounting", { params })).data.data;
+export const accruePayrollAccounting = async (id, payload = {}) => (await api.post(`/finance/payroll-accounting/${id}/accrue`, payload)).data.data;
+export const payPayrollAccounting = async (id, payload = {}) => (await api.post(`/finance/payroll-accounting/${id}/pay`, payload)).data.data;
