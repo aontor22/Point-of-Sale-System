@@ -60,11 +60,13 @@ import {
 export default function CustomerPage() {
     const [customers, setCustomers] = useState([]);
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [status, setStatus] = useState("all");
     const [loading, setLoading] = useState(false);
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
     const [pagination, setPagination] = useState(null);
 
     const [isInventoryReportVisible] = useState(true);
@@ -181,6 +183,9 @@ export default function CustomerPage() {
         { key: "phone", label: "Phone" },
         { key: "country", label: "Country" },
         { key: "address", label: "Address" },
+        { key: "openingBalance", label: "Opening Balance", render: (value) => Number(value || 0).toFixed(2) },
+        { key: "creditLimit", label: "Credit Limit", render: (value) => value === null || value === undefined || value === "" ? "Unlimited" : Number(value).toFixed(2) },
+        { key: "paymentTermsDays", label: "Payment Terms", render: (value) => `${Number(value || 0)} day(s)` },
         {
             key: "status",
             label: "Status",
@@ -215,6 +220,26 @@ export default function CustomerPage() {
         {
             name: "address",
             label: "Address",
+        },
+        {
+            name: "openingBalance",
+            label: "Opening Balance (negative = advance)",
+            type: "number",
+            step: "0.01",
+        },
+        {
+            name: "creditLimit",
+            label: "Credit Limit (blank = unlimited)",
+            type: "number",
+            step: "0.01",
+            min: "0",
+        },
+        {
+            name: "paymentTermsDays",
+            label: "Payment Terms (Days)",
+            type: "number",
+            min: "0",
+            step: "1",
         },
         {
             name: "image",
@@ -255,6 +280,9 @@ export default function CustomerPage() {
             phone: data.phone?.trim() || null,
             country: data.country?.trim() || null,
             address: data.address?.trim() || null,
+            openingBalance: Number(data.openingBalance || 0),
+            creditLimit: data.creditLimit === "" || data.creditLimit === null || data.creditLimit === undefined ? null : Number(data.creditLimit),
+            paymentTermsDays: Number(data.paymentTermsDays || 0),
             status: Boolean(data.status),
         });
 
@@ -297,22 +325,18 @@ export default function CustomerPage() {
     };
 
     useEffect(() => {
-        fetchCustomers();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, status]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-            fetchCustomers({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchCustomers({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, status, debouncedSearch, refreshVersion]);
 
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
@@ -383,7 +407,7 @@ export default function CustomerPage() {
         try {
             await createCustomer(normalizeCustomerPayload(formData));
             setPage(1);
-            await fetchCustomers({ pageNumber: 1 });
+            setRefreshVersion((version) => version + 1);
             appToast.error("Customer created successfully");
         } catch (error) {
             console.error("Failed to create customer:", error);
@@ -405,7 +429,7 @@ export default function CustomerPage() {
                 normalizeCustomerPayload(formData)
             );
 
-            await fetchCustomers();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Customer updated successfully");
         } catch (error) {
             console.error("Failed to update customer:", error);
@@ -423,7 +447,7 @@ export default function CustomerPage() {
         try {
             setDeletingId(id);
             await deleteCustomer(id);
-            await fetchCustomers();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Customer deleted successfully");
         } catch (error) {
             console.error("Failed to delete customer:", error);
@@ -757,6 +781,9 @@ export default function CustomerPage() {
                     phone: "",
                     country: "",
                     address: "",
+                    openingBalance: 0,
+                    creditLimit: "",
+                    paymentTermsDays: 0,
                     imageUrl: "",
                     status: true,
                 }}

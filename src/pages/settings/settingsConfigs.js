@@ -210,6 +210,7 @@ export const SETTINGS_SECTIONS = [
         { key: "backupRetentionDays", label: "Retention Days", type: "number", defaultValue: 30 },
         { key: "backupEmail", label: "Backup Email", type: "email", defaultValue: "admin@zensoftlab.com" },
       ] }] },
+      { key: "cloudinary-usage", title: "Cloudinary Usage", description: "Monitor managed images, stored backups and account quota usage.", groups: [] },
       { key: "maintenance", title: "Maintenance Mode", description: "Enable or disable system maintenance mode.", groups: [{ title: "Maintenance", fields: [
         { key: "maintenanceMode", label: "Maintenance Mode", type: "switch", defaultValue: false },
         { key: "maintenanceMessage", label: "Maintenance Message", type: "textarea", defaultValue: "We are improving the system. Please check back soon." },

@@ -13,6 +13,7 @@ const paymentMethods = [
   { label: "bKash", value: "BKASH" },
   { label: "Nagad", value: "NAGAD" },
   { label: "Bank", value: "BANK" },
+  { label: "Gift Card", value: "GIFT_CARD" },
   { label: "Multiple", value: "MULTIPLE" },
 ];
 

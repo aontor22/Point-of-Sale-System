@@ -60,6 +60,14 @@ export const updatePurchaseReturn = async (id, payload) => {
   return response.data.data;
 };
 
+export const completePurchaseReturn = async (id, payload) => {
+  const response = await api.post(
+    `/purchases/returns/${id}/complete`,
+    payload
+  );
+  return response.data.data;
+};
+
 export const deletePurchaseReturn = async (id) => {
   const response = await api.delete(`/purchases/returns/${id}`);
   return response.data;

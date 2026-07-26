@@ -331,6 +331,21 @@ export default function usePurchases() {
     { label: "In Transit", value: "IN_TRANSIT" },
     { label: "Delayed", value: "DELAYED" },
   ];
+  const isReturnLifecycleLocked = (formData = {}) =>
+    ["PARTIALLY_RETURNED", "RETURNED"].includes(formData.deliveryStatus);
+  const inventoryLockedStatusOptions = (formData = {}) => {
+    if (!isReturnLifecycleLocked(formData)) return deliveryStatusOptions;
+
+    return [
+      {
+        label:
+          formData.deliveryStatus === "RETURNED"
+            ? "Returned"
+            : "Partially Returned",
+        value: formData.deliveryStatus,
+      },
+    ];
+  };
 
   const viewFields = useMemo(
     () => [
@@ -345,8 +360,18 @@ export default function usePurchases() {
         render: (value) => formatMoney(value),
       },
       {
+        key: "poOriginalTotalAmount",
+        label: "Original Total",
+        render: (value) => formatMoney(value),
+      },
+      {
+        key: "poReturnCreditTotal",
+        label: "Supplier Return Credit",
+        render: (value) => formatMoney(value),
+      },
+      {
         key: "poTotalAmount",
-        label: "Total Amount",
+        label: "Net Total Amount",
         render: (value) => formatMoney(value),
       },
       { key: "poPaymentStatus", label: "Payment" },
@@ -442,12 +467,14 @@ export default function usePurchases() {
         label: "Purchase ID",
         type: "text",
         required: true,
+        disabled: isReturnLifecycleLocked,
       },
       {
         name: "supplierId",
         label: "Supplier",
         type: "select",
         required: true,
+        disabled: isReturnLifecycleLocked,
         options: supplierOptions,
       },
       {
@@ -469,18 +496,21 @@ export default function usePurchases() {
         label: "Delivery Status",
         type: "select",
         required: true,
-        options: deliveryStatusOptions,
+        disabled: isReturnLifecycleLocked,
+        options: inventoryLockedStatusOptions,
       },
       {
         name: "storeId",
         label: "Store",
         type: "select",
+        disabled: isReturnLifecycleLocked,
         options: storeOptions,
       },
       {
         name: "warehouseId",
         label: "Warehouse",
         type: "select",
+        disabled: isReturnLifecycleLocked,
         options: warehouseOptions,
       },
       { name: "dueDate", label: "Due Date", type: "date" },

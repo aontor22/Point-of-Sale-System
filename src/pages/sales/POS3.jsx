@@ -36,6 +36,7 @@ export default function POS3() {
     customers,
     stores,
     warehouses,
+    availableDiscounts,
     customerId,
     setCustomerId,
     storeId,
@@ -51,6 +52,12 @@ export default function POS3() {
     discount,
     shipping,
     grandTotal,
+    giftCardApplied,
+    remainingPayable,
+    appliedPromotion,
+    applyingPromotion,
+    applyPromotions,
+    clearPromotions,
     addToCart,
     handleScanResult,
     incrementQty,
@@ -156,6 +163,7 @@ export default function POS3() {
             customers={customers}
             stores={stores}
             warehouses={warehouses}
+            availableDiscounts={availableDiscounts}
             customerId={customerId}
             setCustomerId={setCustomerId}
             storeId={storeId}
@@ -171,6 +179,12 @@ export default function POS3() {
             discount={discount}
             shipping={shipping}
             grandTotal={grandTotal}
+            giftCardApplied={giftCardApplied}
+            remainingPayable={remainingPayable}
+            appliedPromotion={appliedPromotion}
+            applyingPromotion={applyingPromotion}
+            applyPromotions={applyPromotions}
+            clearPromotions={clearPromotions}
             saving={saving}
             incrementQty={incrementQty}
             decrementQty={decrementQty}

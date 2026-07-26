@@ -71,7 +71,11 @@ export const getMoneyTransfers = async (params = {}) => {
 };
 
 export const createMoneyTransfer = async (payload) => {
-  const response = await api.post("/finance/money-transfer", payload);
+  const generatedId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const response = await api.post("/finance/money-transfer", {
+    ...payload,
+    requestId: payload.requestId || `BANK-TRANSFER:${generatedId}`,
+  });
   return response.data.data.moneyTransfer;
 };
 

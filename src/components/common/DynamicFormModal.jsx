@@ -54,10 +54,18 @@ export default function DynamicFormModal({
     };
 
     const handleValueChange = (name, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
+        const field = fields.find((item) => item.name === name);
+
+        setFormData((prev) => {
+            if (field?.onChangeValue) {
+                return field.onChangeValue(value, prev);
+            }
+
+            return {
+                ...prev,
+                [name]: value,
+            };
+        });
     };
 
     const handleSubmit = async () => {
@@ -78,6 +86,8 @@ export default function DynamicFormModal({
 
                 <div className="mt-2 space-y-4">
                     {fields.map((field) => {
+                        if (field.showWhen && !field.showWhen(formData)) return null;
+
                         const value = formData[field.name] ?? "";
 
                         if (field.renderInput) {
@@ -109,6 +119,11 @@ export default function DynamicFormModal({
                                 {field.type === "select" ? (
                                     <Select
                                         value={value ? String(value) : ""}
+                                        disabled={
+                                            typeof field.disabled === "function"
+                                                ? field.disabled(formData)
+                                                : Boolean(field.disabled)
+                                        }
                                         onValueChange={(selectedValue) =>
                                             handleValueChange(field.name, selectedValue)
                                         }
@@ -122,7 +137,11 @@ export default function DynamicFormModal({
                                         </SelectTrigger>
 
                                         <SelectContent>
-                                            {(field.options || []).map((option) => (
+                                            {(
+                                                typeof field.options === "function"
+                                                    ? field.options(formData)
+                                                    : field.options || []
+                                            ).map((option) => (
                                                 <SelectItem
                                                     key={String(option.value)}
                                                     value={String(option.value)}
@@ -145,6 +164,23 @@ export default function DynamicFormModal({
                                         type={field.type || "text"}
                                         value={value}
                                         required={field.required}
+                                        disabled={
+                                            typeof field.disabled === "function"
+                                                ? field.disabled(formData)
+                                                : Boolean(field.disabled)
+                                        }
+                                        readOnly={Boolean(field.readOnly)}
+                                        min={
+                                            typeof field.min === "function"
+                                                ? field.min(formData)
+                                                : field.min
+                                        }
+                                        max={
+                                            typeof field.max === "function"
+                                                ? field.max(formData)
+                                                : field.max
+                                        }
+                                        step={field.step}
                                         placeholder={field.placeholder ? t(field.placeholder) : ""}
                                         onChange={handleChange}
                                     />

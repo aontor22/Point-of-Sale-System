@@ -1,338 +1,430 @@
-# Point of Sale System
+# Zensoft POS
 
-A full-featured **Point of Sale (POS) web application** built with a React/Vite frontend and an Express/Prisma/PostgreSQL backend. The system includes inventory, products, stock, sales, POS checkout, purchases, people management, finance, HRM, promo management, reporting, settings, role-based access control, notifications, and Super Admin SaaS management.
+A production-oriented, multi-tenant Point of Sale and business management platform built with React, Express, Prisma, and PostgreSQL.
 
----
+The application covers POS checkout, FIFO inventory, sales, purchases, finance, HRM, reporting, role-based access control, company isolation, Cloudinary media storage, health monitoring, and protected backup workflows.
 
-## Live Preview
+## Live Deployment
 
-**Frontend**  
-https://point-of-sale-system-hazel.vercel.app/
+- Frontend: [point-of-sale-system-hazel.vercel.app](https://point-of-sale-system-hazel.vercel.app/)
+- Backend: [point-of-sale-system-edrw.onrender.com](https://point-of-sale-system-edrw.onrender.com/)
+- Readiness: [point-of-sale-system-edrw.onrender.com/api/health/ready](https://point-of-sale-system-edrw.onrender.com/api/health/ready)
 
-**Backend API Docs**  
-https://point-of-sale-system-edrw.onrender.com/api/docs
+Production API documentation is disabled by default. Run the backend locally to use Swagger at http://localhost:5000/api/docs.
 
----
+## Architecture
 
-## Tech Stack
+~~~text
+React/Vite frontend
+        |
+        | HTTPS + credentialed CORS
+        v
+Express REST API
+        |
+        +-- Prisma ORM --> PostgreSQL
+        |
+        +-- Cloudinary --> images and authenticated backups
+~~~
+
+The frontend and backend are stored in the same repository but are deployed from separate branches:
+
+- **main**: frontend deployment through Vercel
+- **zensoft-pos-backend**: backend deployment through Render
+
+Automatic deployment requires the corresponding Vercel and Render Git integrations to be enabled.
+
+## Main Features
+
+### Sales and POS
+
+- Multiple POS layouts with product search, category filtering, barcode/QR scanning, cart management, payments, and receipts
+- Checkout promotion panel for coupon codes, company-configured discounts, category/product discounts, and gift-card payments
+- Server-authoritative prices, tax, totals, promotion eligibility, coupon usage limits, and gift-card balances
+- Atomic coupon usage, gift-card balance, stock, sale, and payment updates in one database transaction
+- Online orders, POS orders, invoices, quotations, returns, and status management
+- Offline POS cart draft and order queue with automatic retry after connectivity returns
+- Client order IDs to prevent duplicate offline order submission
+- Atomic stock guards that stop concurrent cashiers from overselling the final quantity
+- FIFO product-batch allocation and stock movement tracking
+
+### Inventory and Purchases
+
+- Products, categories, sub-categories, brands, units, warranties, stores, and warehouses
+- Product import, barcode/QR generation, expiry reporting, and low-stock reporting
+- Stock management, adjustment, transfer, valuation, and alert settings
+- Purchases, purchase orders, purchase returns, supplier records, and company-isolated queries
+
+### Business Management
+
+- Customers, suppliers, and billers
+- Expenses, income, bank accounts, transfers, balance sheet, trial balance, cash flow, and account statements
+- Employees, departments, designations, shifts, attendance, leave, holidays, and payroll
+- Coupon, gift-card, and discount management with active dates, usage limits, purchase minimums, caps, and category/product targets
+- Sales, purchase, inventory, invoice, customer, supplier, product, tax, and profit/loss reports
+- Currency and localization settings
+
+### Administration
+
+- User, role, and permission management
+- Frontend route, menu, and action-level permission checks
+- Backend authentication and permission middleware
+- Company-scoped data access for multi-tenant isolation
+- Audit logs and topbar notifications
+- Super Admin company, package, subscription, domain, transaction, and activity management
+- System settings, Cloudinary usage monitoring, backup settings, and operational health details
+
+### Media and Backups
+
+- Company-scoped Cloudinary folders
+- Managed images for products, customers, suppliers, billers, warehouses, brands, sub-categories, users, profiles, and employees
+- Secure import of public remote image URLs
+- Dry-run-first migration tools for legacy Base64 images and external image URLs
+- Manual company backup export and restore compatibility preview
+- Scheduled authenticated Cloudinary backups with retention and temporary download links
+
+## Security and Reliability
+
+- JWT is stored in a server-issued HttpOnly cookie instead of browser localStorage
+- Secure and SameSite cookie controls for local and cross-site deployments
+- Trusted-Origin validation for cookie-authenticated POST, PUT, PATCH, and DELETE requests
+- Credentialed CORS restricted to the configured frontend origin
+- Bearer-token fallback remains available for trusted API clients
+- Login and login-preview rate limiting
+- Configurable account lockout after repeated failed logins
+- Constant-work password comparison for unknown accounts
+- Zod validation for authentication input
+- Helmet security headers
+- Role and permission enforcement on protected APIs
+- Company-scoped database operations and backup isolation
+- Audit logging for authentication and important business actions
+- SSRF-resistant remote image import with protocol, address, redirect, timeout, size, MIME, and file-signature validation
+- Production Swagger guard
+- Removed development-only protected-test and permission-test routes
+- Atomic product and batch stock decrements return conflict instead of allowing negative inventory
+- Client-supplied POS price, tax, shipping, or discount values are ignored; checkout totals are calculated by the backend
+- Operational ID fields use PostgreSQL foreign keys so tenant, creator, employee, account, promotion, and sale links are enforced and visible in schema tools
+- Database pool and timeout controls
+- Liveness, readiness, and protected detailed health endpoints
+
+HttpOnly cookies reduce the risk of JavaScript stealing the JWT, but they do not make an application completely XSS-proof. Input handling, dependency updates, CSP/security headers, and permission checks remain important.
+
+## Technology Stack
 
 ### Frontend
 
 - React 19
-- Vite
-- React Router DOM
-- Tailwind CSS
-- Radix UI
-- Recharts / MUI X Charts
+- Vite 7
+- React Router DOM 7
+- Tailwind CSS 4
 - Axios
-- Sonner toast
-- jsPDF / jsPDF AutoTable
-- XLSX / ExcelJS
-- QR code and barcode tools
+- Radix UI and Material UI
+- Recharts and MUI X Charts
+- jsPDF and jsPDF AutoTable
+- SheetJS and ExcelJS
+- QR code, barcode, and camera scanning tools
+- Service worker and web app manifest
 
 ### Backend
 
-- Node.js
-- Express.js
-- Prisma ORM
+- Node.js and Express 5
+- Prisma ORM 7
 - PostgreSQL
-- JWT authentication
-- Role and permission middleware
-- Multer file upload
-- Swagger API docs
-- Helmet, CORS, Morgan
-
----
-
-## Main Features
-
-- Authentication and protected routes
-- Role-based access control for frontend pages, sidebar menus, buttons, and backend APIs
-- Admin dashboard with live sales, category, order, recent transaction, customer, and stock data
-- Super Admin dashboard for SaaS/company-level management
-- Product management with image upload and display support
-- Category, sub-category, brand, unit, warranty, warehouse, and store management
-- Stock management, stock adjustments, stock transfers, stock valuation, and low-stock alerts
-- POS checkout screens and POS order creation
-- Sales, invoices, sales returns, quotations, and online/POS orders
-- Purchase, purchase orders, and purchase returns
-- Customer, supplier, and biller management
-- Promo module for coupons, gift cards, and discounts
-- Finance module for expenses, income, bank accounts, money transfer, balance sheet, trial balance, cash flow, and account statement
-- HRM module for employees, departments, designations, shifts, attendance, leaves, holidays, and payroll
-- Reports for sales, purchase, inventory, invoice, supplier, customer, product, expense, income, tax, profit/loss, and annual summary
-- Settings pages for general, company, localization, business hours, invoice/receipt, notification, website, SEO, theme, homepage, social links, footer, app basic, appearance, and push notification settings
-- Topbar notifications and messages
-- Centralized toast color system
-- Cross-origin upload image display support
-- Swagger API documentation
-
----
-
-## Latest Fixes Included
-
-- Product image upload and edit now support `multipart/form-data`.
-- Uploaded images are served from `/uploads` with cross-origin headers.
-- Product, POS, dashboard, stock, report, user/profile, and HRM image displays use safe image URL resolving and fallback handling.
-- POS 3 product card layout fixed for product images and card spacing.
-- Admin dashboard category chart, order statistics, and sales statistics calculations corrected.
-- Order statistics now use actual order time slots with `Asia/Dhaka` time handling.
-- Super Admin API and UI pages connected for dashboard, companies, subscriptions, packages, domains, purchase transactions, system overview, and activity log.
-- Super Admin action buttons work for view, edit, delete, filters, export, and add flows.
-- Settings footer visibility issue fixed.
-- Important notification auto-trigger added for system alerts only, not every toast/action.
-- Global toast colors standardized by action type.
-- Report pagination styling updated to match the project structure.
-
----
-
-## Demo Login
-
-### Super Admin
-
-| Field | Value |
-|---|---|
-| Email | `superadmin@zensoftlab.com` |
-| Password | `SuperAdmin@12345` |
-| Role | Super Admin |
-
-### Demo Read-Only Tester
-
-| Field | Value |
-|---|---|
-| Email | `role-test@zensoftlab.com` |
-| Password | `Test@123456` |
-| Role | Demo Read Only Tester |
-
-Use the read-only tester account to verify permission restrictions. It can view allowed modules but cannot create, update, or delete protected data.
-
-> Change demo credentials before using the project in production.
-
----
+- JSON Web Token and bcrypt
+- Zod
+- Cloudinary
+- Multer
+- Swagger/OpenAPI
+- Helmet, CORS, Morgan, and cookie-parser
+- PDFKit, ExcelJS, QR code, and barcode tools
+- Node's built-in test runner
 
 ## Project Structure
 
-```txt
+~~~text
 Point-of-Sale-System-main/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── backend/
 │   ├── prisma/
+│   │   ├── migrations/
+│   │   ├── schema.prisma
+│   │   └── seed.js
+│   ├── scripts/
 │   ├── src/
 │   │   ├── config/
 │   │   ├── docs/
 │   │   ├── middleware/
 │   │   ├── modules/
 │   │   ├── routes/
-│   │   ├── services/
+│   │   ├── scripts/
 │   │   ├── utils/
+│   │   ├── validators/
 │   │   ├── app.js
 │   │   └── server.js
+│   ├── tests/
+│   │   ├── critical/
+│   │   └── helpers/
 │   ├── package.json
-│   └── package-lock.json
+│   └── prisma.config.js
+├── public/
+│   ├── icons/
+│   ├── manifest.webmanifest
+│   └── sw.js
+├── scripts/
 ├── src/
 │   ├── assets/
 │   ├── components/
 │   ├── context/
+│   ├── data/
 │   ├── hooks/
 │   ├── lib/
 │   ├── pages/
+│   ├── routes/
 │   ├── services/
 │   ├── utils/
 │   ├── App.jsx
 │   └── main.jsx
+├── .env.example
+├── API_DOCUMENTATION.md
 ├── package.json
 └── README.md
-```
+~~~
 
----
+## Prerequisites
+
+- Node.js 22 recommended
+- npm
+- PostgreSQL database
+- Cloudinary account for production media uploads and scheduled backups
 
 ## Installation
 
-### 1. Clone the project
+### 1. Clone the repository
 
-```bash
-git clone <your-repository-url>
+~~~bash
+git clone <repository-url>
 cd Point-of-Sale-System-main
-```
+~~~
 
 ### 2. Install frontend dependencies
 
-```bash
-npm install
-```
+~~~bash
+npm ci
+~~~
 
 ### 3. Install backend dependencies
 
-```bash
-cd backend
-npm install
-```
+~~~bash
+npm --prefix backend ci
+~~~
 
----
+Use npm install instead of npm ci only when intentionally changing dependencies or lockfiles.
 
-## Environment Variables
+## Environment Configuration
 
-Create a `.env` file in the project root for frontend variables:
+Never commit a real .env file. The repository ignores environment files while retaining .env.example.
 
-```env
+### Frontend
+
+Create a .env file in the project root:
+
+~~~env
 VITE_API_URL=http://localhost:5000/api
-```
+~~~
 
-Create a `.env` file inside the `backend` folder for backend variables:
+VITE_API_URL must include the /api suffix.
 
-```env
+### Backend: local development
+
+Create backend/.env:
+
+~~~env
 PORT=5000
 NODE_ENV=development
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE"
-JWT_SECRET=your_secure_jwt_secret
+
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
+DATABASE_POOL_MAX=5
+DATABASE_CONNECTION_TIMEOUT_MS=10000
+DATABASE_QUERY_TIMEOUT_MS=20000
+DATABASE_IDLE_TIMEOUT_MS=30000
+
+JWT_SECRET=replace_with_a_long_random_secret
 JWT_EXPIRES_IN=7d
 FRONTEND_URL=http://localhost:5173
-```
 
-For production, set these values in your hosting provider dashboard instead of committing them to GitHub.
+AUTH_LOGIN_RATE_WINDOW_MS=900000
+AUTH_LOGIN_RATE_MAX=30
+AUTH_PREVIEW_RATE_WINDOW_MS=300000
+AUTH_PREVIEW_RATE_MAX=20
 
----
+AUTH_COOKIE_NAME=zensoft_pos_token
+AUTH_COOKIE_SAME_SITE=lax
+AUTH_COOKIE_SECURE=false
+AUTH_COOKIE_MAX_AGE_MS=604800000
+AUTH_COOKIE_DOMAIN=
+
+TRUST_PROXY_HOPS=0
+ENABLE_API_DOCS=true
+
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+CLOUDINARY_FOLDER_PREFIX=zensoft-pos
+CLOUDINARY_REQUIRED=false
+CLOUDINARY_MAX_IMAGE_BYTES=10485760
+CLOUDINARY_UPLOAD_TIMEOUT_MS=60000
+CLOUDINARY_ADMIN_TIMEOUT_MS=15000
+CLOUDINARY_REMOTE_IMAGE_TIMEOUT_MS=15000
+CLOUDINARY_REMOTE_IMAGE_MAX_REDIRECTS=3
+
+SERVICE_NAME=zensoft-pos-api
+APP_VERSION=
+HEALTH_CHECK_TIMEOUT_MS=5000
+
+BACKUP_MAX_FILE_BYTES=26214400
+BACKUP_UPLOAD_TIMEOUT_MS=120000
+BACKUP_DOWNLOAD_URL_TTL_SECONDS=300
+BACKUP_SCHEDULER_MAX_COMPANIES=25
+~~~
+
+Cloudinary credentials may be left empty for development checks that do not upload media. Image upload endpoints require valid server-side Cloudinary configuration.
+
+### Backend: Render production
+
+The important production values are:
+
+~~~env
+NODE_ENV=production
+DATABASE_URL=<production-postgresql-url>
+JWT_SECRET=<long-random-production-secret>
+JWT_EXPIRES_IN=7d
+
+FRONTEND_URL=https://point-of-sale-system-hazel.vercel.app
+TRUST_PROXY_HOPS=1
+
+AUTH_COOKIE_NAME=zensoft_pos_token
+AUTH_COOKIE_SAME_SITE=none
+AUTH_COOKIE_SECURE=true
+AUTH_COOKIE_MAX_AGE_MS=604800000
+AUTH_COOKIE_DOMAIN=
+
+ENABLE_API_DOCS=false
+
+CLOUDINARY_CLOUD_NAME=<cloud-name>
+CLOUDINARY_API_KEY=<api-key>
+CLOUDINARY_API_SECRET=<api-secret>
+CLOUDINARY_FOLDER_PREFIX=zensoft-pos
+CLOUDINARY_REQUIRED=true
+~~~
+
+Do not add a trailing slash to FRONTEND_URL. Leave AUTH_COOKIE_DOMAIN empty when using the default vercel.app and onrender.com domains.
+
+## Database Setup
+
+Generate the Prisma client:
+
+~~~bash
+npm --prefix backend run prisma:generate
+~~~
+
+Apply migrations in local development:
+
+~~~bash
+npm --prefix backend run prisma:migrate
+~~~
+
+Apply committed migrations in production:
+
+~~~bash
+npm --prefix backend run migrate:deploy
+~~~
+
+The `20260721120000_connect_operational_relations_and_pos_promotions` migration adds the POS promotion fields, gift-card payment type, discount targets, and missing operational foreign keys. Its legacy-row constraints use PostgreSQL `NOT VALID`: new and updated rows are enforced immediately without making deployment fail on an old orphan row. Audit legacy data before validating those constraints manually.
+
+Optional seed:
+
+~~~bash
+npm --prefix backend run seed
+~~~
+
+Review seed credentials and change or remove them before exposing a production environment.
+
+Open Prisma Studio:
+
+~~~bash
+npm --prefix backend run prisma:studio
+~~~
 
 ## Running Locally
 
-### Start backend
+Start the backend in one terminal:
 
-```bash
-cd backend
-npm run prisma:generate
-npm run prisma:migrate
-npm run seed
+~~~bash
+npm --prefix backend run dev
+~~~
+
+Start the frontend in another terminal:
+
+~~~bash
 npm run dev
-```
+~~~
 
-Backend will run at:
+Local services:
 
-```txt
-http://localhost:5000
-```
+- Frontend: http://localhost:5173
+- Backend: http://localhost:5000
+- Swagger: http://localhost:5000/api/docs
+- OpenAPI JSON: http://localhost:5000/api/docs.json
 
-### Start frontend
+## Authentication Flow
 
-```bash
-npm run dev
-```
+1. POST /api/auth/login validates the credentials.
+2. The backend signs an HS256 JWT and sends it as an HttpOnly cookie.
+3. The response contains the user profile and permissions, but not the JWT.
+4. Axios sends the cookie with API requests through withCredentials.
+5. GET /api/auth/me validates and refreshes the frontend user state.
+6. POST /api/auth/logout clears the cookie and cached frontend user profile.
 
-Frontend will run at:
+Main authentication routes:
 
-```txt
-http://localhost:5173
-```
+~~~text
+GET  /api/auth/login-preview
+POST /api/auth/login
+POST /api/auth/logout
+GET  /api/auth/me
+~~~
 
----
-
-## Build Commands
-
-### Frontend build
-
-```bash
-npm run build
-```
-
-### Frontend preview
-
-```bash
-npm run preview
-```
-
-### Backend production start
-
-```bash
-cd backend
-npm start
-```
-
----
-
-## Database Commands
-
-Run from the `backend` folder:
-
-```bash
-npm run prisma:generate
-npm run prisma:migrate
-npm run prisma:studio
-npm run seed
-```
-
----
+The frontend may cache the non-secret user profile in localStorage for offline-friendly UI behavior. It removes legacy JWT values from localStorage.
 
 ## API Documentation
 
-Swagger API documentation is available at:
+Swagger is available automatically when NODE_ENV is not production. Production documentation is available only when ENABLE_API_DOCS=true.
 
-```txt
-/api/docs
-```
+~~~text
+GET /api/docs
+GET /api/docs.json
+~~~
 
-Local example:
+Keep ENABLE_API_DOCS=false on the public production server unless documentation access is intentionally enabled and protected.
 
-```txt
-http://localhost:5000/api/docs
-```
+The project integrity check compares every Express operation with the OpenAPI paths and fails when an endpoint is missing or stale.
 
-Production example:
+POS promotion flow:
 
-```txt
-https://point-of-sale-system-edrw.onrender.com/api/docs
-```
+~~~text
+POST /api/pos/promotions/preview
+POST /api/pos/orders
+~~~
 
----
+The preview endpoint validates the current cart, coupon/configured discount, and gift card without consuming them. The order endpoint validates everything again and consumes coupon usage and gift-card balance only when the completed sale transaction succeeds.
 
 ## Main API Groups
 
-All protected APIs require a valid JWT token unless the route is public.
-
-### Auth
-
-```txt
-POST /api/auth/login
-GET  /api/auth/me
-```
-
-### Dashboard
-
-```txt
-GET  /api/dashboard/admin
-GET  /api/dashboard/admin2
-```
-
-### Super Admin
-
-```txt
-GET    /api/super-admin/dashboard
-GET    /api/super-admin/companies
-GET    /api/super-admin/companies/:id
-POST   /api/super-admin/companies
-PUT    /api/super-admin/companies/:id
-DELETE /api/super-admin/companies/:id
-GET    /api/super-admin/subscriptions
-GET    /api/super-admin/packages
-GET    /api/super-admin/packages/:id
-POST   /api/super-admin/packages
-PUT    /api/super-admin/packages/:id
-DELETE /api/super-admin/packages/:id
-GET    /api/super-admin/domains
-GET    /api/super-admin/domains/:id
-POST   /api/super-admin/domains
-PUT    /api/super-admin/domains/:id
-DELETE /api/super-admin/domains/:id
-GET    /api/super-admin/transactions
-GET    /api/super-admin/transactions/:id
-POST   /api/super-admin/transactions
-PUT    /api/super-admin/transactions/:id
-DELETE /api/super-admin/transactions/:id
-GET    /api/super-admin/overview
-GET    /api/super-admin/activity-log
-DELETE /api/super-admin/activity-log/:id
-```
-
-### Inventory Setup
-
-```txt
+~~~text
+/api/health
+/api/auth
+/api/dashboard
 /api/stores
 /api/warehouses
 /api/categories
@@ -340,324 +432,325 @@ DELETE /api/super-admin/activity-log/:id
 /api/brands
 /api/units
 /api/warranties
-```
-
-These modules support standard list, single view, create, update, and delete endpoints.
-
-### Products
-
-```txt
-GET    /api/products
-GET    /api/products/:id
-POST   /api/products
-PUT    /api/products/:id
-DELETE /api/products/:id
-GET    /api/products/generate/sku
-GET    /api/products/generate/item-code
-GET    /api/products/barcode-qr/options
-GET    /api/products/barcode-qr/products
-GET    /api/products/reports/expired
-GET    /api/products/reports/low-stock
-POST   /api/products/import
-```
-
-Product create/update supports image upload using `multipart/form-data` with the image field name:
-
-```txt
-image
-```
-
-Product import uses the file field name:
-
-```txt
-file
-```
-
-### POS
-
-```txt
-GET  /api/pos/options
-GET  /api/pos/products
-POST /api/pos/orders
-```
-
-### Sales
-
-```txt
-GET   /api/sales/dashboard
-GET   /api/sales/online-orders
-GET   /api/sales/pos-orders
-GET   /api/sales/invoices
-GET   /api/sales/returns
-GET   /api/sales/quotations
-GET   /api/sales/:id
-PATCH /api/sales/:id/status
-```
-
-### Purchases
-
-```txt
-GET    /api/purchases/options
-GET    /api/purchases
-POST   /api/purchases
-PUT    /api/purchases/:id
-DELETE /api/purchases/:id
-GET    /api/purchases/orders
-POST   /api/purchases/orders
-PUT    /api/purchases/orders/:id
-DELETE /api/purchases/orders/:id
-GET    /api/purchases/returns
-POST   /api/purchases/returns
-PUT    /api/purchases/returns/:id
-DELETE /api/purchases/returns/:id
-```
-
-### Stock
-
-```txt
-GET    /api/stock/manage
-GET    /api/stock/adjustments
-POST   /api/stock/adjustments
-PUT    /api/stock/adjustments/:id
-DELETE /api/stock/adjustments/:id
-GET    /api/stock/transfers
-POST   /api/stock/transfers
-PUT    /api/stock/transfers/:id
-DELETE /api/stock/transfers/:id
-GET    /api/stock/valuation
-GET    /api/stock-alert-settings
-PUT    /api/stock-alert-settings/:id
-```
-
-### People
-
-```txt
+/api/products
+/api/sales
+/api/purchases
+/api/pos
+/api/stock
+/api/stock-alert-settings
+/api/reports
 /api/customers
 /api/suppliers
 /api/billers
-```
-
-These modules support standard list, single view, create, update, and delete endpoints.
-
-### Promo
-
-```txt
-/api/promo/coupons
-/api/promo/gift-cards
-/api/promo/discounts
-```
-
-These modules support standard list, create, update, and delete endpoints.
-
-### Finance
-
-```txt
-GET    /api/finance/options
-GET    /api/finance/expenses
-POST   /api/finance/expenses
-PUT    /api/finance/expenses/:id
-DELETE /api/finance/expenses/:id
-GET    /api/finance/income
-POST   /api/finance/income
-PUT    /api/finance/income/:id
-DELETE /api/finance/income/:id
-GET    /api/finance/bank-accounts
-GET    /api/finance/money-transfer
-GET    /api/finance/balance-sheet
-GET    /api/finance/trial-balance
-GET    /api/finance/cash-flow
-GET    /api/finance/account-statement
-```
-
-### HRM
-
-```txt
-GET    /api/hrm/options
-/api/hrm/employees
-/api/hrm/attendance
-/api/hrm/departments
-/api/hrm/designations
-/api/hrm/shifts
-/api/hrm/leaves
-/api/hrm/holidays
-/api/hrm/payroll
-```
-
-HRM modules support view and relevant create/update/delete endpoints based on permissions.
-
-### Reports
-
-```txt
-GET /api/reports/options
-GET /api/reports/sales
-GET /api/reports/purchases
-GET /api/reports/inventory
-GET /api/reports/invoices
-GET /api/reports/suppliers
-GET /api/reports/customers
-GET /api/reports/products
-GET /api/reports/expenses
-GET /api/reports/incomes
-GET /api/reports/taxes
-GET /api/reports/profit-loss
-GET /api/reports/annual
-```
-
-### Users, Roles, Profile, Settings, Topbar
-
-```txt
+/api/promo
+/api/finance
+/api/hrm
 /api/users
 /api/roles
-/api/profile
-/api/settings
-/api/topbar/notifications
-/api/topbar/messages
 /api/delete-account-requests
-```
+/api/currency
+/api/settings
+/api/topbar
+/api/audit-logs
+/api/super-admin
+/api/profile
+/api/backup
+~~~
 
----
+See API_DOCUMENTATION.md or local Swagger for request and response details.
 
-## Role-Based Access Control
+## Health Monitoring
 
-The project uses permission-based access at both frontend and backend levels.
+~~~text
+GET /api/health
+GET /api/health/live
+GET /api/health/ready
+GET /api/health/details
+~~~
 
-- Frontend routes are protected.
-- Sidebar menus are hidden based on permission.
-- Add, edit, delete, import, export, and update buttons are permission controlled.
-- Backend APIs are protected with authentication and permission middleware.
-- Unauthorized API requests return `403 Forbidden`.
+- /health/live confirms that the Node process is responding.
+- /health/ready checks database availability and required Cloudinary configuration.
+- /health/details requires authentication and the settings.view permission.
+- Health responses disable caching and do not expose secrets.
 
-### Common Role Types
+Recommended Render health-check path:
 
-- Super Admin
-- Admin
-- Manager
-- Cashier
-- Stock / Inventory Manager
-- Purchase Manager
-- Accountant
-- HR Manager
-- Report Viewer
-- Tester / Read Only
+~~~text
+/api/health/ready
+~~~
 
----
+## Cloudinary Media
 
-## Toast Color Rules
+New media is stored in company-scoped Cloudinary folders. Only the resulting URL is saved in PostgreSQL.
 
-The global toast system uses centralized color behavior:
+Supported entities include:
 
-| Action Type | Toast Color |
-|---|---|
-| Add / Create / Import / Upload / Send | Green |
-| Update / Save / Reset / Marked / Approved | Blue |
-| Delete / Remove | Red |
-| Warning / Required / Already exists / Invalid | Amber |
-| Failed / Error / Permission / Forbidden | Rose Red |
-| Info / Export ready | Cyan |
+- Product
+- Customer
+- Supplier
+- Biller
+- Warehouse
+- Brand
+- SubCategory
+- User and profile avatar
+- Employee photo
 
----
+The remote URL importer accepts only verified public images and rejects local, private, link-local, reserved, oversized, invalid, or unsafe responses.
 
-## Image Upload and Display Notes
+### Legacy Base64 migration
 
-- Product images are uploaded through `multipart/form-data`.
-- Uploaded files are served from `/uploads`.
-- Backend static upload responses include cross-origin resource headers.
-- Frontend image paths are normalized so both `/uploads/...` and `uploads/...` work.
-- Broken or missing images fall back to initials or placeholder display.
+Always create and verify a backup before applying a data migration.
 
----
+Dry run:
 
-## Notifications
+~~~bash
+npm --prefix backend run cloudinary:migrate-images:dry-run
+~~~
 
-Important system notifications are generated only for meaningful system alerts, such as:
+One-record canary:
 
-- Low stock
-- Stock out
-- Expiring products
-- Product import failure
-- Due, cancelled, returned, or void sales/payment statuses
-- Purchase attention or priority cases
-- User access/security related alerts
-- Role/permission related alerts
+~~~bash
+npm --prefix backend run cloudinary:migrate-images -- --models=product --max-records=1
+~~~
 
-Normal add/update/delete toast messages are not duplicated as notification alerts.
+Apply selected models:
 
----
+~~~bash
+npm --prefix backend run cloudinary:migrate-images -- --models=product,brand,subcategory --company-id=<COMPANY_ID>
+~~~
+
+### External URL migration
+
+Dry run:
+
+~~~bash
+npm --prefix backend run cloudinary:migrate-external-urls:dry-run -- --company-id=<COMPANY_ID>
+~~~
+
+Apply one Product canary:
+
+~~~bash
+npm --prefix backend run cloudinary:migrate-external-urls -- --company-id=<COMPANY_ID> --models=product --max-records=1
+~~~
+
+Migration logs are generated under backend/migration-logs and must not be committed.
+
+## Backup and Recovery
+
+Manual and scheduled backup operations require the settings.update permission.
+
+Available behavior:
+
+- Company-scoped JSON export
+- Restore compatibility and integrity preview
+- Scheduled Hourly, Daily, Weekly, or Monthly backups
+- Authenticated Cloudinary raw storage
+- Configurable retention
+- Temporary permission-protected download URLs
+- Success and failure audit records
+
+Check due backups without writing:
+
+~~~bash
+npm --prefix backend run backup:scheduled:dry-run
+~~~
+
+Run due backups:
+
+~~~bash
+npm --prefix backend run backup:scheduled
+~~~
+
+Run one configured company:
+
+~~~bash
+npm --prefix backend run backup:scheduled -- --company-id=<COMPANY_ID>
+~~~
+
+The current restore endpoint performs a compatibility preview; it does not automatically overwrite the live database.
+
+## Verification and Tests
+
+Install both dependency sets before the full verification:
+
+~~~bash
+npm ci
+npm --prefix backend ci
+~~~
+
+Frontend preflight:
+
+~~~bash
+npm run preflight
+~~~
+
+Backend preflight:
+
+~~~bash
+npm --prefix backend run preflight
+~~~
+
+Project structure, backend syntax, Prisma migration, and API documentation parity:
+
+~~~bash
+npm run check:project
+~~~
+
+Backend critical tests:
+
+~~~bash
+npm run test:backend
+~~~
+
+Frontend production build:
+
+~~~bash
+npm run build
+~~~
+
+Complete local verification:
+
+~~~bash
+npm run ci:verify
+~~~
+
+GitHub Actions additionally validates the Prisma schema and generates the Prisma client. The current workflow runs automatically for pushes to main or master, pull requests, and manual dispatch.
 
 ## Deployment
 
-### Frontend
+### Frontend on Vercel
 
-The frontend can be deployed on Vercel, Netlify, or any static hosting platform.
-
-Recommended Vercel build settings:
-
-```txt
+~~~text
+Branch: main
+Root Directory: repository root
 Build Command: npm run build
 Output Directory: dist
-```
+~~~
 
-### Backend
+Vercel environment:
 
-The backend can be deployed on Render, Railway, VPS, or any Node.js hosting provider.
+~~~env
+VITE_API_URL=https://point-of-sale-system-edrv.onrender.com/api
+~~~
 
-Recommended backend start command:
+Push and deployment flow:
 
-```bash
-npm start
-```
+~~~bash
+git switch main
+git pull --ff-only origin main
+npm ci
+npm --prefix backend ci
+npm run ci:verify
+git push origin main
+~~~
 
-For deployment, make sure the backend environment variables are set correctly, especially:
+### Backend on Render
 
-```env
-DATABASE_URL=
-JWT_SECRET=
-FRONTEND_URL=
-```
+~~~text
+Branch: zensoft-pos-backend
+Root Directory: backend
+Build Command: npm ci && npm run safe:deploy
+Start Command: npm start
+Health Check Path: /api/health/ready
+~~~
 
----
+Push and deployment flow:
 
-## Security Notes
+~~~bash
+git switch zensoft-pos-backend
+git pull --ff-only origin zensoft-pos-backend
+npm --prefix backend ci
+npm run check:project
+npm run test:backend
+git push origin zensoft-pos-backend
+~~~
 
-- Do not commit `.env` files.
-- Do not expose database URLs, JWT secrets, SMTP passwords, or payment gateway credentials in GitHub.
-- Use strong JWT secrets in production.
-- Change demo passwords before production use.
-- Keep CORS `FRONTEND_URL` limited to the actual frontend domain.
-- Keep Swagger docs protected or disabled in production if required.
+Do not copy uncommitted backend changes onto main before switching branches. Stash or commit the intended files, switch to zensoft-pos-backend, then apply and verify them there.
 
----
+### Scheduled backup Cron Job
 
-## Useful Commands
+Create a separate Render Cron Job:
 
-### Frontend
+~~~text
+Branch: zensoft-pos-backend
+Root Directory: backend
+Schedule: 0 * * * *
+Command: npm run backup:scheduled
+~~~
 
-```bash
-npm run dev
-npm run build
-npm run preview
-npm run lint
-```
+Use the same database and Cloudinary environment variables as the backend. Do not run overlapping backup jobs.
 
-### Backend
+## Production Smoke Test
 
-```bash
-npm run dev
-npm start
-npm run prisma:generate
-npm run prisma:migrate
-npm run prisma:studio
-npm run seed
-```
+After deployment:
 
----
+1. Confirm Render reports the intended branch and commit as Live.
+2. Open /api/health/ready and confirm HTTP 200 with status ready.
+3. Confirm /api/docs, /api/docs.json, /api/protected-test, and /api/permission-test are unavailable in production.
+4. Login from the Vercel frontend without a CORS error.
+5. Confirm the login response does not contain a token.
+6. Confirm the auth cookie is HttpOnly, Secure, and SameSite=None.
+7. Confirm localStorage contains no JWT.
+8. Refresh the page and confirm the authenticated session remains active.
+9. Logout and confirm the cookie is cleared and protected pages return to login.
+10. Test a low-permission account and confirm unauthorized actions return 403.
+11. Use a disposable product to verify that two simultaneous sales cannot make stock negative.
+12. Verify image upload, purchase, report, backup preview, and primary business workflows.
 
-## License
+Do not use real inventory for concurrency testing.
 
-This project is prepared for POS business management and SaaS-style company administration. Update the license section according to your business/client agreement.
+## Troubleshooting
 
----
+### Login succeeds but refresh logs out
 
-## Author / Credit
+- Confirm the frontend request uses credentials.
+- Confirm AUTH_COOKIE_SAME_SITE=none and AUTH_COOKIE_SECURE=true on Render.
+- Confirm FRONTEND_URL exactly matches the Vercel origin.
+- Confirm VITE_API_URL ends with /api.
+- Check whether the browser is blocking cross-site cookies.
+- For the most reliable production setup, use same-site custom subdomains such as app.example.com and api.example.com.
+
+### CORS or Forbidden request origin
+
+- Remove any path and trailing slash from FRONTEND_URL.
+- Redeploy Render after changing environment variables.
+- Redeploy Vercel after changing VITE_API_URL.
+- Verify the request Origin matches the configured frontend exactly.
+
+### Cannot GET /api/docs in production
+
+This is expected when ENABLE_API_DOCS=false. Use local Swagger or temporarily enable the production flag only when access is intentionally required.
+
+### Readiness returns 503
+
+- Check DATABASE_URL and database availability.
+- Check the configured database timeouts.
+- If CLOUDINARY_REQUIRED=true, confirm all three Cloudinary credentials.
+- Review the Render deployment logs.
+
+### Image upload fails
+
+- Confirm Cloudinary server credentials are present only on the backend.
+- Confirm CLOUDINARY_REQUIRED and upload limits are correct.
+- Confirm the request uses multipart/form-data with the correct field name.
+- Never put CLOUDINARY_API_SECRET in a VITE variable.
+
+## Additional Documentation
+
+- [API_DOCUMENTATION.md](API_DOCUMENTATION.md) — API groups and request guidance
+- [PRODUCTION_HEALTH_MONITORING.md](PRODUCTION_HEALTH_MONITORING.md) — health endpoints and Render monitoring
+- [AUTOMATED_BACKUP_SCHEDULING.md](AUTOMATED_BACKUP_SCHEDULING.md) — scheduled backup setup
+- [CLOUDINARY_LEGACY_MIGRATION.md](CLOUDINARY_LEGACY_MIGRATION.md) — Base64 migration
+- [CLOUDINARY_EXTERNAL_URL_MIGRATION.md](CLOUDINARY_EXTERNAL_URL_MIGRATION.md) — external URL migration
+- [CLOUDINARY_USER_EMPLOYEE_MEDIA.md](CLOUDINARY_USER_EMPLOYEE_MEDIA.md) — avatar and employee photo support
+- [CURRENCY_UPDATE_NOTES.md](CURRENCY_UPDATE_NOTES.md) — currency update notes
+
+## Security Reporting
+
+Do not publish passwords, cookies, JWTs, database URLs, Cloudinary secrets, or production backup files in issues or screenshots. When reporting a problem, include the affected route, HTTP status, sanitized response, and relevant log message.
+
+## License and Credit
+
+No root license file is included in this repository. Confirm usage and redistribution terms with the project owner.
 
 Designed and developed by **Zensoft Lab**.

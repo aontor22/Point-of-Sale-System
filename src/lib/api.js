@@ -2,6 +2,7 @@ import axios from "axios";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
 });
 
 export const getApiBaseUrl = () => String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
@@ -113,12 +114,10 @@ api.interceptors.request.use((config) => {
   const path = getRequestPath(config);
   const method = String(config.method || "get").toLowerCase();
   const isPublicRemoteScan = method === "post" && /^\/pos\/scan-sessions\/[^/]+\/scans$/.test(path);
-  const token = localStorage.getItem("zensoft_pos_token");
 
-  if (token && !isPublicRemoteScan) {
-    config.headers.Authorization = `Bearer ${token}`;
-  } else if (isPublicRemoteScan) {
+  if (isPublicRemoteScan) {
     delete config.headers.Authorization;
+    config.withCredentials = false;
   }
 
   if (config.data instanceof FormData) {

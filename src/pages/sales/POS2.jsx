@@ -127,6 +127,7 @@ export default function POS2() {
     customers,
     stores,
     warehouses,
+    availableDiscounts,
     summary,
     customerId,
     setCustomerId,
@@ -145,6 +146,12 @@ export default function POS2() {
     discount,
     shipping,
     grandTotal,
+    giftCardApplied,
+    remainingPayable,
+    appliedPromotion,
+    applyingPromotion,
+    applyPromotions,
+    clearPromotions,
     addToCart,
     handleScanResult,
     incrementQty,
@@ -393,6 +400,13 @@ export default function POS2() {
           discount={discount}
           shipping={shipping}
           grandTotal={grandTotal}
+          giftCardApplied={giftCardApplied}
+          remainingPayable={remainingPayable}
+          availableDiscounts={availableDiscounts}
+          appliedPromotion={appliedPromotion}
+          applyingPromotion={applyingPromotion}
+          applyPromotions={applyPromotions}
+          clearPromotions={clearPromotions}
           paymentMethod={paymentMethod}
           setPaymentMethod={setPaymentMethod}
           saving={saving}

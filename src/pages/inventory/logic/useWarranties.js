@@ -100,6 +100,7 @@ export const WARRANTY_FORM_FIELDS = [
 
 export function useWarranties() {
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [category, setCategory] = useState("all");
     const [store, setStore] = useState("all");
     const [loading, setLoading] = useState(false);
@@ -112,6 +113,7 @@ export function useWarranties() {
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
 
     const [selectedIds, setSelectedIds] = useState([]);
 
@@ -270,23 +272,18 @@ export function useWarranties() {
     };
 
     useEffect(() => {
-        fetchWarranties();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, store]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-
-            fetchWarranties({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchWarranties({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, store, debouncedSearch, refreshVersion]);
 
     const filtered = rows;
 
@@ -321,10 +318,7 @@ export function useWarranties() {
             await createWarranty(normalizeWarrantyPayload(newWarranty));
 
             setPage(1);
-
-            await fetchWarranties({
-                pageNumber: 1,
-            });
+            setRefreshVersion((version) => version + 1);
 
             appToast.success("Warranty created successfully");
         } catch (error) {
@@ -348,8 +342,7 @@ export function useWarranties() {
 
         try {
             await updateWarranty(updated.id, normalizeWarrantyPayload(updated));
-
-            await fetchWarranties();
+            setRefreshVersion((version) => version + 1);
 
             appToast.info("Warranty updated successfully");
         } catch (error) {
@@ -371,7 +364,7 @@ export function useWarranties() {
             setDeletingId(rowId);
 
             await deleteWarranty(rowId);
-            await fetchWarranties();
+            setRefreshVersion((version) => version + 1);
 
             appToast.error("Warranty deleted successfully");
         } catch (err) {

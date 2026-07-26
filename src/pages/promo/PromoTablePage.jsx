@@ -27,7 +27,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import {
   ArrowUpDown,
-  Dot,
   Edit,
   Eye,
   Loader2,
@@ -54,36 +53,12 @@ import PromoVisualCard from "@/components/ui/promo/PromoVisualCard";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
 
-const formatMoney = (value) => globalThis.__zensoftFormatMoney ? globalThis.__zensoftFormatMoney(value) : `$${Number(value || 0).toLocaleString()}`;
-
-const formatDate = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-};
-
 const toInputDate = (value) => {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return date.toISOString().slice(0, 10);
 };
-
-const StatusBadge = ({ active }) => (
-  <div
-    className={`w-20 items-center rounded-lg text-white flex text-center h-5.5 ${
-      active ? "bg-green-600" : "bg-red-600"
-    }`}
-  >
-    <Dot className="-mr-3 -ml-2" size={40} />
-    {active ? "Active" : "Inactive"}
-  </div>
-);
 
 const normalizeInitialData = (data = {}) => ({
   ...data,
@@ -96,10 +71,12 @@ export default function PromoTablePage({ config }) {
   const { formatMoney: formatCurrency } = useCurrency();
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(false);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [pagination, setPagination] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -107,6 +84,31 @@ export default function PromoTablePage({ config }) {
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [formOptions, setFormOptions] = useState({});
+
+  useEffect(() => {
+    let active = true;
+
+    if (!config.loadFormOptions) return undefined;
+
+    config.loadFormOptions()
+      .then((options) => {
+        if (active) setFormOptions(options || {});
+      })
+      .catch((error) => {
+        console.error(`Failed to load ${config.singular} form options:`, error);
+        if (active) appToast.error(`Failed to load ${config.singular.toLowerCase()} options`);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [config]);
+
+  const formFields = useMemo(
+    () => typeof config.formFields === "function" ? config.formFields(formOptions) : config.formFields,
+    [config, formOptions]
+  );
 
   const fetchItems = async ({
     pageNumber = page,
@@ -139,19 +141,18 @@ export default function PromoTablePage({ config }) {
   };
 
   useEffect(() => {
-    fetchItems();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, rowsPerPage, status]);
-
-  useEffect(() => {
     const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
       setPage(1);
-      fetchItems({ pageNumber: 1, searchText: search });
     }, 450);
 
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
+
+  useEffect(() => {
+    fetchItems({ searchText: debouncedSearch });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, rowsPerPage, status, debouncedSearch, config, refreshVersion]);
 
   const totalPages = pagination?.totalPages || 1;
   const currentPage = pagination?.page || page;
@@ -210,7 +211,7 @@ export default function PromoTablePage({ config }) {
       await config.service.create(normalizePayload(formData));
       setAddOpen(false);
       setPage(1);
-      await fetchItems({ pageNumber: 1 });
+      setRefreshVersion((version) => version + 1);
       appToast.success(`${config.singular} created successfully`);
     } catch (error) {
       console.error(`Failed to create ${config.singular}:`, error);
@@ -224,7 +225,7 @@ export default function PromoTablePage({ config }) {
     try {
       await config.service.update(selectedItem.id, normalizePayload(formData));
       setEditOpen(false);
-      await fetchItems();
+      setRefreshVersion((version) => version + 1);
       appToast.success(`${config.singular} updated successfully`);
     } catch (error) {
       console.error(`Failed to update ${config.singular}:`, error);
@@ -240,7 +241,7 @@ export default function PromoTablePage({ config }) {
     try {
       setDeletingId(item.id);
       await config.service.delete(item.id);
-      await fetchItems();
+      setRefreshVersion((version) => version + 1);
       appToast.success(`${config.singular} deleted successfully`);
     } catch (error) {
       console.error(`Failed to delete ${config.singular}:`, error);
@@ -532,7 +533,7 @@ export default function PromoTablePage({ config }) {
         title={`Add ${config.singular}`}
         description={`Create a new ${config.singular.toLowerCase()}.`}
         initialData={config.initialData || { status: true }}
-        fields={config.formFields}
+        fields={formFields}
         onSubmit={handleAddSave}
       />
 
@@ -542,7 +543,7 @@ export default function PromoTablePage({ config }) {
         title={`Edit ${config.singular}`}
         description={`Update ${config.singular.toLowerCase()} information.`}
         initialData={normalizeInitialData(selectedItem || config.initialData || {})}
-        fields={config.formFields}
+        fields={formFields}
         onSubmit={handleEditSave}
       />
 
@@ -550,5 +551,3 @@ export default function PromoTablePage({ config }) {
     </div>
   );
 }
-
-export { StatusBadge, formatDate, formatMoney };

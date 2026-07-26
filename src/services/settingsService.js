@@ -20,3 +20,14 @@ export const resetSettingsPage = async (section, page) => {
   return response.data.data;
 };
 
+export const getCloudinaryUsage = async ({ refresh = false, companyId = "", signal } = {}) => {
+  const response = await api.get("/settings/cloudinary/usage", {
+    params: {
+      ...(refresh ? { refresh: true } : {}),
+      ...(companyId ? { companyId } : {}),
+    },
+    signal,
+    timeout: 20000,
+  });
+  return response.data.data;
+};

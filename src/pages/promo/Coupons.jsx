@@ -1,5 +1,7 @@
 import React from "react";
-import PromoTablePage, { StatusBadge, formatDate, formatMoney } from "./PromoTablePage";
+import PromoTablePage from "./PromoTablePage";
+import { formatDate, formatMoney } from "./PromoTableUtils";
+import StatusBadge from "./PromoStatusBadge";
 import {
   createCoupon,
   deleteCoupon,
@@ -26,7 +28,6 @@ const fields = [
   { name: "startDate", label: "Start Date", type: "date" },
   { name: "expiryDate", label: "Expiry Date", type: "date" },
   { name: "usageLimit", label: "Usage Limit", type: "number" },
-  { name: "usedCount", label: "Used Count", type: "number" },
   {
     name: "status",
     label: "Status",
@@ -53,7 +54,6 @@ const config = {
     discountType: "PERCENTAGE",
     status: true,
     usageLimit: 0,
-    usedCount: 0,
   },
   formFields: fields,
   columns: [
@@ -99,7 +99,6 @@ const config = {
     startDate: data.startDate || null,
     expiryDate: data.expiryDate || null,
     usageLimit: Number(data.usageLimit || 0),
-    usedCount: Number(data.usedCount || 0),
     status: data.status === true || data.status === "true",
   }),
   getTitle: (item) => item.code || item.name || "Coupon",

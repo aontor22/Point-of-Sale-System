@@ -6,6 +6,11 @@ import {
   ChevronDown,
   Download,
   DatabaseBackup,
+  Cloud,
+  HardDrive,
+  Images,
+  Archive,
+  Activity,
   FileCheck2,
   History,
   RefreshCw,
@@ -24,12 +29,19 @@ import {
 } from "./settingsConfigs";
 import {
   getSettingsPage,
+  getCloudinaryUsage,
   resetSettingsPage,
   updateSettingsPage,
 } from "@/services/settingsService";
 import { useCurrency } from "@/context/CurrencyContext";
 import { saveCurrencyRates, resetCurrencyRates } from "@/services/currencyService";
-import { downloadCompanyBackup, getBackupCompanies, getBackupHistory, previewBackupRestore } from "@/services/backupService";
+import {
+  downloadCompanyBackup,
+  getBackupCompanies,
+  getBackupHistory,
+  getStoredBackupDownload,
+  previewBackupRestore,
+} from "@/services/backupService";
 import { useLanguage } from "@/context/LanguageContext";
 
 const inputClass =
@@ -68,6 +80,150 @@ const isFooterSettingsPage = (sectionKey, pageKey) => sectionKey === "website" &
 const isCurrencySettingsPage = (sectionKey, pageKey) => sectionKey === "financial" && pageKey === "currency";
 const isLocalizationSettingsPage = (sectionKey, pageKey) => sectionKey === "general" && pageKey === "localization";
 const isBackupSettingsPage = (sectionKey, pageKey) => sectionKey === "system" && pageKey === "backup";
+const isCloudinaryUsagePage = (sectionKey, pageKey) => sectionKey === "system" && pageKey === "cloudinary-usage";
+
+const formatBytes = (value) => {
+  const bytes = Number(value || 0);
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  const amount = bytes / 1024 ** index;
+  return `${amount >= 10 || index === 0 ? amount.toFixed(0) : amount.toFixed(1)} ${units[index]}`;
+};
+
+const formatQuotaValue = (quota = {}) => {
+  const used = Number(quota?.used || 0);
+  const limit = Number(quota?.limit || 0);
+  return limit > 0 ? `${used.toLocaleString()} / ${limit.toLocaleString()}` : used.toLocaleString();
+};
+
+function CloudinaryUsagePanel({ usage, loading, error, onRefresh, t }) {
+  if (loading && !usage) {
+    return (
+      <section className="flex min-h-64 items-center justify-center rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <RefreshCw className="h-6 w-6 animate-spin text-blue-600" />
+      </section>
+    );
+  }
+
+  if (error && !usage) {
+    return (
+      <section className="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900/50 dark:bg-red-950/20">
+        <AlertCircle className="mx-auto h-7 w-7 text-red-600" />
+        <p className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>
+        <button type="button" onClick={() => onRefresh(true)} className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white">
+          {t("Retry")}
+        </button>
+      </section>
+    );
+  }
+
+  if (!usage?.configured) {
+    return (
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-6 dark:border-amber-900/50 dark:bg-amber-950/20">
+        <div className="flex items-start gap-3">
+          <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />
+          <div>
+            <h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Cloudinary is not fully configured")}</h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              {t("Add the missing environment variables in the backend deployment, then refresh this page.")}
+            </p>
+            <p className="mt-3 font-mono text-xs text-amber-700 dark:text-amber-300">
+              {(usage?.missingConfiguration || []).join(", ") || "Cloudinary configuration unavailable"}
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const summary = usage.summary || {};
+  const quotaItems = [
+    { key: "storage", label: "Account Storage", value: formatBytes(usage.account?.storage?.used), detail: usage.account?.storage?.limit ? `${formatBytes(usage.account.storage.used)} / ${formatBytes(usage.account.storage.limit)}` : formatBytes(usage.account?.storage?.used), percent: usage.account?.storage?.usedPercent || 0 },
+    { key: "bandwidth", label: "Bandwidth", value: formatBytes(usage.account?.bandwidth?.used), detail: usage.account?.bandwidth?.limit ? `${formatBytes(usage.account.bandwidth.used)} / ${formatBytes(usage.account.bandwidth.limit)}` : formatBytes(usage.account?.bandwidth?.used), percent: usage.account?.bandwidth?.usedPercent || 0 },
+    { key: "transformations", label: "Transformations", value: Number(usage.account?.transformations?.used || 0).toLocaleString(), detail: formatQuotaValue(usage.account?.transformations), percent: usage.account?.transformations?.usedPercent || 0 },
+    { key: "requests", label: "Requests", value: Number(usage.account?.requests?.used || 0).toLocaleString(), detail: formatQuotaValue(usage.account?.requests), percent: usage.account?.requests?.usedPercent || 0 },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <section className="rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50 to-cyan-50 p-5 dark:border-blue-900/50 dark:from-blue-950/20 dark:to-cyan-950/20">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white"><Cloud className="h-6 w-6" /></div>
+            <div>
+              <h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Cloudinary Storage Monitor")}</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {usage.scope?.type === "company" ? t("Company-scoped managed assets") : t("All managed account assets")} · {usage.cloudName || "-"}
+              </p>
+            </div>
+          </div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            {usage.cached ? t("Cached result") : t("Live result")} · {usage.scannedAt ? new Date(usage.scannedAt).toLocaleString() : "-"}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Managed Assets", value: Number(summary.assetCount || 0).toLocaleString(), sub: formatBytes(summary.totalBytes), icon: HardDrive, tone: "blue" },
+          { label: "Images", value: Number(summary.imageCount || 0).toLocaleString(), sub: formatBytes(summary.imageBytes), icon: Images, tone: "emerald" },
+          { label: "Stored Backups", value: Number(summary.backupCount || 0).toLocaleString(), sub: formatBytes(summary.backupBytes), icon: Archive, tone: "amber" },
+          { label: "Cloud Plan", value: usage.account?.plan || "-", sub: `${Number(usage.account?.resources || 0).toLocaleString()} resources`, icon: Activity, tone: "violet" },
+        ].map((item) => {
+          const Icon = item.icon;
+          const toneClass = { blue: "bg-blue-50 text-blue-600", emerald: "bg-emerald-50 text-emerald-600", amber: "bg-amber-50 text-amber-600", violet: "bg-violet-50 text-violet-600" }[item.tone];
+          return (
+            <div key={item.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${toneClass}`}><Icon className="h-5 w-5" /></div>
+              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{t(item.label)}</p>
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-slate-100">{item.value}</p>
+              <p className="mt-1 text-xs text-slate-400">{item.sub}</p>
+            </div>
+          );
+        })}
+      </div>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Account Quota")}</h2>
+        <div className="mt-5 grid gap-5 md:grid-cols-2">
+          {quotaItems.map((item) => {
+            const percent = Math.min(Math.max(Number(item.percent || 0), 0), 100);
+            return (
+              <div key={item.key}>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="font-medium text-slate-700 dark:text-slate-200">{t(item.label)}</span>
+                  <span className="text-slate-500 dark:text-slate-400">{item.detail}</span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div className={`h-full rounded-full ${percent >= 85 ? "bg-red-500" : percent >= 65 ? "bg-amber-500" : "bg-blue-600"}`} style={{ width: `${percent}%` }} />
+                </div>
+                <p className="mt-1 text-right text-xs text-slate-400">{percent.toFixed(1)}%</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800"><h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Usage by Folder")}</h2></div>
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          {(usage.byEntity || []).length === 0 ? (
+            <div className="px-5 py-8 text-center text-sm text-slate-500">{t("No managed Cloudinary assets found.")}</div>
+          ) : (usage.byEntity || []).map((item) => (
+            <div key={item.entity} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-5 py-3 text-sm">
+              <span className="font-medium capitalize text-slate-700 dark:text-slate-200">{String(item.entity).replace(/-/g, " ")}</span>
+              <span className="text-slate-500 dark:text-slate-400">{Number(item.assets || 0).toLocaleString()} {t("assets")}</span>
+              <span className="min-w-20 text-right font-medium text-slate-700 dark:text-slate-200">{formatBytes(item.bytes)}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {usage.truncated && <p className="rounded-lg bg-amber-50 px-4 py-3 text-xs text-amber-700 dark:bg-amber-950/20 dark:text-amber-300">{t("Asset scan reached the safety limit. Totals show the scanned managed assets only.")}</p>}
+    </div>
+  );
+}
 
 const sha256Hex = async (value) => {
   const bytes = new TextEncoder().encode(value);
@@ -291,9 +447,13 @@ export default function SettingsPage() {
   const [loadingBackupCompanies, setLoadingBackupCompanies] = useState(false);
   const [backupHistory, setBackupHistory] = useState([]);
   const [loadingBackupHistory, setLoadingBackupHistory] = useState(false);
+  const [downloadingBackupId, setDownloadingBackupId] = useState("");
   const [verifyingBackup, setVerifyingBackup] = useState(false);
   const [previewingRestore, setPreviewingRestore] = useState(false);
   const [restorePreview, setRestorePreview] = useState(null);
+  const [cloudinaryUsage, setCloudinaryUsage] = useState(null);
+  const [loadingCloudinaryUsage, setLoadingCloudinaryUsage] = useState(false);
+  const [cloudinaryUsageError, setCloudinaryUsageError] = useState("");
 
   const canUpdateSettings = can("settings.update");
   const superAdminAccount = isSuperAdmin();
@@ -338,6 +498,31 @@ export default function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key, page.key]);
 
+  const loadCloudinaryUsage = async (refresh = false, signal) => {
+    if (!isCloudinaryUsagePage(section.key, page.key)) return;
+
+    try {
+      setLoadingCloudinaryUsage(true);
+      setCloudinaryUsageError("");
+      const data = await getCloudinaryUsage({ refresh, signal });
+      if (!signal?.aborted) setCloudinaryUsage(data);
+    } catch (error) {
+      if (signal?.aborted || error?.code === "ERR_CANCELED") return;
+      console.error("Failed to load Cloudinary usage", error);
+      setCloudinaryUsageError(error?.response?.data?.message || t("Failed to load Cloudinary usage"));
+    } finally {
+      if (!signal?.aborted) setLoadingCloudinaryUsage(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isCloudinaryUsagePage(section.key, page.key)) return undefined;
+    const controller = new AbortController();
+    loadCloudinaryUsage(false, controller.signal);
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section.key, page.key]);
+
   useEffect(() => {
     if (!isCurrencySettingsPage(section.key, page.key) || !selectedCurrency?.currencyCode) return;
 
@@ -373,6 +558,11 @@ export default function SettingsPage() {
 
       return { ...previous, [key]: value };
     });
+  };
+
+  const handleRefreshPage = () => {
+    loadSettings();
+    if (isCloudinaryUsagePage(section.key, page.key)) loadCloudinaryUsage(true);
   };
 
   const loadBackupCompanies = async () => {
@@ -438,6 +628,42 @@ export default function SettingsPage() {
   useEffect(() => {
     setRestorePreview(null);
   }, [selectedBackupCompanyId]);
+
+  const handleDownloadStoredBackup = async (item) => {
+    if (!item?.id || !item?.downloadAvailable) return;
+
+    try {
+      setDownloadingBackupId(item.id);
+      const data = await getStoredBackupDownload(
+        item.id,
+        selectedBackupCompanyId
+      );
+
+      if (!data?.downloadUrl) {
+        throw new Error("Scheduled backup download link was not returned");
+      }
+
+      const link = document.createElement("a");
+      link.href = data.downloadUrl;
+      link.rel = "noopener";
+      link.target = "_blank";
+      link.download =
+        data.fileName || item?.metadata?.fileName || "zensoft-pos-backup.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      appToast.success(t("Scheduled backup download started"));
+    } catch (error) {
+      console.error("Failed to download scheduled backup", error);
+      appToast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          t("Failed to download scheduled backup")
+      );
+    } finally {
+      setDownloadingBackupId("");
+    }
+  };
 
   const handleVerifyBackup = async (event) => {
     const file = event.target.files?.[0];
@@ -708,14 +934,14 @@ export default function SettingsPage() {
 
           <button
             type="button"
-            onClick={loadSettings}
+            onClick={handleRefreshPage}
             disabled={loading || saving}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             {t("Refresh")}
           </button>
-          {canUpdateSettings && (
+          {canUpdateSettings && !isCloudinaryUsagePage(section.key, page.key) && (
             <button
               type="button"
               onClick={handleReset}
@@ -726,7 +952,7 @@ export default function SettingsPage() {
               {t("Reset")}
             </button>
           )}
-          {canUpdateSettings && (
+          {canUpdateSettings && !isCloudinaryUsagePage(section.key, page.key) && (
             <button
               type="button"
               onClick={handleSave}
@@ -758,8 +984,8 @@ export default function SettingsPage() {
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{t("Config Fields")}</p>
-              <p className="font-semibold text-slate-900 dark:text-slate-100">{fields.length}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t(isCloudinaryUsagePage(section.key, page.key) ? "Managed Assets" : "Config Fields")}</p>
+              <p className="font-semibold text-slate-900 dark:text-slate-100">{isCloudinaryUsagePage(section.key, page.key) ? Number(cloudinaryUsage?.summary?.assetCount || 0).toLocaleString() : fields.length}</p>
             </div>
           </div>
         </div>
@@ -808,6 +1034,16 @@ export default function SettingsPage() {
         </aside>
 
         <div className="space-y-5">
+          {isCloudinaryUsagePage(section.key, page.key) && (
+            <CloudinaryUsagePanel
+              usage={cloudinaryUsage}
+              loading={loadingCloudinaryUsage}
+              error={cloudinaryUsageError}
+              onRefresh={loadCloudinaryUsage}
+              t={t}
+            />
+          )}
+
           {isBackupSettingsPage(section.key, page.key) && (
             <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
               <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
@@ -865,7 +1101,7 @@ export default function SettingsPage() {
                   <History className="h-5 w-5 text-blue-600" />
                   <div>
                     <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("Recent Backup History")}</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{t("Latest successful downloads for the selected company.")}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{t("Latest successful manual and scheduled backups for the selected company.")}</p>
                   </div>
                 </div>
                 <button
@@ -905,12 +1141,33 @@ export default function SettingsPage() {
                           {item.userName || t("User")} · {formatBackupDate(item.createdAt)}
                         </p>
                       </div>
-                      <div className="text-left md:text-right">
-                        <p className="text-xs font-medium text-emerald-600">{t("Verified export")}</p>
-                        {item?.metadata?.checksum && (
-                          <p className="mt-1 font-mono text-[10px] text-slate-400">
-                            {String(item.metadata.checksum).slice(0, 12)}…
+                      <div className="flex items-center gap-3 md:justify-end">
+                        <div className="text-left md:text-right">
+                          <p className="text-xs font-medium text-emerald-600">
+                            {item.backupType === "scheduled"
+                              ? t("Scheduled backup")
+                              : t("Verified export")}
                           </p>
+                          {item?.metadata?.checksum && (
+                            <p className="mt-1 font-mono text-[10px] text-slate-400">
+                              {String(item.metadata.checksum).slice(0, 12)}…
+                            </p>
+                          )}
+                        </div>
+                        {item.downloadAvailable && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadStoredBackup(item)}
+                            disabled={downloadingBackupId === item.id}
+                            className="inline-flex items-center gap-1 rounded-md border border-blue-200 px-2.5 py-1.5 text-xs font-medium text-blue-700 transition hover:bg-blue-50 disabled:opacity-60 dark:border-blue-900/60 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                          >
+                            {downloadingBackupId === item.id ? (
+                              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Download className="h-3.5 w-3.5" />
+                            )}
+                            {t("Download")}
+                          </button>
                         )}
                       </div>
                     </div>

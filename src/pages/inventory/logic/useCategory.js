@@ -110,6 +110,7 @@ export const CATEGORY_FORM_FIELDS = [
 
 export function useCategory() {
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [category, setCategory] = useState("all");
     const [store, setStore] = useState("all");
     const [warehouse, setWarehouse] = useState("all");
@@ -121,6 +122,7 @@ export function useCategory() {
     const [rows, setRows] = useState([]);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
     const [pagination, setPagination] = useState(null);
 
     const [selectedSkus, setSelectedSkus] = useState([]);
@@ -191,23 +193,18 @@ export function useCategory() {
     };
 
     useEffect(() => {
-        fetchCategories();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, category]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-
-            fetchCategories({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchCategories({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, category, debouncedSearch, refreshVersion]);
 
     const filtered = rows;
 
@@ -254,10 +251,7 @@ export function useCategory() {
             await createCategory(normalizeCategoryPayload(newCategory));
 
             setPage(1);
-
-            await fetchCategories({
-                pageNumber: 1,
-            });
+            setRefreshVersion((version) => version + 1);
 
             appToast.success("Category created successfully");
         } catch (error) {
@@ -283,8 +277,7 @@ export function useCategory() {
 
         try {
             await updateCategory(updated.sku, normalizeCategoryPayload(updated));
-
-            await fetchCategories();
+            setRefreshVersion((version) => version + 1);
 
             appToast.info("Category updated successfully");
         } catch (error) {
@@ -306,7 +299,7 @@ export function useCategory() {
             setDeletingId(rowId);
 
             await deleteCategory(rowId);
-            await fetchCategories();
+            setRefreshVersion((version) => version + 1);
 
             appToast.error("Category deleted successfully");
         } catch (err) {
@@ -466,12 +459,7 @@ export function useCategory() {
         setWarehouse("all");
         setPage(1);
         setSelectedSkus([]);
-
-        fetchCategories({
-            pageNumber: 1,
-            searchText: "",
-            statusValue: "all",
-        });
+        setRefreshVersion((version) => version + 1);
     };
 
     return {

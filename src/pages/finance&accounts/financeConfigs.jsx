@@ -162,7 +162,6 @@ export const financeConfigs = {
       { name: "branch", label: "Branch" },
       { name: "accountType", label: "Account Type", type: "select", options: [{ label: "Current", value: "CURRENT" }, { label: "Savings", value: "SAVINGS" }, { label: "Cash", value: "CASH" }] },
       { name: "openingBalance", label: "Opening Balance", type: "number" },
-      { name: "currentBalance", label: "Current Balance", type: "number" },
       { name: "status", label: "Status", type: "select", options: booleanStatusOptions },
     ],
     initialData: { accountType: "CURRENT", status: "true" },

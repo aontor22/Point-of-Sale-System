@@ -6,8 +6,8 @@ Generated from the checked project source and the runtime OpenAPI definition.
 
 - OpenAPI version: 3.0.3
 - Backend API version: 1.0.0
-- Documented route paths: 178
-- Documented HTTP operations: 279
+- Documented route paths: 179
+- Documented HTTP operations: 280
 - Tags/modules: 35
 - Route coverage: every Express route mounted below `/api` is documented.
 - Swagger UI: `/api/docs`
@@ -15,12 +15,16 @@ Generated from the checked project source and the runtime OpenAPI definition.
 
 ## Servers
 
-- Render Production Server: `https://point-of-sale-system-edrw.onrender.com/api`
+- Render Production Server: `https://point-of-sale-system-edrv.onrender.com/api`
 - Local Development Server: `http://localhost:5000/api`
 
 ## Authentication
 
-Protected endpoints require `Authorization: Bearer <JWT>`. Public operations are marked **Public** in the endpoint tables. Permissions are still enforced by the backend middleware for protected business routes.
+Browser clients authenticate with the server-issued HttpOnly cookie. Trusted API clients may use `Authorization: Bearer <JWT>` as a fallback. Public operations are marked **Public** in the endpoint tables. Permissions are still enforced by the backend middleware for protected business routes.
+
+## POS promotion checkout
+
+`POST /pos/promotions/preview` validates coupon codes, configured discounts, category/product eligibility and gift-card balance against server-side product prices. It does not consume a coupon or card balance. `POST /pos/orders` validates the cart again and writes the sale, payments, coupon usage, gift-card debit, stock changes and stock movements atomically. Client-supplied price, tax, shipping and discount totals are not trusted.
 
 ## Managed image inputs
 
@@ -274,6 +278,7 @@ Point of sale APIs
 | GET | `/pos/options` | Bearer JWT | Get POS options |
 | POST | `/pos/orders` | Bearer JWT | Create POS order |
 | GET | `/pos/products` | Bearer JWT | Get POS products |
+| POST | `/pos/promotions/preview` | Bearer JWT | Validate and preview POS promotions |
 
 ### POS Scanner
 

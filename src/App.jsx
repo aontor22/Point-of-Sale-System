@@ -80,6 +80,9 @@ const BalanceSheet = lazyPage(() => import("./pages/finance&accounts/BalanceShee
 const TrialBalance = lazyPage(() => import("./pages/finance&accounts/TrialBalance"));
 const CashFlow = lazyPage(() => import("./pages/finance&accounts/CashFlow"));
 const AccountStatement = lazyPage(() => import("./pages/finance&accounts/AccountStatement"));
+const PartyLedger = lazyPage(() => import("./pages/finance&accounts/PartyLedger"));
+const FinanceOperations = lazyPage(() => import("./pages/finance&accounts/FinanceOperations"));
+const AccountingSetup = lazyPage(() => import("./pages/finance&accounts/AccountingSetup"));
 const Employee = lazyPage(() => import("./pages/hrm/Employee"));
 const Attendance = lazyPage(() => import("./pages/hrm/Attendance"));
 const AddEmployee = lazyPage(() => import("./pages/hrm/AddEmployee"));
@@ -120,7 +123,7 @@ const Profile = lazyPage(() => import("./pages/profile/Profile"));
 
 function RouteLoading() {
   return (
-    <div className="flex min-h-[240px] w-full items-center justify-center">
+    <div className="flex min-h-60 w-full items-center justify-center">
       <div className="flex flex-col items-center gap-3 text-sm text-slate-500 dark:text-slate-300">
         <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600 dark:border-slate-700 dark:border-t-blue-400" />
         <span>Loading page...</span>
@@ -138,9 +141,23 @@ function SimpleLayout() {
 }
 
 function LogoutHandler() {
+  const [complete, setComplete] = useState(false);
+
   useEffect(() => {
-    logoutUser();
+    let mounted = true;
+
+    logoutUser()
+      .catch(() => undefined)
+      .finally(() => {
+        if (mounted) setComplete(true);
+      });
+
+    return () => {
+      mounted = false;
+    };
   }, []);
+
+  if (!complete) return <RouteLoading />;
 
   return <Navigate to="/login" replace />;
 }
@@ -316,6 +333,9 @@ function App() {
             <Route path="/finance/trial-balance" element={withPermission("finance.view", <TrialBalance />)} />
             <Route path="/finance/cash-flow" element={withPermission("finance.view", <CashFlow />)} />
             <Route path="/finance/account-statement" element={withPermission("finance.view", <AccountStatement />)} />
+            <Route path="/finance/party-ledger" element={withPermission("finance.view", <PartyLedger />)} />
+            <Route path="/finance/operations" element={withPermission("finance.view", <FinanceOperations />)} />
+            <Route path="/finance/accounting" element={withPermission("finance.view", <AccountingSetup />)} />
 
             <Route path="/hrm/employees" element={withPermission("hrm.view", <Employee />)} />
             <Route path="/hrm/attendance" element={withPermission("hrm.attendance.manage", <Attendance />)} />

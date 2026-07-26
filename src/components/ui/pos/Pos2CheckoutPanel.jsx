@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCurrency } from "@/context/CurrencyContext";
+import PosPromotionPanel from "@/components/ui/pos/PosPromotionPanel";
 
 
 const PAYMENT_METHODS = [
@@ -56,6 +57,13 @@ export default function Pos2CheckoutPanel({
   tax = 0,
   discount = 0,
   grandTotal = 0,
+  giftCardApplied = 0,
+  remainingPayable = 0,
+  availableDiscounts = [],
+  appliedPromotion,
+  applyingPromotion = false,
+  applyPromotions,
+  clearPromotions,
   paymentMethod,
   setPaymentMethod,
   saving = false,
@@ -73,21 +81,21 @@ export default function Pos2CheckoutPanel({
     () => splitRows.reduce((sum, row) => sum + Number(row.amount || 0), 0),
     [splitRows]
   );
-  const splitRemaining = Number((Number(grandTotal || 0) - splitPaidTotal).toFixed(2));
+  const splitRemaining = Number((Number(remainingPayable || 0) - splitPaidTotal).toFixed(2));
   const canSubmitSplit =
     cartArray.length > 0 &&
-    Number(grandTotal || 0) > 0 &&
+    Number(remainingPayable || 0) > 0 &&
     Math.abs(splitRemaining) < 0.01 &&
     splitRows.every((row) => row.method && Number(row.amount || 0) > 0);
 
   useEffect(() => {
     if (!splitOpen) return;
 
-    const total = Number(grandTotal || 0).toFixed(2);
+    const total = Number(remainingPayable || 0).toFixed(2);
     setSplitRows([
       makeSplitRow(paymentMethod && paymentMethod !== "MULTIPLE" ? paymentMethod : "CASH", total),
     ]);
-  }, [grandTotal, paymentMethod, splitOpen]);
+  }, [remainingPayable, paymentMethod, splitOpen]);
 
   const updateSplitRow = (id, key, value) => {
     setSplitRows((prev) =>
@@ -219,6 +227,15 @@ export default function Pos2CheckoutPanel({
         )}
       </div>
 
+      <PosPromotionPanel
+        discounts={availableDiscounts}
+        cartEmpty={cartArray.length === 0}
+        applying={applyingPromotion}
+        appliedPromotion={appliedPromotion}
+        applyPromotions={applyPromotions}
+        clearPromotions={clearPromotions}
+      />
+
       <div className="mt-4 space-y-2 rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-900/40">
         <div className="flex justify-between text-slate-600 dark:text-slate-300">
           <span>Subtotal</span>
@@ -249,6 +266,18 @@ export default function Pos2CheckoutPanel({
             </span>
           </div>
         </div>
+        {giftCardApplied > 0 ? (
+          <>
+            <div className="flex justify-between border-t pt-2 text-emerald-700 dark:border-slate-700 dark:text-emerald-300">
+              <span>Gift Card</span>
+              <span className="font-semibold">- {formatMoney(giftCardApplied)}</span>
+            </div>
+            <div className="flex justify-between font-bold text-slate-900 dark:text-white">
+              <span>Remaining to Pay</span>
+              <span>{formatMoney(remainingPayable)}</span>
+            </div>
+          </>
+        ) : null}
       </div>
 
       <div className="mt-4 rounded-xl border p-3 dark:border-slate-700">
@@ -273,11 +302,11 @@ export default function Pos2CheckoutPanel({
         <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
           <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-900/60">
             <p className="text-xs text-slate-500">Paid</p>
-            <p className="font-semibold">{formatMoney(0)}</p>
+            <p className="font-semibold">{formatMoney(giftCardApplied)}</p>
           </div>
           <div className="rounded-lg bg-red-50 p-2 text-red-600 dark:bg-red-950/20">
             <p className="text-xs">Due</p>
-            <p className="font-semibold">{formatMoney(grandTotal)}</p>
+            <p className="font-semibold">{formatMoney(remainingPayable)}</p>
           </div>
         </div>
       </div>
@@ -353,7 +382,7 @@ export default function Pos2CheckoutPanel({
             <div className="grid grid-cols-3 gap-3 rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800/70">
               <div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Grand Total</p>
-                <p className="font-bold text-slate-900 dark:text-white">{formatMoney(grandTotal)}</p>
+                <p className="font-bold text-slate-900 dark:text-white">{formatMoney(remainingPayable)}</p>
               </div>
               <div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Split Paid</p>
@@ -449,7 +478,7 @@ export default function Pos2CheckoutPanel({
 
             {!canSubmitSplit && cartArray.length > 0 ? (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
-                Split amounts must match the grand total before completing the bill.
+                Split amounts must match the remaining payable amount before completing the bill.
               </p>
             ) : null}
           </div>

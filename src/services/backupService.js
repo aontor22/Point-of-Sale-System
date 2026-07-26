@@ -29,6 +29,22 @@ export const downloadCompanyBackup = async (companyId = "") => {
   };
 };
 
+
+export const getStoredBackupDownload = async (
+  backupId,
+  companyId = ""
+) => {
+  const response = await api.get(
+    `/backup/history/${encodeURIComponent(backupId)}/download`,
+    {
+      params: companyId ? { companyId } : {},
+      timeout: 30000,
+    }
+  );
+
+  return response.data.data;
+};
+
 export const previewBackupRestore = async (file) => {
   const formData = new FormData();
   formData.append("backup", file);

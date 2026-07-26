@@ -60,11 +60,13 @@ import {
 export default function BillersPage() {
     const [billers, setBillers] = useState([]);
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [status, setStatus] = useState("all");
     const [loading, setLoading] = useState(false);
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [refreshVersion, setRefreshVersion] = useState(0);
     const [pagination, setPagination] = useState(null);
 
     const [isInventoryReportVisible] = useState(true);
@@ -303,22 +305,18 @@ export default function BillersPage() {
     };
 
     useEffect(() => {
-        fetchBillers();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, rowsPerPage, status]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
+            setDebouncedSearch(search.trim());
             setPage(1);
-            fetchBillers({
-                pageNumber: 1,
-                searchText: search,
-            });
         }, 500);
 
         return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
+
+    useEffect(() => {
+        fetchBillers({ searchText: debouncedSearch });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [page, rowsPerPage, status, debouncedSearch, refreshVersion]);
 
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
@@ -389,7 +387,7 @@ export default function BillersPage() {
         try {
             await createBiller(normalizeBillerPayload(formData));
             setPage(1);
-            await fetchBillers({ pageNumber: 1 });
+            setRefreshVersion((version) => version + 1);
             appToast.error("Biller created successfully");
         } catch (error) {
             console.error("Failed to create biller:", error);
@@ -411,7 +409,7 @@ export default function BillersPage() {
                 normalizeBillerPayload(formData)
             );
 
-            await fetchBillers();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Biller updated successfully");
         } catch (error) {
             console.error("Failed to update biller:", error);
@@ -429,7 +427,7 @@ export default function BillersPage() {
         try {
             setDeletingId(id);
             await deleteBiller(id);
-            await fetchBillers();
+            setRefreshVersion((version) => version + 1);
             appToast.error("Biller deleted successfully");
         } catch (error) {
             console.error("Failed to delete biller:", error);

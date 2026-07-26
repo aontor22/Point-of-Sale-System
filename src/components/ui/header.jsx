@@ -222,14 +222,20 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
     }, []);
 
     useEffect(() => {
-        loadTopbarData();
-        const interval = window.setInterval(loadTopbarData, 30000);
+        const refreshWhenVisible = () => {
+            if (document.visibilityState === "visible") loadTopbarData();
+        };
+
+        refreshWhenVisible();
+        const interval = window.setInterval(refreshWhenVisible, 60000);
 
         window.addEventListener("zensoft:topbar-refresh", loadTopbarData);
+        document.addEventListener("visibilitychange", refreshWhenVisible);
 
         return () => {
             window.clearInterval(interval);
             window.removeEventListener("zensoft:topbar-refresh", loadTopbarData);
+            document.removeEventListener("visibilitychange", refreshWhenVisible);
         };
     }, [loadTopbarData]);
 
@@ -245,9 +251,13 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
         setTheme((prev) => (prev === "dark" ? "light" : "dark"));
     };
 
-    const handleLogout = () => {
-        logoutUser();
-        navigate("/login", { replace: true });
+    const handleLogout = async () => {
+        try {
+            await logoutUser();
+            navigate("/login", { replace: true });
+        } catch (error) {
+            appToast.error(error?.response?.data?.message || "Failed to log out");
+        }
     };
 
     const handleCurrencySelect = async (currency) => {
