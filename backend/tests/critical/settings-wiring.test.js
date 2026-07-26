@@ -8,6 +8,9 @@ const test = require("node:test");
 const {
   evaluateBusinessHours,
   getSettingsBundle,
+  getSettingsValues,
+  invalidateSettingsCache,
+  isMaintenanceRecoveryRequest,
   isPaymentMethodEnabled,
   mergeSettings,
   normalizePosRuntimePolicy,
@@ -92,6 +95,72 @@ test("settings bundles use one scoped query and preserve page defaults", async (
   assert.equal(calls.length, 1);
   assert.deepEqual(bundle.tax, { defaultTaxRate: 8, enableTax: true });
   assert.deepEqual(bundle.pos, { allowHoldBill: true });
+});
+
+test("runtime settings cache avoids repeated reads and invalidates by page", async () => {
+  invalidateSettingsCache();
+  let calls = 0;
+  const db = {
+    appSetting: {
+      findMany: async () => {
+        calls += 1;
+        return [{ key: "maintenanceMode", value: "true" }];
+      },
+    },
+  };
+
+  const input = {
+    companyId: "cache-company",
+    section: "system",
+    page: "maintenance",
+    defaults: { maintenanceMode: false },
+    db,
+    cache: true,
+  };
+
+  assert.equal((await getSettingsValues(input)).maintenanceMode, true);
+  assert.equal((await getSettingsValues(input)).maintenanceMode, true);
+  assert.equal(calls, 1);
+
+  invalidateSettingsCache({
+    companyId: "cache-company",
+    section: "system",
+    page: "maintenance",
+  });
+  await getSettingsValues(input);
+  assert.equal(calls, 2);
+  invalidateSettingsCache();
+});
+
+test("maintenance mode always leaves an admin-only recovery path", () => {
+  assert.equal(
+    isMaintenanceRecoveryRequest(
+      { method: "PUT", originalUrl: "/api/settings/system/maintenance" },
+      "ADMIN",
+    ),
+    true,
+  );
+  assert.equal(
+    isMaintenanceRecoveryRequest(
+      { method: "GET", originalUrl: "/api/settings/system/maintenance?companyId=1" },
+      "ADMIN",
+    ),
+    true,
+  );
+  assert.equal(
+    isMaintenanceRecoveryRequest(
+      { method: "POST", originalUrl: "/api/settings/system/maintenance" },
+      "ADMIN",
+    ),
+    false,
+  );
+  assert.equal(
+    isMaintenanceRecoveryRequest(
+      { method: "PUT", originalUrl: "/api/settings/system/maintenance" },
+      "CASHIER",
+    ),
+    false,
+  );
 });
 
 test("POS policy parses booleans and clamps numeric settings", () => {
@@ -308,3 +377,26 @@ test("critical settings routes keep public reads ahead of authenticated dynamic 
     /router\.post\("\/system\/email\/test", auth, permission\("settings\.update"\)/,
   );
 });
+
+test("settings saves are atomic and reminder notifications are per-user", () => {
+  const controllerSource = fs.readFileSync(
+    path.join(backendRoot, "src/modules/settings/settings.controller.js"),
+    "utf8",
+  );
+  const schedulerSource = fs.readFileSync(
+    path.join(backendRoot, "src/modules/sale/paymentReminder.scheduler.js"),
+    "utf8",
+  );
+  const authSource = fs.readFileSync(
+    path.join(backendRoot, "src/middleware/auth.middleware.js"),
+    "utf8",
+  );
+
+  assert.match(controllerSource, /prisma\.\$transaction\(async \(tx\) =>/);
+  assert.match(controllerSource, /invalidateSettingsCache\(\{ companyId, section, page \}\)/);
+  assert.match(schedulerSource, /userId,/);
+  assert.doesNotMatch(schedulerSource, /userId:\s*null,/);
+  assert.match(schedulerSource, /status:\s*"ACTIVE"/);
+  assert.match(authSource, /isMaintenanceRecoveryRequest/);
+});
+
