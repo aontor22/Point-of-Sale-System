@@ -38,10 +38,13 @@ const DEFAULT_ACCOUNTS = [
   ["1010", "Bank Accounts", "ASSET", "DEBIT", "BANK", "BANK"],
   ["1100", "Accounts Receivable", "ASSET", "DEBIT", "RECEIVABLE", "ACCOUNTS_RECEIVABLE"],
   ["1200", "Inventory", "ASSET", "DEBIT", "INVENTORY", "INVENTORY"],
+  ["1250", "Input VAT Receivable", "ASSET", "DEBIT", "RECEIVABLE", "INPUT_TAX_RECEIVABLE"],
   ["2000", "Accounts Payable", "LIABILITY", "CREDIT", "PAYABLE", "ACCOUNTS_PAYABLE"],
-  ["2100", "Sales Tax Payable", "LIABILITY", "CREDIT", "PAYABLE", "SALES_TAX_PAYABLE"],
+  ["2100", "Output VAT Payable", "LIABILITY", "CREDIT", "PAYABLE", "SALES_TAX_PAYABLE"],
+  ["2200", "Withholding Tax Payable", "LIABILITY", "CREDIT", "PAYABLE", "WITHHOLDING_TAX_PAYABLE"],
   ["3000", "Owner Equity", "EQUITY", "CREDIT", "EQUITY", "OWNER_EQUITY"],
   ["3100", "Retained Earnings", "EQUITY", "CREDIT", "EQUITY", "RETAINED_EARNINGS"],
+  ["3200", "Income Summary", "EQUITY", "CREDIT", "EQUITY", "INCOME_SUMMARY"],
   ["4000", "Sales Revenue", "REVENUE", "CREDIT", "REVENUE", "SALES_REVENUE"],
   ["4010", "Sales Returns", "REVENUE", "DEBIT", "REVENUE", "SALES_RETURNS"],
   ["4100", "Other Income", "REVENUE", "CREDIT", "REVENUE", "OTHER_INCOME"],
@@ -58,7 +61,7 @@ const ensureDefaultAccounts = async (tx, companyId, userId = null) => {
   await tx.chartOfAccount.createMany({
     data: DEFAULT_ACCOUNTS.map(([code, name, category, normalBalance, accountType, systemKey]) => ({
       id: crypto.randomUUID(), companyId, code, name, category, normalBalance, accountType, systemKey,
-      allowManual: !["ACCOUNTS_RECEIVABLE", "ACCOUNTS_PAYABLE", "SALES_TAX_PAYABLE", "RETAINED_EARNINGS"].includes(systemKey),
+      allowManual: !["ACCOUNTS_RECEIVABLE", "ACCOUNTS_PAYABLE", "SALES_TAX_PAYABLE", "INPUT_TAX_RECEIVABLE", "WITHHOLDING_TAX_PAYABLE", "RETAINED_EARNINGS", "INCOME_SUMMARY"].includes(systemKey),
       createdById: userId,
     })),
     skipDuplicates: true,
@@ -135,10 +138,13 @@ const makeLine = (accounts, key, debit = 0, credit = 0, memo = null) => {
   };
 };
 
-const postSourceEntryTx = async (tx, { companyId, userId = null, sourceType, sourceId, entryDate, description, lines }) => {
+const postSourceEntryTx = async (tx, { companyId, userId = null, sourceType, sourceId, entryDate, description, lines, requestHash = null }) => {
   const sourceKey = `${sourceType}:${sourceId}`;
   const existing = await tx.journalEntry.findFirst({ where: { companyId, sourceKey }, include: { lines: true } });
-  if (existing) return { journalEntry: existing, duplicate: true };
+  if (existing) {
+    if (requestHash && existing.requestHash !== requestHash) throw httpError(409, `Source key ${sourceKey} was already used with a different payload`);
+    return { journalEntry: existing, duplicate: true };
+  }
   const period = await assertPeriodOpen(tx, { companyId, entryDate, userId });
   const usable = lines.filter((line) => money(line.debit) > 0 || money(line.credit) > 0);
   const totalDebit = money(usable.reduce((sum, line) => sum + money(line.debit), 0));
@@ -151,7 +157,7 @@ const postSourceEntryTx = async (tx, { companyId, userId = null, sourceType, sou
       companyId,
       entryNo: `AUTO-${String(sourceType).replace(/[^A-Z0-9]/gi, "").slice(0, 8).toUpperCase()}-${String(sourceId).replace(/-/g, "").slice(0, 12)}`,
       requestId: `AUTO:${sourceKey}`.slice(0, 120),
-      requestHash: crypto.createHash("sha256").update(JSON.stringify({ sourceKey, totalDebit, totalCredit })).digest("hex"),
+      requestHash: requestHash || crypto.createHash("sha256").update(JSON.stringify({ sourceKey, totalDebit, totalCredit })).digest("hex"),
       entryDate: normalizeDate(entryDate),
       description,
       status: "POSTED",
@@ -226,7 +232,10 @@ const syncAccounting = async ({ companyId, userId = null, limit = 500 }) => runS
     const total = money(sale.originalGrandTotal ?? (money(sale.grandTotal) + money(sale.returnCreditTotal) - money(sale.exchangeChargeTotal)));
     if (total > 0) {
       const cogs = money((sale.items || []).reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.productBatch?.costPrice ?? item.product?.costPrice ?? 0), 0));
-      const lines = [makeLine(accounts, "ACCOUNTS_RECEIVABLE", total, 0), makeLine(accounts, "SALES_REVENUE", 0, total)];
+      const outputVat = money(Math.max(Number(sale.tax || 0), 0));
+      const netRevenue = money(Math.max(total - outputVat, 0));
+      const lines = [makeLine(accounts, "ACCOUNTS_RECEIVABLE", total, 0), makeLine(accounts, "SALES_REVENUE", 0, netRevenue)];
+      if (outputVat > 0) lines.push(makeLine(accounts, "SALES_TAX_PAYABLE", 0, outputVat));
       if (cogs > 0) lines.push(makeLine(accounts, "COGS", cogs, 0), makeLine(accounts, "INVENTORY", 0, cogs));
       await post({ companyId, userId, sourceType: "SALE", sourceId: sale.id, entryDate: sale.createdAt, description: `Sale ${sale.invoiceNo}`, lines });
     }
@@ -238,9 +247,15 @@ const syncAccounting = async ({ companyId, userId = null, limit = 500 }) => runS
   for (const item of saleReturns) {
     const returned = money(item.returnAmount);
     const exchanged = money(item.exchangeAmount);
+    const returnedTax = money(Math.min(Math.max(Number(item.taxAmount || 0), 0), returned));
+    const exchangeTax = money(Math.min(Math.max(Number(item.exchangeTax || 0), 0), exchanged));
+    const returnedNet = money(returned - returnedTax);
+    const exchangedNet = money(exchanged - exchangeTax);
     const lines = [];
-    if (returned > 0) lines.push(makeLine(accounts, "SALES_RETURNS", returned, 0));
-    if (exchanged > 0) lines.push(makeLine(accounts, "SALES_REVENUE", 0, exchanged));
+    if (returnedNet > 0) lines.push(makeLine(accounts, "SALES_RETURNS", returnedNet, 0));
+    if (returnedTax > 0) lines.push(makeLine(accounts, "SALES_TAX_PAYABLE", returnedTax, 0));
+    if (exchangedNet > 0) lines.push(makeLine(accounts, "SALES_REVENUE", 0, exchangedNet));
+    if (exchangeTax > 0) lines.push(makeLine(accounts, "SALES_TAX_PAYABLE", 0, exchangeTax));
     const difference = money(returned - exchanged);
     if (difference > 0) lines.push(makeLine(accounts, "ACCOUNTS_RECEIVABLE", 0, difference));
     if (difference < 0) lines.push(makeLine(accounts, "ACCOUNTS_RECEIVABLE", -difference, 0));
@@ -425,11 +440,11 @@ const dateFilter = (startDate, endDate) => {
   return where;
 };
 
-const getTrialBalance = async ({ companyId, startDate, endDate }) => {
+const getTrialBalance = async ({ companyId, startDate, endDate, excludeSourceTypes = [] }) => {
   const entryDate = dateFilter(startDate, endDate);
   const accounts = await prisma.chartOfAccount.findMany({
     where: { companyId, active: true },
-    include: { lines: { where: { journalEntry: { status: "POSTED", ...(Object.keys(entryDate).length && { entryDate }) } }, select: { debit: true, credit: true } } },
+    include: { lines: { where: { journalEntry: { status: "POSTED", ...(excludeSourceTypes.length && { sourceType: { notIn: excludeSourceTypes } }), ...(Object.keys(entryDate).length && { entryDate }) } }, select: { debit: true, credit: true } } },
     orderBy: { code: "asc" },
   });
   const items = accounts.map((account) => {
@@ -444,7 +459,7 @@ const getTrialBalance = async ({ companyId, startDate, endDate }) => {
 
 const getFinancialStatements = async ({ companyId, startDate, endDate, autoSync = true, userId = null }) => {
   if (autoSync) await syncAccounting({ companyId, userId, limit: 1000 });
-  const periodTrial = await getTrialBalance({ companyId, startDate, endDate });
+  const periodTrial = await getTrialBalance({ companyId, startDate, endDate, excludeSourceTypes: ["PERIOD_CLOSE", "RETAINED_EARNINGS_TRANSFER"] });
   const cumulativeTrial = await getTrialBalance({ companyId, endDate });
   const byCategory = (trial, category) => trial.items.filter((item) => item.category === category);
   const withCategoryAmount = (items, category) => items.map((item) => ({ ...item, amount: categoryAmount(item, category) }));
@@ -456,7 +471,7 @@ const getFinancialStatements = async ({ companyId, startDate, endDate, autoSync 
   const netProfit = money(totalRevenue - totalExpenses);
   const assets = withCategoryAmount(byCategory(cumulativeTrial, "ASSET"), "ASSET");
   const liabilities = withCategoryAmount(byCategory(cumulativeTrial, "LIABILITY"), "LIABILITY");
-  const equity = withCategoryAmount(byCategory(cumulativeTrial, "EQUITY"), "EQUITY");
+  const equity = withCategoryAmount(byCategory(cumulativeTrial, "EQUITY"), "EQUITY").filter((item) => item.accountCode !== "3200");
   const cumulativeRevenue = sumAmounts(withCategoryAmount(byCategory(cumulativeTrial, "REVENUE"), "REVENUE"));
   const cumulativeExpenses = sumAmounts(withCategoryAmount(byCategory(cumulativeTrial, "EXPENSE"), "EXPENSE"));
   const cumulativeEarnings = money(cumulativeRevenue - cumulativeExpenses);

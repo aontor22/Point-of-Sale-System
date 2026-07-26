@@ -1,4 +1,5 @@
 const accounting = require("./accounting.service");
+const compliance = require("./compliance.service");
 const send = (res, data, message = "Success", status = 200) => res.status(status).json({ success: true, message, data });
 
 const getAccounts = async (req, res, next) => { try { send(res, await accounting.listAccounts({ companyId: req.user.companyId, ...req.query }), "Chart of accounts fetched"); } catch (e) { next(e); } };
@@ -9,10 +10,10 @@ const createFiscalPeriod = async (req, res, next) => { try { send(res, { fiscalP
 const closeFiscalPeriod = async (req, res, next) => {
   try {
     await accounting.syncAccountingUntilCaughtUp({ companyId: req.user.companyId, userId: req.user.id, limit: 1000 });
-    send(res, { fiscalPeriod: await accounting.changeFiscalPeriodStatus({ companyId: req.user.companyId, userId: req.user.id, id: req.params.id, action: "close" }) }, "Fiscal period closed");
+    send(res, await compliance.closeFiscalPeriod({ companyId: req.user.companyId, userId: req.user.id, id: req.params.id }), "Fiscal period closed with retained earnings transfer");
   } catch (e) { next(e); }
 };
-const reopenFiscalPeriod = async (req, res, next) => { try { send(res, { fiscalPeriod: await accounting.changeFiscalPeriodStatus({ companyId: req.user.companyId, userId: req.user.id, id: req.params.id, action: "reopen" }) }, "Fiscal period reopened"); } catch (e) { next(e); } };
+const reopenFiscalPeriod = async (req, res, next) => { try { send(res, await compliance.reopenFiscalPeriod({ companyId: req.user.companyId, userId: req.user.id, id: req.params.id }), "Fiscal period reopened and closing entries voided"); } catch (e) { next(e); } };
 const lockFiscalPeriod = async (req, res, next) => { try { send(res, { fiscalPeriod: await accounting.changeFiscalPeriodStatus({ companyId: req.user.companyId, userId: req.user.id, id: req.params.id, action: "lock" }) }, "Fiscal period locked"); } catch (e) { next(e); } };
 const syncAccounting = async (req, res, next) => { try { send(res, await accounting.syncAccounting({ companyId: req.user.companyId, userId: req.user.id, limit: req.body.limit }), "Accounting sources synchronized"); } catch (e) { next(e); } };
 const getStatements = async (req, res, next) => { try { send(res, await accounting.getFinancialStatements({ companyId: req.user.companyId, userId: req.user.id, ...req.query, autoSync: req.query.autoSync !== "false" }), "Financial statements fetched"); } catch (e) { next(e); } };

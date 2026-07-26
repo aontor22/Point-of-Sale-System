@@ -203,6 +203,25 @@ enum BankTransactionType {
   ADJUSTMENT
 }
 
+enum TaxCodeType {
+  OUTPUT_VAT
+  INPUT_VAT
+  WITHHOLDING
+  OTHER
+}
+
+enum BankReconciliationStatus {
+  DRAFT
+  COMPLETED
+  VOIDED
+}
+
+enum BankStatementLineStatus {
+  UNMATCHED
+  MATCHED
+  IGNORED
+}
+
 enum EmploymentType {
   FULL_TIME
   PART_TIME
@@ -291,6 +310,9 @@ model Company {
   bankTransactions      BankTransaction[]
   chartOfAccounts       ChartOfAccount[]
   fiscalPeriods         FiscalPeriod[]
+  taxCodes              TaxCode[]
+  bankReconciliations   BankReconciliation[]
+  bankStatementLines    BankStatementLine[]
 }
 
 model User {
@@ -1368,6 +1390,7 @@ model BankAccount {
   incomingTransfers MoneyTransfer[] @relation("MoneyTransferToAccount")
   transactions      BankTransaction[]
   journalLines      JournalLine[]
+  reconciliations   BankReconciliation[]
 
   @@unique([companyId, accountNo])
   @@index([companyId, status])
@@ -1504,7 +1527,8 @@ model BankTransaction {
 
   company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
   bankAccount BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
-  createdBy   User?       @relation("BankTransactionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdBy      User?               @relation("BankTransactionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  statementLines BankStatementLine[]
 
   @@unique([companyId, requestId])
   @@index([companyId, bankAccountId, transactionAt])
@@ -1636,6 +1660,7 @@ model ChartOfAccount {
   parent   ChartOfAccount?  @relation("AccountTree", fields: [parentId], references: [id], onDelete: Restrict)
   children ChartOfAccount[] @relation("AccountTree")
   lines    JournalLine[]
+  taxCodes TaxCode[]
 
   @@unique([companyId, code])
   @@unique([companyId, systemKey])
@@ -1654,6 +1679,10 @@ model FiscalPeriod {
   closedById  String?
   lockedAt    DateTime?
   lockedById  String?
+  closingJournalId String?
+  retainedEarningsJournalId String?
+  closedNetIncome Decimal? @db.Decimal(12, 2)
+  closeSnapshot Json?
   createdById String?
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
@@ -1664,6 +1693,83 @@ model FiscalPeriod {
   @@unique([companyId, name])
   @@unique([companyId, startDate, endDate])
   @@index([companyId, status, startDate, endDate])
+}
+
+model TaxCode {
+  id          String      @id @default(uuid())
+  companyId   String
+  code        String
+  name        String
+  type        TaxCodeType
+  rate        Decimal     @default(0) @db.Decimal(7, 4)
+  inclusive   Boolean     @default(false)
+  accountId   String
+  active      Boolean     @default(true)
+  createdById String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  company Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  account ChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([companyId, code])
+  @@index([companyId, type, active])
+  @@index([companyId, accountId])
+}
+
+model BankReconciliation {
+  id                       String                   @id @default(uuid())
+  companyId                String
+  bankAccountId            String
+  requestId                String
+  requestHash              String
+  statementStartDate       DateTime                 @db.Date
+  statementEndDate         DateTime                 @db.Date
+  statementOpeningBalance  Decimal                  @db.Decimal(12, 2)
+  statementClosingBalance  Decimal                  @db.Decimal(12, 2)
+  bookBalance              Decimal?                 @db.Decimal(12, 2)
+  adjustedStatementBalance Decimal?                 @db.Decimal(12, 2)
+  difference               Decimal?                 @db.Decimal(12, 2)
+  status                   BankReconciliationStatus @default(DRAFT)
+  completedAt              DateTime?
+  completedById            String?
+  note                     String?
+  snapshot                 Json?
+  createdById              String?
+  createdAt                DateTime                 @default(now())
+  updatedAt                DateTime                 @updatedAt
+
+  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  bankAccount BankAccount         @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  lines       BankStatementLine[]
+
+  @@unique([companyId, requestId])
+  @@index([companyId, bankAccountId, statementEndDate])
+  @@index([companyId, status, statementEndDate])
+}
+
+model BankStatementLine {
+  id                       String                  @id @default(uuid())
+  companyId                String
+  bankReconciliationId     String
+  matchedBankTransactionId String?
+  lineNo                   Int
+  transactionDate          DateTime                @db.Date
+  reference                String?
+  description              String?
+  amount                   Decimal                 @db.Decimal(12, 2)
+  status                   BankStatementLineStatus @default(UNMATCHED)
+  matchNote                String?
+  createdAt                DateTime                @default(now())
+  updatedAt                DateTime                @updatedAt
+
+  company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  bankReconciliation BankReconciliation  @relation(fields: [bankReconciliationId], references: [id], onDelete: Cascade)
+  matchedTransaction BankTransaction?     @relation(fields: [matchedBankTransactionId], references: [id], onDelete: SetNull)
+
+  @@unique([bankReconciliationId, lineNo])
+  @@index([companyId, status, transactionDate])
+  @@index([matchedBankTransactionId])
 }
 
 model Shift {
