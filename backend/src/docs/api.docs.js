@@ -19677,11 +19677,44 @@ apiDocs.paths["/finance/journal-entries/{id}/void"] = {
   post: { summary: "Void a posted journal through an automatic reversing entry", tags: ["Finance & Accounts"], parameters: [financeIdParameter], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["requestId"], properties: { requestId: requestIdProperty, reason: { type: "string" } } } } } }, responses: financeOperationResponses },
 };
 
-apiDocs["x-documentation-audit"].routeOperations = 304;
-apiDocs["x-documentation-audit"].routePaths = 200;
-apiDocs["x-documentation-audit"].auditedAt = "2026-07-25";
+
+const accountingResponses = financeOperationResponses;
+apiDocs.paths["/finance/accounts"] = {
+  get: { summary: "List the company chart of accounts", tags: ["Finance & Accounts"], responses: accountingResponses },
+  post: { summary: "Create a chart account", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+apiDocs.paths["/finance/accounts/{id}"] = {
+  put: { summary: "Update a chart account", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
+};
+apiDocs.paths["/finance/fiscal-periods"] = {
+  get: { summary: "List fiscal periods", tags: ["Finance & Accounts"], responses: accountingResponses },
+  post: { summary: "Create a non-overlapping fiscal period", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+apiDocs.paths["/finance/fiscal-periods/{id}/close"] = {
+  post: { summary: "Close a fiscal period after draft journals are cleared", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
+};
+apiDocs.paths["/finance/fiscal-periods/{id}/reopen"] = {
+  post: { summary: "Reopen a closed but not locked fiscal period", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
+};
+apiDocs.paths["/finance/fiscal-periods/{id}/lock"] = {
+  post: { summary: "Permanently lock a closed fiscal period", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
+};
+apiDocs.paths["/finance/accounting/sync"] = {
+  post: { summary: "Idempotently post missing operational transactions to the general ledger", description: "Creates company-scoped automatic journals for sales, purchases, returns, payments, settlements, income and expenses. Closed or locked periods reject missing postings.", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+apiDocs.paths["/finance/financial-statements"] = {
+  get: { summary: "Get journal-backed trial balance, profit and loss, balance sheet and cash flow", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+apiDocs.paths["/finance/general-ledger"] = {
+  get: { summary: "Get account-level journal lines with running balance", tags: ["Finance & Accounts"], responses: accountingResponses },
+};
+
+apiDocs["x-documentation-audit"].routeOperations = 315;
+apiDocs["x-documentation-audit"].routePaths = 209;
+apiDocs["x-documentation-audit"].auditedAt = "2026-07-26";
 apiDocs["x-documentation-audit"].notes.push(
-  "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations."
+  "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations.",
+  "Chart of accounts, automatic source posting, fiscal-period locking and journal-backed financial statements are documented."
 );
 
 module.exports = apiDocs;
