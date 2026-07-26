@@ -82,6 +82,7 @@ const CashFlow = lazyPage(() => import("./pages/finance&accounts/CashFlow"));
 const AccountStatement = lazyPage(() => import("./pages/finance&accounts/AccountStatement"));
 const PartyLedger = lazyPage(() => import("./pages/finance&accounts/PartyLedger"));
 const FinanceOperations = lazyPage(() => import("./pages/finance&accounts/FinanceOperations"));
+const AccountingSetup = lazyPage(() => import("./pages/finance&accounts/AccountingSetup"));
 const Employee = lazyPage(() => import("./pages/hrm/Employee"));
 const Attendance = lazyPage(() => import("./pages/hrm/Attendance"));
 const AddEmployee = lazyPage(() => import("./pages/hrm/AddEmployee"));
@@ -334,6 +335,7 @@ function App() {
             <Route path="/finance/account-statement" element={withPermission("finance.view", <AccountStatement />)} />
             <Route path="/finance/party-ledger" element={withPermission("finance.view", <PartyLedger />)} />
             <Route path="/finance/operations" element={withPermission("finance.view", <FinanceOperations />)} />
+            <Route path="/finance/accounting" element={withPermission("finance.view", <AccountingSetup />)} />
 
             <Route path="/hrm/employees" element={withPermission("hrm.view", <Employee />)} />
             <Route path="/hrm/attendance" element={withPermission("hrm.attendance.manage", <Attendance />)} />
