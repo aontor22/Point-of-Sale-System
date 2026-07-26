@@ -4,6 +4,64 @@ const {
   isSecretSetting,
 } = require("./settingsSecrets");
 
+const DEFAULT_SETTINGS_CACHE_TTL_MS = 30_000;
+const MAX_SETTINGS_CACHE_ENTRIES = 1_000;
+const settingsCache = new Map();
+
+const getSettingsCacheTtlMs = () => {
+  const parsed = Number(process.env.SETTINGS_CACHE_TTL_MS);
+  if (!Number.isFinite(parsed)) return DEFAULT_SETTINGS_CACHE_TTL_MS;
+  return Math.min(Math.max(Math.trunc(parsed), 1_000), 300_000);
+};
+
+const buildSettingsCacheKey = (companyId, section, page) =>
+  `${String(companyId || "")}::${String(section || "")}::${String(page || "")}`;
+
+const readSettingsCache = (companyId, section, page) => {
+  const key = buildSettingsCacheKey(companyId, section, page);
+  const entry = settingsCache.get(key);
+  if (!entry) return null;
+
+  if (Date.now() - entry.createdAt > getSettingsCacheTtlMs()) {
+    settingsCache.delete(key);
+    return null;
+  }
+
+  return { ...entry.values };
+};
+
+const writeSettingsCache = (companyId, section, page, values) => {
+  const key = buildSettingsCacheKey(companyId, section, page);
+  settingsCache.set(key, {
+    createdAt: Date.now(),
+    values: { ...(values || {}) },
+  });
+
+  while (settingsCache.size > MAX_SETTINGS_CACHE_ENTRIES) {
+    const oldestKey = settingsCache.keys().next().value;
+    settingsCache.delete(oldestKey);
+  }
+};
+
+const invalidateSettingsCache = ({ companyId, section, page } = {}) => {
+  if (!companyId) {
+    settingsCache.clear();
+    return;
+  }
+
+  const normalizedSection = section ? normalizeSlug(section) : "";
+  const normalizedPage = page ? normalizeSlug(page) : "";
+  const prefix = `${String(companyId)}::`;
+
+  for (const key of settingsCache.keys()) {
+    if (!key.startsWith(prefix)) continue;
+    const [, cachedSection, cachedPage] = key.split("::");
+    if (normalizedSection && cachedSection !== normalizedSection) continue;
+    if (normalizedPage && cachedPage !== normalizedPage) continue;
+    settingsCache.delete(key);
+  }
+};
+
 const normalizeKey = (value = "") =>
   String(value || "")
     .trim()
@@ -72,28 +130,42 @@ const getSettingsValues = async ({
   page,
   defaults = {},
   db,
+  cache,
 }) => {
   if (!companyId) return { ...defaults };
+
+  const normalizedSection = normalizeSlug(section);
+  const normalizedPage = normalizeSlug(page);
+  const useCache = cache === undefined ? !db : Boolean(cache);
+
+  if (useCache) {
+    const cached = readSettingsCache(companyId, normalizedSection, normalizedPage);
+    if (cached) return { ...defaults, ...cached };
+  }
 
   try {
     const client = db || getPrisma();
     const rows = await client.appSetting.findMany({
       where: {
         companyId,
-        section: normalizeSlug(section),
-        page: normalizeSlug(page),
+        section: normalizedSection,
+        page: normalizedPage,
       },
       select: { key: true, value: true },
     });
 
-    return mergeSettings(defaults, rows);
+    const merged = mergeSettings(defaults, rows);
+    if (useCache) {
+      writeSettingsCache(companyId, normalizedSection, normalizedPage, merged);
+    }
+    return { ...merged };
   } catch (_error) {
     // Runtime settings must never make an otherwise healthy request crash.
     return { ...defaults };
   }
 };
 
-const getSettingsBundle = async ({ companyId, pages = [], db }) => {
+const getSettingsBundle = async ({ companyId, pages = [], db, cache }) => {
   const normalizedPages = pages.map((item) => ({
     ...item,
     section: normalizeSlug(item.section),
@@ -107,32 +179,67 @@ const getSettingsBundle = async ({ companyId, pages = [], db }) => {
     }, {});
   }
 
+  const useCache = cache === undefined ? !db : Boolean(cache);
+  const result = {};
+  const missingPages = [];
+
+  for (const item of normalizedPages) {
+    const name = item.name || `${item.section}/${item.page}`;
+    const cached = useCache
+      ? readSettingsCache(companyId, item.section, item.page)
+      : null;
+
+    if (cached) {
+      result[name] = { ...(item.defaults || {}), ...cached };
+    } else {
+      missingPages.push(item);
+    }
+  }
+
+  if (missingPages.length === 0) return result;
+
   try {
     const client = db || getPrisma();
     const rows = await client.appSetting.findMany({
       where: {
         companyId,
-        OR: normalizedPages.map(({ section, page }) => ({ section, page })),
+        OR: missingPages.map(({ section, page }) => ({ section, page })),
       },
       select: { section: true, page: true, key: true, value: true },
     });
 
-    return normalizedPages.reduce((acc, item) => {
+    for (const item of missingPages) {
+      const name = item.name || `${item.section}/${item.page}`;
       const matchingRows = rows.filter(
         (row) => row.section === item.section && row.page === item.page
       );
-      acc[item.name || `${item.section}/${item.page}`] = mergeSettings(
-        item.defaults || {},
-        matchingRows
-      );
-      return acc;
-    }, {});
+      const merged = mergeSettings(item.defaults || {}, matchingRows);
+      result[name] = merged;
+      if (useCache) {
+        writeSettingsCache(companyId, item.section, item.page, merged);
+      }
+    }
+
+    return result;
   } catch (_error) {
-    return normalizedPages.reduce((acc, item) => {
-      acc[item.name || `${item.section}/${item.page}`] = { ...(item.defaults || {}) };
-      return acc;
-    }, {});
+    for (const item of missingPages) {
+      result[item.name || `${item.section}/${item.page}`] = { ...(item.defaults || {}) };
+    }
+    return result;
   }
+};
+
+const isMaintenanceRecoveryRequest = (req, roleType) => {
+  if (String(roleType || "").toUpperCase() !== "ADMIN") return false;
+
+  const method = String(req?.method || "GET").toUpperCase();
+  if (!["GET", "PUT", "DELETE"].includes(method)) return false;
+
+  const requestPath = String(
+    req?.originalUrl || req?.baseUrl || req?.url || req?.path || ""
+  ).split("?")[0];
+
+  return /\/settings\/system\/maintenance(?:\/|$)/.test(requestPath);
 };
 
 const POS_POLICY_PAGES = Object.freeze([
@@ -504,6 +611,8 @@ module.exports = {
   getSecurityPolicy,
   getSettingsBundle,
   getSettingsValues,
+  invalidateSettingsCache,
+  isMaintenanceRecoveryRequest,
   isPaymentMethodEnabled,
   mergeSettings,
   normalizeKey,

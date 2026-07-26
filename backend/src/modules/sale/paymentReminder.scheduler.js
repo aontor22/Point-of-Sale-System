@@ -8,6 +8,31 @@ const {
   toBoolean,
 } = require("../../utils/settingsPolicy");
 
+const selectReminderRecipientIds = (users = []) => {
+  const activeUsers = users.filter(
+    (user) => String(user?.status || "ACTIVE").toUpperCase() === "ACTIVE" && user?.id
+  );
+  const admins = activeUsers.filter(
+    (user) => String(user.roleType || "").toUpperCase() === "ADMIN"
+  );
+  const selected = admins.length ? admins : activeUsers;
+  return [...new Set(selected.map((user) => user.id))];
+};
+
+const getReminderRecipientIds = async (companyId) => {
+  const users = await prisma.user.findMany({
+    where: {
+      companyId,
+      status: "ACTIVE",
+    },
+    orderBy: [{ roleType: "asc" }, { createdAt: "asc" }],
+    take: 100,
+    select: { id: true, roleType: true, status: true },
+  });
+
+  return selectReminderRecipientIds(users);
+};
+
 const getReminderPolicy = async (companyId) => {
   const bundle = await getSettingsBundle({
     companyId,
@@ -73,20 +98,24 @@ const processCompanyPaymentReminders = async ({
   });
 
   let notified = 0;
-  if (policy.inApp) {
+  if (policy.inApp && sales.length) {
+    const recipientIds = await getReminderRecipientIds(company.id);
+
     for (const sale of sales) {
-      await createUserNotification({
-        companyId: company.id,
-        userId: null,
-        title: `Payment overdue: ${sale.invoiceNo}`,
-        message: `${sale.customer?.name || "Customer"} owes ${Number(
-          sale.dueAmount || 0
-        ).toFixed(2)}. Due date: ${new Date(sale.dueDate).toISOString().slice(0, 10)}.`,
-        type: "WARNING",
-        link: "/sales/invoice",
-        dedupeMinutes: 1_440,
-      });
-      notified += 1;
+      for (const userId of recipientIds) {
+        await createUserNotification({
+          companyId: company.id,
+          userId,
+          title: `Payment overdue: ${sale.invoiceNo}`,
+          message: `${sale.customer?.name || "Customer"} owes ${Number(
+            sale.dueAmount || 0
+          ).toFixed(2)}. Due date: ${new Date(sale.dueDate).toISOString().slice(0, 10)}.`,
+          type: "WARNING",
+          link: "/sales/invoice",
+          dedupeMinutes: 1_440,
+        });
+        notified += 1;
+      }
     }
   }
 
@@ -151,6 +180,8 @@ const runPaymentReminders = async ({
 
 module.exports = {
   getReminderPolicy,
+  getReminderRecipientIds,
   processCompanyPaymentReminders,
   runPaymentReminders,
+  selectReminderRecipientIds,
 };

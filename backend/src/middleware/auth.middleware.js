@@ -1,6 +1,10 @@
 const jwt = require("jsonwebtoken");
 const prisma = require("../config/prisma");
-const { getSettingsValues, toBoolean } = require("../utils/settingsPolicy");
+const {
+  getSettingsValues,
+  isMaintenanceRecoveryRequest,
+  toBoolean,
+} = require("../utils/settingsPolicy");
 
 const AUTH_COOKIE_NAME =
   process.env.AUTH_COOKIE_NAME || "zensoft_pos_token";
@@ -135,8 +139,16 @@ const auth = async (req, res, next) => {
       const maintenanceMode = toBoolean(maintenance.maintenanceMode, false);
       const allowedAdminOnly = toBoolean(maintenance.allowedAdminOnly, true);
       const isAdmin = String(user.roleType || "").toUpperCase() === "ADMIN";
+      const canRecoverMaintenance = isMaintenanceRecoveryRequest(
+        req,
+        user.roleType
+      );
 
-      if (maintenanceMode && !(allowedAdminOnly && isAdmin)) {
+      if (
+        maintenanceMode &&
+        !(allowedAdminOnly && isAdmin) &&
+        !canRecoverMaintenance
+      ) {
         return res.status(503).json({
           success: false,
           code: "MAINTENANCE_MODE",

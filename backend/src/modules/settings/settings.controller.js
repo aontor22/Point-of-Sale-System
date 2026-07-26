@@ -13,7 +13,10 @@ const {
   isSecretSetting,
   shouldPreserveSecret,
 } = require("../../utils/settingsSecrets");
-const { toBoolean } = require("../../utils/settingsPolicy");
+const {
+  invalidateSettingsCache,
+  toBoolean,
+} = require("../../utils/settingsPolicy");
 
 const CLOUDINARY_USAGE_CACHE_MS = 60_000;
 const CLOUDINARY_ADMIN_TIMEOUT_MS = 15_000;
@@ -292,60 +295,64 @@ const updateSettingsPage = async (req, res, next) => {
       });
     }
 
-    for (const [rawKey, rawValue] of Object.entries(settings)) {
-      const key = normalizeSlug(rawKey);
-      if (!key) continue;
-      if (isSecretSetting(key) && shouldPreserveSecret(rawValue)) continue;
+    const rows = await prisma.$transaction(async (tx) => {
+      for (const [rawKey, rawValue] of Object.entries(settings)) {
+        const key = normalizeSlug(rawKey);
+        if (!key) continue;
+        if (isSecretSetting(key) && shouldPreserveSecret(rawValue)) continue;
 
-      const meta = fieldMeta.find((item) => normalizeSlug(item?.key) === key) || {};
-      const label = meta.label || key;
-      const type = meta.type || "text";
-      const metaPayload = {
-        options: Array.isArray(meta.options) ? meta.options : [],
-        description: meta.description || "",
-        group: meta.group || "",
-      };
+        const meta = fieldMeta.find((item) => normalizeSlug(item?.key) === key) || {};
+        const label = meta.label || key;
+        const type = meta.type || "text";
+        const metaPayload = {
+          options: Array.isArray(meta.options) ? meta.options : [],
+          description: meta.description || "",
+          group: meta.group || "",
+        };
 
-      const value = JSON.stringify(
-        isSecretSetting(key)
-          ? encryptSettingSecret(rawValue)
-          : rawValue ?? ""
-      );
+        const value = JSON.stringify(
+          isSecretSetting(key)
+            ? encryptSettingSecret(rawValue)
+            : rawValue ?? ""
+        );
 
-      await prisma.appSetting.upsert({
-        where: {
-          companyId_section_page_key: {
+        await tx.appSetting.upsert({
+          where: {
+            companyId_section_page_key: {
+              companyId,
+              section,
+              page,
+              key,
+            },
+          },
+          create: {
             companyId,
             section,
             page,
             key,
+            label,
+            type,
+            value,
+            meta: metaPayload,
+            updatedById: req.user?.id || null,
           },
-        },
-        create: {
-          companyId,
-          section,
-          page,
-          key,
-          label,
-          type,
-          value,
-          meta: metaPayload,
-          updatedById: req.user?.id || null,
-        },
-        update: {
-          label,
-          type,
-          value,
-          meta: metaPayload,
-          updatedById: req.user?.id || null,
-        },
-      });
-    }
+          update: {
+            label,
+            type,
+            value,
+            meta: metaPayload,
+            updatedById: req.user?.id || null,
+          },
+        });
+      }
 
-    const rows = await prisma.appSetting.findMany({
-      where: { companyId, section, page },
-      orderBy: { key: "asc" },
+      return tx.appSetting.findMany({
+        where: { companyId, section, page },
+        orderBy: { key: "asc" },
+      });
     });
+
+    invalidateSettingsCache({ companyId, section, page });
 
     const { settings: savedSettings, fields } = buildSettingsMap(rows);
 
@@ -386,6 +393,7 @@ const resetSettingsPage = async (req, res, next) => {
     await prisma.appSetting.deleteMany({
       where: { companyId, section, page },
     });
+    invalidateSettingsCache({ companyId, section, page });
 
     res.status(200).json({
       success: true,
