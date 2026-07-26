@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpenCheck, CalendarRange, FileBarChart, Loader2, LockKeyhole, Plus, RefreshCw, RotateCcw, Scale, ShieldCheck } from "lucide-react";
+import { BookOpenCheck, CalendarRange, FileBarChart, Landmark, Loader2, LockKeyhole, Plus, ReceiptText, RefreshCw, RotateCcw, Scale, ShieldCheck } from "lucide-react";
 
 import Footer from "@/components/ui/Footer";
 import { appToast } from "@/components/ui/AppToast";
@@ -17,9 +17,11 @@ import {
   getFinancialStatements,
   getFiscalPeriods,
   getGeneralLedger,
+  getPeriodClosePreview,
   syncAccounting,
   updateChartAccount,
 } from "@/services/accountingService";
+import { BankReconciliationControls, TaxControls } from "./ComplianceControls";
 
 const today = () => {
   const date = new Date();
@@ -92,6 +94,19 @@ export default function AccountingSetup() {
     finally { setSaving(false); }
   };
 
+  const handleClosePeriod = async (period) => {
+    try {
+      setSaving(true);
+      const preview = await getPeriodClosePreview(period.id);
+      const message = `Close ${period.name}?\nRevenue after VAT: ${formatMoney(preview.revenue || 0)}\nExpenses: ${formatMoney(preview.expenses || 0)}\nNet income: ${formatMoney(preview.netIncome || 0)}\nPending VAT reclassification: ${formatMoney(preview.pendingTaxReclassification || 0)}\nDraft journals: ${preview.drafts || 0}\nDraft bank reconciliations: ${preview.draftReconciliations || 0}`;
+      if (!window.confirm(message)) return;
+      await changeFiscalPeriod(period.id, "close");
+      appToast.success("Fiscal period closed and net income transferred to retained earnings");
+      await loadBase();
+    } catch (error) { appToast.error(error?.response?.data?.message || "Failed to close fiscal period"); }
+    finally { setSaving(false); }
+  };
+
   const totalAccounts = useMemo(() => accounts.reduce((result, item) => ({ ...result, [item.category]: (result[item.category] || 0) + 1 }), {}), [accounts]);
 
   if (loading) return <div className="flex min-h-[70vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -100,7 +115,7 @@ export default function AccountingSetup() {
     <div className="min-h-screen bg-slate-50/60 p-4 md:p-6">
       <div className="mx-auto max-w-[1500px] space-y-5">
         <header className="flex flex-col gap-3 rounded-2xl border bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-          <div><h1 className="text-2xl font-bold text-slate-900">Accounting Control</h1><p className="text-sm text-slate-500">Chart of accounts, automatic posting, fiscal lock and journal-backed statements.</p></div>
+          <div><h1 className="text-2xl font-bold text-slate-900">Accounting Control</h1><p className="text-sm text-slate-500">Chart of accounts, VAT controls, bank reconciliation, period-end closing and journal-backed statements.</p></div>
           <div className="flex gap-2"><Button variant="outline" onClick={loadBase}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button><Button disabled={saving} onClick={() => execute(() => syncAccounting(1000), "Operational transactions synchronized")}><RotateCcw className="mr-2 h-4 w-4" />Sync Posting</Button></div>
         </header>
 
@@ -109,7 +124,7 @@ export default function AccountingSetup() {
         </div>
 
         <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-2">
-          {[ ["accounts", "Chart of Accounts", BookOpenCheck], ["periods", "Fiscal Periods", CalendarRange], ["ledger", "General Ledger", Scale], ["statements", "Statements", FileBarChart] ].map(([key, label, Icon]) => <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}><Icon className="mr-2 h-4 w-4" />{label}</Button>)}
+          {[ ["accounts", "Chart of Accounts", BookOpenCheck], ["periods", "Fiscal Periods", CalendarRange], ["tax", "VAT & Tax", ReceiptText], ["bank-recon", "Bank Reconciliation", Landmark], ["ledger", "General Ledger", Scale], ["statements", "Statements", FileBarChart] ].map(([key, label, Icon]) => <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}><Icon className="mr-2 h-4 w-4" />{label}</Button>)}
         </div>
 
         {tab === "accounts" && <div className="grid gap-5 xl:grid-cols-[380px_1fr]">
@@ -127,8 +142,12 @@ export default function AccountingSetup() {
 
         {tab === "periods" && <div className="grid gap-5 xl:grid-cols-[380px_1fr]">
           <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm"><h2 className="font-semibold">Create Fiscal Period</h2><div><Label>Name</Label><Input value={periodForm.name} onChange={(e) => setPeriodForm({ ...periodForm, name: e.target.value })} /></div><div><Label>Start Date</Label><Input type="date" value={periodForm.startDate} onChange={(e) => setPeriodForm({ ...periodForm, startDate: e.target.value })} /></div><div><Label>End Date</Label><Input type="date" value={periodForm.endDate} onChange={(e) => setPeriodForm({ ...periodForm, endDate: e.target.value })} /></div><Button className="w-full" disabled={saving} onClick={() => execute(() => createFiscalPeriod(periodForm), "Fiscal period created")}><Plus className="mr-2 h-4 w-4" />Create Period</Button><p className="text-xs text-slate-500">Closed periods can be reopened. Locked periods are permanently immutable.</p></section>
-          <section className="overflow-hidden rounded-2xl border bg-white shadow-sm"><Table><TableHeader><TableRow><TableHead>Period</TableHead><TableHead>Range</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{periods.map((item) => <TableRow key={item.id}><TableCell className="font-semibold">{item.name}</TableCell><TableCell>{String(item.startDate).slice(0, 10)} — {String(item.endDate).slice(0, 10)}</TableCell><TableCell>{badge(item.status)}</TableCell><TableCell><div className="flex justify-end gap-2">{item.status === "OPEN" && <Button size="sm" variant="outline" onClick={() => execute(() => changeFiscalPeriod(item.id, "close"), "Fiscal period closed")}><LockKeyhole className="mr-1 h-3.5 w-3.5" />Close</Button>}{item.status === "CLOSED" && <><Button size="sm" variant="outline" onClick={() => execute(() => changeFiscalPeriod(item.id, "reopen"), "Fiscal period reopened")}><RotateCcw className="mr-1 h-3.5 w-3.5" />Reopen</Button><Button size="sm" onClick={() => execute(() => changeFiscalPeriod(item.id, "lock"), "Fiscal period permanently locked")}><ShieldCheck className="mr-1 h-3.5 w-3.5" />Lock</Button></>}</div></TableCell></TableRow>)}</TableBody></Table></section>
+          <section className="overflow-hidden rounded-2xl border bg-white shadow-sm"><Table><TableHeader><TableRow><TableHead>Period</TableHead><TableHead>Range</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Net Income</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{periods.map((item) => <TableRow key={item.id}><TableCell className="font-semibold">{item.name}</TableCell><TableCell>{String(item.startDate).slice(0, 10)} — {String(item.endDate).slice(0, 10)}</TableCell><TableCell>{badge(item.status)}</TableCell><TableCell className="text-right">{item.closedNetIncome === null || item.closedNetIncome === undefined ? "-" : formatMoney(item.closedNetIncome)}</TableCell><TableCell><div className="flex justify-end gap-2">{item.status === "OPEN" && <Button size="sm" variant="outline" disabled={saving} onClick={() => handleClosePeriod(item)}><LockKeyhole className="mr-1 h-3.5 w-3.5" />Close & Transfer</Button>}{item.status === "CLOSED" && <><Button size="sm" variant="outline" onClick={() => execute(() => changeFiscalPeriod(item.id, "reopen"), "Fiscal period reopened")}><RotateCcw className="mr-1 h-3.5 w-3.5" />Reopen</Button><Button size="sm" onClick={() => execute(() => changeFiscalPeriod(item.id, "lock"), "Fiscal period permanently locked")}><ShieldCheck className="mr-1 h-3.5 w-3.5" />Lock</Button></>}</div></TableCell></TableRow>)}</TableBody></Table></section>
         </div>}
+
+        {tab === "tax" && <TaxControls accounts={accounts} periods={periods} formatMoney={formatMoney} />}
+
+        {tab === "bank-recon" && <BankReconciliationControls formatMoney={formatMoney} />}
 
         {(tab === "ledger" || tab === "statements") && <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm"><div className="flex flex-wrap items-end gap-3"><div><Label>Start Date</Label><Input type="date" value={filters.startDate} onChange={(e) => setFilters({ ...filters, startDate: e.target.value })} /></div><div><Label>End Date</Label><Input type="date" value={filters.endDate} onChange={(e) => setFilters({ ...filters, endDate: e.target.value })} /></div>{tab === "ledger" && <div className="min-w-64"><Label>Account</Label><Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All accounts</SelectItem>{accounts.map((item) => <SelectItem key={item.id} value={item.id}>{item.code} — {item.name}</SelectItem>)}</SelectContent></Select></div>}<Button disabled={saving} onClick={tab === "ledger" ? loadLedger : loadStatements}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Generate</Button></div></section>}
 
