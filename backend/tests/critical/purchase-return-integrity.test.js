@@ -305,3 +305,94 @@ test("frontend selects exact purchase lines and provides reconciliation inputs",
   assert.match(hook, /loadOptions\(\{ silent: true \}\)/);
   assert.match(service, /returns\/\$\{id\}\/complete/);
 });
+
+
+test("legacy purchase returns require and validate an explicit received purchase link", () => {
+  const service = read(servicePath);
+  const controller = read(path.join(
+    backendRoot,
+    "src/modules/purchase/purchase.controller.js"
+  ));
+  const page = read(path.join(
+    frontendRoot,
+    "src/pages/purchase/PurchasesReturn.jsx"
+  ));
+  const hook = read(path.join(
+    frontendRoot,
+    "src/pages/purchase/logic/usePurchasesReturn.js"
+  ));
+
+  assert.match(service, /resolvePurchaseLink/);
+  assert.match(service, /legacy return must be linked to a received purchase and product line/i);
+  assert.match(service, /selected purchase supplier does not match/i);
+  assert.match(service, /selected purchase product does not match/i);
+  assert.match(controller, /purchaseId: req\.body\?\.purchaseId/);
+  assert.match(controller, /purchaseItemId: req\.body\?\.purchaseItemId/);
+  assert.match(page, /Link Received Purchase/);
+  assert.match(page, /Link Purchase Product Line/);
+  assert.match(page, /needsPurchaseLink/);
+  assert.match(hook, /Link this legacy return to a received purchase and product line/);
+  assert.match(hook, /\.\.\.\(purchaseId && \{ purchaseId \}\)/);
+});
+
+
+test("legacy purchase return link resolver accepts only matching company purchase lines", async () => {
+  const service = loadService({});
+  const purchase = {
+    id: "purchase-a",
+    companyId: "company-a",
+    supplierId: "supplier-a",
+    status: "RECEIVED",
+    items: [
+      {
+        id: "item-a",
+        purchaseId: "purchase-a",
+        productId: "product-a",
+        quantity: 4,
+        returnedQuantity: 0,
+        product: { id: "product-a", quantity: 4 },
+        productBatch: { id: "batch-a", quantity: 4 },
+      },
+    ],
+    payments: [],
+  };
+  const tx = {
+    purchase: {
+      findFirst: async ({ where }) => {
+        assert.equal(where.id, "purchase-a");
+        assert.equal(where.companyId, "company-a");
+        return purchase;
+      },
+    },
+  };
+
+  const linked = await service.__private.resolvePurchaseLink(tx, {
+    companyId: "company-a",
+    returnRow: {
+      purchase: null,
+      purchaseItem: null,
+      supplierId: "supplier-a",
+      productId: "product-a",
+    },
+    purchaseId: "purchase-a",
+    purchaseItemId: "item-a",
+  });
+
+  assert.equal(linked.purchase.id, "purchase-a");
+  assert.equal(linked.item.id, "item-a");
+
+  await assert.rejects(
+    service.__private.resolvePurchaseLink(tx, {
+      companyId: "company-a",
+      returnRow: {
+        purchase: null,
+        purchaseItem: null,
+        supplierId: "different-supplier",
+        productId: "product-a",
+      },
+      purchaseId: "purchase-a",
+      purchaseItemId: "item-a",
+    }),
+    (error) => error.statusCode === 409 && /supplier does not match/i.test(error.message)
+  );
+});
