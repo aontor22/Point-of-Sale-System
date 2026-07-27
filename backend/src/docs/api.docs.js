@@ -15556,6 +15556,146 @@ const apiDocs = {
             }
           }
         ]
+      },
+      "post": {
+        "summary": "Create a product from Manage Stock",
+        "description": "Creates the underlying product record. Requires products.create permission.",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "201": {
+            "description": "Stock item created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid product data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires products.create"
+          },
+          "409": {
+            "description": "Product SKU already exists"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/manage/{id}": {
+      "put": {
+        "summary": "Update a product from Manage Stock",
+        "description": "Updates the underlying company-scoped product record. Requires products.update permission.",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock item updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid product data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires products.update"
+          },
+          "404": {
+            "description": "Product not found"
+          },
+          "409": {
+            "description": "Product SKU already exists"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Product ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductPayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a product from Manage Stock",
+        "description": "Deletes the underlying company-scoped product record. Requires products.delete permission.",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock item deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires products.delete"
+          },
+          "404": {
+            "description": "Product not found"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Product ID"
+          }
+        ]
       }
     },
     "/stock/transfers": {
@@ -15829,6 +15969,146 @@ const apiDocs = {
               "type": "integer",
               "example": 10
             }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create a product from Stock Valuation",
+        "description": "Creates the underlying product record used by valuation. Requires products.create permission.",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "201": {
+            "description": "Stock valuation item created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid product data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires products.create"
+          },
+          "409": {
+            "description": "Product SKU already exists"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductPayload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/valuation/{id}": {
+      "put": {
+        "summary": "Update a product from Stock Valuation",
+        "description": "Updates the underlying company-scoped product record used by valuation. Requires products.update permission.",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock valuation item updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid product data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires products.update"
+          },
+          "404": {
+            "description": "Product not found"
+          },
+          "409": {
+            "description": "Product SKU already exists"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Product ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductPayload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a product from Stock Valuation",
+        "description": "Deletes the underlying company-scoped product record. Requires products.delete permission.",
+        "tags": [
+          "Stock"
+        ],
+        "responses": {
+          "200": {
+            "description": "Stock valuation item deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Delete blocked because related data exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires products.delete"
+          },
+          "404": {
+            "description": "Product not found"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Product ID"
           }
         ]
       }
