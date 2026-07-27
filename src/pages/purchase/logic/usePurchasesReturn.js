@@ -163,6 +163,7 @@ export default function usePurchasesReturn() {
     products: [],
     purchaseOrders: [],
     purchases: [],
+    productBatches: [],
   });
   const [summary, setSummary] = useState({
     totalReturns: 0,
@@ -206,6 +207,9 @@ export default function usePurchasesReturn() {
           ? data.purchaseOrders
           : [],
         purchases: Array.isArray(data?.purchases) ? data.purchases : [],
+        productBatches: Array.isArray(data?.productBatches)
+          ? data.productBatches
+          : [],
       });
     } catch (error) {
       console.error("Failed to load purchase return options", error);
@@ -448,6 +452,7 @@ export default function usePurchasesReturn() {
       .toUpperCase();
     const purchaseId = String(data.purchaseId || "").trim();
     const purchaseItemId = String(data.purchaseItemId || "").trim();
+    const productBatchId = String(data.productBatchId || "").trim();
 
     if (requestId.length < 8) {
       appToast.error("A valid request ID is required");
@@ -463,6 +468,13 @@ export default function usePurchasesReturn() {
       return;
     }
 
+    if (data.needsBatchLink && !productBatchId) {
+      appToast.error(
+        "Select an available inventory batch for this legacy return"
+      );
+      return;
+    }
+
     try {
       setCompletingId(selectedReturn.id);
       await completePurchaseReturn(selectedReturn.id, {
@@ -470,6 +482,7 @@ export default function usePurchasesReturn() {
         refundMethod,
         ...(purchaseId && { purchaseId }),
         ...(purchaseItemId && { purchaseItemId }),
+        ...(productBatchId && { productBatchId }),
       });
       setCompleteOpen(false);
       setSelectedReturn(null);
