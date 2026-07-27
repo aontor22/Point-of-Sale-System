@@ -392,7 +392,15 @@ const getPurchaseOptions = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
 
-    const [suppliers, products, stores, warehouses, purchaseOrders, purchases] = await Promise.all([
+    const [
+      suppliers,
+      products,
+      stores,
+      warehouses,
+      purchaseOrders,
+      purchases,
+      productBatches,
+    ] = await Promise.all([
       // Match the Supplier page list: include both Active and Inactive suppliers.
       // Purchase filters/forms should not hide a supplier just because its status is inactive.
       prisma.supplier.findMany({
@@ -470,6 +478,29 @@ const getPurchaseOptions = async (req, res, next) => {
           },
         },
       }),
+
+
+      prisma.productBatch.findMany({
+        where: {
+          companyId,
+          status: true,
+          quantity: { gt: 0 },
+        },
+        orderBy: [
+          { expiryDate: "asc" },
+          { createdAt: "asc" },
+        ],
+        select: {
+          id: true,
+          productId: true,
+          storeId: true,
+          warehouseId: true,
+          batchNo: true,
+          quantity: true,
+          costPrice: true,
+          expiryDate: true,
+        },
+      }),
     ]);
 
     return res.status(200).json({
@@ -481,6 +512,11 @@ const getPurchaseOptions = async (req, res, next) => {
         stores,
         warehouses,
         purchaseOrders,
+        productBatches: productBatches.map((batch) => ({
+          ...batch,
+          quantity: Number(batch.quantity || 0),
+          costPrice: toNumber(batch.costPrice),
+        })),
         purchases: purchases.map((purchase) => ({
           ...purchase,
           totalAmount: toNumber(purchase.totalAmount),
@@ -2051,6 +2087,7 @@ const completePurchaseReturn = async (req, res, next) => {
       refundMethod: req.body?.refundMethod,
       purchaseId: req.body?.purchaseId,
       purchaseItemId: req.body?.purchaseItemId,
+      productBatchId: req.body?.productBatchId,
     });
 
     return res.status(200).json({

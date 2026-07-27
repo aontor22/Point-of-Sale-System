@@ -95,7 +95,21 @@ const runSerializable = async (work) => {
   throw lastError;
 };
 
-const findBatchForReturn = async (tx, { companyId, purchase, item, returnRow }) => {
+const findBatchForReturn = async (
+  tx,
+  {
+    companyId,
+    purchase,
+    item,
+    returnRow,
+    selectedProductBatchId,
+    quantity,
+  }
+) => {
+  const locationFilter = {
+    ...(purchase.warehouseId && { warehouseId: purchase.warehouseId }),
+    ...(purchase.storeId && { storeId: purchase.storeId }),
+  };
   const directBatchId = returnRow.productBatchId || item.productBatchId;
 
   if (directBatchId) {
@@ -104,28 +118,80 @@ const findBatchForReturn = async (tx, { companyId, purchase, item, returnRow }) 
         id: directBatchId,
         companyId,
         productId: item.productId,
-        ...(purchase.warehouseId && { warehouseId: purchase.warehouseId }),
-        ...(purchase.storeId && { storeId: purchase.storeId }),
+        ...locationFilter,
       },
     });
 
-    if (directBatch) return directBatch;
+    if (directBatch) {
+      if (
+        selectedProductBatchId &&
+        selectedProductBatchId !== directBatch.id
+      ) {
+        throw createHttpError(
+          409,
+          "This purchase line already has an original batch and it cannot be overridden"
+        );
+      }
+      return directBatch;
+    }
   }
 
   const expectedBatchNo = String(
     item.batchNo || `BATCH-${purchase.referenceNo}`
   ).trim();
 
-  return tx.productBatch.findFirst({
+  const expectedBatch = await tx.productBatch.findFirst({
     where: {
       companyId,
       productId: item.productId,
       batchNo: expectedBatchNo,
-      ...(purchase.warehouseId && { warehouseId: purchase.warehouseId }),
-      ...(purchase.storeId && { storeId: purchase.storeId }),
+      ...locationFilter,
     },
     orderBy: { createdAt: "desc" },
   });
+
+  if (expectedBatch) {
+    if (
+      selectedProductBatchId &&
+      selectedProductBatchId !== expectedBatch.id
+    ) {
+      throw createHttpError(
+        409,
+        "The selected batch does not match the original purchase batch"
+      );
+    }
+    return expectedBatch;
+  }
+
+  const normalizedSelectedBatchId = String(
+    selectedProductBatchId || ""
+  ).trim();
+  if (!normalizedSelectedBatchId) {
+    throw createHttpError(
+      409,
+      "The original purchase batch could not be found. Select an available inventory batch before completion"
+    );
+  }
+
+  const selectedBatch = await tx.productBatch.findFirst({
+    where: {
+      id: normalizedSelectedBatchId,
+      companyId,
+      productId: item.productId,
+      status: true,
+      quantity: { gte: quantity },
+      ...locationFilter,
+    },
+  });
+
+  if (!selectedBatch) {
+    throw createHttpError(
+      409,
+      "Select a valid inventory batch for the same product and stock location with enough quantity"
+    );
+  }
+
+  return selectedBatch;
 };
 
 const resolvePurchaseLink = async (tx, {
@@ -228,6 +294,7 @@ const completePurchaseReturn = async ({
   refundMethod,
   purchaseId,
   purchaseItemId,
+  productBatchId,
 }) => {
   const normalizedRequestId = String(requestId || "").trim();
   if (normalizedRequestId.length < 8 || normalizedRequestId.length > 120) {
@@ -237,11 +304,13 @@ const completePurchaseReturn = async ({
   const resolvedRefundMethod = normalizeRefundMethod(refundMethod);
   const normalizedPurchaseId = String(purchaseId || "").trim();
   const normalizedPurchaseItemId = String(purchaseItemId || "").trim();
+  const normalizedProductBatchId = String(productBatchId || "").trim();
   const requestHash = makeRequestHash({
     returnId: String(returnId || "").trim(),
     refundMethod: resolvedRefundMethod,
     purchaseId: normalizedPurchaseId || null,
     purchaseItemId: normalizedPurchaseItemId || null,
+    productBatchId: normalizedProductBatchId || null,
   });
 
   try {
@@ -321,6 +390,8 @@ const completePurchaseReturn = async ({
         purchase,
         item,
         returnRow,
+        selectedProductBatchId: normalizedProductBatchId,
+        quantity,
       });
 
       if (!batch) {
@@ -546,5 +617,6 @@ module.exports = {
     money,
     normalizeRefundMethod,
     resolvePurchaseLink,
+    findBatchForReturn,
   },
 };

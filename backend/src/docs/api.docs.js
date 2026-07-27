@@ -12067,7 +12067,7 @@ const apiDocs = {
     "/purchases/returns/{id}/complete": {
       "post": {
         "summary": "Atomically complete and reconcile a purchase return",
-        "description": "Uses a Serializable Prisma transaction. Legacy returns can be linked to an exact received purchase and purchase item in the same request. It verifies remaining returnable quantity and batch stock, decrements product and batch stock, records RETURN_OUT movement, reduces purchase due first, records any remaining supplier refund, updates purchase lifecycle, and writes an audit log. Duplicate requestId retries are idempotent.",
+        "description": "Uses a Serializable Prisma transaction. Legacy returns can be linked to an exact received purchase and purchase item in the same request. If the original purchase batch is missing from legacy data, an explicit same-product inventory batch can also be selected. It verifies remaining returnable quantity and batch stock, decrements product and batch stock, records RETURN_OUT movement, reduces purchase due first, records any remaining supplier refund, updates purchase lifecycle, and writes an audit log. Duplicate requestId retries are idempotent.",
         "tags": [
           "Purchases"
         ],
@@ -12108,6 +12108,10 @@ const apiDocs = {
                   "purchaseItemId": {
                     "type": "string",
                     "description": "Required only when completing a legacy return that is not yet linked to a purchase product line"
+                  },
+                  "productBatchId": {
+                    "type": "string",
+                    "description": "Required when legacy purchase data has no recoverable original batch. Must identify an active same-product batch at the purchase stock location with sufficient quantity"
                   }
                 }
               }
