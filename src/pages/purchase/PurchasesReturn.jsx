@@ -355,6 +355,66 @@ export default function PurchasesReturn() {
     const completeFields = useMemo(
         () => [
             {
+                name: "purchaseId",
+                label: "Link Received Purchase",
+                type: "select",
+                required: true,
+                showWhen: (formData) => Boolean(formData.needsPurchaseLink),
+                options: options.purchases
+                    .filter((purchase) =>
+                        purchase.items?.some(
+                            (item) => Number(item.returnableQuantity || 0) > 0
+                        )
+                    )
+                    .map((purchase) => ({
+                        label: `${purchase.referenceNo} — ${purchase.supplier?.name || "Supplier"}`,
+                        value: purchase.id,
+                    })),
+                onChangeValue: (value, previous) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === value
+                    );
+                    const matchingItems = (purchase?.items || []).filter(
+                        (item) =>
+                            Number(item.returnableQuantity || 0) > 0 &&
+                            (!previous.legacyProductId ||
+                                item.productId === previous.legacyProductId)
+                    );
+                    const purchaseItem =
+                        matchingItems.length === 1 ? matchingItems[0] : null;
+
+                    return {
+                        ...previous,
+                        purchaseId: value,
+                        purchaseItemId: purchaseItem?.id || "",
+                    };
+                },
+            },
+            {
+                name: "purchaseItemId",
+                label: "Link Purchase Product Line",
+                type: "select",
+                required: true,
+                showWhen: (formData) => Boolean(formData.needsPurchaseLink),
+                options: (formData) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === formData.purchaseId
+                    );
+
+                    return (purchase?.items || [])
+                        .filter(
+                            (item) =>
+                                Number(item.returnableQuantity || 0) > 0 &&
+                                (!formData.legacyProductId ||
+                                    item.productId === formData.legacyProductId)
+                        )
+                        .map((item) => ({
+                            label: `${item.product?.name || "Product"} — ${item.batchNo || item.productBatch?.batchNo || "No batch"} (${Number(item.returnableQuantity || 0)} returnable)`,
+                            value: item.id,
+                        }));
+                },
+            },
+            {
                 name: "requestId",
                 label: "Idempotency Request ID",
                 type: "text",
@@ -381,8 +441,64 @@ export default function PurchasesReturn() {
                 ].map((method) => ({ label: method, value: method })),
             },
         ],
-        []
+        [options.purchases]
     );
+
+    const completionDefaults = useMemo(() => {
+        const needsPurchaseLink = Boolean(
+            selectedReturn &&
+            (!selectedReturn.purchaseId || !selectedReturn.purchaseItemId)
+        );
+
+        if (!needsPurchaseLink) {
+            return {
+                requestId: selectedReturn?.completionRequestId || "",
+                refundMethod: "CASH",
+                needsPurchaseLink: false,
+                purchaseId: selectedReturn?.purchaseId || "",
+                purchaseItemId: selectedReturn?.purchaseItemId || "",
+                legacyProductId: selectedReturn?.productId || "",
+            };
+        }
+
+        const candidates = options.purchases.filter((purchase) => {
+            const supplierMatches =
+                !selectedReturn?.supplierId ||
+                purchase.supplierId === selectedReturn.supplierId;
+            const referenceMatches =
+                selectedReturn?.purchaseOrderCode &&
+                purchase.referenceNo === selectedReturn.purchaseOrderCode;
+            const matchingItems = (purchase.items || []).filter(
+                (item) =>
+                    Number(item.returnableQuantity || 0) >=
+                        Number(selectedReturn?.qtyReturned || 0) &&
+                    (!selectedReturn?.productId ||
+                        item.productId === selectedReturn.productId)
+            );
+
+            return supplierMatches && matchingItems.length > 0 &&
+                (referenceMatches || !selectedReturn?.purchaseOrderCode);
+        });
+
+        const matchedPurchase = candidates.length === 1 ? candidates[0] : null;
+        const matchedItems = (matchedPurchase?.items || []).filter(
+            (item) =>
+                Number(item.returnableQuantity || 0) >=
+                    Number(selectedReturn?.qtyReturned || 0) &&
+                (!selectedReturn?.productId ||
+                    item.productId === selectedReturn.productId)
+        );
+        const matchedItem = matchedItems.length === 1 ? matchedItems[0] : null;
+
+        return {
+            requestId: selectedReturn?.completionRequestId || "",
+            refundMethod: "CASH",
+            needsPurchaseLink: true,
+            purchaseId: matchedPurchase?.id || "",
+            purchaseItemId: matchedItem?.id || "",
+            legacyProductId: selectedReturn?.productId || "",
+        };
+    }, [options.purchases, selectedReturn]);
 
     return (
         <div className="space-y-4">
@@ -753,11 +869,8 @@ export default function PurchasesReturn() {
                 open={completeOpen}
                 onOpenChange={setCompleteOpen}
                 title="Complete & reconcile purchase return"
-                description="This atomic operation reduces the original batch and product stock, reduces purchase due first, records any remaining supplier refund, and writes audit history."
-                initialData={{
-                    requestId: selectedReturn?.completionRequestId || "",
-                    refundMethod: "CASH",
-                }}
+                description="Legacy returns must first be linked to the exact received purchase line. The atomic operation then reduces stock and purchase due, records any supplier refund, and writes audit history."
+                initialData={completionDefaults}
                 fields={completeFields}
                 onSubmit={handleComplete}
             />
