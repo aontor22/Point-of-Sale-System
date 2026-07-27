@@ -113,12 +113,15 @@ const findBatchForReturn = async (
   const directBatchId = returnRow.productBatchId || item.productBatchId;
 
   if (directBatchId) {
+    // A batch already linked to the return/purchase item is the auditable
+    // original batch. Legacy reconstructed rows may have incomplete location
+    // metadata, so do not hide/reject this explicit link solely because a
+    // store/warehouse value is missing or was normalized later.
     const directBatch = await tx.productBatch.findFirst({
       where: {
         id: directBatchId,
         companyId,
         productId: item.productId,
-        ...locationFilter,
       },
     });
 

@@ -336,6 +336,9 @@ test("legacy purchase returns require and validate an explicit received purchase
   assert.match(page, /needsBatchLink/);
   assert.match(hook, /Link this legacy return to a received purchase and product line/);
   assert.match(hook, /Select an available inventory batch for this legacy return/);
+  assert.match(page, /raw\?\.productBatch\?\.id/);
+  assert.match(page, /raw\?\.purchaseItem\?\.productBatchId/);
+  assert.match(page, /linkedProductBatch/);
   assert.match(hook, /\.\.\.\(purchaseId && \{ purchaseId \}\)/);
   assert.match(hook, /\.\.\.\(productBatchId && \{ productBatchId \}\)/);
 });
@@ -452,6 +455,59 @@ test("legacy returns can explicitly select a valid same-location inventory batch
   assert.equal(calls.at(-1).warehouseId, "warehouse-a");
   assert.equal(calls.at(-1).storeId, "store-a");
   assert.deepEqual(calls.at(-1).quantity, { gte: 2 });
+});
+
+
+
+test("an explicitly linked legacy batch remains valid even when old location metadata differs", async () => {
+  const service = loadService({});
+  const calls = [];
+  const tx = {
+    productBatch: {
+      findFirst: async ({ where }) => {
+        calls.push(where);
+        if (where.id === "batch-linked") {
+          return {
+            id: "batch-linked",
+            companyId: "company-a",
+            productId: "product-a",
+            warehouseId: null,
+            storeId: "legacy-store",
+            batchNo: "LEGACY-BATCH-PR-2026-003",
+            quantity: 1,
+            status: true,
+          };
+        }
+        return null;
+      },
+    },
+  };
+
+  const batch = await service.__private.findBatchForReturn(tx, {
+    companyId: "company-a",
+    purchase: {
+      id: "purchase-a",
+      referenceNo: "LEGACY-PUR-PR-2026-003",
+      warehouseId: "warehouse-a",
+      storeId: "store-a",
+    },
+    item: {
+      id: "item-a",
+      productId: "product-a",
+      productBatchId: "batch-linked",
+      batchNo: "LEGACY-BATCH-PR-2026-003",
+    },
+    returnRow: { productBatchId: "batch-linked" },
+    selectedProductBatchId: "",
+    quantity: 1,
+  });
+
+  assert.equal(batch.id, "batch-linked");
+  assert.deepEqual(calls[0], {
+    id: "batch-linked",
+    companyId: "company-a",
+    productId: "product-a",
+  });
 });
 
 test("legacy returns reject completion when neither original nor selected batch exists", async () => {
