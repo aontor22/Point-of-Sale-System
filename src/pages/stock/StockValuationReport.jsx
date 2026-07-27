@@ -54,6 +54,10 @@ import { useCurrency } from "@/context/CurrencyContext";
 export { STOCK_VALUATION_VIEW_FIELDS, STOCK_VALUATION_FORM_FIELDS };
 
 export default function ProductsPage() {
+    const [options, setOptions] = useState({
+        categories: [],
+    });
+
     const {
         search,
         setSearch,
@@ -68,7 +72,6 @@ export default function ProductsPage() {
 
         rowsPerPage,
         setRowsPerPage,
-        page,
         setPage,
         totalPages,
         currentPage,
@@ -101,7 +104,7 @@ export default function ProductsPage() {
         fileInputRef,
         handleImportClick,
         handleFileChange,
-    } = useStockValuation();
+    } = useStockValuation(options);
 
     const { formatMoney } = useCurrency();
     const moneyViewFields = useMemo(
@@ -112,10 +115,6 @@ export default function ProductsPage() {
         ),
         [viewFields, formatMoney]
     );
-
-    const [options, setOptions] = useState({
-        categories: [],
-    });
 
     useEffect(() => {
         const loadOptions = async () => {
@@ -141,8 +140,7 @@ export default function ProductsPage() {
             <input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.xls,.xlsx,.pdf"
-                multiple
+                accept=".csv,.xls,.xlsx"
                 className="hidden"
                 onChange={handleFileChange}
             />
@@ -312,10 +310,10 @@ export default function ProductsPage() {
                                                 <DropdownMenuItem
                                                     className="gap-2 text-destructive"
                                                     onClick={() => handleDelete(r)}
-                                                    disabled={deletingId === r.sku}
+                                                    disabled={deletingId === r.id}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
-                                                    {deletingId === r.sku
+                                                    {deletingId === r.id
                                                         ? "Deleting..."
                                                         : "Delete"}
                                                 </DropdownMenuItem>
@@ -410,7 +408,7 @@ export default function ProductsPage() {
                 onOpenChange={setAddOpen}
                 title="Add stock valuation item"
                 description="Create a new stock valuation entry."
-                initialData={{}}
+                initialData={{ status: "Active" }}
                 fields={formFields}
                 onSubmit={handleAddSave}
             />
