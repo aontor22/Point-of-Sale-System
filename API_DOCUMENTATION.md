@@ -443,11 +443,17 @@ Stock management APIs
 | PUT | `/stock/batches/{id}` | Bearer JWT | Update a stock batch |
 | GET | `/stock/batches/expiring` | Bearer JWT | List batches expiring within a date window |
 | GET | `/stock/manage` | Bearer JWT | Get manage stock list |
+| POST | `/stock/manage` | Bearer JWT | Create a product from Manage Stock |
+| DELETE | `/stock/manage/{id}` | Bearer JWT | Delete a product from Manage Stock |
+| PUT | `/stock/manage/{id}` | Bearer JWT | Update a product from Manage Stock |
 | GET | `/stock/transfers` | Bearer JWT | Get stock transfers |
 | POST | `/stock/transfers` | Bearer JWT | Create stock transfer |
 | DELETE | `/stock/transfers/{id}` | Bearer JWT | Delete stock transfer |
 | PUT | `/stock/transfers/{id}` | Bearer JWT | Update stock transfer |
 | GET | `/stock/valuation` | Bearer JWT | Get stock valuation |
+| POST | `/stock/valuation` | Bearer JWT | Create a product from Stock Valuation |
+| DELETE | `/stock/valuation/{id}` | Bearer JWT | Delete a product from Stock Valuation |
+| PUT | `/stock/valuation/{id}` | Bearer JWT | Update a product from Stock Valuation |
 
 ### Stock Alert Settings
 
