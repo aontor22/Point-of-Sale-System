@@ -446,9 +446,20 @@ export default function usePurchasesReturn() {
     const refundMethod = String(data.refundMethod || "CASH")
       .trim()
       .toUpperCase();
+    const purchaseId = String(data.purchaseId || "").trim();
+    const purchaseItemId = String(data.purchaseItemId || "").trim();
 
     if (requestId.length < 8) {
       appToast.error("A valid request ID is required");
+      return;
+    }
+
+    const needsPurchaseLink =
+      !selectedReturn.purchaseId || !selectedReturn.purchaseItemId;
+    if (needsPurchaseLink && (!purchaseId || !purchaseItemId)) {
+      appToast.error(
+        "Link this legacy return to a received purchase and product line"
+      );
       return;
     }
 
@@ -457,6 +468,8 @@ export default function usePurchasesReturn() {
       await completePurchaseReturn(selectedReturn.id, {
         requestId,
         refundMethod,
+        ...(purchaseId && { purchaseId }),
+        ...(purchaseItemId && { purchaseItemId }),
       });
       setCompleteOpen(false);
       setSelectedReturn(null);
