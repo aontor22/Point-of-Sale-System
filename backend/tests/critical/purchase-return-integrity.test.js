@@ -328,11 +328,16 @@ test("legacy purchase returns require and validate an explicit received purchase
   assert.match(service, /selected purchase product does not match/i);
   assert.match(controller, /purchaseId: req\.body\?\.purchaseId/);
   assert.match(controller, /purchaseItemId: req\.body\?\.purchaseItemId/);
+  assert.match(controller, /productBatchId: req\.body\?\.productBatchId/);
   assert.match(page, /Link Received Purchase/);
   assert.match(page, /Link Purchase Product Line/);
   assert.match(page, /needsPurchaseLink/);
+  assert.match(page, /Inventory Batch for Return/);
+  assert.match(page, /needsBatchLink/);
   assert.match(hook, /Link this legacy return to a received purchase and product line/);
+  assert.match(hook, /Select an available inventory batch for this legacy return/);
   assert.match(hook, /\.\.\.\(purchaseId && \{ purchaseId \}\)/);
+  assert.match(hook, /\.\.\.\(productBatchId && \{ productBatchId \}\)/);
 });
 
 
@@ -394,5 +399,90 @@ test("legacy purchase return link resolver accepts only matching company purchas
       purchaseItemId: "item-a",
     }),
     (error) => error.statusCode === 409 && /supplier does not match/i.test(error.message)
+  );
+});
+
+
+test("legacy returns can explicitly select a valid same-location inventory batch", async () => {
+  const service = loadService({});
+  const calls = [];
+  const tx = {
+    productBatch: {
+      findFirst: async ({ where }) => {
+        calls.push(where);
+        if (where.id === "batch-selected") {
+          return {
+            id: "batch-selected",
+            companyId: "company-a",
+            productId: "product-a",
+            warehouseId: "warehouse-a",
+            storeId: "store-a",
+            batchNo: "LEGACY-BATCH",
+            quantity: 8,
+            status: true,
+          };
+        }
+        return null;
+      },
+    },
+  };
+
+  const batch = await service.__private.findBatchForReturn(tx, {
+    companyId: "company-a",
+    purchase: {
+      id: "purchase-a",
+      referenceNo: "PUR-001",
+      warehouseId: "warehouse-a",
+      storeId: "store-a",
+    },
+    item: {
+      id: "item-a",
+      productId: "product-a",
+      productBatchId: null,
+      batchNo: null,
+    },
+    returnRow: { productBatchId: null },
+    selectedProductBatchId: "batch-selected",
+    quantity: 2,
+  });
+
+  assert.equal(batch.id, "batch-selected");
+  assert.equal(calls.at(-1).companyId, "company-a");
+  assert.equal(calls.at(-1).productId, "product-a");
+  assert.equal(calls.at(-1).warehouseId, "warehouse-a");
+  assert.equal(calls.at(-1).storeId, "store-a");
+  assert.deepEqual(calls.at(-1).quantity, { gte: 2 });
+});
+
+test("legacy returns reject completion when neither original nor selected batch exists", async () => {
+  const service = loadService({});
+  const tx = {
+    productBatch: {
+      findFirst: async () => null,
+    },
+  };
+
+  await assert.rejects(
+    service.__private.findBatchForReturn(tx, {
+      companyId: "company-a",
+      purchase: {
+        id: "purchase-a",
+        referenceNo: "PUR-001",
+        warehouseId: "warehouse-a",
+        storeId: "store-a",
+      },
+      item: {
+        id: "item-a",
+        productId: "product-a",
+        productBatchId: null,
+        batchNo: null,
+      },
+      returnRow: { productBatchId: null },
+      selectedProductBatchId: "",
+      quantity: 1,
+    }),
+    (error) =>
+      error.statusCode === 409 &&
+      /select an available inventory batch/i.test(error.message)
   );
 });
