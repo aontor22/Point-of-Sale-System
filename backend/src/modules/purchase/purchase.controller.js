@@ -2049,6 +2049,8 @@ const completePurchaseReturn = async (req, res, next) => {
       returnId: req.params.id,
       requestId: req.body?.requestId,
       refundMethod: req.body?.refundMethod,
+      purchaseId: req.body?.purchaseId,
+      purchaseItemId: req.body?.purchaseItemId,
     });
 
     return res.status(200).json({

@@ -12067,7 +12067,7 @@ const apiDocs = {
     "/purchases/returns/{id}/complete": {
       "post": {
         "summary": "Atomically complete and reconcile a purchase return",
-        "description": "Uses a Serializable Prisma transaction. It verifies remaining returnable quantity and batch stock, decrements product and batch stock, records RETURN_OUT movement, reduces purchase due first, records any remaining supplier refund, updates purchase lifecycle, and writes an audit log. Duplicate requestId retries are idempotent.",
+        "description": "Uses a Serializable Prisma transaction. Legacy returns can be linked to an exact received purchase and purchase item in the same request. It verifies remaining returnable quantity and batch stock, decrements product and batch stock, records RETURN_OUT movement, reduces purchase due first, records any remaining supplier refund, updates purchase lifecycle, and writes an audit log. Duplicate requestId retries are idempotent.",
         "tags": [
           "Purchases"
         ],
@@ -12100,6 +12100,14 @@ const apiDocs = {
                     "type": "string",
                     "enum": ["CASH", "CARD", "SCAN", "DEPOSIT", "CHEQUE", "BANK", "BKASH", "NAGAD", "ROCKET", "PAYPAL", "STRIPE"],
                     "example": "CASH"
+                  },
+                  "purchaseId": {
+                    "type": "string",
+                    "description": "Required only when completing a legacy return that is not yet linked to a received purchase"
+                  },
+                  "purchaseItemId": {
+                    "type": "string",
+                    "description": "Required only when completing a legacy return that is not yet linked to a purchase product line"
                   }
                 }
               }
