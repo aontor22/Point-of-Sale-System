@@ -128,6 +128,89 @@ const findBatchForReturn = async (tx, { companyId, purchase, item, returnRow }) 
   });
 };
 
+const resolvePurchaseLink = async (tx, {
+  companyId,
+  returnRow,
+  purchaseId,
+  purchaseItemId,
+}) => {
+  const normalizedPurchaseId = String(purchaseId || "").trim();
+  const normalizedPurchaseItemId = String(purchaseItemId || "").trim();
+
+  if (returnRow.purchase && returnRow.purchaseItem) {
+    if (
+      (normalizedPurchaseId && normalizedPurchaseId !== returnRow.purchase.id) ||
+      (normalizedPurchaseItemId &&
+        normalizedPurchaseItemId !== returnRow.purchaseItem.id)
+    ) {
+      throw createHttpError(
+        409,
+        "This purchase return is already linked to a different purchase item"
+      );
+    }
+
+    return { purchase: returnRow.purchase, item: returnRow.purchaseItem };
+  }
+
+  if (!normalizedPurchaseId || !normalizedPurchaseItemId) {
+    throw createHttpError(
+      409,
+      "This legacy return must be linked to a received purchase and product line before completion"
+    );
+  }
+
+  const purchase = await tx.purchase.findFirst({
+    where: {
+      id: normalizedPurchaseId,
+      companyId,
+      status: { in: ["RECEIVED", "PARTIALLY_RETURNED"] },
+    },
+    include: {
+      supplier: true,
+      store: true,
+      warehouse: true,
+      items: {
+        include: {
+          product: true,
+          productBatch: true,
+        },
+      },
+      payments: true,
+    },
+  });
+
+  if (!purchase) {
+    throw createHttpError(
+      409,
+      "Select a valid received or partially returned purchase"
+    );
+  }
+
+  const item = purchase.items.find((row) => row.id === normalizedPurchaseItemId);
+  if (!item) {
+    throw createHttpError(
+      409,
+      "Select a valid product line from the selected purchase"
+    );
+  }
+
+  if (returnRow.supplierId && purchase.supplierId !== returnRow.supplierId) {
+    throw createHttpError(
+      409,
+      "The selected purchase supplier does not match this legacy return"
+    );
+  }
+
+  if (returnRow.productId && item.productId !== returnRow.productId) {
+    throw createHttpError(
+      409,
+      "The selected purchase product does not match this legacy return"
+    );
+  }
+
+  return { purchase, item };
+};
+
 const assertMatchingDuplicate = (existing, { returnId, requestHash }) => {
   if (existing.id !== returnId || existing.requestHash !== requestHash) {
     throw createHttpError(
@@ -143,6 +226,8 @@ const completePurchaseReturn = async ({
   returnId,
   requestId,
   refundMethod,
+  purchaseId,
+  purchaseItemId,
 }) => {
   const normalizedRequestId = String(requestId || "").trim();
   if (normalizedRequestId.length < 8 || normalizedRequestId.length > 120) {
@@ -150,9 +235,13 @@ const completePurchaseReturn = async ({
   }
 
   const resolvedRefundMethod = normalizeRefundMethod(refundMethod);
+  const normalizedPurchaseId = String(purchaseId || "").trim();
+  const normalizedPurchaseItemId = String(purchaseItemId || "").trim();
   const requestHash = makeRequestHash({
     returnId: String(returnId || "").trim(),
     refundMethod: resolvedRefundMethod,
+    purchaseId: normalizedPurchaseId || null,
+    purchaseItemId: normalizedPurchaseItemId || null,
   });
 
   try {
@@ -191,15 +280,12 @@ const completePurchaseReturn = async ({
         throw createHttpError(409, "A rejected purchase return cannot be completed");
       }
 
-      const purchase = returnRow.purchase;
-      const item = returnRow.purchaseItem;
-
-      if (!purchase || !item) {
-        throw createHttpError(
-          409,
-          "This legacy return is not linked to a received purchase item"
-        );
-      }
+      const { purchase, item } = await resolvePurchaseLink(tx, {
+        companyId,
+        returnRow,
+        purchaseId: normalizedPurchaseId,
+        purchaseItemId: normalizedPurchaseItemId,
+      });
 
       if (!["RECEIVED", "PARTIALLY_RETURNED"].includes(purchase.status)) {
         throw createHttpError(
@@ -459,5 +545,6 @@ module.exports = {
     makeRequestHash,
     money,
     normalizeRefundMethod,
+    resolvePurchaseLink,
   },
 };
