@@ -1,4 +1,9 @@
 const prisma = require("../../config/prisma");
+const {
+  createProduct: createStockProduct,
+  updateProduct: updateStockProduct,
+  deleteProduct: deleteStockProduct,
+} = require("../product/product.controller");
 
 const getProductInclude = {
   warehouse: true,
@@ -188,6 +193,10 @@ const getManageStock = async (req, res, next) => {
     next(error);
   }
 };
+
+const createManageStock = createStockProduct;
+const updateManageStock = updateStockProduct;
+const deleteManageStock = deleteStockProduct;
 
 const normalizeAdjustmentType = (value) => {
   const normalized = String(value || "INCREASE")
@@ -1100,6 +1109,10 @@ const getStockValuation = async (req, res, next) => {
   }
 };
 
+const createStockValuation = createStockProduct;
+const updateStockValuation = updateStockProduct;
+const deleteStockValuation = deleteStockProduct;
+
 
 const getStockBatches = async (req, res, next) => {
   try {
@@ -1416,6 +1429,9 @@ const getExpiringStockBatches = async (req, res, next) => {
 
 module.exports = {
   getManageStock,
+  createManageStock,
+  updateManageStock,
+  deleteManageStock,
   getStockAdjustmentOptions,
   getStockAdjustments,
   createStockAdjustment,
@@ -1426,6 +1442,9 @@ module.exports = {
   updateStockTransfer,
   deleteStockTransfer,
   getStockValuation,
+  createStockValuation,
+  updateStockValuation,
+  deleteStockValuation,
   getStockBatches,
   createStockBatch,
   updateStockBatch,
