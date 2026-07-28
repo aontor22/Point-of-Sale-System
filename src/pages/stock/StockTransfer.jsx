@@ -29,11 +29,8 @@ import {
   MoreHorizontal,
   Search,
   Loader2,
-  Edit,
   Eye,
-  Trash2,
   ArrowUpDown,
-  Download,
   PlusCircle,
 } from "lucide-react";
 
@@ -59,6 +56,8 @@ export default function StockTransfer() {
     search,
     setSearch,
     loading,
+    saving,
+    optionsLoading,
 
     rowsPerPage,
     setRowsPerPage,
@@ -79,25 +78,18 @@ export default function StockTransfer() {
     setSelectedItem,
     viewOpen,
     setViewOpen,
-    editOpen,
-    setEditOpen,
     addOpen,
+    setAddOpen,
 
     viewFields,
     transferFormFields,
-    handleEditSave,
+    addInitialData,
     handleAddSave,
 
     handleExportPdf,
     handleExportXls,
     handleRefresh,
-
-    fileInputRef,
-    handleImportClick,
-    handleFileChange,
     handleAddClick,
-    handleDelete,
-    deletingId,
   } = useStockTransfer();
 
   return (
@@ -127,23 +119,9 @@ export default function StockTransfer() {
             className="bg-[#0b5ed7] mt-2.5 text-white hover:bg-[#0a58ca]"
           />
 
-          <ButtonComponent
-            title="Import Transfer"
-            icon={<Download className="mr-2 h-4 w-4" />}
-            onClick={handleImportClick}
-            className="bg-[#28a745] mt-2.5 text-white hover:bg-[#218838]"
-          />
         </div>
       </div>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".csv,.xls,.xlsx,.pdf"
-        multiple
-        className="hidden"
-        onChange={handleFileChange}
-      />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-800">
         <div className="flex w-full flex-1 items-center gap-2">
@@ -160,6 +138,10 @@ export default function StockTransfer() {
             />
           </div>
         </div>
+      </div>
+
+      <div className="text-sm text-muted-foreground">
+        Posted transfers are immutable. Correct mistakes with a reverse transfer so batch and movement history remain auditable.
       </div>
 
       <div className="overflow-hidden rounded-md border">
@@ -216,7 +198,7 @@ export default function StockTransfer() {
                 <TableCell colSpan={10} className="h-24 text-center">
                   <div className="inline-flex items-center gap-2 text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Loading products…
+                    Loading stock transfers…
                   </div>
                 </TableCell>
               </TableRow>
@@ -226,7 +208,7 @@ export default function StockTransfer() {
                   colSpan={10}
                   className="h-24 text-center text-muted-foreground"
                 >
-                  No products found
+                  No stock transfers found
                 </TableCell>
               </TableRow>
             ) : (
@@ -235,9 +217,9 @@ export default function StockTransfer() {
                   <TableCell>
                     <Checkbox
                       aria-label={`Select ${r.sku}`}
-                      checked={selectedIds.includes(r.sku)}
+                      checked={selectedIds.includes(r.id)}
                       onCheckedChange={(checked) =>
-                        handleToggleRow(r.sku, checked)
+                        handleToggleRow(r.id, checked)
                       }
                     />
                   </TableCell>
@@ -268,26 +250,6 @@ export default function StockTransfer() {
                           <Eye className="h-4 w-4" /> View
                         </DropdownMenuItem>
 
-                        <DropdownMenuItem
-                          className="gap-2"
-                          onClick={() => {
-                            setSelectedItem(r);
-                            setEditOpen(true);
-                          }}
-                        >
-                          <Edit className="h-4 w-4" /> Edit
-                        </DropdownMenuItem>
-
-                        <DropdownMenuItem
-                          className="gap-2 text-destructive"
-                          onClick={() => handleDelete(r.id, r.warehouse)}
-                          disabled={deletingId === r.id || deletingId === r.sku}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          {deletingId === r.id || deletingId === r.sku
-                            ? "Deleting..."
-                            : "Delete"}
-                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -373,23 +335,18 @@ export default function StockTransfer() {
 
       <DynamicFormModal
         open={addOpen}
-        onOpenChange={() => {}}
-        title="Add transfer"
-        description="Create a new stock transfer entry."
-        initialData={{}}
+        onOpenChange={setAddOpen}
+        title={saving ? "Saving transfer..." : "Add transfer"}
+        description={
+          optionsLoading
+            ? "Loading products, batches and warehouses..."
+            : "Move an exact stock batch between company warehouses."
+        }
+        initialData={addInitialData}
         fields={transferFormFields}
         onSubmit={handleAddSave}
       />
 
-      <DynamicFormModal
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        title="Edit transfer"
-        description="Update the stock transfer information."
-        initialData={selectedItem || {}}
-        fields={transferFormFields}
-        onSubmit={handleEditSave}
-      />
 
       <Footer />
     </div>
