@@ -1,3 +1,4 @@
+const { randomUUID } = require("node:crypto");
 const prisma = require("../../config/prisma");
 const {
   createProduct: createStockProduct,
@@ -54,6 +55,52 @@ const STOCK_ADJUSTMENT_INCLUDE = {
   },
   productBatch: true,
 };
+
+const STOCK_TRANSFER_INCLUDE = {
+  fromWarehouse: true,
+  toWarehouse: true,
+  createdBy: {
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      avatar: true,
+      roleType: true,
+      role: {
+        select: { id: true, name: true, slug: true },
+      },
+    },
+  },
+  items: {
+    include: {
+      product: {
+        include: {
+          category: true,
+          brand: true,
+          unit: true,
+        },
+      },
+      productBatch: true,
+    },
+    orderBy: { id: "asc" },
+  },
+};
+
+async function runStockSerializable(work, attempts = 3) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await prisma.$transaction(work, {
+        isolationLevel: "Serializable",
+        maxWait: 5000,
+        timeout: 30000,
+      });
+    } catch (error) {
+      if (error?.code !== "P2034" || attempt === attempts) throw error;
+    }
+  }
+
+  throw new Error("Serializable stock transaction failed");
+}
 
 const toNumber = (value) => Number(value || 0);
 
@@ -312,83 +359,98 @@ const updateManageStock = async (req, res, next) => {
   try {
     const { id } = req.params;
     const body = req.body || {};
-    const existing = await prisma.product.findFirst({
-      where: { id, companyId: req.user.companyId },
-    });
 
-    if (!existing) {
-      return res.status(404).json({ success: false, message: "Product not found" });
-    }
-
-    const targetQuantity =
-      body.quantity === undefined
-        ? Number(existing.quantity || 0)
-        : Number(body.quantity);
-    if (!Number.isInteger(targetQuantity) || targetQuantity < 0) {
+    const requestedQuantity =
+      body.quantity === undefined ? undefined : Number(body.quantity);
+    if (
+      requestedQuantity !== undefined &&
+      (!Number.isInteger(requestedQuantity) || requestedQuantity < 0)
+    ) {
       return res.status(400).json({
         success: false,
         message: "Quantity must be a non-negative whole number",
       });
     }
 
-    const nextCost =
-      body.costPrice === undefined
-        ? Number(existing.costPrice || 0)
-        : Number(body.costPrice);
-    if (!Number.isFinite(nextCost) || nextCost < 0) {
+    const requestedCost =
+      body.costPrice === undefined ? undefined : Number(body.costPrice);
+    if (
+      requestedCost !== undefined &&
+      (!Number.isFinite(requestedCost) || requestedCost < 0)
+    ) {
       return res.status(400).json({
         success: false,
         message: "Cost price must be a non-negative number",
       });
     }
 
-    const nextPrice =
-      body.price === undefined ? Number(existing.price || 0) : Number(body.price);
-    if (!Number.isFinite(nextPrice) || nextPrice < 0) {
+    const requestedPrice =
+      body.price === undefined ? undefined : Number(body.price);
+    if (
+      requestedPrice !== undefined &&
+      (!Number.isFinite(requestedPrice) || requestedPrice < 0)
+    ) {
       return res.status(400).json({
         success: false,
         message: "Selling price must be a non-negative number",
       });
     }
 
-    const requestedWarehouseId =
-      body.warehouseId === undefined
-        ? existing.warehouseId || null
-        : body.warehouseId || null;
-    const requestedStoreId =
-      body.storeId === undefined ? existing.storeId || null : body.storeId || null;
-    const locationChanged =
-      requestedWarehouseId !== (existing.warehouseId || null) ||
-      requestedStoreId !== (existing.storeId || null);
-    if (
-      targetQuantity > 0 &&
-      nextCost !== Number(existing.costPrice || 0)
-    ) {
-      return res.status(409).json({
-        success: false,
-        message:
+    const product = await runStockSerializable(async (tx) => {
+      // Re-read the product inside the Serializable transaction. The quantity
+      // delta must always be based on the latest committed stock value.
+      const existing = await tx.product.findFirst({
+        where: { id, companyId: req.user.companyId },
+      });
+
+      if (!existing) throw createHttpError("Product not found", 404);
+
+      const targetQuantity =
+        requestedQuantity === undefined
+          ? Number(existing.quantity || 0)
+          : requestedQuantity;
+      const nextCost =
+        requestedCost === undefined
+          ? Number(existing.costPrice || 0)
+          : requestedCost;
+      const nextPrice =
+        requestedPrice === undefined
+          ? Number(existing.price || 0)
+          : requestedPrice;
+      const requestedWarehouseId =
+        body.warehouseId === undefined
+          ? existing.warehouseId || null
+          : body.warehouseId || null;
+      const requestedStoreId =
+        body.storeId === undefined
+          ? existing.storeId || null
+          : body.storeId || null;
+      const locationChanged =
+        requestedWarehouseId !== (existing.warehouseId || null) ||
+        requestedStoreId !== (existing.storeId || null);
+
+      if (
+        targetQuantity > 0 &&
+        nextCost !== Number(existing.costPrice || 0)
+      ) {
+        throw createHttpError(
           "Use Stock Valuation revaluation to change cost while stock is on hand.",
-      });
-    }
-
-    if (body.sku && body.sku !== existing.sku) {
-      const duplicate = await prisma.product.findFirst({
-        where: {
-          companyId: req.user.companyId,
-          sku: String(body.sku).trim(),
-          NOT: { id },
-        },
-        select: { id: true },
-      });
-      if (duplicate) {
-        return res.status(409).json({
-          success: false,
-          message: "Product SKU already exists",
-        });
+          409
+        );
       }
-    }
 
-    const product = await prisma.$transaction(async (tx) => {
+      if (body.sku && String(body.sku).trim() !== existing.sku) {
+        const duplicate = await tx.product.findFirst({
+          where: {
+            companyId: req.user.companyId,
+            sku: String(body.sku).trim(),
+            NOT: { id },
+          },
+          select: { id: true },
+        });
+        if (duplicate) throw createHttpError("Product SKU already exists", 409);
+      }
+
       if (body.categoryId) {
         const category = await tx.category.findFirst({
           where: { id: body.categoryId, companyId: req.user.companyId },
@@ -396,6 +458,7 @@ const updateManageStock = async (req, res, next) => {
         });
         if (!category) throw createHttpError("Category not found", 404);
       }
+
       await validateLocation(
         tx,
         "warehouse",
@@ -480,6 +543,7 @@ const updateManageStock = async (req, res, next) => {
               createdById: req.user.id,
             },
           });
+
           const movementRows = await tx.stockMovement.findMany({
             where: { companyId: req.user.companyId, productId: id },
             select: { type: true, quantity: true },
@@ -499,28 +563,32 @@ const updateManageStock = async (req, res, next) => {
             "EXPIRED",
           ]);
           const movementNet = movementRows.reduce((sum, movement) => {
-            const quantity = Number(movement.quantity || 0);
-            if (incomingTypes.has(movement.type)) return sum + quantity;
-            if (outgoingTypes.has(movement.type)) return sum - quantity;
+            const movementQuantity = Number(movement.quantity || 0);
+            if (incomingTypes.has(movement.type)) return sum + movementQuantity;
+            if (outgoingTypes.has(movement.type)) return sum - movementQuantity;
             return sum;
           }, 0);
-          const movementCorrection = Number(existing.quantity || 0) - movementNet;
+          const movementCorrection =
+            Number(existing.quantity || 0) - movementNet;
 
-          await tx.stockMovement.create({
-            data: {
-              companyId: req.user.companyId,
-              productId: id,
-              productBatchId: batch.id,
-              warehouseId: batch.warehouseId,
-              storeId: batch.storeId,
-              type: movementCorrection < 0 ? "ADJUSTMENT_OUT" : "ADJUSTMENT_IN",
-              quantity: Math.abs(movementCorrection),
-              referenceNo: batch.batchNo,
-              note:
-                "Legacy aggregate stock and movement history linked to a batch before managed adjustment",
-              createdById: req.user.id,
-            },
-          });
+          if (movementCorrection !== 0) {
+            await tx.stockMovement.create({
+              data: {
+                companyId: req.user.companyId,
+                productId: id,
+                productBatchId: batch.id,
+                warehouseId: batch.warehouseId,
+                storeId: batch.storeId,
+                type:
+                  movementCorrection < 0 ? "ADJUSTMENT_OUT" : "ADJUSTMENT_IN",
+                quantity: Math.abs(movementCorrection),
+                referenceNo: batch.batchNo,
+                note:
+                  "Legacy aggregate stock and movement history linked to a batch before managed adjustment",
+                createdById: req.user.id,
+              },
+            });
+          }
         }
 
         const adjustment = await tx.stockAdjustment.create({
@@ -565,7 +633,6 @@ const updateManageStock = async (req, res, next) => {
           ...(body.storeId !== undefined && { storeId: requestedStoreId }),
           ...(body.costPrice !== undefined && { costPrice: nextCost }),
           ...(body.price !== undefined && { price: nextPrice }),
-          ...(body.price !== undefined && { price: Number(body.price) }),
           ...(body.quantityAlert !== undefined && {
             quantityAlert: Number(body.quantityAlert || 0),
           }),
@@ -1348,45 +1415,91 @@ const deleteStockAdjustment = async (req, res, next) => {
   }
 };
 
+const serializeStockTransfer = (transfer) => ({
+  ...transfer,
+  itemCount: transfer.items?.length || 0,
+  totalQuantity: (transfer.items || []).reduce(
+    (sum, item) => sum + Number(item.quantity || 0),
+    0
+  ),
+  items: (transfer.items || []).map((item) => ({
+    ...item,
+    quantity: Number(item.quantity || 0),
+  })),
+});
+
 const getStockTransfers = async (req, res, next) => {
   try {
-    const { search, page = 1, limit = 10 } = req.query;
+    const { search } = req.query;
+    const pagination = normalizePageParams(req.query.page, req.query.limit);
 
     const where = {
       companyId: req.user.companyId,
-      status: true,
       ...(search && {
         OR: [
-          { name: { contains: search, mode: "insensitive" } },
-          { sku: { contains: search, mode: "insensitive" } },
-          { itemCode: { contains: search, mode: "insensitive" } },
+          { referenceNo: { contains: search, mode: "insensitive" } },
+          {
+            fromWarehouse: {
+              is: { name: { contains: search, mode: "insensitive" } },
+            },
+          },
+          {
+            toWarehouse: {
+              is: { name: { contains: search, mode: "insensitive" } },
+            },
+          },
+          {
+            items: {
+              some: {
+                product: {
+                  is: { name: { contains: search, mode: "insensitive" } },
+                },
+              },
+            },
+          },
+          {
+            items: {
+              some: {
+                product: {
+                  is: { sku: { contains: search, mode: "insensitive" } },
+                },
+              },
+            },
+          },
+          {
+            items: {
+              some: {
+                productBatch: {
+                  is: { batchNo: { contains: search, mode: "insensitive" } },
+                },
+              },
+            },
+          },
         ],
       }),
     };
 
-    const skip = (Number(page) - 1) * Number(limit);
-
     const [transfers, total] = await Promise.all([
-      prisma.product.findMany({
+      prisma.stockTransfer.findMany({
         where,
-        skip,
-        take: Number(limit),
-        orderBy: { updatedAt: "desc" },
-        include: getProductInclude,
+        skip: pagination.skip,
+        take: pagination.limit,
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+        include: STOCK_TRANSFER_INCLUDE,
       }),
-      prisma.product.count({ where }),
+      prisma.stockTransfer.count({ where }),
     ]);
 
-    res.json({
+    return res.status(200).json({
       success: true,
       message: "Stock transfers fetched successfully",
       data: {
-        transfers,
+        transfers: transfers.map(serializeStockTransfer),
         pagination: {
           total,
-          page: Number(page),
-          limit: Number(limit),
-          totalPages: Math.ceil(total / Number(limit)),
+          page: pagination.page,
+          limit: pagination.limit,
+          totalPages: Math.max(1, Math.ceil(total / pagination.limit)),
         },
       },
     });
@@ -1397,45 +1510,251 @@ const getStockTransfers = async (req, res, next) => {
 
 const createStockTransfer = async (req, res, next) => {
   try {
-    const { productId, toWarehouseId, quantity } = req.body;
+    const {
+      productId,
+      productBatchId,
+      fromWarehouseId,
+      toWarehouseId,
+      quantity,
+      referenceNo,
+      date,
+    } = req.body || {};
 
-    if (!productId || !toWarehouseId || quantity === undefined) {
+    if (!productId || !productBatchId || !toWarehouseId) {
       return res.status(400).json({
         success: false,
-        message: "Product, target warehouse and quantity are required",
+        message:
+          "Product, source stock batch and target warehouse are required",
       });
     }
 
-    const product = await prisma.product.findFirst({
-      where: { id: productId, companyId: req.user.companyId },
-    });
-
-    if (!product) {
-      return res.status(404).json({ success: false, message: "Product not found" });
+    const normalizedQuantity = normalizePositiveInteger(quantity);
+    const transferDate = date ? toDate(date) : new Date();
+    if (!transferDate) {
+      return res.status(400).json({
+        success: false,
+        message: "Transfer date is invalid",
+      });
     }
 
-    const updated = await prisma.product.update({
-      where: { id: productId },
-      data: {
-        warehouseId: toWarehouseId,
-        quantity: Number(quantity || product.quantity),
-        createdById: req.user.id,
-      },
-      include: getProductInclude,
+    const normalizedReference = String(referenceNo || "").trim();
+    if (normalizedReference.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Reference number must be 100 characters or fewer",
+      });
+    }
+
+    const transfer = await runStockSerializable(async (tx) => {
+      const sourceBatch = await tx.productBatch.findFirst({
+        where: {
+          id: productBatchId,
+          companyId: req.user.companyId,
+          productId,
+          status: true,
+        },
+        include: { product: true, warehouse: true },
+      });
+
+      if (!sourceBatch) {
+        throw createHttpError(
+          "Source stock batch was not found for this product",
+          404
+        );
+      }
+      if (!sourceBatch.product?.status) {
+        throw createHttpError("Product is inactive", 409);
+      }
+      if (!sourceBatch.warehouseId) {
+        throw createHttpError(
+          "The selected batch is not assigned to a source warehouse",
+          409
+        );
+      }
+      if (
+        fromWarehouseId &&
+        fromWarehouseId !== sourceBatch.warehouseId
+      ) {
+        throw createHttpError(
+          "Source warehouse does not match the selected stock batch",
+          400
+        );
+      }
+      if (sourceBatch.warehouseId === toWarehouseId) {
+        throw createHttpError(
+          "Source and target warehouses must be different",
+          400
+        );
+      }
+
+      if (!sourceBatch.warehouse?.status) {
+        throw createHttpError("Source warehouse is inactive", 409);
+      }
+
+      const targetWarehouse = await tx.warehouse.findFirst({
+        where: {
+          id: toWarehouseId,
+          companyId: req.user.companyId,
+          status: true,
+        },
+        select: { id: true, name: true },
+      });
+      if (!targetWarehouse) {
+        throw createHttpError(
+          "Active target warehouse was not found in your company",
+          400
+        );
+      }
+
+      const sourceUpdate = await tx.productBatch.updateMany({
+        where: {
+          id: sourceBatch.id,
+          companyId: req.user.companyId,
+          productId,
+          status: true,
+          quantity: { gte: normalizedQuantity },
+        },
+        data: { quantity: { decrement: normalizedQuantity } },
+      });
+      if (!sourceUpdate.count) {
+        throw createHttpError(
+          "Insufficient stock in the selected source batch",
+          409
+        );
+      }
+
+      let destinationBatch = await tx.productBatch.findFirst({
+        where: {
+          companyId: req.user.companyId,
+          productId,
+          batchNo: sourceBatch.batchNo,
+          warehouseId: toWarehouseId,
+          storeId: sourceBatch.storeId || null,
+          status: true,
+        },
+      });
+
+      if (destinationBatch) {
+        destinationBatch = await tx.productBatch.update({
+          where: { id: destinationBatch.id },
+          data: {
+            quantity: { increment: normalizedQuantity },
+            costPrice: sourceBatch.costPrice,
+            sellingPrice: sourceBatch.sellingPrice,
+            manufacturedDate: sourceBatch.manufacturedDate,
+            expiryDate: sourceBatch.expiryDate,
+            status: true,
+          },
+        });
+      } else {
+        destinationBatch = await tx.productBatch.create({
+          data: {
+            companyId: req.user.companyId,
+            productId,
+            warehouseId: toWarehouseId,
+            storeId: sourceBatch.storeId || null,
+            batchNo: sourceBatch.batchNo,
+            quantity: normalizedQuantity,
+            costPrice: sourceBatch.costPrice,
+            sellingPrice: sourceBatch.sellingPrice,
+            manufacturedDate: sourceBatch.manufacturedDate,
+            expiryDate: sourceBatch.expiryDate,
+            status: true,
+            createdById: req.user.id,
+          },
+        });
+      }
+
+      const generatedReference = `TRF-${Date.now()}-${randomUUID()
+        .replaceAll("-", "")
+        .slice(0, 8)
+        .toUpperCase()}`;
+      const finalReference = normalizedReference || generatedReference;
+
+      const duplicateReference = await tx.stockTransfer.findFirst({
+        where: { referenceNo: finalReference },
+        select: { id: true },
+      });
+      if (duplicateReference) {
+        throw createHttpError("Stock transfer reference already exists", 409);
+      }
+
+      const created = await tx.stockTransfer.create({
+        data: {
+          companyId: req.user.companyId,
+          fromWarehouseId: sourceBatch.warehouseId,
+          toWarehouseId,
+          referenceNo: finalReference,
+          date: transferDate,
+          createdById: req.user.id,
+          items: {
+            create: {
+              productId,
+              productBatchId: sourceBatch.id,
+              quantity: normalizedQuantity,
+            },
+          },
+        },
+        include: STOCK_TRANSFER_INCLUDE,
+      });
+
+      await tx.stockMovement.createMany({
+        data: [
+          {
+            companyId: req.user.companyId,
+            productId,
+            productBatchId: sourceBatch.id,
+            warehouseId: sourceBatch.warehouseId,
+            storeId: sourceBatch.storeId,
+            type: "TRANSFER_OUT",
+            quantity: normalizedQuantity,
+            referenceNo: finalReference,
+            note: `Stock transfer to ${targetWarehouse.name}`,
+            createdById: req.user.id,
+            createdAt: transferDate,
+          },
+          {
+            companyId: req.user.companyId,
+            productId,
+            productBatchId: destinationBatch.id,
+            warehouseId: toWarehouseId,
+            storeId: destinationBatch.storeId,
+            type: "TRANSFER_IN",
+            quantity: normalizedQuantity,
+            referenceNo: finalReference,
+            note: `Stock transfer from ${sourceBatch.warehouse?.name || sourceBatch.warehouseId}`,
+            createdById: req.user.id,
+            createdAt: transferDate,
+          },
+        ],
+      });
+
+      return created;
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Stock transferred successfully",
-      data: { transfer: updated },
+      data: { transfer: serializeStockTransfer(transfer) },
     });
   } catch (error) {
     next(error);
   }
 };
 
-const updateStockTransfer = updateStockAdjustment;
-const deleteStockTransfer = deleteStockAdjustment;
+const updateStockTransfer = async (_req, res) =>
+  res.status(409).json({
+    success: false,
+    message:
+      "Posted stock transfers are immutable. Create a reverse transfer and then post the corrected transfer.",
+  });
+
+const deleteStockTransfer = async (_req, res) =>
+  res.status(409).json({
+    success: false,
+    message:
+      "Posted stock transfers cannot be deleted because batch and movement history must remain auditable.",
+  });
 
 const getStockValuation = async (req, res, next) => {
   try {
