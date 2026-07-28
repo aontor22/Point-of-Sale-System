@@ -37,6 +37,85 @@ const normalizeProductType = (value) => {
   return "SIMPLE";
 };
 
+const normalizeOpeningQuantity = (value) => {
+  const quantity = Number(value || 0);
+  if (!Number.isInteger(quantity) || quantity < 0) {
+    const error = new Error("Opening quantity must be a non-negative whole number");
+    error.statusCode = 400;
+    throw error;
+  }
+  return quantity;
+};
+
+const makeOpeningBatchNo = (sku) =>
+  `OPENING-${String(sku || "PRODUCT").replace(/[^a-z0-9_-]/gi, "-")}-${Date.now()}`;
+
+const validateCompanyLocation = async (tx, model, companyId, id, label) => {
+  if (!id) return;
+  const record = await tx[model].findFirst({
+    where: { id, companyId },
+    select: { id: true },
+  });
+  if (!record) {
+    const error = new Error(`${label} was not found in your company`);
+    error.statusCode = 400;
+    throw error;
+  }
+};
+
+const createProductWithOpeningStock = async (tx, { data, include }) => {
+  const openingQuantity = normalizeOpeningQuantity(data.quantity);
+  await validateCompanyLocation(tx, "store", data.companyId, data.storeId, "Store");
+  await validateCompanyLocation(
+    tx,
+    "warehouse",
+    data.companyId,
+    data.warehouseId,
+    "Warehouse"
+  );
+
+  const product = await tx.product.create({
+    data: { ...data, quantity: openingQuantity },
+    include,
+  });
+
+  if (openingQuantity > 0) {
+    const batch = await tx.productBatch.create({
+      data: {
+        companyId: data.companyId,
+        productId: product.id,
+        storeId: data.storeId || null,
+        warehouseId: data.warehouseId || null,
+        batchNo: makeOpeningBatchNo(data.sku),
+        quantity: openingQuantity,
+        costPrice: Number(data.costPrice || 0),
+        sellingPrice: Number(data.price || 0),
+        manufacturedDate: data.manufacturedDate || null,
+        expiryDate: data.expiryDate || null,
+        status: true,
+        createdById: data.createdById || null,
+      },
+    });
+
+    await tx.stockMovement.create({
+      data: {
+        companyId: data.companyId,
+        productId: product.id,
+        productBatchId: batch.id,
+        warehouseId: data.warehouseId || null,
+        storeId: data.storeId || null,
+        type: "ADJUSTMENT_IN",
+        quantity: openingQuantity,
+        referenceNo: batch.batchNo,
+        note: "Opening stock created atomically with product",
+        createdById: data.createdById || null,
+      },
+    });
+  }
+
+  return product;
+};
+
 const getProducts = async (req, res, next) => {
   try {
     const {
@@ -389,8 +468,9 @@ const createProduct = async (req, res, next) => {
       entity: "products",
       context: { productSku: sku, productName: finalName },
       persist: ({ image: imageValue }) =>
-        prisma.product.create({
-      data: {
+        prisma.$transaction((tx) =>
+          createProductWithOpeningStock(tx, {
+            data: {
         companyId: req.user.companyId,
         storeId: normalizeNullable(storeId),
         warehouseId: normalizeNullable(warehouseId),
@@ -429,33 +509,30 @@ const createProduct = async (req, res, next) => {
         }),
         status: normalizeBoolean(status, true),
         createdById: req.user.id,
-      },
-      include: {
-        store: true,
-        warehouse: true,
-        category: true,
-        subCategory: true,
-        brand: true,
-        unit: true,
-        warranty: true,
-        createdBy: {
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
-            avatar: true,
-            roleType: true,
-            role: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
+            },
+            include: {
+              store: true,
+              warehouse: true,
+              category: true,
+              subCategory: true,
+              brand: true,
+              unit: true,
+              warranty: true,
+              createdBy: {
+                select: {
+                  id: true,
+                  fullName: true,
+                  email: true,
+                  avatar: true,
+                  roleType: true,
+                  role: {
+                    select: { id: true, name: true, slug: true },
+                  },
+                },
               },
             },
-          },
-        },
-      },
-        }),
+          })
+        ),
     });
 
     return res.status(201).json({
@@ -553,6 +630,71 @@ const updateProduct = async (req, res, next) => {
       }
     }
 
+    const requestedStoreId =
+      storeId === undefined ? existingProduct.storeId || null : normalizeNullable(storeId);
+    const requestedWarehouseId =
+      warehouseId === undefined
+        ? existingProduct.warehouseId || null
+        : normalizeNullable(warehouseId);
+    const locationChanged =
+      requestedStoreId !== (existingProduct.storeId || null) ||
+      requestedWarehouseId !== (existingProduct.warehouseId || null);
+
+    let activeBatchQuantity = 0;
+    if (locationChanged || costPrice !== undefined) {
+      const batchStock = await prisma.productBatch.aggregate({
+        where: {
+          companyId: req.user.companyId,
+          productId: id,
+          status: true,
+        },
+        _sum: { quantity: true },
+      });
+      activeBatchQuantity = Number(batchStock._sum?.quantity || 0);
+    }
+
+    if (
+      locationChanged &&
+      (Number(existingProduct.quantity || 0) > 0 || activeBatchQuantity > 0)
+    ) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Product stock location cannot be changed while inventory is on hand. Use Stock Transfer, or reduce stock to zero first.",
+      });
+    }
+
+    if (quantity !== undefined) {
+      const requestedQuantity = normalizeOpeningQuantity(quantity);
+      if (requestedQuantity !== Number(existingProduct.quantity || 0)) {
+        return res.status(409).json({
+          success: false,
+          message:
+            "Product quantity cannot be overwritten directly. Use Manage Stock or Stock Adjustment so batch and movement history remain consistent.",
+        });
+      }
+    }
+
+    if (costPrice !== undefined) {
+      const requestedCost = Number(costPrice || 0);
+      if (!Number.isFinite(requestedCost) || requestedCost < 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Cost price must be a non-negative number",
+        });
+      }
+      if (
+        (Number(existingProduct.quantity || 0) > 0 || activeBatchQuantity > 0) &&
+        requestedCost !== Number(existingProduct.costPrice || 0)
+      ) {
+        return res.status(409).json({
+          success: false,
+          message:
+            "Use Stock Valuation revaluation to change cost while inventory is on hand.",
+        });
+      }
+    }
+
     const finalName = name !== undefined ? name : productName;
 
     let finalSlug;
@@ -581,8 +723,8 @@ const updateProduct = async (req, res, next) => {
         prisma.product.update({
       where: { id },
       data: {
-        ...(storeId !== undefined && { storeId: normalizeNullable(storeId) }),
-        ...(warehouseId !== undefined && { warehouseId: normalizeNullable(warehouseId) }),
+        ...(storeId !== undefined && { storeId: requestedStoreId }),
+        ...(warehouseId !== undefined && { warehouseId: requestedWarehouseId }),
         ...(finalName !== undefined && { name: finalName }),
         ...(finalSlug !== undefined && { slug: finalSlug }),
         ...(sku !== undefined && { sku }),
@@ -601,7 +743,6 @@ const updateProduct = async (req, res, next) => {
         ...(productType !== undefined && {
           productType: normalizeProductType(productType),
         }),
-        ...(quantity !== undefined && { quantity: Number(quantity || 0) }),
         ...(quantityAlert !== undefined && {
           quantityAlert: Number(quantityAlert || 0),
         }),
@@ -635,7 +776,6 @@ const updateProduct = async (req, res, next) => {
           }),
         }),
         ...(status !== undefined && { status: normalizeBoolean(status, existingProduct.status) }),
-        createdById: req.user.id,
       },
       include: {
         store: true,
@@ -693,9 +833,31 @@ const deleteProduct = async (req, res, next) => {
       });
     }
 
-    await prisma.product.delete({
-      where: { id },
-    });
+    const [batchCount, movementCount, purchaseItemCount, saleItemCount, adjustmentCount] =
+      await Promise.all([
+        prisma.productBatch.count({ where: { companyId: req.user.companyId, productId: id } }),
+        prisma.stockMovement.count({ where: { companyId: req.user.companyId, productId: id } }),
+        prisma.purchaseItem.count({ where: { productId: id } }),
+        prisma.saleItem.count({ where: { productId: id } }),
+        prisma.stockAdjustment.count({ where: { companyId: req.user.companyId, productId: id } }),
+      ]);
+
+    if (
+      Number(existingProduct.quantity || 0) !== 0 ||
+      batchCount ||
+      movementCount ||
+      purchaseItemCount ||
+      saleItemCount ||
+      adjustmentCount
+    ) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "This product has stock or transaction history and cannot be deleted. Set it inactive instead.",
+      });
+    }
+
+    await prisma.product.delete({ where: { id } });
     await deleteManagedImageAfterRecordDelete(existingProduct.image);
 
     return res.status(200).json({
@@ -1328,9 +1490,10 @@ const importProducts = async (req, res, next) => {
 
     for (const row of validatedRows.filter((item) => item.valid)) {
       try {
-        const product = await prisma.product.create({
-          data: productDataFromImportRow(row, req),
-        });
+        const data = productDataFromImportRow(row, req);
+        const product = await prisma.$transaction((tx) =>
+          createProductWithOpeningStock(tx, { data })
+        );
 
         created.push(product);
       } catch (error) {

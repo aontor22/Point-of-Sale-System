@@ -11,94 +11,112 @@ const backendRoot = path.join(projectRoot, "backend");
 const read = (relativePath) =>
   fs.readFileSync(path.join(projectRoot, relativePath), "utf8");
 
-const routeSource = fs.readFileSync(
-  path.join(backendRoot, "src/modules/stock/stock.routes.js"),
-  "utf8"
+const routeSource = read("backend/src/modules/stock/stock.routes.js");
+const stockControllerSource = read(
+  "backend/src/modules/stock/stock.controller.js"
 );
-const controllerSource = fs.readFileSync(
-  path.join(backendRoot, "src/modules/stock/stock.controller.js"),
-  "utf8"
+const productControllerSource = read(
+  "backend/src/modules/product/product.controller.js"
 );
 const serviceSource = read("src/services/stockService.js");
-const manageHookSource = read(
-  "src/pages/stock/logic/useManageStock.js"
-);
+const manageHookSource = read("src/pages/stock/logic/useManageStock.js");
 const valuationHookSource = read(
   "src/pages/stock/logic/useStockValuation.js"
 );
+const valuationPageSource = read(
+  "src/pages/stock/StockValuationReport.jsx"
+);
 
-test("Manage Stock mutations use authenticated product permissions", () => {
-  assert.match(
-    routeSource,
-    /router\.post\("\/manage",\s*auth,\s*permission\("products\.create"\),\s*createManageStock\)/
-  );
+test("Manage Stock quantity changes create batch-backed adjustments", () => {
   assert.match(
     routeSource,
     /router\.put\("\/manage\/:id",\s*auth,\s*permission\("products\.update"\),\s*updateManageStock\)/
   );
+  assert.match(stockControllerSource, /const updateManageStock = async/);
+  assert.match(stockControllerSource, /tx\.stockAdjustment\.create/);
+  assert.match(stockControllerSource, /await applyStockEffect\(tx/);
   assert.match(
-    routeSource,
-    /router\.delete\("\/manage\/:id",\s*auth,\s*permission\("products\.delete"\),\s*deleteManageStock\)/
+    stockControllerSource,
+    /multiple batches[\s\S]*Use Stock Adjustment and select the exact batch/
+  );
+  assert.match(
+    stockControllerSource,
+    /Stock location cannot be changed while inventory is on hand/
+  );
+  assert.match(stockControllerSource, /movementCorrection/);
+  assert.doesNotMatch(
+    stockControllerSource,
+    /const updateManageStock\s*=\s*updateStockProduct/
   );
 });
 
-test("Stock Valuation mutations use authenticated product permissions", () => {
+test("product creation and spreadsheet import create opening batches atomically", () => {
+  assert.match(productControllerSource, /createProductWithOpeningStock/);
+  assert.match(productControllerSource, /tx\.productBatch\.create/);
+  assert.match(productControllerSource, /tx\.stockMovement\.create/);
   assert.match(
-    routeSource,
-    /router\.post\("\/valuation",\s*auth,\s*permission\("products\.create"\),\s*createStockValuation\)/
+    productControllerSource,
+    /prisma\.\$transaction\(\(tx\) =>[\s\S]*createProductWithOpeningStock/
   );
   assert.match(
-    routeSource,
-    /router\.put\("\/valuation\/:id",\s*auth,\s*permission\("products\.update"\),\s*updateStockValuation\)/
-  );
-  assert.match(
-    routeSource,
-    /router\.delete\("\/valuation\/:id",\s*auth,\s*permission\("products\.delete"\),\s*deleteStockValuation\)/
-  );
-});
-
-test("stock mutation controllers reuse the company-scoped Product CRUD", () => {
-  assert.match(
-    controllerSource,
-    /createProduct:\s*createStockProduct/
-  );
-  assert.match(controllerSource, /createManageStock\s*=\s*createStockProduct/);
-  assert.match(
-    controllerSource,
-    /createStockValuation\s*=\s*createStockProduct/
-  );
-  assert.match(controllerSource, /updateManageStock\s*=\s*updateStockProduct/);
-  assert.match(
-    controllerSource,
-    /deleteStockValuation\s*=\s*deleteStockProduct/
+    productControllerSource,
+    /for \(const row[\s\S]*prisma\.\$transaction\(\(tx\) =>[\s\S]*createProductWithOpeningStock/
   );
 });
 
-test("both stock pages call real CRUD and validated spreadsheet import APIs", () => {
-  assert.match(serviceSource, /api\.post\("\/stock\/manage",\s*payload\)/);
-  assert.match(serviceSource, /api\.put\(`\/stock\/manage\/\$\{id\}`,\s*payload\)/);
-  assert.match(serviceSource, /api\.delete\(`\/stock\/manage\/\$\{id\}`\)/);
-  assert.match(serviceSource, /api\.post\("\/stock\/valuation",\s*payload\)/);
+test("direct product quantity overwrite and unsafe product deletion are blocked", () => {
+  assert.match(
+    productControllerSource,
+    /Product quantity cannot be overwritten directly/
+  );
+  assert.doesNotMatch(
+    productControllerSource,
+    /\.\.\.\(quantity !== undefined && \{ quantity:/
+  );
+  assert.match(productControllerSource, /prisma\.productBatch\.count/);
+  assert.match(productControllerSource, /prisma\.stockMovement\.count/);
+  assert.match(
+    productControllerSource,
+    /has stock or transaction history and cannot be deleted/
+  );
+  assert.match(
+    productControllerSource,
+    /Product stock location cannot be changed while inventory is on hand/
+  );
+});
+
+test("Stock Valuation is read-only for quantity and uses a dedicated revaluation API", () => {
+  assert.match(
+    routeSource,
+    /router\.post\("\/valuation\/:id\/revalue",\s*auth,\s*permission\("stock\.adjust"\),\s*revalueStockValuation\)/
+  );
+  assert.match(stockControllerSource, /const revalueStockValuation = async/);
+  assert.match(stockControllerSource, /action: "STOCK_REVALUATION"/);
+  assert.match(stockControllerSource, /tx\.productBatch\.updateMany/);
+  assert.match(stockControllerSource, /quantity: 0/);
   assert.match(
     serviceSource,
-    /api\.put\(`\/stock\/valuation\/\$\{id\}`,\s*payload\)/
+    /api\.post\(`\/stock\/valuation\/\$\{id\}\/revalue`,\s*payload\)/
   );
-  assert.match(serviceSource, /api\.delete\(`\/stock\/valuation\/\$\{id\}`\)/);
+  assert.match(
+    valuationHookSource,
+    /name: "qty"[\s\S]*disabled: true/
+  );
+  assert.match(valuationHookSource, /revalueStockValuation\(/);
+  assert.doesNotMatch(valuationPageSource, /Add stock valuation item/);
+  assert.doesNotMatch(valuationPageSource, />Delete</);
+});
+
+test("stock pages use server-side pagination and validated imports", () => {
+  assert.match(manageHookSource, /page,\s*\n\s*limit: rowsPerPage/);
+  assert.match(manageHookSource, /categoryId: category/);
+  assert.match(valuationHookSource, /page,\s*\n\s*limit: rowsPerPage/);
+  assert.doesNotMatch(manageHookSource, /limit:\s*500/);
+  assert.doesNotMatch(valuationHookSource, /limit:\s*500/);
   assert.match(serviceSource, /api\.post\("\/products\/import",\s*formData/);
-
-  for (const source of [manageHookSource, valuationHookSource]) {
-    assert.match(source, /formData\.append\("file",\s*files\[0\]\)/);
-    assert.ok(
-      source.includes("const allowedExt = /\\.(csv|xls|xlsx)$/i;"),
-      "Spreadsheet import must allow only CSV, XLS, and XLSX"
-    );
-    assert.doesNotMatch(source, /File selected successfully/);
-  }
-
-  assert.match(manageHookSource, /\bcreateManageStock\(/);
-  assert.match(manageHookSource, /\bupdateManageStock\(/);
-  assert.match(manageHookSource, /\bdeleteManageStock\(/);
-  assert.match(valuationHookSource, /\bcreateStockValuation\(/);
-  assert.match(valuationHookSource, /\bupdateStockValuation\(/);
-  assert.match(valuationHookSource, /\bdeleteStockValuation\(/);
+  assert.match(manageHookSource, /formData\.append\("file",\s*files\[0\]\)/);
+  assert.ok(
+    manageHookSource.includes("const allowedExt = /\\.(csv|xls|xlsx)$/i;"),
+    "Spreadsheet import must allow only CSV, XLS, and XLSX"
+  );
 });

@@ -1,6 +1,7 @@
 const express = require("express");
 
 const {
+  getStockIntegrityReport,
   getManageStock,
   createManageStock,
   updateManageStock,
@@ -17,6 +18,7 @@ const {
   getStockValuation,
   createStockValuation,
   updateStockValuation,
+  revalueStockValuation,
   deleteStockValuation,
   getStockBatches,
   createStockBatch,
@@ -30,6 +32,7 @@ const { permission } = require("../../middleware/permission.middleware");
 
 const router = express.Router();
 
+router.get("/integrity", auth, permission("stock.view"), getStockIntegrityReport);
 router.get("/manage", auth, permission("stock.view"), getManageStock);
 router.post("/manage", auth, permission("products.create"), createManageStock);
 router.put("/manage/:id", auth, permission("products.update"), updateManageStock);
@@ -48,7 +51,8 @@ router.delete("/transfers/:id", auth, permission("stock.delete"), deleteStockTra
 
 router.get("/valuation", auth, permission("stock.view"), getStockValuation);
 router.post("/valuation", auth, permission("products.create"), createStockValuation);
-router.put("/valuation/:id", auth, permission("products.update"), updateStockValuation);
+router.put("/valuation/:id", auth, permission("stock.adjust"), updateStockValuation);
+router.post("/valuation/:id/revalue", auth, permission("stock.adjust"), revalueStockValuation);
 router.delete("/valuation/:id", auth, permission("products.delete"), deleteStockValuation);
 
 router.get("/batches", auth, permission("stock.view"), getStockBatches);
