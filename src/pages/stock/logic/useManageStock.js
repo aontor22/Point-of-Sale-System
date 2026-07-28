@@ -39,6 +39,7 @@ export const MANAGE_STOCK_FORM_FIELDS = [
     required: true,
     min: 0,
     step: "0.01",
+    disabled: (data) => Boolean(data.id) && Number(data.qty || 0) > 0,
   },
   {
     name: "price",
@@ -118,6 +119,7 @@ export function useManageStock(formOptions = {}) {
 
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [serverTotalPages, setServerTotalPages] = useState(1);
 
   const [selectedSkus, setSelectedSkus] = useState([]);
 
@@ -181,13 +183,15 @@ export function useManageStock(formOptions = {}) {
 
       const data = await getManageStock({
         search,
-        page: 1,
-        limit: 500,
+        page,
+        limit: rowsPerPage,
+        ...(category !== "all" && { categoryId: category }),
         ...(store !== "all" && { storeId: store }),
         ...(warehouse !== "all" && { warehouseId: warehouse }),
       });
 
       setRows((data.stocks || []).map(mapStockRow));
+      setServerTotalPages(Math.max(1, Number(data.pagination?.totalPages || 1)));
     } catch (error) {
       console.error("Failed to load manage stock", error);
       setRows([]);
@@ -195,7 +199,7 @@ export function useManageStock(formOptions = {}) {
     } finally {
       setLoading(false);
     }
-  }, [search, store, warehouse]);
+  }, [category, page, rowsPerPage, search, store, warehouse]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -205,17 +209,15 @@ export function useManageStock(formOptions = {}) {
     return () => clearTimeout(timer);
   }, [loadManageStock]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [category, search, store, warehouse, rowsPerPage]);
+
   const filtered = rows;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
+  const totalPages = serverTotalPages;
   const currentPage = Math.min(page, totalPages);
-
-  const startIndex = (currentPage - 1) * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
-
-  const paginatedRows = useMemo(() => {
-    return filtered.slice(startIndex, endIndex);
-  }, [filtered, startIndex, endIndex]);
+  const paginatedRows = rows;
 
   const allSelectedOnPage =
     paginatedRows.length > 0 &&
@@ -317,7 +319,8 @@ export function useManageStock(formOptions = {}) {
     try {
       setSaving(true);
       const stock = await createManageStock(buildProductPayload(data));
-      setRows((previous) => [mapStockRow(stock), ...previous]);
+      setRows((previous) => [mapStockRow(stock), ...previous].slice(0, rowsPerPage));
+      await loadManageStock();
       setAddOpen(false);
       appToast.success("Stock item added successfully");
     } catch (error) {
@@ -351,6 +354,7 @@ export function useManageStock(formOptions = {}) {
       setDeletingId(rowId);
       await deleteManageStock(stockId);
       setRows((prev) => prev.filter((item) => item.id !== stockId));
+      await loadManageStock();
       setSelectedSkus((prev) => prev.filter((sku) => sku !== row?.sku));
       appToast.success("Stock item deleted successfully");
     } catch (err) {

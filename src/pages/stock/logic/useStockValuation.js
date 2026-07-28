@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
 import {
-  createStockValuation,
-  deleteStockValuation,
   getStockValuation,
-  importStockValuation,
-  updateStockValuation,
+  revalueStockValuation,
 } from "@/services/stockService";
 import { appToast } from "@/components/ui/AppToast";
 import { resolveAssetUrl } from "@/lib/api";
@@ -21,40 +19,24 @@ export const STOCK_VALUATION_VIEW_FIELDS = [
 ];
 
 export const STOCK_VALUATION_FORM_FIELDS = [
-  { name: "name", label: "Product Name", type: "text", required: true },
-  { name: "sku", label: "SKU", type: "text", required: true },
-  { name: "categoryId", label: "Category", type: "select", required: true },
-  {
-    name: "qty",
-    label: "Quantity",
-    type: "number",
-    required: true,
-    min: 0,
-  },
+  { name: "name", label: "Product Name", type: "text", disabled: true },
+  { name: "sku", label: "SKU", type: "text", disabled: true },
+  { name: "qty", label: "Quantity", type: "number", disabled: true },
   {
     name: "costPrice",
-    label: "Cost Price",
+    label: "New Cost Price",
     type: "number",
     required: true,
     min: 0,
     step: "0.01",
   },
   {
-    name: "price",
-    label: "Selling Price",
-    type: "number",
+    name: "reason",
+    label: "Revaluation Reason",
+    type: "text",
     required: true,
-    min: 0,
-    step: "0.01",
-  },
-  {
-    name: "status",
-    label: "Status",
-    type: "select",
-    options: [
-      { value: "Active", label: "Active" },
-      { value: "Inactive", label: "Inactive" },
-    ],
+    maxLength: 250,
+    placeholder: "Reason for changing inventory cost",
   },
 ];
 
@@ -78,44 +60,34 @@ const mapValuationRow = (item) => {
   };
 };
 
-export function useStockValuation(formOptions = {}) {
+const makeRequestId = () => {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `revalue-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+};
+
+export function useStockValuation() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [store, setStore] = useState("all");
   const [warehouse, setWarehouse] = useState("all");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-
   const [rows, setRows] = useState([]);
-
-  const fileInputRef = useRef(null);
 
   const [selectedItem, setSelectedItem] = useState(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const [deletingId, setDeletingId] = useState(null);
-
-  const viewFields = STOCK_VALUATION_VIEW_FIELDS;
-  const formFields = useMemo(
-    () =>
-      STOCK_VALUATION_FORM_FIELDS.map((field) =>
-        field.name === "categoryId"
-          ? {
-              ...field,
-              options: (formOptions.categories || []).map((item) => ({
-                value: item.id,
-                label: item.name,
-              })),
-            }
-          : field
-      ),
-    [formOptions.categories]
-  );
 
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [selectedIds, setSelectedIds] = useState([]);
+  const [inventoryValue, setInventoryValue] = useState(0);
+
+  const viewFields = STOCK_VALUATION_VIEW_FIELDS;
+  const formFields = STOCK_VALUATION_FORM_FIELDS;
 
   const currentDate = new Date().toLocaleDateString("en-GB", {
     day: "2-digit",
@@ -126,289 +98,129 @@ export function useStockValuation(formOptions = {}) {
   const loadStockValuation = useCallback(async () => {
     try {
       setLoading(true);
-
       const data = await getStockValuation({
         search,
-        page: 1,
-        limit: 500,
+        page,
+        limit: rowsPerPage,
         ...(category !== "all" && { categoryId: category }),
         ...(store !== "all" && { status: store }),
       });
 
       setRows((data.products || []).map(mapValuationRow));
+      setInventoryValue(Number(data.inventoryValue || 0));
+      setTotalPages(Math.max(1, Number(data.pagination?.totalPages || 1)));
     } catch (error) {
       console.error("Failed to load stock valuation", error);
       setRows([]);
-      appToast.error(error?.response?.data?.message || "Failed to load stock valuation");
+      appToast.error(
+        error?.response?.data?.message || "Failed to load stock valuation"
+      );
     } finally {
       setLoading(false);
     }
-  }, [category, search, store]);
+  }, [category, page, rowsPerPage, search, store]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadStockValuation();
-    }, 300);
-
+    const timer = setTimeout(loadStockValuation, 300);
     return () => clearTimeout(timer);
   }, [loadStockValuation]);
 
-  const filtered = rows;
+  useEffect(() => {
+    setPage(1);
+  }, [search, category, store, rowsPerPage]);
 
-  const inventoryValue = useMemo(() => {
-    return filtered
-      .reduce((sum, item) => {
-        const qty = Number(item.qty || 0);
-        const costPrice = Number(item.costPrice || 0);
-        return sum + qty * costPrice;
-      }, 0);
-  }, [filtered]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const currentPage = Math.min(page, totalPages);
+  const paginatedRows = rows;
 
-  const startIndex = (currentPage - 1) * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
-
-  const paginatedRows = useMemo(() => {
-    return filtered.slice(startIndex, endIndex);
-  }, [filtered, startIndex, endIndex]);
-
-  const makePageList = () => {
+  const pageItems = useMemo(() => {
     const pages = [];
-
     if (totalPages <= 7) {
       for (let i = 1; i <= totalPages; i += 1) pages.push(i);
-    } else {
-      pages.push(1);
-      let start = Math.max(2, currentPage - 1);
-      let end = Math.min(totalPages - 1, currentPage + 1);
-
-      if (start > 2) pages.push("ellipsis-start");
-      for (let i = start; i <= end; i += 1) pages.push(i);
-      if (end < totalPages - 1) pages.push("ellipsis-end");
-
-      pages.push(totalPages);
+      return pages;
     }
 
+    pages.push(1);
+    const start = Math.max(2, currentPage - 1);
+    const end = Math.min(totalPages - 1, currentPage + 1);
+    if (start > 2) pages.push("ellipsis-start");
+    for (let i = start; i <= end; i += 1) pages.push(i);
+    if (end < totalPages - 1) pages.push("ellipsis-end");
+    pages.push(totalPages);
     return pages;
-  };
+  }, [currentPage, totalPages]);
 
-  const pageItems = makePageList();
-
-  const currentPageIds = paginatedRows.map((r) => r.sku);
-
+  const currentPageIds = paginatedRows.map((row) => row.sku);
   const allSelectedOnPage =
     currentPageIds.length > 0 &&
     currentPageIds.every((id) => selectedIds.includes(id));
-
   const someSelectedOnPage =
     currentPageIds.some((id) => selectedIds.includes(id)) &&
     !allSelectedOnPage;
 
   const handleToggleAllOnPage = (checked) => {
     if (checked) {
-      setSelectedIds((prev) => Array.from(new Set([...prev, ...currentPageIds])));
-    } else {
-      const pageSet = new Set(currentPageIds);
-      setSelectedIds((prev) => prev.filter((id) => !pageSet.has(id)));
+      setSelectedIds((previous) =>
+        Array.from(new Set([...previous, ...currentPageIds]))
+      );
+      return;
     }
+    const pageSet = new Set(currentPageIds);
+    setSelectedIds((previous) =>
+      previous.filter((id) => !pageSet.has(id))
+    );
   };
 
   const handleToggleRow = (id, checked) => {
-    setSelectedIds((prev) => {
+    setSelectedIds((previous) => {
       if (checked) {
-        if (prev.includes(id)) return prev;
-        return [...prev, id];
+        return previous.includes(id) ? previous : [...previous, id];
       }
-
-      return prev.filter((item) => item !== id);
+      return previous.filter((item) => item !== id);
     });
   };
 
-  const validateProductForm = (data) => {
-    if (!String(data.name || "").trim()) {
-      appToast.error("Product name is required");
-      return false;
-    }
-    if (!String(data.sku || "").trim()) {
-      appToast.error("SKU is required");
-      return false;
-    }
-    if (!data.categoryId) {
-      appToast.error("Category is required");
-      return false;
-    }
-
-    const quantity = Number(data.qty ?? data.quantity);
-    const costPrice = Number(data.costPrice);
-    const price = Number(data.price);
-
-    if (!Number.isInteger(quantity) || quantity < 0) {
-      appToast.error("Quantity must be a non-negative whole number");
-      return false;
-    }
-    if (!Number.isFinite(costPrice) || costPrice < 0) {
-      appToast.error("Cost price must be a non-negative number");
-      return false;
-    }
-    if (!Number.isFinite(price) || price < 0) {
-      appToast.error("Selling price must be a non-negative number");
-      return false;
-    }
-
-    return true;
-  };
-
-  const buildProductPayload = (data) => ({
-    name: String(data.name || "").trim(),
-    sku: String(data.sku || "").trim(),
-    categoryId: data.categoryId,
-    quantity: Number(data.qty ?? data.quantity),
-    costPrice: Number(data.costPrice),
-    price: Number(data.price),
-    status:
-      data.status === undefined || data.status === ""
-        ? true
-        : String(data.status).toLowerCase() === "active" ||
-          data.status === true,
-  });
-
   const handleEditSave = async (updated) => {
-    if (!hasPermission("products.update")) {
-      appToast.error("You do not have permission to update products.");
+    if (!hasPermission("stock.adjust")) {
+      appToast.error("You do not have permission to revalue stock.");
       return;
     }
-    if (saving || !selectedItem?.id || !validateProductForm(updated)) return;
+    if (saving || !selectedItem?.id) return;
+
+    const costPrice = Number(updated.costPrice);
+    const reason = String(updated.reason || "").trim();
+    if (!Number.isFinite(costPrice) || costPrice < 0) {
+      appToast.error("New cost price must be a non-negative number");
+      return;
+    }
+    if (reason.length < 3) {
+      appToast.error("A revaluation reason is required");
+      return;
+    }
 
     try {
       setSaving(true);
-      const saved = await updateStockValuation(
-        selectedItem.id,
-        buildProductPayload(updated)
-      );
-      const mapped = mapValuationRow(saved);
-
+      const result = await revalueStockValuation(selectedItem.id, {
+        costPrice,
+        reason,
+        requestId: makeRequestId(),
+      });
+      const mapped = mapValuationRow(result.product);
       setRows((previous) =>
         previous.map((item) => (item.id === selectedItem.id ? mapped : item))
       );
+      setInventoryValue((previous) =>
+        previous - selectedItem.totalPrice + mapped.totalPrice
+      );
       setEditOpen(false);
       setSelectedItem(null);
-      appToast.success("Stock valuation item updated successfully");
+      appToast.success("Inventory cost revalued successfully");
     } catch (error) {
-      console.error("Failed to update stock valuation item", error);
+      console.error("Failed to revalue stock", error);
       appToast.error(
-        error?.response?.data?.message ||
-          "Failed to update stock valuation item"
+        error?.response?.data?.message || "Failed to revalue inventory cost"
       );
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleAddSave = async (data) => {
-    if (!hasPermission("products.create")) {
-      appToast.error("You do not have permission to create products.");
-      return;
-    }
-    if (saving || !validateProductForm(data)) return;
-
-    try {
-      setSaving(true);
-      const saved = await createStockValuation(buildProductPayload(data));
-      setRows((previous) => [mapValuationRow(saved), ...previous]);
-      setAddOpen(false);
-      appToast.success("Stock valuation item added successfully");
-    } catch (error) {
-      console.error("Failed to add stock valuation item", error);
-      appToast.error(
-        error?.response?.data?.message || "Failed to add stock valuation item"
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleImportClick = () => {
-    if (!hasPermission("products.create")) {
-      appToast.error("You do not have permission to import products.");
-      return;
-    }
-
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (e) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-
-    const allowedExt = /\.(csv|xls|xlsx)$/i;
-    const invalid = files.some((file) => !allowedExt.test(file.name));
-
-    if (invalid) {
-      appToast.warning("Only CSV, XLS and XLSX files are allowed.");
-      e.target.value = "";
-      return;
-    }
-
-    try {
-      const formData = new FormData();
-      formData.append("file", files[0]);
-
-      const result = await importStockValuation(formData);
-      await loadStockValuation();
-
-      const imported = Number(result?.data?.imported || 0);
-      const failed = Number(result?.data?.failed || 0);
-      if (!imported && failed) {
-        appToast.error(`No products imported; ${failed} row(s) failed`);
-      } else if (failed) {
-        appToast.warning(
-          `${imported} product(s) imported; ${failed} row(s) failed`
-        );
-      } else {
-        appToast.success(`${imported} product(s) imported successfully`);
-      }
-    } catch (error) {
-      console.error("Failed to import stock valuation", error);
-      appToast.error(
-        error?.response?.data?.message ||
-          "Failed to import stock valuation items"
-      );
-    } finally {
-      e.target.value = "";
-    }
-  };
-
-  const handleDelete = async (item) => {
-    if (!hasPermission("products.delete")) {
-      appToast.error("You do not have permission to delete products.");
-      return;
-    }
-
-    const confirmDelete = window.confirm(
-      `Are you sure you want to delete ${item.name} (${item.sku})?`
-    );
-
-    if (!confirmDelete) return;
-
-    try {
-      setDeletingId(item.id);
-      await deleteStockValuation(item.id);
-      setRows((previous) =>
-        previous.filter((row) => row.id !== item.id)
-      );
-      setSelectedIds((previous) =>
-        previous.filter((id) => id !== item.sku)
-      );
-      appToast.success("Stock valuation item deleted successfully");
-    } catch (err) {
-      console.error("Error deleting item:", err);
-      appToast.error(
-        err?.response?.data?.message || "Failed to delete item. Please try again."
-      );
-    } finally {
-      setDeletingId(null);
     }
   };
 
@@ -423,10 +235,8 @@ export function useStockValuation(formOptions = {}) {
     setWarehouse,
     loading,
     saving,
-
     inventoryValue,
     currentDate,
-
     rowsPerPage,
     setRowsPerPage,
     page,
@@ -435,32 +245,20 @@ export function useStockValuation(formOptions = {}) {
     currentPage,
     paginatedRows,
     pageItems,
-
     selectedIds,
     allSelectedOnPage,
     someSelectedOnPage,
     handleToggleAllOnPage,
     handleToggleRow,
-
     selectedItem,
     setSelectedItem,
     viewOpen,
     setViewOpen,
     editOpen,
     setEditOpen,
-    addOpen,
-    setAddOpen,
-
-    deletingId,
-    handleDelete,
-
     viewFields,
     formFields,
     handleEditSave,
-    handleAddSave,
-
-    fileInputRef,
-    handleImportClick,
-    handleFileChange,
+    reload: loadStockValuation,
   };
 }

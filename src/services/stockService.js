@@ -1,5 +1,10 @@
 import api from "@/lib/api";
 
+export const getStockIntegrityReport = async () => {
+  const response = await api.get("/stock/integrity");
+  return response.data.data;
+};
+
 export const getManageStock = async (params = {}) => {
   const response = await api.get("/stock/manage", { params });
   return response.data.data;
@@ -78,6 +83,11 @@ export const createStockValuation = async (payload) => {
 export const updateStockValuation = async (id, payload) => {
   const response = await api.put(`/stock/valuation/${id}`, payload);
   return response.data.data.product;
+};
+
+export const revalueStockValuation = async (id, payload) => {
+  const response = await api.post(`/stock/valuation/${id}/revalue`, payload);
+  return response.data.data;
 };
 
 export const deleteStockValuation = async (id) => {
