@@ -1,7 +1,6 @@
 const prisma = require("../../config/prisma");
 const {
   createProduct: createStockProduct,
-  updateProduct: updateStockProduct,
   deleteProduct: deleteStockProduct,
 } = require("../product/product.controller");
 
@@ -145,13 +144,126 @@ const findExistingBatch = async (tx, { companyId, productId, batchNo, warehouseI
   });
 };
 
+const getStockIntegrityReport = async (req, res, next) => {
+  try {
+    const companyId = req.user.companyId;
+    const [products, batchGroups, movementGroups] = await Promise.all([
+      prisma.product.findMany({
+        where: { companyId },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          quantity: true,
+          status: true,
+        },
+        orderBy: { name: "asc" },
+      }),
+      prisma.productBatch.groupBy({
+        by: ["productId"],
+        where: { companyId, status: true },
+        _sum: { quantity: true },
+        _count: { _all: true },
+      }),
+      prisma.stockMovement.groupBy({
+        by: ["productId", "type"],
+        where: { companyId },
+        _sum: { quantity: true },
+      }),
+    ]);
+
+    const batchByProduct = new Map(
+      batchGroups.map((row) => [
+        row.productId,
+        {
+          quantity: Number(row._sum?.quantity || 0),
+          count: Number(row._count?._all || 0),
+        },
+      ])
+    );
+
+    const incomingTypes = new Set([
+      "PURCHASE",
+      "ADJUSTMENT_IN",
+      "TRANSFER_IN",
+      "RETURN_IN",
+    ]);
+    const outgoingTypes = new Set([
+      "SALE",
+      "ADJUSTMENT_OUT",
+      "TRANSFER_OUT",
+      "RETURN_OUT",
+      "DAMAGE",
+      "EXPIRED",
+    ]);
+    const movementByProduct = new Map();
+    for (const row of movementGroups) {
+      const current = movementByProduct.get(row.productId) || {
+        net: 0,
+        count: 0,
+      };
+      const quantity = Number(row._sum?.quantity || 0);
+      if (incomingTypes.has(row.type)) current.net += quantity;
+      if (outgoingTypes.has(row.type)) current.net -= quantity;
+      current.count += 1;
+      movementByProduct.set(row.productId, current);
+    }
+
+    const rows = products.map((product) => {
+      const productQuantity = Number(product.quantity || 0);
+      const batch = batchByProduct.get(product.id) || { quantity: 0, count: 0 };
+      const movement = movementByProduct.get(product.id) || { net: 0, count: 0 };
+      const batchMismatch = productQuantity !== batch.quantity;
+      const movementMismatch = movement.count > 0 && productQuantity !== movement.net;
+      const stockWithoutBatch = productQuantity > 0 && batch.count === 0;
+
+      return {
+        productId: product.id,
+        name: product.name,
+        sku: product.sku,
+        status: product.status,
+        productQuantity,
+        activeBatchCount: batch.count,
+        activeBatchQuantity: batch.quantity,
+        movementNetQuantity: movement.net,
+        hasMovementHistory: movement.count > 0,
+        batchMismatch,
+        movementMismatch,
+        stockWithoutBatch,
+        healthy: !batchMismatch && !movementMismatch && !stockWithoutBatch,
+      };
+    });
+
+    const mismatches = rows.filter((row) => !row.healthy);
+
+    return res.status(200).json({
+      success: true,
+      message: "Stock integrity report generated successfully",
+      data: {
+        summary: {
+          totalProducts: rows.length,
+          healthyProducts: rows.length - mismatches.length,
+          mismatchedProducts: mismatches.length,
+          stockWithoutBatch: rows.filter((row) => row.stockWithoutBatch).length,
+          batchMismatches: rows.filter((row) => row.batchMismatch).length,
+          movementMismatches: rows.filter((row) => row.movementMismatch).length,
+        },
+        mismatches,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getManageStock = async (req, res, next) => {
   try {
-    const { search, storeId, warehouseId, page = 1, limit = 10 } = req.query;
+    const { search, categoryId, storeId, warehouseId, page = 1, limit = 10 } = req.query;
 
     const where = {
       companyId: req.user.companyId,
       status: true,
+      ...(categoryId && categoryId !== "all" && { categoryId }),
       ...(storeId && storeId !== "all" && { storeId }),
       ...(warehouseId && warehouseId !== "all" && { warehouseId }),
       ...(search && {
@@ -195,7 +307,284 @@ const getManageStock = async (req, res, next) => {
 };
 
 const createManageStock = createStockProduct;
-const updateManageStock = updateStockProduct;
+
+const updateManageStock = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const body = req.body || {};
+    const existing = await prisma.product.findFirst({
+      where: { id, companyId: req.user.companyId },
+    });
+
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Product not found" });
+    }
+
+    const targetQuantity =
+      body.quantity === undefined
+        ? Number(existing.quantity || 0)
+        : Number(body.quantity);
+    if (!Number.isInteger(targetQuantity) || targetQuantity < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Quantity must be a non-negative whole number",
+      });
+    }
+
+    const nextCost =
+      body.costPrice === undefined
+        ? Number(existing.costPrice || 0)
+        : Number(body.costPrice);
+    if (!Number.isFinite(nextCost) || nextCost < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Cost price must be a non-negative number",
+      });
+    }
+
+    const nextPrice =
+      body.price === undefined ? Number(existing.price || 0) : Number(body.price);
+    if (!Number.isFinite(nextPrice) || nextPrice < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Selling price must be a non-negative number",
+      });
+    }
+
+    const requestedWarehouseId =
+      body.warehouseId === undefined
+        ? existing.warehouseId || null
+        : body.warehouseId || null;
+    const requestedStoreId =
+      body.storeId === undefined ? existing.storeId || null : body.storeId || null;
+    const locationChanged =
+      requestedWarehouseId !== (existing.warehouseId || null) ||
+      requestedStoreId !== (existing.storeId || null);
+    if (
+      targetQuantity > 0 &&
+      nextCost !== Number(existing.costPrice || 0)
+    ) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Use Stock Valuation revaluation to change cost while stock is on hand.",
+      });
+    }
+
+    if (body.sku && body.sku !== existing.sku) {
+      const duplicate = await prisma.product.findFirst({
+        where: {
+          companyId: req.user.companyId,
+          sku: String(body.sku).trim(),
+          NOT: { id },
+        },
+        select: { id: true },
+      });
+      if (duplicate) {
+        return res.status(409).json({
+          success: false,
+          message: "Product SKU already exists",
+        });
+      }
+    }
+
+    const product = await prisma.$transaction(async (tx) => {
+      if (body.categoryId) {
+        const category = await tx.category.findFirst({
+          where: { id: body.categoryId, companyId: req.user.companyId },
+          select: { id: true },
+        });
+        if (!category) throw createHttpError("Category not found", 404);
+      }
+      await validateLocation(
+        tx,
+        "warehouse",
+        req.user.companyId,
+        requestedWarehouseId,
+        "Warehouse"
+      );
+      await validateLocation(
+        tx,
+        "store",
+        req.user.companyId,
+        requestedStoreId,
+        "Store"
+      );
+
+      if (locationChanged) {
+        const batchStock = await tx.productBatch.aggregate({
+          where: {
+            companyId: req.user.companyId,
+            productId: id,
+            status: true,
+          },
+          _sum: { quantity: true },
+        });
+        if (
+          Number(existing.quantity || 0) > 0 ||
+          Number(batchStock._sum?.quantity || 0) > 0
+        ) {
+          throw createHttpError(
+            "Stock location cannot be changed while inventory is on hand. Use Stock Transfer, or reduce stock to zero first.",
+            409
+          );
+        }
+      }
+
+      const delta = targetQuantity - Number(existing.quantity || 0);
+      let batch = null;
+
+      if (delta !== 0) {
+        if (body.productBatchId) {
+          batch = await tx.productBatch.findFirst({
+            where: {
+              id: body.productBatchId,
+              companyId: req.user.companyId,
+              productId: id,
+              status: true,
+            },
+          });
+          if (!batch) {
+            throw createHttpError(
+              "Selected stock batch was not found for this product",
+              400
+            );
+          }
+        } else {
+          const activeBatches = await tx.productBatch.findMany({
+            where: { companyId: req.user.companyId, productId: id, status: true },
+            orderBy: [{ expiryDate: "asc" }, { createdAt: "asc" }],
+            take: 2,
+          });
+          if (activeBatches.length > 1) {
+            throw createHttpError(
+              "This product has multiple batches. Use Stock Adjustment and select the exact batch.",
+              409
+            );
+          }
+          batch = activeBatches[0] || null;
+        }
+
+        if (!batch) {
+          batch = await tx.productBatch.create({
+            data: {
+              companyId: req.user.companyId,
+              productId: id,
+              warehouseId: requestedWarehouseId,
+              storeId: requestedStoreId,
+              batchNo: `MANAGE-${existing.sku}-${Date.now()}`,
+              quantity: Number(existing.quantity || 0),
+              costPrice: Number(existing.costPrice || 0),
+              sellingPrice: Number(existing.price || 0),
+              status: true,
+              createdById: req.user.id,
+            },
+          });
+          const movementRows = await tx.stockMovement.findMany({
+            where: { companyId: req.user.companyId, productId: id },
+            select: { type: true, quantity: true },
+          });
+          const incomingTypes = new Set([
+            "PURCHASE",
+            "ADJUSTMENT_IN",
+            "TRANSFER_IN",
+            "RETURN_IN",
+          ]);
+          const outgoingTypes = new Set([
+            "SALE",
+            "ADJUSTMENT_OUT",
+            "TRANSFER_OUT",
+            "RETURN_OUT",
+            "DAMAGE",
+            "EXPIRED",
+          ]);
+          const movementNet = movementRows.reduce((sum, movement) => {
+            const quantity = Number(movement.quantity || 0);
+            if (incomingTypes.has(movement.type)) return sum + quantity;
+            if (outgoingTypes.has(movement.type)) return sum - quantity;
+            return sum;
+          }, 0);
+          const movementCorrection = Number(existing.quantity || 0) - movementNet;
+
+          await tx.stockMovement.create({
+            data: {
+              companyId: req.user.companyId,
+              productId: id,
+              productBatchId: batch.id,
+              warehouseId: batch.warehouseId,
+              storeId: batch.storeId,
+              type: movementCorrection < 0 ? "ADJUSTMENT_OUT" : "ADJUSTMENT_IN",
+              quantity: Math.abs(movementCorrection),
+              referenceNo: batch.batchNo,
+              note:
+                "Legacy aggregate stock and movement history linked to a batch before managed adjustment",
+              createdById: req.user.id,
+            },
+          });
+        }
+
+        const adjustment = await tx.stockAdjustment.create({
+          data: {
+            companyId: req.user.companyId,
+            productId: id,
+            productBatchId: batch.id,
+            warehouseId: batch.warehouseId,
+            storeId: batch.storeId,
+            type: delta > 0 ? "INCREASE" : "DECREASE",
+            quantity: Math.abs(delta),
+            reason: String(body.reason || "Manage Stock quantity change").trim(),
+            date: new Date(),
+            createdById: req.user.id,
+          },
+        });
+
+        await applyStockEffect(tx, {
+          companyId: req.user.companyId,
+          userId: req.user.id,
+          productId: id,
+          productBatchId: batch.id,
+          warehouseId: batch.warehouseId,
+          storeId: batch.storeId,
+          type: adjustment.type,
+          quantity: adjustment.quantity,
+          referenceNo: `MANAGE-${adjustment.id}`,
+          note: adjustment.reason,
+          requireBatchForManagedProduct: true,
+        });
+      }
+
+      return tx.product.update({
+        where: { id },
+        data: {
+          ...(body.name !== undefined && { name: String(body.name).trim() }),
+          ...(body.sku !== undefined && { sku: String(body.sku).trim() }),
+          ...(body.categoryId !== undefined && { categoryId: body.categoryId }),
+          ...(body.warehouseId !== undefined && {
+            warehouseId: requestedWarehouseId,
+          }),
+          ...(body.storeId !== undefined && { storeId: requestedStoreId }),
+          ...(body.costPrice !== undefined && { costPrice: nextCost }),
+          ...(body.price !== undefined && { price: nextPrice }),
+          ...(body.price !== undefined && { price: Number(body.price) }),
+          ...(body.quantityAlert !== undefined && {
+            quantityAlert: Number(body.quantityAlert || 0),
+          }),
+          createdById: req.user.id,
+        },
+        include: getProductInclude,
+      });
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Manage stock updated with batch and movement history",
+      data: { product },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const deleteManageStock = deleteStockProduct;
 
 const normalizeAdjustmentType = (value) => {
@@ -1080,7 +1469,7 @@ const getStockValuation = async (req, res, next) => {
       }),
       prisma.product.count({ where }),
       prisma.product.findMany({
-        where: { companyId: req.user.companyId },
+        where,
         select: { quantity: true, costPrice: true },
       }),
     ]);
@@ -1109,9 +1498,148 @@ const getStockValuation = async (req, res, next) => {
   }
 };
 
-const createStockValuation = createStockProduct;
-const updateStockValuation = updateStockProduct;
-const deleteStockValuation = deleteStockProduct;
+const createStockValuation = async (_req, res) =>
+  res.status(405).json({
+    success: false,
+    message: "Create products from Products or Manage Stock. Stock Valuation is read-only except for cost revaluation.",
+  });
+
+const revalueStockValuation = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const newCostPrice = Number(req.body?.costPrice);
+    const reason = String(req.body?.reason || "").trim();
+    const requestId = String(req.body?.requestId || "").trim();
+
+    if (!Number.isFinite(newCostPrice) || newCostPrice < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "New cost price must be a non-negative number",
+      });
+    }
+    if (reason.length < 3) {
+      return res.status(400).json({
+        success: false,
+        message: "A revaluation reason is required",
+      });
+    }
+
+    const referenceNo = requestId
+      ? `REVALUE-${requestId}`
+      : `REVALUE-${id}-${Date.now()}`;
+
+    const result = await prisma.$transaction(async (tx) => {
+      const product = await tx.product.findFirst({
+        where: { id, companyId: req.user.companyId },
+      });
+      if (!product) throw createHttpError("Product not found", 404);
+
+      const existingMovement = requestId
+        ? await tx.stockMovement.findFirst({
+            where: {
+              companyId: req.user.companyId,
+              productId: id,
+              referenceNo,
+            },
+          })
+        : null;
+      if (existingMovement) {
+        let existingAudit = null;
+        try {
+          existingAudit = JSON.parse(existingMovement.note || "null");
+        } catch (_error) {
+          existingAudit = null;
+        }
+
+        if (
+          !existingAudit ||
+          existingAudit.action !== "STOCK_REVALUATION" ||
+          Number(existingAudit.newCostPrice) !== newCostPrice ||
+          String(existingAudit.reason || "") !== reason
+        ) {
+          throw createHttpError(
+            "This revaluation request ID was already used with a different payload",
+            409
+          );
+        }
+
+        return {
+          product: await tx.product.findFirst({
+            where: { id, companyId: req.user.companyId },
+            include: getProductInclude,
+          }),
+          oldCostPrice: Number(existingAudit.oldCostPrice || 0),
+          newCostPrice: Number(existingAudit.newCostPrice || 0),
+          inventoryQuantity: Number(existingAudit.inventoryQuantity || 0),
+          duplicate: true,
+        };
+      }
+
+      const oldCostPrice = Number(product.costPrice || 0);
+      const inventoryQuantity = Number(product.quantity || 0);
+
+      await tx.product.update({
+        where: { id },
+        data: { costPrice: newCostPrice },
+      });
+
+      await tx.productBatch.updateMany({
+        where: { companyId: req.user.companyId, productId: id, status: true },
+        data: { costPrice: newCostPrice },
+      });
+
+      await tx.stockMovement.create({
+        data: {
+          companyId: req.user.companyId,
+          productId: id,
+          warehouseId: product.warehouseId,
+          storeId: product.storeId,
+          type: "ADJUSTMENT_IN",
+          quantity: 0,
+          referenceNo,
+          note: JSON.stringify({
+            action: "STOCK_REVALUATION",
+            oldCostPrice,
+            newCostPrice,
+            inventoryQuantity,
+            oldInventoryValue: oldCostPrice * inventoryQuantity,
+            newInventoryValue: newCostPrice * inventoryQuantity,
+            reason,
+          }),
+          createdById: req.user.id,
+        },
+      });
+
+      return {
+        product: await tx.product.findFirst({
+          where: { id, companyId: req.user.companyId },
+          include: getProductInclude,
+        }),
+        oldCostPrice,
+        newCostPrice,
+        inventoryQuantity,
+        duplicate: false,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: result.duplicate
+        ? "Stock revaluation request was already processed"
+        : "Stock cost revalued successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateStockValuation = revalueStockValuation;
+const deleteStockValuation = async (_req, res) =>
+  res.status(405).json({
+    success: false,
+    message: "Products cannot be deleted from Stock Valuation.",
+  });
 
 
 const getStockBatches = async (req, res, next) => {
@@ -1304,6 +1832,26 @@ const updateStockBatch = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "Quantity cannot be negative" });
     }
 
+    if (costPrice !== undefined) {
+      const nextCostPrice = Number(costPrice || 0);
+      if (!Number.isFinite(nextCostPrice) || nextCostPrice < 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Cost price must be a non-negative number",
+        });
+      }
+      if (
+        Number(existing.quantity || 0) > 0 &&
+        nextCostPrice !== Number(existing.costPrice || 0)
+      ) {
+        return res.status(409).json({
+          success: false,
+          message:
+            "Use Stock Valuation revaluation to change the cost of stock on hand.",
+        });
+      }
+    }
+
     const quantityDelta = nextQuantity - Number(existing.quantity || 0);
 
     const batch = await prisma.$transaction(async (tx) => {
@@ -1428,6 +1976,7 @@ const getExpiringStockBatches = async (req, res, next) => {
 };
 
 module.exports = {
+  getStockIntegrityReport,
   getManageStock,
   createManageStock,
   updateManageStock,
@@ -1444,6 +1993,7 @@ module.exports = {
   getStockValuation,
   createStockValuation,
   updateStockValuation,
+  revalueStockValuation,
   deleteStockValuation,
   getStockBatches,
   createStockBatch,

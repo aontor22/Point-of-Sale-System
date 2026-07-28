@@ -15493,6 +15493,25 @@ const apiDocs = {
         }
       }
     },
+    "/stock/integrity": {
+      "get": {
+        "summary": "Get stock integrity report",
+        "description": "Compares aggregate product quantity with active batch quantity and signed stock movement history. Requires stock.view.",
+        "tags": ["Stock"],
+        "responses": {
+          "200": {
+            "description": "Stock integrity report generated successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    },
     "/stock/manage": {
       "get": {
         "summary": "Get manage stock list",
@@ -15973,8 +15992,8 @@ const apiDocs = {
         ]
       },
       "post": {
-        "summary": "Create a product from Stock Valuation",
-        "description": "Creates the underlying product record used by valuation. Requires products.create permission.",
+        "summary": "Stock Valuation create is disabled",
+        "description": "Returns 405. Create products from Products or Manage Stock so opening stock is batch-backed.",
         "tags": [
           "Stock"
         ],
@@ -16016,8 +16035,8 @@ const apiDocs = {
     },
     "/stock/valuation/{id}": {
       "put": {
-        "summary": "Update a product from Stock Valuation",
-        "description": "Updates the underlying company-scoped product record used by valuation. Requires products.update permission.",
+        "summary": "Revalue product cost from Stock Valuation",
+        "description": "Updates cost only, aligns active batch costs, and writes an auditable zero-quantity stock movement. Requires stock.adjust.",
         "tags": [
           "Stock"
         ],
@@ -16071,8 +16090,8 @@ const apiDocs = {
         }
       },
       "delete": {
-        "summary": "Delete a product from Stock Valuation",
-        "description": "Deletes the underlying company-scoped product record. Requires products.delete permission.",
+        "summary": "Stock Valuation delete is disabled",
+        "description": "Returns 405. Products with stock/history must be deactivated rather than deleted.",
         "tags": [
           "Stock"
         ],
@@ -16111,6 +16130,52 @@ const apiDocs = {
             "description": "Product ID"
           }
         ]
+      }
+    },
+    "/stock/valuation/{id}/revalue": {
+      "post": {
+        "summary": "Revalue product inventory cost",
+        "description": "Changes product and active batch cost without changing quantity, and records an audit movement. Requires stock.adjust.",
+        "tags": ["Stock"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Product ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["costPrice", "reason"],
+                "properties": {
+                  "costPrice": { "type": "number", "minimum": 0 },
+                  "reason": { "type": "string", "minLength": 3 },
+                  "requestId": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inventory cost revalued successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" }
+              }
+            }
+          },
+          "400": { "description": "Invalid cost or reason" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Product not found" }
+        }
       }
     },
     "/stores": {
