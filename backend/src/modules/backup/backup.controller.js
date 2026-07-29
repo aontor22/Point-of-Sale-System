@@ -124,6 +124,19 @@ const getActualRecordCounts = (data = {}) => ({
   stockMovements: Array.isArray(data?.stock?.stockMovements) ? data.stock.stockMovements.length : 0,
   stockAdjustments: Array.isArray(data?.stock?.stockAdjustments) ? data.stock.stockAdjustments.length : 0,
   stockTransfers: Array.isArray(data?.stock?.stockTransfers) ? data.stock.stockTransfers.length : 0,
+  stockCounts: Array.isArray(data?.stock?.stockCounts) ? data.stock.stockCounts.length : 0,
+  stockCountItems: Array.isArray(data?.stock?.stockCounts)
+    ? data.stock.stockCounts.reduce(
+        (sum, stockCount) => sum + (Array.isArray(stockCount?.items) ? stockCount.items.length : 0),
+        0
+      )
+    : 0,
+  stockCountEvents: Array.isArray(data?.stock?.stockCounts)
+    ? data.stock.stockCounts.reduce(
+        (sum, stockCount) => sum + (Array.isArray(stockCount?.events) ? stockCount.events.length : 0),
+        0
+      )
+    : 0,
   expenseCategories: Array.isArray(data?.finance?.expenseCategories) ? data.finance.expenseCategories.length : 0,
   expenses: Array.isArray(data?.finance?.expenses) ? data.finance.expenses.length : 0,
   incomeCategories: Array.isArray(data?.finance?.incomeCategories) ? data.finance.incomeCategories.length : 0,
@@ -525,6 +538,7 @@ const exportCompanyBackup = async (req, res, next) => {
       stockMovements,
       stockAdjustments,
       stockTransfers,
+      stockCounts,
       expenseCategories,
       expenses,
       incomeCategories,
@@ -646,6 +660,14 @@ const exportCompanyBackup = async (req, res, next) => {
         orderBy: { createdAt: "asc" },
         include: { items: true },
       }),
+      prisma.stockCount.findMany({
+        where: { companyId },
+        orderBy: { createdAt: "asc" },
+        include: {
+          items: { orderBy: { createdAt: "asc" } },
+          events: { orderBy: { createdAt: "asc" } },
+        },
+      }),
       prisma.expenseCategory.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.expense.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.incomeCategory.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
@@ -736,6 +758,7 @@ const exportCompanyBackup = async (req, res, next) => {
         stockMovements,
         stockAdjustments,
         stockTransfers,
+        stockCounts,
       },
       finance: {
         expenseCategories,

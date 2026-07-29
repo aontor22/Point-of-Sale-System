@@ -20214,14 +20214,220 @@ apiDocs.paths["/finance/payroll-accounting"] = { get: { summary: "List payroll a
 apiDocs.paths["/finance/payroll-accounting/{id}/accrue"] = { post: { summary: "Accrue gross payroll, deductions and net payable", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
 apiDocs.paths["/finance/payroll-accounting/{id}/pay"] = { post: { summary: "Pay accrued payroll, update bank/cash operations, and clear salary payable", tags: ["Finance & Accounts"], parameters: [financeIdParameter], requestBody: { required: true, content: { "application/json": { schema: { allOf: [phase13OperationalTargetSchema, { type: "object", required: ["paymentDate", "paymentMethod"], properties: { paymentDate: { type: "string", format: "date" } } }] } } } }, responses: accountingResponses } };
 
-apiDocs["x-documentation-audit"].routeOperations = 339;
-apiDocs["x-documentation-audit"].routePaths = 229;
-apiDocs["x-documentation-audit"].auditedAt = "2026-07-26";
+
+
+// Phase 14A — Physical Stock Count & Reconciliation.
+const stockCountIdParameter = {
+  in: "path",
+  name: "id",
+  required: true,
+  schema: { type: "string", format: "uuid" },
+};
+const stockCountItemIdParameter = {
+  in: "path",
+  name: "itemId",
+  required: true,
+  schema: { type: "string", format: "uuid" },
+};
+const stockCountResponses = {
+  "200": {
+    description: "Physical stock count operation completed",
+    content: {
+      "application/json": {
+        schema: { $ref: "#/components/schemas/ApiSuccessResponse" },
+      },
+    },
+  },
+  "400": { description: "Invalid stock-count input" },
+  "401": { description: "Unauthorized" },
+  "403": { description: "Insufficient stock-count permission" },
+  "404": { description: "Physical stock count or related inventory record not found" },
+  "409": { description: "Lifecycle, idempotency or concurrent inventory conflict" },
+};
+const stockCountItemPayload = {
+  type: "object",
+  required: ["countedQuantity"],
+  properties: {
+    countedQuantity: { type: "integer", minimum: 0 },
+    reason: { type: "string", maxLength: 500, nullable: true },
+    note: { type: "string", maxLength: 1000, nullable: true },
+  },
+};
+
+apiDocs.paths["/stock/counts/options"] = {
+  get: {
+    summary: "Get physical stock count location options",
+    description: "Requires stock.count.view. Returns active company-scoped warehouses, stores and lightweight product choices used by the count workflow.",
+    tags: ["Stock"],
+    responses: stockCountResponses,
+  },
+};
+apiDocs.paths["/stock/counts"] = {
+  get: {
+    summary: "List physical stock count sessions",
+    description: "Requires stock.count.view. Supports server pagination, status, location and search filters.",
+    tags: ["Stock"],
+    parameters: [
+      { in: "query", name: "search", schema: { type: "string" } },
+      { in: "query", name: "status", schema: { type: "string", enum: ["DRAFT", "IN_PROGRESS", "SUBMITTED", "APPROVED", "POSTED", "CANCELLED"] } },
+      { in: "query", name: "warehouseId", schema: { type: "string", format: "uuid" } },
+      { in: "query", name: "storeId", schema: { type: "string", format: "uuid" } },
+      { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+      { in: "query", name: "limit", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+    ],
+    responses: stockCountResponses,
+  },
+  post: {
+    summary: "Create an inventory snapshot for a physical stock count",
+    description: "Requires stock.count.manage. Snapshots all active batches at exactly one warehouse or store in a serializable, idempotent transaction. Only one open session is allowed per location.",
+    tags: ["Stock"],
+    parameters: [
+      {
+        in: "header",
+        name: "Idempotency-Key",
+        required: false,
+        schema: { type: "string", minLength: 8, maxLength: 120 },
+        description: "Alternative to requestId in the JSON body.",
+      },
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: ["requestId"],
+            properties: {
+              requestId: { type: "string", minLength: 8, maxLength: 120 },
+              warehouseId: { type: "string", format: "uuid", nullable: true },
+              storeId: { type: "string", format: "uuid", nullable: true },
+              notes: { type: "string", maxLength: 2000, nullable: true },
+            },
+          },
+        },
+      },
+    },
+    responses: { ...stockCountResponses, "201": stockCountResponses["200"], "413": { description: "Snapshot exceeds the 5,000 active-batch limit" } },
+  },
+};
+apiDocs.paths["/stock/counts/{id}"] = {
+  get: {
+    summary: "Get one physical stock count with paginated items and audit events",
+    description: "Requires stock.count.view. Summary totals always cover the complete session, not only the current item page.",
+    tags: ["Stock"],
+    parameters: [
+      stockCountIdParameter,
+      { in: "query", name: "itemSearch", schema: { type: "string" } },
+      { in: "query", name: "varianceOnly", schema: { type: "boolean" } },
+      { in: "query", name: "uncountedOnly", schema: { type: "boolean" } },
+      { in: "query", name: "itemPage", schema: { type: "integer", minimum: 1 } },
+      { in: "query", name: "itemLimit", schema: { type: "integer", minimum: 1, maximum: 200 } },
+    ],
+    responses: stockCountResponses,
+  },
+};
+apiDocs.paths["/stock/counts/{id}/export"] = {
+  get: {
+    summary: "Export a physical count sheet",
+    description: "Requires stock.count.view. Exports CSV or XLSX and rejects sessions with more than 10,000 items.",
+    tags: ["Stock"],
+    parameters: [stockCountIdParameter, { in: "query", name: "format", schema: { type: "string", enum: ["xlsx", "csv"], default: "xlsx" } }],
+    responses: {
+      "200": { description: "Physical stock count file" },
+      "400": { description: "Unsupported export format" },
+      "401": { description: "Unauthorized" },
+      "403": { description: "Insufficient stock.count.view permission" },
+      "404": { description: "Physical stock count not found" },
+      "413": { description: "Export exceeds 10,000 items" },
+    },
+  },
+};
+apiDocs.paths["/stock/counts/{id}/start"] = {
+  post: { summary: "Start a draft physical count", description: "Requires stock.count.manage. Idempotently moves DRAFT to IN_PROGRESS.", tags: ["Stock"], parameters: [stockCountIdParameter], responses: stockCountResponses },
+};
+apiDocs.paths["/stock/counts/{id}/items"] = {
+  post: {
+    summary: "Add unexpected stock to an editable count",
+    description: "Requires stock.count.manage. Adds a company-scoped product/batch discovered during counting. Existing snapshot batches must be selected rather than duplicated.",
+    tags: ["Stock"],
+    parameters: [stockCountIdParameter],
+    requestBody: { required: true, content: { "application/json": { schema: { allOf: [stockCountItemPayload, { type: "object", required: ["productId"], properties: { productId: { type: "string", format: "uuid" }, productBatchId: { type: "string", format: "uuid", nullable: true }, batchNo: { type: "string", maxLength: 120, nullable: true } } }] } } } },
+    responses: { ...stockCountResponses, "201": stockCountResponses["200"] },
+  },
+};
+apiDocs.paths["/stock/counts/{id}/items/{itemId}"] = {
+  put: {
+    summary: "Record a counted quantity and variance reason",
+    description: "Requires stock.count.manage. Server-calculates quantity and value variance in a serializable transaction.",
+    tags: ["Stock"],
+    parameters: [stockCountIdParameter, stockCountItemIdParameter],
+    requestBody: { required: true, content: { "application/json": { schema: stockCountItemPayload } } },
+    responses: stockCountResponses,
+  },
+};
+apiDocs.paths["/stock/counts/{id}/scan"] = {
+  post: {
+    summary: "Count a snapshot item by batch, SKU or item-code scan",
+    description: "Requires stock.count.manage. Ambiguous product codes return candidate batches instead of selecting one silently.",
+    tags: ["Stock"],
+    parameters: [stockCountIdParameter],
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["code"], properties: { code: { type: "string", maxLength: 160 }, increment: { type: "integer", minimum: 1, default: 1 } } } } } },
+    responses: stockCountResponses,
+  },
+};
+apiDocs.paths["/stock/counts/{id}/submit"] = {
+  post: { summary: "Submit a fully counted session for approval", description: "Requires stock.count.manage. Blocks uncounted items and unexplained variances.", tags: ["Stock"], parameters: [stockCountIdParameter], responses: stockCountResponses },
+};
+apiDocs.paths["/stock/counts/{id}/approve"] = {
+  post: {
+    summary: "Approve a submitted physical count",
+    description: "Requires stock.count.approve. Approval does not alter inventory.",
+    tags: ["Stock"],
+    parameters: [stockCountIdParameter],
+    requestBody: { content: { "application/json": { schema: { type: "object", properties: { reviewerNote: { type: "string", maxLength: 2000 } } } } } },
+    responses: stockCountResponses,
+  },
+};
+apiDocs.paths["/stock/counts/{id}/reopen"] = {
+  post: {
+    summary: "Return a submitted or approved count for correction",
+    description: "Requires stock.count.approve. A reviewer note is mandatory and the session returns to IN_PROGRESS.",
+    tags: ["Stock"],
+    parameters: [stockCountIdParameter],
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["reviewerNote"], properties: { reviewerNote: { type: "string", minLength: 1, maxLength: 2000 } } } } } },
+    responses: stockCountResponses,
+  },
+};
+apiDocs.paths["/stock/counts/{id}/cancel"] = {
+  post: {
+    summary: "Cancel an editable physical count",
+    description: "Requires stock.count.manage. Cancels only DRAFT or IN_PROGRESS sessions, preserves the immutable snapshot and audit events, and never changes inventory.",
+    tags: ["Stock"],
+    parameters: [stockCountIdParameter],
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["note"], properties: { note: { type: "string", minLength: 1, maxLength: 2000 } } } } } },
+    responses: stockCountResponses,
+  },
+};
+apiDocs.paths["/stock/counts/{id}/post"] = {
+  post: {
+    summary: "Post approved count variances and reconcile inventory",
+    description: "Requires stock.count.post. Verifies the frozen batch snapshot, rejects concurrent inventory changes, adjusts Product and ProductBatch quantities, creates StockAdjustment and signed StockMovement history, and writes an audit event atomically. Repeated request IDs are idempotent.",
+    tags: ["Stock"],
+    parameters: [stockCountIdParameter, { in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }],
+    requestBody: { content: { "application/json": { schema: { type: "object", properties: { requestId: { type: "string", minLength: 8, maxLength: 120 } } } } } },
+    responses: stockCountResponses,
+  },
+};
+
+apiDocs["x-documentation-audit"].routeOperations = 363;
+apiDocs["x-documentation-audit"].routePaths = 248;
+apiDocs["x-documentation-audit"].auditedAt = "2026-07-29";
 apiDocs["x-documentation-audit"].notes.push(
   "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations.",
   "Chart of accounts, automatic source posting, fiscal-period locking and journal-backed financial statements are documented.",
   "VAT/tax controls, bank reconciliation, period-end closing entries and retained earnings transfer are documented.",
-  "Fixed assets, depreciation, payroll accounting and account-month budget controls are documented."
+  "Fixed assets, depreciation, payroll accounting and account-month budget controls are documented.",
+  "Physical stock count snapshots, approval, conflict detection, idempotent posting and batch-level reconciliation are documented."
 );
 
 module.exports = apiDocs;

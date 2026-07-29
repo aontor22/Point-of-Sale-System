@@ -98,6 +98,15 @@ enum StockMovementType {
   EXPIRED
 }
 
+enum StockCountStatus {
+  DRAFT
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  POSTED
+  CANCELLED
+}
+
 enum PurchaseStatus {
   RECEIVED
   PARTIALLY_RETURNED
@@ -304,6 +313,9 @@ model Company {
   stockMovements        StockMovement[]
   stockAdjustments      StockAdjustment[]
   stockTransfers        StockTransfer[]
+  stockCounts           StockCount[]
+  stockCountItems       StockCountItem[]
+  stockCountEvents      StockCountEvent[]
   expenseCategories     ExpenseCategory[]
   incomeCategories      IncomeCategory[]
   bankAccounts          BankAccount[]
@@ -375,6 +387,13 @@ model User {
   stockMovementsCreated         StockMovement[]                 @relation("StockMovementCreatedBy")
   stockAdjustmentsCreated       StockAdjustment[]               @relation("StockAdjustmentCreatedBy")
   stockTransfersCreated         StockTransfer[]                 @relation("StockTransferCreatedBy")
+  stockCountsCreated            StockCount[]                    @relation("StockCountCreatedBy")
+  stockCountsStarted            StockCount[]                    @relation("StockCountStartedBy")
+  stockCountsSubmitted          StockCount[]                    @relation("StockCountSubmittedBy")
+  stockCountsApproved           StockCount[]                    @relation("StockCountApprovedBy")
+  stockCountsPosted             StockCount[]                    @relation("StockCountPostedBy")
+  stockCountItemsCounted        StockCountItem[]                @relation("StockCountItemCountedBy")
+  stockCountEvents              StockCountEvent[]               @relation("StockCountEventActor")
   expensesCreated               Expense[]                       @relation("ExpenseCreatedBy")
   incomesCreated                Income[]                        @relation("IncomeCreatedBy")
   bankAccountsCreated           BankAccount[]                   @relation("BankAccountCreatedBy")
@@ -518,6 +537,7 @@ model Store {
   purchases        Purchase[]
   stockMovements   StockMovement[]
   stockAdjustments StockAdjustment[]
+  stockCounts      StockCount[]
   cashRegisters    CashRegister[]
 }
 
@@ -549,6 +569,7 @@ model Warehouse {
   stockTransfersTo   StockTransfer[]   @relation("ToWarehouse")
   stockMovements     StockMovement[]
   stockAdjustments   StockAdjustment[]
+  stockCounts        StockCount[]
 
   @@index([companyId])
 }
@@ -694,6 +715,7 @@ model Product {
   stockMovements     StockMovement[]
   stockAdjustments   StockAdjustment[]
   stockTransferItems StockTransferItem[]
+  stockCountItems    StockCountItem[]
   discounts          Discount[]
 
   @@unique([companyId, sku])
@@ -729,6 +751,7 @@ model ProductBatch {
   stockMovements     StockMovement[]
   stockAdjustments   StockAdjustment[]
   stockTransferItems StockTransferItem[]
+  stockCountItems    StockCountItem[]
 
   @@index([companyId, productId])
   @@index([companyId, expiryDate])
@@ -1245,6 +1268,104 @@ model StockTransferItem {
   stockTransfer StockTransfer @relation(fields: [stockTransferId], references: [id])
   product       Product       @relation(fields: [productId], references: [id])
   productBatch  ProductBatch? @relation(fields: [productBatchId], references: [id])
+}
+
+model StockCount {
+  id                String           @id @default(uuid())
+  companyId         String
+  warehouseId       String?
+  storeId           String?
+  countNo           String
+  status            StockCountStatus @default(DRAFT)
+  notes             String?
+  reviewerNote      String?
+  snapshotAt        DateTime         @default(now())
+  startedAt         DateTime?
+  submittedAt       DateTime?
+  approvedAt        DateTime?
+  postedAt          DateTime?
+  createdById       String?
+  startedById       String?
+  submittedById     String?
+  approvedById      String?
+  postedById        String?
+  createRequestId   String?
+  createRequestHash String?
+  postRequestId     String?
+  postRequestHash   String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  company     Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  warehouse   Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  store       Store?     @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  createdBy   User?      @relation("StockCountCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  startedBy   User?      @relation("StockCountStartedBy", fields: [startedById], references: [id], onDelete: SetNull)
+  submittedBy User?      @relation("StockCountSubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  approvedBy  User?      @relation("StockCountApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  postedBy    User?      @relation("StockCountPostedBy", fields: [postedById], references: [id], onDelete: SetNull)
+  items       StockCountItem[]
+  events      StockCountEvent[]
+
+  @@unique([companyId, countNo])
+  @@unique([companyId, createRequestId])
+  @@unique([companyId, postRequestId])
+  @@index([companyId, status, createdAt])
+  @@index([companyId, warehouseId, status])
+  @@index([companyId, storeId, status])
+}
+
+model StockCountItem {
+  id                     String   @id @default(uuid())
+  companyId              String
+  stockCountId           String
+  productId              String
+  productBatchId         String?
+  lineKey                String
+  batchNo                String
+  systemQuantity         Int
+  countedQuantity        Int?
+  varianceQuantity       Int      @default(0)
+  unitCost               Decimal  @default(0) @db.Decimal(12, 2)
+  varianceValue          Decimal  @default(0) @db.Decimal(14, 2)
+  reason                 String?
+  note                   String?
+  snapshotBatchUpdatedAt DateTime?
+  countedById            String?
+  countedAt              DateTime?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stockCount   StockCount    @relation(fields: [stockCountId], references: [id], onDelete: Cascade)
+  product      Product       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productBatch ProductBatch? @relation(fields: [productBatchId], references: [id], onDelete: SetNull)
+  countedBy    User?         @relation("StockCountItemCountedBy", fields: [countedById], references: [id], onDelete: SetNull)
+
+  @@unique([stockCountId, lineKey])
+  @@index([companyId, stockCountId])
+  @@index([companyId, productId])
+  @@index([companyId, productBatchId])
+}
+
+model StockCountEvent {
+  id           String            @id @default(uuid())
+  companyId    String
+  stockCountId String
+  action       String
+  fromStatus   StockCountStatus?
+  toStatus     StockCountStatus?
+  actorId      String?
+  note         String?
+  metadata     Json              @default("{}")
+  createdAt    DateTime          @default(now())
+
+  company    Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stockCount StockCount @relation(fields: [stockCountId], references: [id], onDelete: Cascade)
+  actor      User?      @relation("StockCountEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, stockCountId, createdAt])
+  @@index([companyId, action, createdAt])
 }
 
 model ExpenseCategory {
