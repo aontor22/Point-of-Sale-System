@@ -90,6 +90,10 @@ VALUES
   ('stock', 'adjust', 'stock.adjust', 'Adjust stock'),
   ('stock', 'transfer', 'stock.transfer', 'Transfer stock'),
   ('stock', 'delete', 'stock.delete', 'Delete stock records'),
+  ('stock', 'count.view', 'stock.count.view', 'View physical stock counts'),
+  ('stock', 'count.manage', 'stock.count.manage', 'Create and enter physical stock counts'),
+  ('stock', 'count.approve', 'stock.count.approve', 'Approve or return physical stock counts'),
+  ('stock', 'count.post', 'stock.count.post', 'Post approved physical stock count variances'),
 
   ('reports', 'view', 'reports.view', 'View reports'),
   ('reports', 'export', 'reports.export', 'Export reports'),
@@ -163,7 +167,7 @@ BEGIN
           'suppliers.view','suppliers.create','suppliers.update','suppliers.delete',
           'sales.view','sales.create','sales.update','sales.delete','pos.view','pos.create',
           'purchases.view','purchases.create','purchases.update','purchases.delete',
-          'stock.view','stock.update','stock.adjust','stock.transfer','stock.delete',
+          'stock.view','stock.update','stock.adjust','stock.transfer','stock.delete','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
           'reports.view','reports.export',
           'promo.view','promo.create','promo.update','promo.delete',
           'finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage',
@@ -175,7 +179,7 @@ BEGIN
           'categories.view','brands.view','units.view','warranties.view','stores.view','warehouses.view',
           'customers.view','customers.create','customers.update','billers.view','suppliers.view','suppliers.create','suppliers.update',
           'sales.view','sales.create','sales.update','pos.view','pos.create',
-          'purchases.view','purchases.create','purchases.update','stock.view','stock.update','stock.adjust','stock.transfer',
+          'purchases.view','purchases.create','purchases.update','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
           'reports.view','reports.export','promo.view','promo.update'
         ]::TEXT[]),
         ('cashier', ARRAY[
@@ -183,7 +187,7 @@ BEGIN
         ]::TEXT[]),
         ('inventory-manager', ARRAY[
           'dashboard.view','products.view','products.create','products.update','categories.view','brands.view','units.view','warranties.view',
-          'stores.view','warehouses.view','suppliers.view','stock.view','stock.update','stock.adjust','stock.transfer','reports.view','reports.export'
+          'stores.view','warehouses.view','suppliers.view','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','reports.view','reports.export'
         ]::TEXT[]),
         ('purchase-manager', ARRAY[
           'dashboard.view','purchases.view','purchases.create','purchases.update','purchases.delete','suppliers.view','suppliers.create','suppliers.update','suppliers.delete','products.view','warehouses.view','reports.view','reports.export'
@@ -195,7 +199,7 @@ BEGIN
           'dashboard.view','hrm.view','hrm.create','hrm.update','hrm.delete','hrm.attendance.manage','hrm.payroll.view','hrm.payroll.manage','users.view','reports.view'
         ]::TEXT[]),
         ('report-viewer', ARRAY[
-          'dashboard.view','reports.view','reports.export','products.view','sales.view','purchases.view','customers.view','suppliers.view','finance.view','hrm.view'
+          'dashboard.view','reports.view','reports.export','products.view','sales.view','purchases.view','customers.view','suppliers.view','finance.view','hrm.view','stock.count.view'
         ]::TEXT[]),
         ('tester-read-only', ARRAY[
           'dashboard.view','products.view','sales.view','purchases.view','customers.view','suppliers.view','reports.view'
