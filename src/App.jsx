@@ -63,6 +63,7 @@ const StockAdjustment = lazyPage(() => import("./pages/stock/StockAdjustment"));
 const StockTransfer = lazyPage(() => import("./pages/stock/StockTransfer"));
 const StockAlertSetting = lazyPage(() => import("./pages/stock/StockAlertSetting"));
 const StockValuationReport = lazyPage(() => import("./pages/stock/StockValuationReport"));
+const PhysicalStockCount = lazyPage(() => import("./pages/stock/PhysicalStockCount"));
 const SaleReports = lazyPage(() => import("./pages/reports/SaleReports"));
 const PurchaseReports = lazyPage(() => import("./pages/reports/PurchaseReports"));
 const InventoryReports = lazyPage(() => import("./pages/reports/InventoryReports"));
@@ -443,6 +444,7 @@ function App() {
             <Route path="/stock/adjustment" element={withPermission("stock.adjust", <StockAdjustment />)} />
             <Route path="/stock/transfer" element={withPermission("stock.transfer", <StockTransfer />)} />
             <Route path="/stock/alert-settings" element={withPermission("stock.update", <StockAlertSetting />)} />
+            <Route path="/stock/physical-count" element={withPermission("stock.count.view", <PhysicalStockCount />)} />
             <Route path="/reports/stock-valuation" element={withPermission("reports.view", <StockValuationReport />)} />
 
             <Route path="/reports/sales-report" element={withPermission("reports.view", <SaleReports />)} />
