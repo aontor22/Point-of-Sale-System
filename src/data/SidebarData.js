@@ -48,7 +48,8 @@ import {
     Smartphone,
     Bolt,
     BookOpenCheck,
-    WalletCards
+    WalletCards,
+    ClipboardCheck
 } from 'lucide-react';
 
 import { MdOutlineOtherHouses } from "react-icons/md";
@@ -109,6 +110,7 @@ export const sidebarData = [
             { name: "Stock Batches", icon: Package, path: "/stock/batches" },
             { name: "Stock Adjustment", icon: Settings, path: "/stock/adjustment" },
             { name: "Stock Transfer", icon: Shuffle, path: "/stock/transfer" },
+            { name: "Physical Stock Count", icon: ClipboardCheck, path: "/stock/physical-count" },
             { name: "Stock Alert Settings", icon: FileSignal, path: "/stock/alert-settings" },
             { name: "Stock Valuation Report", icon: FileChartPie, path: "/reports/stock-valuation" }
         ]
