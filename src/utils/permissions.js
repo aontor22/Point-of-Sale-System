@@ -31,6 +31,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/stock/manage": "stock.view",
   "/stock/adjustment": "stock.adjust",
   "/stock/transfer": "stock.transfer",
+  "/stock/physical-count": "stock.count.view",
   "/stock/alert-settings": "stock.update",
   "/reports/stock-valuation": "reports.view",
 
