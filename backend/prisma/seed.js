@@ -74,6 +74,10 @@ async function main() {
     ["stock", "count.manage", "stock.count.manage"],
     ["stock", "count.approve", "stock.count.approve"],
     ["stock", "count.post", "stock.count.post"],
+    ["manufacturing", "view", "manufacturing.view"],
+    ["manufacturing", "bom.manage", "manufacturing.bom.manage"],
+    ["manufacturing", "order.manage", "manufacturing.order.manage"],
+    ["manufacturing", "complete", "manufacturing.complete"],
     ["reports", "view", "reports.view"],
     ["reports", "export", "reports.export"],
   ];

@@ -19,6 +19,7 @@ router.use("/sales", require("../modules/sale/sale.routes"));
 router.use("/purchases", require("../modules/purchase/purchase.routes"));
 router.use("/pos", require("../modules/pos/pos.routes"));
 router.use("/stock", require("../modules/stock/stock.routes"));
+router.use("/manufacturing", require("../modules/manufacturing/manufacturing.routes"));
 router.use("/stock-alert-settings", require("../modules/stockAlert/stockAlert.routes"));
 router.use("/reports", require("../modules/report/report.routes"));
 router.use("/customers", require("../modules/customer/customer.routes"));
