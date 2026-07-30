@@ -61,6 +61,63 @@ const PURCHASE_RETURN_INCLUDE = {
 };
 
 const toNumber = (value) => Number(value || 0);
+const money = (value) =>
+  Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
+
+const weightedBatchCost = ({ existingQuantity, existingCost, receivedQuantity, receivedCost }) => {
+  const oldQuantity = Math.max(Number(existingQuantity || 0), 0);
+  const newQuantity = Math.max(Number(receivedQuantity || 0), 0);
+  const totalQuantity = oldQuantity + newQuantity;
+  if (totalQuantity <= 0) return money(receivedCost);
+  return money(
+    (oldQuantity * money(existingCost) + newQuantity * money(receivedCost)) /
+      totalQuantity
+  );
+};
+
+const syncProductWeightedCost = async (tx, { companyId, productId }) => {
+  const batches = await tx.productBatch.findMany({
+    where: { companyId, productId, status: true, quantity: { gt: 0 } },
+    select: { quantity: true, costPrice: true },
+  });
+  const totalQuantity = batches.reduce(
+    (sum, batch) => sum + Number(batch.quantity || 0),
+    0
+  );
+  if (totalQuantity <= 0) return;
+  const costPrice = money(
+    batches.reduce(
+      (sum, batch) =>
+        sum + Number(batch.quantity || 0) * money(batch.costPrice),
+      0
+    ) / totalQuantity
+  );
+  await tx.product.update({ where: { id: productId }, data: { costPrice } });
+};
+
+
+const runPurchaseSerializable = async (work, attempts = 3) => {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await prisma.$transaction(work, {
+        isolationLevel: "Serializable",
+        maxWait: 5000,
+        timeout: 45000,
+      });
+    } catch (error) {
+      if (error?.code !== "P2034" || attempt === attempts) {
+        if (error?.code === "P2034") {
+          error.statusCode = 409;
+          error.message = "Purchase inventory changed concurrently. Refresh and try again";
+        }
+        throw error;
+      }
+    }
+  }
+  const error = new Error("Purchase transaction could not be serialized");
+  error.statusCode = 409;
+  throw error;
+};
 
 const toDate = (value) => {
   if (!value) return null;
@@ -823,7 +880,7 @@ const createPurchase = async (req, res, next) => {
     const normalizedReference =
       validation.values.referenceNo || generateReference("PUR");
 
-    const purchase = await prisma.$transaction(async (tx) => {
+    const purchase = await runPurchaseSerializable(async (tx) => {
       const created = await tx.purchase.create({
         data: {
           companyId: req.user.companyId,
@@ -888,12 +945,21 @@ const createPurchase = async (req, res, next) => {
           },
         });
 
+        const receivedBatchCost = existingBatch
+          ? weightedBatchCost({
+              existingQuantity: existingBatch.quantity,
+              existingCost: existingBatch.costPrice,
+              receivedQuantity: qty,
+              receivedCost: price,
+            })
+          : money(price);
+
         const productBatch = existingBatch
           ? await tx.productBatch.update({
               where: { id: existingBatch.id },
               data: {
                 quantity: { increment: qty },
-                costPrice: price,
+                costPrice: receivedBatchCost,
                 manufacturedDate: validation.values.manufacturedDate,
                 expiryDate: validation.values.expiryDate,
               },
@@ -913,6 +979,11 @@ const createPurchase = async (req, res, next) => {
                 createdById: req.user.id,
               },
             });
+
+        await syncProductWeightedCost(tx, {
+          companyId: req.user.companyId,
+          productId: validation.values.productId,
+        });
 
         await tx.purchaseItem.updateMany({
           where: {
@@ -1078,7 +1149,27 @@ const updatePurchase = async (req, res, next) => {
       });
     }
 
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await runPurchaseSerializable(async (tx) => {
+      const current = await tx.purchase.findFirst({
+        where: { id, companyId: req.user.companyId },
+        select: { id: true, status: true, updatedAt: true },
+      });
+      if (!current) {
+        const error = new Error("Purchase not found");
+        error.statusCode = 404;
+        throw error;
+      }
+      if (
+        new Date(current.updatedAt).getTime() !==
+        new Date(existing.updatedAt).getTime()
+      ) {
+        const error = new Error(
+          "Purchase changed after it was loaded. Refresh and try again"
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+
       const data = {
         supplierId: validation.values.supplierId,
         storeId: validation.values.storeId,
@@ -1163,12 +1254,21 @@ const updatePurchase = async (req, res, next) => {
             },
           });
 
+          const receivedBatchCost = existingBatch
+            ? weightedBatchCost({
+                existingQuantity: existingBatch.quantity,
+                existingCost: existingBatch.costPrice,
+                receivedQuantity: item.quantity,
+                receivedCost: item.costPrice,
+              })
+            : money(item.costPrice);
+
           const productBatch = existingBatch
             ? await tx.productBatch.update({
                 where: { id: existingBatch.id },
                 data: {
                   quantity: { increment: item.quantity },
-                  costPrice: item.costPrice,
+                  costPrice: receivedBatchCost,
                   manufacturedDate: item.manufacturedDate,
                   expiryDate: item.expiryDate,
                 },
@@ -1181,13 +1281,18 @@ const updatePurchase = async (req, res, next) => {
                   storeId: validation.values.storeId,
                   batchNo: normalizedBatchNo,
                   quantity: item.quantity,
-                  costPrice: item.costPrice,
+                  costPrice: receivedBatchCost,
                   sellingPrice: item.product?.price || null,
                   manufacturedDate: item.manufacturedDate,
                   expiryDate: item.expiryDate,
                   createdById: req.user.id,
                 },
               });
+
+          await syncProductWeightedCost(tx, {
+            companyId: req.user.companyId,
+            productId: item.productId,
+          });
 
           await tx.purchaseItem.update({
             where: { id: item.id },

@@ -107,6 +107,27 @@ enum StockCountStatus {
   CANCELLED
 }
 
+enum LandedCostStatus {
+  DRAFT
+  POSTED
+  CANCELLED
+}
+
+enum LandedCostChargeType {
+  FREIGHT
+  CUSTOMS
+  INSURANCE
+  TRANSPORT
+  HANDLING
+  OTHER
+}
+
+enum LandedCostAllocationMethod {
+  BY_QUANTITY
+  BY_VALUE
+  MANUAL
+}
+
 enum PurchaseStatus {
   RECEIVED
   PARTIALLY_RETURNED
@@ -316,6 +337,9 @@ model Company {
   stockCounts           StockCount[]
   stockCountItems       StockCountItem[]
   stockCountEvents      StockCountEvent[]
+  landedCosts           LandedCost[]
+  landedCostCharges     LandedCostCharge[]
+  landedCostAllocations LandedCostAllocation[]
   expenseCategories     ExpenseCategory[]
   incomeCategories      IncomeCategory[]
   bankAccounts          BankAccount[]
@@ -394,6 +418,9 @@ model User {
   stockCountsPosted             StockCount[]                    @relation("StockCountPostedBy")
   stockCountItemsCounted        StockCountItem[]                @relation("StockCountItemCountedBy")
   stockCountEvents              StockCountEvent[]               @relation("StockCountEventActor")
+  landedCostsCreated            LandedCost[]                     @relation("LandedCostCreatedBy")
+  landedCostsPosted             LandedCost[]                     @relation("LandedCostPostedBy")
+  landedCostsCancelled          LandedCost[]                     @relation("LandedCostCancelledBy")
   expensesCreated               Expense[]                       @relation("ExpenseCreatedBy")
   incomesCreated                Income[]                        @relation("IncomeCreatedBy")
   bankAccountsCreated           BankAccount[]                   @relation("BankAccountCreatedBy")
@@ -715,8 +742,9 @@ model Product {
   stockMovements     StockMovement[]
   stockAdjustments   StockAdjustment[]
   stockTransferItems StockTransferItem[]
-  stockCountItems    StockCountItem[]
-  discounts          Discount[]
+  stockCountItems        StockCountItem[]
+  landedCostAllocations LandedCostAllocation[]
+  discounts              Discount[]
 
   @@unique([companyId, sku])
 }
@@ -751,7 +779,8 @@ model ProductBatch {
   stockMovements     StockMovement[]
   stockAdjustments   StockAdjustment[]
   stockTransferItems StockTransferItem[]
-  stockCountItems    StockCountItem[]
+  stockCountItems        StockCountItem[]
+  landedCostAllocations LandedCostAllocation[]
 
   @@index([companyId, productId])
   @@index([companyId, expiryDate])
@@ -1050,6 +1079,7 @@ model Purchase {
   payments              Payment[]
   returnOperations      PurchaseReturn[]
   settlementAllocations PartySettlementAllocation[]
+  landedCosts           LandedCost[]
 
   @@unique([companyId, referenceNo])
 }
@@ -1070,7 +1100,8 @@ model PurchaseItem {
   purchase        Purchase         @relation(fields: [purchaseId], references: [id])
   product         Product          @relation(fields: [productId], references: [id])
   productBatch    ProductBatch?    @relation(fields: [productBatchId], references: [id], onDelete: SetNull)
-  purchaseReturns PurchaseReturn[]
+  purchaseReturns       PurchaseReturn[]
+  landedCostAllocations LandedCostAllocation[]
 
   @@index([purchaseId, productId])
   @@index([productBatchId])
@@ -1366,6 +1397,103 @@ model StockCountEvent {
 
   @@index([companyId, stockCountId, createdAt])
   @@index([companyId, action, createdAt])
+}
+
+model LandedCost {
+  id                 String           @id @default(uuid())
+  companyId          String
+  purchaseId         String
+  referenceNo        String
+  status             LandedCostStatus @default(DRAFT)
+  effectiveDate      DateTime         @default(now())
+  vendorName         String?
+  notes              String?
+  totalCost          Decimal          @default(0) @db.Decimal(14, 2)
+  paidAmount         Decimal          @default(0) @db.Decimal(14, 2)
+  dueAmount          Decimal          @default(0) @db.Decimal(14, 2)
+  inventoryIncrease  Decimal          @default(0) @db.Decimal(14, 2)
+  expenseRecognized  Decimal          @default(0) @db.Decimal(14, 2)
+  roundingDifference Decimal          @default(0) @db.Decimal(14, 2)
+  paymentMethod      PaymentMethod?
+  createRequestId    String?
+  createRequestHash  String?
+  postRequestId      String?
+  postRequestHash    String?
+  cancellationNote   String?
+  createdById        String?
+  postedById         String?
+  cancelledById      String?
+  postedAt           DateTime?
+  cancelledAt        DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  company     Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  purchase    Purchase               @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  createdBy   User?                  @relation("LandedCostCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  postedBy    User?                  @relation("LandedCostPostedBy", fields: [postedById], references: [id], onDelete: SetNull)
+  cancelledBy User?                  @relation("LandedCostCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  charges     LandedCostCharge[]
+  allocations LandedCostAllocation[]
+
+  @@unique([companyId, referenceNo])
+  @@unique([companyId, createRequestId])
+  @@unique([companyId, postRequestId])
+  @@index([companyId, status, effectiveDate])
+  @@index([companyId, purchaseId, createdAt])
+}
+
+model LandedCostCharge {
+  id               String                     @id @default(uuid())
+  companyId        String
+  landedCostId     String
+  type             LandedCostChargeType
+  allocationMethod LandedCostAllocationMethod
+  description      String?
+  amount           Decimal                    @db.Decimal(14, 2)
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+
+  company     Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  landedCost  LandedCost             @relation(fields: [landedCostId], references: [id], onDelete: Cascade)
+  allocations LandedCostAllocation[]
+
+  @@index([companyId, landedCostId])
+  @@index([companyId, type])
+}
+
+model LandedCostAllocation {
+  id                       String   @id @default(uuid())
+  companyId                String
+  landedCostId             String
+  chargeId                 String
+  purchaseItemId           String
+  productId                String
+  productBatchId           String
+  basisQuantity            Int
+  basisValue               Decimal  @db.Decimal(14, 2)
+  allocatedAmount          Decimal  @db.Decimal(14, 2)
+  perUnitIncrement         Decimal  @default(0) @db.Decimal(14, 4)
+  batchQuantityAtPost      Int?
+  previousBatchCost        Decimal? @db.Decimal(14, 2)
+  newBatchCost             Decimal? @db.Decimal(14, 2)
+  capitalizedAmount        Decimal  @default(0) @db.Decimal(14, 2)
+  expenseRecognized        Decimal  @default(0) @db.Decimal(14, 2)
+  roundingDifference       Decimal  @default(0) @db.Decimal(14, 2)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  company      Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  landedCost   LandedCost       @relation(fields: [landedCostId], references: [id], onDelete: Cascade)
+  charge       LandedCostCharge @relation(fields: [chargeId], references: [id], onDelete: Cascade)
+  purchaseItem PurchaseItem     @relation(fields: [purchaseItemId], references: [id], onDelete: Restrict)
+  product      Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productBatch ProductBatch     @relation(fields: [productBatchId], references: [id], onDelete: Restrict)
+
+  @@unique([chargeId, purchaseItemId])
+  @@index([companyId, landedCostId])
+  @@index([companyId, purchaseItemId])
+  @@index([companyId, productBatchId])
 }
 
 model ExpenseCategory {

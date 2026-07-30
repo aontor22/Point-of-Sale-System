@@ -20419,15 +20419,198 @@ apiDocs.paths["/stock/counts/{id}/post"] = {
   },
 };
 
-apiDocs["x-documentation-audit"].routeOperations = 363;
-apiDocs["x-documentation-audit"].routePaths = 248;
-apiDocs["x-documentation-audit"].auditedAt = "2026-07-29";
+
+
+// ---------------------------------------------------------------------------
+// Phase 14B: Landed Cost Allocation
+// ---------------------------------------------------------------------------
+apiDocs.components.schemas.LandedCostManualAllocationPayload = {
+  type: "object",
+  required: ["purchaseItemId", "amount"],
+  properties: {
+    purchaseItemId: { type: "string", format: "uuid" },
+    amount: { type: "number", minimum: 0, multipleOf: 0.01 },
+  },
+};
+apiDocs.components.schemas.LandedCostChargePayload = {
+  type: "object",
+  required: ["type", "allocationMethod", "amount"],
+  properties: {
+    type: {
+      type: "string",
+      enum: ["FREIGHT", "CUSTOMS", "INSURANCE", "TRANSPORT", "HANDLING", "OTHER"],
+    },
+    allocationMethod: {
+      type: "string",
+      enum: ["BY_QUANTITY", "BY_VALUE", "MANUAL"],
+    },
+    amount: { type: "number", exclusiveMinimum: 0, multipleOf: 0.01 },
+    description: { type: "string", maxLength: 500, nullable: true },
+    manualAllocations: {
+      type: "array",
+      items: { $ref: "#/components/schemas/LandedCostManualAllocationPayload" },
+      description: "Required for MANUAL allocation. Amounts must sum exactly to the charge amount.",
+    },
+  },
+};
+apiDocs.components.schemas.LandedCostDraftPayload = {
+  type: "object",
+  required: ["purchaseId", "charges"],
+  properties: {
+    purchaseId: { type: "string", format: "uuid" },
+    referenceNo: { type: "string", maxLength: 120, nullable: true },
+    effectiveDate: { type: "string", format: "date-time", nullable: true },
+    vendorName: { type: "string", maxLength: 200, nullable: true },
+    notes: { type: "string", maxLength: 2000, nullable: true },
+    charges: {
+      type: "array",
+      minItems: 1,
+      items: { $ref: "#/components/schemas/LandedCostChargePayload" },
+    },
+    paidAmount: { type: "number", minimum: 0, multipleOf: 0.01, default: 0 },
+    paymentMethod: {
+      type: "string",
+      enum: ["CASH", "CARD", "SCAN", "DEPOSIT", "CHEQUE", "BANK", "BKASH", "NAGAD", "ROCKET", "PAYPAL", "STRIPE"],
+      nullable: true,
+    },
+    requestId: { type: "string", minLength: 8, maxLength: 120 },
+  },
+};
+apiDocs.components.schemas.LandedCostLifecyclePayload = {
+  type: "object",
+  properties: {
+    requestId: { type: "string", minLength: 8, maxLength: 120 },
+    cancellationNote: { type: "string", maxLength: 2000, nullable: true },
+  },
+};
+
+const landedCostIdParameter = {
+  in: "path",
+  name: "id",
+  required: true,
+  schema: { type: "string", format: "uuid" },
+  description: "Landed-cost record ID",
+};
+const landedCostResponses = {
+  "200": { description: "Landed-cost operation completed" },
+  "400": { description: "Invalid charge, allocation, payment or request payload" },
+  "401": { description: "Unauthorized" },
+  "403": { description: "Insufficient landed-cost permission" },
+  "404": { description: "Purchase, batch or landed-cost record not found" },
+  "409": { description: "Lifecycle conflict, duplicate reference, stale purchase/batch state or closed accounting period" },
+};
+
+apiDocs.paths["/purchases/landed-costs/options"] = {
+  get: {
+    summary: "Get eligible purchases and landed-cost form options",
+    description: "Requires purchases.landed-cost.view. Returns company-scoped received or partially returned purchases whose remaining items are linked to inventory batches, plus charge types, allocation methods and payment methods.",
+    tags: ["Purchases"],
+    responses: landedCostResponses,
+  },
+};
+apiDocs.paths["/purchases/landed-costs"] = {
+  get: {
+    summary: "List landed-cost records",
+    description: "Requires purchases.landed-cost.view. Supports company-scoped search, lifecycle status, purchase and pagination filters and returns aggregate totals.",
+    tags: ["Purchases"],
+    parameters: [
+      { in: "query", name: "search", schema: { type: "string" } },
+      { in: "query", name: "status", schema: { type: "string", enum: ["ALL", "DRAFT", "POSTED", "CANCELLED"] } },
+      { in: "query", name: "purchaseId", schema: { type: "string", format: "uuid" } },
+      { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+      { in: "query", name: "limit", schema: { type: "integer", minimum: 1, maximum: 100, default: 10 } },
+    ],
+    responses: landedCostResponses,
+  },
+  post: {
+    summary: "Create a landed-cost draft",
+    description: "Requires purchases.landed-cost.manage. Server validates the received purchase and exact batch-linked items, calculates deterministic charge allocations, supplier payable amounts and an idempotent draft request.",
+    tags: ["Purchases"],
+    parameters: [{ in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }],
+    requestBody: {
+      required: true,
+      content: { "application/json": { schema: { $ref: "#/components/schemas/LandedCostDraftPayload" } } },
+    },
+    responses: { ...landedCostResponses, "201": { description: "Landed-cost draft created" } },
+  },
+};
+apiDocs.paths["/purchases/landed-costs/{id}/export"] = {
+  get: {
+    summary: "Export landed-cost allocations",
+    description: "Requires purchases.landed-cost.view. Exports charge, product, purchase-item, batch, allocated cost and posted cost snapshots as XLSX or CSV.",
+    tags: ["Purchases"],
+    parameters: [
+      landedCostIdParameter,
+      { in: "query", name: "format", schema: { type: "string", enum: ["xlsx", "csv"], default: "xlsx" } },
+    ],
+    responses: {
+      "200": { description: "Landed-cost export file" },
+      "400": landedCostResponses["400"],
+      "401": landedCostResponses["401"],
+      "403": landedCostResponses["403"],
+      "404": landedCostResponses["404"],
+      "413": { description: "Export exceeds 10,000 allocation rows" },
+    },
+  },
+};
+apiDocs.paths["/purchases/landed-costs/{id}/post"] = {
+  post: {
+    summary: "Post landed costs to inventory and accounting",
+    description: "Requires purchases.landed-cost.post. In a serializable and idempotent transaction, revalidates the purchase/batch state, groups allocations by batch, capitalizes the available-stock share into batch and weighted product costs, recognizes the consumed-stock share as expense, blocks ambiguous transfer-out lineage, records unit-cost rounding, and posts Inventory/Cash/Bank/Accounts Payable/Operating Expense journal lines and writes audit history.",
+    tags: ["Purchases"],
+    parameters: [landedCostIdParameter, { in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }],
+    requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/LandedCostLifecyclePayload" } } } },
+    responses: landedCostResponses,
+  },
+};
+apiDocs.paths["/purchases/landed-costs/{id}/cancel"] = {
+  post: {
+    summary: "Cancel a landed-cost draft",
+    description: "Requires purchases.landed-cost.manage. Cancels only an unposted draft, preserves its allocations and writes audit history without changing inventory or accounting.",
+    tags: ["Purchases"],
+    parameters: [landedCostIdParameter],
+    requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/LandedCostLifecyclePayload" } } } },
+    responses: landedCostResponses,
+  },
+};
+apiDocs.paths["/purchases/landed-costs/{id}"] = {
+  get: {
+    summary: "Get landed-cost details",
+    description: "Requires purchases.landed-cost.view. Returns the company-scoped purchase, charges, purchase-item allocations, batch snapshots and actors.",
+    tags: ["Purchases"],
+    parameters: [landedCostIdParameter],
+    responses: landedCostResponses,
+  },
+  put: {
+    summary: "Update a landed-cost draft",
+    description: "Requires purchases.landed-cost.manage. Replaces draft charges and deterministic allocations after revalidating the received purchase. Posted or cancelled records are immutable.",
+    tags: ["Purchases"],
+    parameters: [landedCostIdParameter],
+    requestBody: {
+      required: true,
+      content: { "application/json": { schema: { $ref: "#/components/schemas/LandedCostDraftPayload" } } },
+    },
+    responses: landedCostResponses,
+  },
+  delete: {
+    summary: "Delete a landed-cost draft",
+    description: "Requires purchases.landed-cost.manage. Deletes only DRAFT records; posted and cancelled lifecycle history remains immutable.",
+    tags: ["Purchases"],
+    parameters: [landedCostIdParameter],
+    responses: landedCostResponses,
+  },
+};
+
+apiDocs["x-documentation-audit"].routeOperations = 372;
+apiDocs["x-documentation-audit"].routePaths = 254;
+apiDocs["x-documentation-audit"].auditedAt = "2026-07-30";
 apiDocs["x-documentation-audit"].notes.push(
   "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations.",
   "Chart of accounts, automatic source posting, fiscal-period locking and journal-backed financial statements are documented.",
   "VAT/tax controls, bank reconciliation, period-end closing entries and retained earnings transfer are documented.",
   "Fixed assets, depreciation, payroll accounting and account-month budget controls are documented.",
-  "Physical stock count snapshots, approval, conflict detection, idempotent posting and batch-level reconciliation are documented."
+  "Physical stock count snapshots, approval, conflict detection, idempotent posting and batch-level reconciliation are documented.",
+  "Landed-cost drafts, quantity/value/manual allocation, batch and product revaluation, accounting journals, export and idempotent posting are documented."
 );
 
 module.exports = apiDocs;
