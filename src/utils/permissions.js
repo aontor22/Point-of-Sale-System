@@ -88,6 +88,8 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/purchases/purchases-order": "purchases.view",
   "/purchases/landed-costs": "purchases.landed-cost.view",
 
+  "/manufacturing": "manufacturing.view",
+
   "/promo": "promo.view",
   "/promo/coupons": "promo.view",
   "/promo/gift-card": "promo.view",
@@ -384,6 +386,7 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/peoples/stores")) return "stores";
   if (value.startsWith("/peoples/warehouses")) return "warehouses";
 
+  if (value.startsWith("/manufacturing")) return "manufacturing";
   if (value.startsWith("/purchases")) return "purchases";
   if (value.startsWith("/sales/pos/pos")) return "pos";
   if (value.startsWith("/sales/pos")) return "pos";
@@ -445,6 +448,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "reports") return action === "view" ? "reports.view" : "reports.export";
   if (moduleName === "settings") return action === "view" ? "settings.view" : "settings.update";
   if (moduleName === "roles") return action === "view" ? "roles.view" : "roles.manage";
+  if (moduleName === "manufacturing") return action === "view" ? "manufacturing.view" : "manufacturing.order.manage";
 
   if (moduleName === "finance.bank") return action === "view" ? "finance.view" : "finance.bank.manage";
   if (moduleName === "finance.transfer") return action === "view" ? "finance.view" : "finance.transfer.manage";

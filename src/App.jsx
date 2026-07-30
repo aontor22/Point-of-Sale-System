@@ -109,6 +109,7 @@ const Purchase = lazyPage(() => import("./pages/purchase/Purchases"));
 const PurchaseReturn = lazyPage(() => import("./pages/purchase/PurchasesReturn"));
 const PurchaseOrder = lazyPage(() => import("./pages/purchase/PurchasesOrder"));
 const LandedCostAllocation = lazyPage(() => import("./pages/purchase/LandedCostAllocation"));
+const Manufacturing = lazyPage(() => import("./pages/manufacturing/Manufacturing"));
 const Coupons = lazyPage(() => import("./pages/promo/Coupons"));
 const GiftCard = lazyPage(() => import("./pages/promo/GiftCard"));
 const Discount = lazyPage(() => import("./pages/promo/Discount"));
@@ -535,6 +536,10 @@ function App() {
             <Route
               path="/purchases/landed-costs"
               element={withPermission("purchases.landed-cost.view", <LandedCostAllocation />)}
+            />
+            <Route
+              path="/manufacturing"
+              element={withPermission("manufacturing.view", <Manufacturing />)}
             />
 
             <Route path="/promo/coupons" element={withPermission("promo.view", <Coupons />)} />

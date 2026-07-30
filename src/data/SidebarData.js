@@ -50,7 +50,8 @@ import {
     BookOpenCheck,
     WalletCards,
     ClipboardCheck,
-    CircleDollarSign
+    CircleDollarSign,
+    Factory
 } from 'lucide-react';
 
 import { MdOutlineOtherHouses } from "react-icons/md";
@@ -114,6 +115,12 @@ export const sidebarData = [
             { name: "Physical Stock Count", icon: ClipboardCheck, path: "/stock/physical-count" },
             { name: "Stock Alert Settings", icon: FileSignal, path: "/stock/alert-settings" },
             { name: "Stock Valuation Report", icon: FileChartPie, path: "/reports/stock-valuation" }
+        ]
+    },
+    {
+        title: "Manufacturing",
+        items: [
+            { name: "BOM & Manufacturing", icon: Factory, path: "/manufacturing", permission: "manufacturing.view" }
         ]
     }, {
         title: "Sales",
