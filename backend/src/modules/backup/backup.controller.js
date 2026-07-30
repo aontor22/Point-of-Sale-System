@@ -121,6 +121,19 @@ const getActualRecordCounts = (data = {}) => ({
   purchases: Array.isArray(data?.purchases?.purchases) ? data.purchases.purchases.length : 0,
   purchaseOrders: Array.isArray(data?.purchases?.purchaseOrders) ? data.purchases.purchaseOrders.length : 0,
   purchaseReturns: Array.isArray(data?.purchases?.purchaseReturns) ? data.purchases.purchaseReturns.length : 0,
+  landedCosts: Array.isArray(data?.purchases?.landedCosts) ? data.purchases.landedCosts.length : 0,
+  landedCostCharges: Array.isArray(data?.purchases?.landedCosts)
+    ? data.purchases.landedCosts.reduce(
+        (sum, landedCost) => sum + (Array.isArray(landedCost?.charges) ? landedCost.charges.length : 0),
+        0
+      )
+    : 0,
+  landedCostAllocations: Array.isArray(data?.purchases?.landedCosts)
+    ? data.purchases.landedCosts.reduce(
+        (sum, landedCost) => sum + (Array.isArray(landedCost?.allocations) ? landedCost.allocations.length : 0),
+        0
+      )
+    : 0,
   stockMovements: Array.isArray(data?.stock?.stockMovements) ? data.stock.stockMovements.length : 0,
   stockAdjustments: Array.isArray(data?.stock?.stockAdjustments) ? data.stock.stockAdjustments.length : 0,
   stockTransfers: Array.isArray(data?.stock?.stockTransfers) ? data.stock.stockTransfers.length : 0,
@@ -535,6 +548,7 @@ const exportCompanyBackup = async (req, res, next) => {
       purchases,
       purchaseOrders,
       purchaseReturns,
+      landedCosts,
       stockMovements,
       stockAdjustments,
       stockTransfers,
@@ -653,6 +667,14 @@ const exportCompanyBackup = async (req, res, next) => {
       }),
       prisma.purchaseOrder.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.purchaseReturn.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.landedCost.findMany({
+        where: { companyId },
+        orderBy: { createdAt: "asc" },
+        include: {
+          charges: { orderBy: { createdAt: "asc" } },
+          allocations: { orderBy: { createdAt: "asc" } },
+        },
+      }),
       prisma.stockMovement.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.stockAdjustment.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.stockTransfer.findMany({
@@ -753,6 +775,7 @@ const exportCompanyBackup = async (req, res, next) => {
         purchases,
         purchaseOrders,
         purchaseReturns,
+        landedCosts,
       },
       stock: {
         stockMovements,

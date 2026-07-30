@@ -17,12 +17,79 @@ const {
   completePurchaseReturn,
 } = require("./purchase.controller");
 
+const {
+  getLandedCostOptions,
+  getLandedCosts,
+  getLandedCost,
+  createLandedCost,
+  updateLandedCost,
+  postLandedCost,
+  cancelLandedCost,
+  deleteLandedCost,
+  exportLandedCost,
+} = require("./landedCost.controller");
+
 const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
 
 const router = express.Router();
 
 router.get("/options", auth, permission("purchases.view"), getPurchaseOptions);
+
+router.get(
+  "/landed-costs/options",
+  auth,
+  permission("purchases.landed-cost.view"),
+  getLandedCostOptions
+);
+router.get(
+  "/landed-costs",
+  auth,
+  permission("purchases.landed-cost.view"),
+  getLandedCosts
+);
+router.post(
+  "/landed-costs",
+  auth,
+  permission("purchases.landed-cost.manage"),
+  createLandedCost
+);
+router.get(
+  "/landed-costs/:id/export",
+  auth,
+  permission("purchases.landed-cost.view"),
+  exportLandedCost
+);
+router.post(
+  "/landed-costs/:id/post",
+  auth,
+  permission("purchases.landed-cost.post"),
+  postLandedCost
+);
+router.post(
+  "/landed-costs/:id/cancel",
+  auth,
+  permission("purchases.landed-cost.manage"),
+  cancelLandedCost
+);
+router.get(
+  "/landed-costs/:id",
+  auth,
+  permission("purchases.landed-cost.view"),
+  getLandedCost
+);
+router.put(
+  "/landed-costs/:id",
+  auth,
+  permission("purchases.landed-cost.manage"),
+  updateLandedCost
+);
+router.delete(
+  "/landed-costs/:id",
+  auth,
+  permission("purchases.landed-cost.manage"),
+  deleteLandedCost
+);
 
 router.get("/orders", auth, permission("purchases.view"), getPurchaseOrders);
 router.post("/orders", auth, permission("purchases.create"), createPurchaseOrder);
