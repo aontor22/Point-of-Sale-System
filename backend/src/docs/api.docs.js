@@ -20601,8 +20601,123 @@ apiDocs.paths["/purchases/landed-costs/{id}"] = {
   },
 };
 
-apiDocs["x-documentation-audit"].routeOperations = 372;
-apiDocs["x-documentation-audit"].routePaths = 254;
+
+apiDocs.tags.push({
+  name: "Manufacturing",
+  description: "Company-scoped bills of material, FIFO material planning, assembly and atomic manufacturing completion APIs",
+});
+
+apiDocs.components.schemas.ManufacturingBomPayload = {
+  type: "object",
+  required: ["code", "name", "finishedProductId", "yieldQuantity", "items"],
+  properties: {
+    code: { type: "string", maxLength: 60 },
+    name: { type: "string", maxLength: 160 },
+    version: { type: "integer", minimum: 1 },
+    finishedProductId: { type: "string" },
+    yieldQuantity: { type: "integer", minimum: 1 },
+    notes: { type: "string", maxLength: 2000, nullable: true },
+    items: {
+      type: "array",
+      minItems: 1,
+      maxItems: 100,
+      items: {
+        type: "object",
+        required: ["componentProductId", "quantity"],
+        properties: {
+          componentProductId: { type: "string" },
+          quantity: { type: "integer", minimum: 1 },
+          wastagePercent: { type: "number", minimum: 0, maximum: 100 },
+          sortOrder: { type: "integer" },
+          note: { type: "string", maxLength: 500, nullable: true },
+        },
+      },
+    },
+  },
+};
+apiDocs.components.schemas.ManufacturingOrderPayload = {
+  type: "object",
+  required: ["bomId", "plannedQuantity"],
+  properties: {
+    bomId: { type: "string" },
+    orderNo: { type: "string", maxLength: 80, nullable: true },
+    warehouseId: { type: "string", nullable: true },
+    storeId: { type: "string", nullable: true },
+    plannedQuantity: { type: "integer", minimum: 1 },
+    outputBatchNo: { type: "string", maxLength: 120, nullable: true },
+    manufacturedDate: { type: "string", format: "date-time", nullable: true },
+    expiryDate: { type: "string", format: "date-time", nullable: true },
+    notes: { type: "string", maxLength: 2000, nullable: true },
+    requestId: { type: "string", minLength: 8, maxLength: 120 },
+  },
+};
+apiDocs.components.schemas.ManufacturingCompletePayload = {
+  type: "object",
+  properties: {
+    completedQuantity: { type: "integer", minimum: 1 },
+    outputBatchNo: { type: "string", maxLength: 120 },
+    manufacturedDate: { type: "string", format: "date-time" },
+    expiryDate: { type: "string", format: "date-time" },
+    requestId: { type: "string", minLength: 8, maxLength: 120 },
+  },
+};
+apiDocs.components.schemas.ManufacturingCancelPayload = {
+  type: "object",
+  required: ["cancellationNote"],
+  properties: { cancellationNote: { type: "string", minLength: 1, maxLength: 2000 } },
+};
+
+const manufacturingResponses = {
+  "200": { description: "Successful manufacturing response", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } },
+  "400": { description: "Invalid manufacturing payload", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+  "401": { description: "Authentication required", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+  "403": { description: "Manufacturing permission required", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+  "404": { description: "Manufacturing record not found", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+  "409": { description: "Lifecycle, inventory, idempotency or concurrency conflict", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiErrorResponse" } } } },
+};
+const manufacturingIdParameter = { in: "path", name: "id", required: true, schema: { type: "string" } };
+
+apiDocs.paths["/manufacturing/options"] = {
+  get: { summary: "Get manufacturing products, active BOMs and locations", description: "Requires manufacturing.view.", tags: ["Manufacturing"], responses: manufacturingResponses },
+};
+apiDocs.paths["/manufacturing/boms"] = {
+  get: { summary: "List bill-of-material revisions", description: "Requires manufacturing.view. Supports company-scoped search, status and product filters.", tags: ["Manufacturing"], responses: manufacturingResponses },
+  post: { summary: "Create a draft bill of material", description: "Requires manufacturing.bom.manage. Validates unique components, active company products and positive yield quantities.", tags: ["Manufacturing"], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingBomPayload" } } } }, responses: manufacturingResponses },
+};
+apiDocs.paths["/manufacturing/boms/{id}/activate"] = {
+  post: { summary: "Activate a BOM revision", description: "Requires manufacturing.bom.manage. Deactivates the previous revision for the finished product and rejects direct or indirect BOM cycles.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+};
+apiDocs.paths["/manufacturing/boms/{id}/archive"] = {
+  post: { summary: "Archive a BOM revision", description: "Requires manufacturing.bom.manage. Open manufacturing orders prevent archival.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+};
+apiDocs.paths["/manufacturing/boms/{id}"] = {
+  get: { summary: "Get a BOM revision", description: "Requires manufacturing.view.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  put: { summary: "Update a draft BOM revision", description: "Requires manufacturing.bom.manage. Active, inactive and archived revisions are immutable.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingBomPayload" } } } }, responses: manufacturingResponses },
+  delete: { summary: "Delete an unused draft BOM", description: "Requires manufacturing.bom.manage.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+};
+apiDocs.paths["/manufacturing/orders"] = {
+  get: { summary: "List manufacturing orders", description: "Requires manufacturing.view. Returns lifecycle, material-cost and output summaries.", tags: ["Manufacturing"], responses: manufacturingResponses },
+  post: { summary: "Create a manufacturing order", description: "Requires manufacturing.order.manage. Uses an active BOM, one location and an idempotency key.", tags: ["Manufacturing"], parameters: [{ in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingOrderPayload" } } } }, responses: manufacturingResponses },
+};
+apiDocs.paths["/manufacturing/orders/{id}/export"] = {
+  get: { summary: "Export manufacturing material allocations", description: "Requires manufacturing.view. Exports BOM, component, FIFO batch, planned/consumed quantity and cost rows as XLSX or CSV.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter, { in: "query", name: "format", schema: { type: "string", enum: ["xlsx", "csv"], default: "xlsx" } }], responses: { ...manufacturingResponses, "200": { description: "Manufacturing export file" }, "413": { description: "Export exceeds 10,000 material rows" } } },
+};
+apiDocs.paths["/manufacturing/orders/{id}/release"] = {
+  post: { summary: "Release and plan manufacturing materials", description: "Requires manufacturing.order.manage. Calculates BOM demand with wastage and allocates exact company/location batches in FEFO/FIFO order without changing stock.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+};
+apiDocs.paths["/manufacturing/orders/{id}/complete"] = {
+  post: { summary: "Complete manufacturing and post inventory", description: "Requires manufacturing.complete. In one serializable and idempotent transaction, revalidates material batches, blocks active physical counts, consumes component stock, creates or increments the output batch, updates product aggregates and weighted costs, writes MANUFACTURING_OUT/IN movements, posts an inventory reclassification journal and writes audit history.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter, { in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }], requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingCompletePayload" } } } }, responses: manufacturingResponses },
+};
+apiDocs.paths["/manufacturing/orders/{id}/cancel"] = {
+  post: { summary: "Cancel a draft or released manufacturing order", description: "Requires manufacturing.order.manage. No inventory changes are reversed because completion has not occurred.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingCancelPayload" } } } }, responses: manufacturingResponses },
+};
+apiDocs.paths["/manufacturing/orders/{id}"] = {
+  get: { summary: "Get manufacturing order details", description: "Requires manufacturing.view. Returns BOM, location, exact material batches, output and lifecycle events.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  delete: { summary: "Delete a draft manufacturing order", description: "Requires manufacturing.order.manage. Released or historical orders remain immutable.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+};
+
+apiDocs["x-documentation-audit"].routeOperations = 388;
+apiDocs["x-documentation-audit"].routePaths = 265;
 apiDocs["x-documentation-audit"].auditedAt = "2026-07-30";
 apiDocs["x-documentation-audit"].notes.push(
   "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations.",
@@ -20610,7 +20725,8 @@ apiDocs["x-documentation-audit"].notes.push(
   "VAT/tax controls, bank reconciliation, period-end closing entries and retained earnings transfer are documented.",
   "Fixed assets, depreciation, payroll accounting and account-month budget controls are documented.",
   "Physical stock count snapshots, approval, conflict detection, idempotent posting and batch-level reconciliation are documented.",
-  "Landed-cost drafts, quantity/value/manual allocation, batch and product revaluation, accounting journals, export and idempotent posting are documented."
+  "Landed-cost drafts, quantity/value/manual allocation, batch and product revaluation, accounting journals, export and idempotent posting are documented.",
+  "BOM revisions, cycle-safe activation, FEFO/FIFO material planning, atomic manufacturing completion, weighted output costing, inventory journals and exports are documented."
 );
 
 module.exports = apiDocs;

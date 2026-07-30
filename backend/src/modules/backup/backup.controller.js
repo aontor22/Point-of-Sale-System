@@ -549,6 +549,8 @@ const exportCompanyBackup = async (req, res, next) => {
       purchaseOrders,
       purchaseReturns,
       landedCosts,
+      billsOfMaterial,
+      manufacturingOrders,
       stockMovements,
       stockAdjustments,
       stockTransfers,
@@ -675,6 +677,20 @@ const exportCompanyBackup = async (req, res, next) => {
           allocations: { orderBy: { createdAt: "asc" } },
         },
       }),
+      prisma.billOfMaterial.findMany({
+        where: { companyId },
+        orderBy: [{ code: "asc" }, { version: "asc" }],
+        include: { items: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] } },
+      }),
+      prisma.manufacturingOrder.findMany({
+        where: { companyId },
+        orderBy: { createdAt: "asc" },
+        include: {
+          materials: { orderBy: { createdAt: "asc" } },
+          output: true,
+          events: { orderBy: { createdAt: "asc" } },
+        },
+      }),
       prisma.stockMovement.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.stockAdjustment.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.stockTransfer.findMany({
@@ -776,6 +792,10 @@ const exportCompanyBackup = async (req, res, next) => {
         purchaseOrders,
         purchaseReturns,
         landedCosts,
+      },
+      manufacturing: {
+        billsOfMaterial,
+        manufacturingOrders,
       },
       stock: {
         stockMovements,
