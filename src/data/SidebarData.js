@@ -49,7 +49,8 @@ import {
     Bolt,
     BookOpenCheck,
     WalletCards,
-    ClipboardCheck
+    ClipboardCheck,
+    CircleDollarSign
 } from 'lucide-react';
 
 import { MdOutlineOtherHouses } from "react-icons/md";
@@ -175,6 +176,7 @@ export const sidebarData = [
             { name: "Purchases", icon: ShoppingCart, path: "/purchases/purchases" },
             { name: "Purchases Order", icon: FileQuestion, path: "/purchases/purchases-order" },
             { name: "Purchases Return", icon: FileUp, path: "/purchases/purchases-return" },
+            { name: "Landed Cost Allocation", icon: CircleDollarSign, path: "/purchases/landed-costs" },
         ]
     },
     {

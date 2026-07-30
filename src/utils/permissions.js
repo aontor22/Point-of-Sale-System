@@ -86,6 +86,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/purchases/purchases": "purchases.view",
   "/purchases/purchases-return": "purchases.view",
   "/purchases/purchases-order": "purchases.view",
+  "/purchases/landed-costs": "purchases.landed-cost.view",
 
   "/promo": "promo.view",
   "/promo/coupons": "promo.view",
