@@ -3,11 +3,14 @@ import {
   Archive,
   Boxes,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
   Eye,
   Factory,
   FilePenLine,
   Loader2,
+  MoreHorizontal,
   PackageCheck,
   Play,
   Plus,
@@ -35,6 +38,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -162,7 +171,7 @@ function StatusBadge({ status }) {
 
 function SummaryCard({ label, value, helper, icon: Icon }) {
   return (
-    <Card className="gap-2 py-4">
+    <Card className="gap-2 border-slate-200 py-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <CardHeader className="flex flex-row items-center justify-between px-4 py-0">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {label}
@@ -185,6 +194,7 @@ export default function Manufacturing() {
   const [tab, setTab] = useState("orders");
   const [options, setOptions] = useState({ products: [], boms: [], warehouses: [], stores: [] });
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [summaryVisible, setSummaryVisible] = useState(true);
 
   const [bomRows, setBomRows] = useState([]);
   const [bomSummary, setBomSummary] = useState({});
@@ -500,116 +510,367 @@ export default function Manufacturing() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <ProductHeader title="BOM & Manufacturing" />
-      <main className="flex-1 space-y-5 p-4 md:p-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold">BOM, Assembly & Manufacturing</h1>
-            <p className="text-sm text-muted-foreground">
-              Define material recipes, plan exact FIFO batches and post finished goods atomically.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ProductsDate />
-            <Button variant="outline" onClick={() => setRefreshVersion((value) => value + 1)}>
-              <RefreshCw className="mr-2 h-4 w-4" /> Refresh
-            </Button>
-            {tab === "boms" && canManageBom ? (
-              <Button onClick={openNewBom}><Plus className="mr-2 h-4 w-4" /> New BOM</Button>
-            ) : null}
-            {tab === "orders" && canManageOrder ? (
-              <Button onClick={openNewOrder}><Plus className="mr-2 h-4 w-4" /> New Order</Button>
-            ) : null}
-          </div>
-        </div>
+    <div className="space-y-4">
+      <ProductsDate />
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <ProductHeader
+          title="BOM & Manufacturing"
+          breadcrumbs={[
+            { label: "Dashboard" },
+            { label: "BOM & Manufacturing", active: true },
+          ]}
+        />
+
+        <div className="flex flex-wrap items-center gap-2 pt-2">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 rounded-md border-slate-200 bg-white shadow-sm hover:bg-slate-50 dark:bg-slate-800"
+            onClick={() => setRefreshVersion((value) => value + 1)}
+            title="Refresh"
+            aria-label="Refresh manufacturing"
+          >
+            <RefreshCw className="h-5 w-5 text-slate-700 dark:text-slate-300" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 rounded-md border-slate-200 bg-white shadow-sm hover:bg-slate-50 dark:bg-slate-800"
+            onClick={() => setSummaryVisible((visible) => !visible)}
+            title={summaryVisible ? "Hide summary" : "Show summary"}
+            aria-label={summaryVisible ? "Hide summary" : "Show summary"}
+            aria-expanded={summaryVisible}
+          >
+            {summaryVisible ? (
+              <ChevronUp className="h-5 w-5 text-slate-700 dark:text-slate-300" />
+            ) : (
+              <ChevronDown className="h-5 w-5 text-slate-700 dark:text-slate-300" />
+            )}
+          </Button>
+
+          {tab === "boms" && canManageBom ? (
+            <Button
+              size="sm"
+              className="h-10 rounded-md bg-[#0b5ed7] px-4 font-semibold text-white hover:bg-[#0a58ca]"
+              onClick={openNewBom}
+            >
+              <Plus className="mr-2 h-4 w-4" /> New BOM
+            </Button>
+          ) : null}
+          {tab === "orders" && canManageOrder ? (
+            <Button
+              size="sm"
+              className="h-10 rounded-md bg-[#0b5ed7] px-4 font-semibold text-white hover:bg-[#0a58ca]"
+              onClick={openNewOrder}
+            >
+              <Plus className="mr-2 h-4 w-4" /> New Order
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {summaryVisible ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard label="Active BOMs" value={bomSummary.ACTIVE || 0} helper="Current production recipes" icon={Boxes} />
           <SummaryCard label="Released Orders" value={orderSummary.RELEASED || 0} helper="Materials allocated, waiting to post" icon={Play} />
           <SummaryCard label="Completed Units" value={orderSummary.completedUnits || 0} helper="Finished units posted" icon={PackageCheck} />
           <SummaryCard label="Material Cost" value={formatMoney(orderSummary.materialCost)} helper="Completed manufacturing value" icon={Factory} />
         </div>
+      ) : null}
 
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList>
-            <TabsTrigger value="orders">Manufacturing Orders</TabsTrigger>
-            <TabsTrigger value="boms">Bills of Material</TabsTrigger>
-          </TabsList>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="border bg-white dark:border-slate-700 dark:bg-slate-900">
+          <TabsTrigger value="orders">Manufacturing Orders</TabsTrigger>
+          <TabsTrigger value="boms">Bills of Material</TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="boms">
-            <Card>
-              <CardContent className="space-y-4 p-4">
-                <div className="grid gap-3 md:grid-cols-[1fr_220px]">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input value={bomSearch} onChange={(event) => { setBomSearch(event.target.value); setBomPagination((p) => ({ ...p, page: 1 })); }} placeholder="Search BOM, finished product or SKU" className="pl-9" />
-                  </div>
-                  <Select value={bomStatus} onValueChange={(value) => { setBomStatus(value); setBomPagination((p) => ({ ...p, page: 1 })); }}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{BOM_STATUSES.map((item) => <SelectItem key={item} value={item}>{formatStatus(item)}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-                <div className="overflow-x-auto rounded-md border">
-                  <Table>
-                    <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Finished Product</TableHead><TableHead>Version</TableHead><TableHead>Yield</TableHead><TableHead>Components</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
-                    <TableBody>
-                      {bomLoading ? <TableRow><TableCell colSpan={7} className="h-28 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow> : bomRows.length ? bomRows.map((row) => (
-                        <TableRow key={row.id}>
-                          <TableCell><div className="font-medium">{row.code}</div><div className="text-xs text-muted-foreground">{row.name}</div></TableCell>
-                          <TableCell><div>{row.finishedProduct?.name || "—"}</div><div className="text-xs text-muted-foreground">{row.finishedProduct?.sku || ""}</div></TableCell>
-                          <TableCell>v{row.version}</TableCell><TableCell>{row.yieldQuantity}</TableCell><TableCell>{row.items?.length || 0}</TableCell><TableCell><StatusBadge status={row.status} /></TableCell>
-                          <TableCell><div className="flex justify-end gap-1">
-                            {canManageBom && row.status === "DRAFT" ? <Button size="icon" variant="ghost" onClick={() => openEditBom(row.id)} disabled={actionLoading === `bom-edit:${row.id}`}><FilePenLine className="h-4 w-4" /></Button> : null}
-                            {canManageBom && ["DRAFT", "INACTIVE"].includes(row.status) ? <Button size="icon" variant="ghost" onClick={() => runBomAction("activate", row)}><CheckCircle2 className="h-4 w-4 text-emerald-600" /></Button> : null}
-                            {canManageBom && row.status !== "ARCHIVED" ? <Button size="icon" variant="ghost" onClick={() => runBomAction("archive", row)}><Archive className="h-4 w-4" /></Button> : null}
-                            {canManageBom && row.status === "DRAFT" ? <Button size="icon" variant="ghost" onClick={() => runBomAction("delete", row)}><Trash2 className="h-4 w-4 text-red-600" /></Button> : null}
-                          </div></TableCell>
-                        </TableRow>
-                      )) : <TableRow><TableCell colSpan={7} className="h-28 text-center text-muted-foreground">No BOM revisions found.</TableCell></TableRow>}
-                    </TableBody>
-                  </Table>
-                </div>
-                <Pagination pagination={bomPagination} setPagination={setBomPagination} />
-              </CardContent>
-            </Card>
-          </TabsContent>
+        <TabsContent value="boms" className="mt-3 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-900">
+            <div className="relative min-w-[260px] flex-1">
+              <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={bomSearch}
+                onChange={(event) => {
+                  setBomSearch(event.target.value);
+                  setBomPagination((previous) => ({ ...previous, page: 1 }));
+                }}
+                placeholder="Search BOM, finished product or SKU"
+                className="max-w-xl pl-8 dark:bg-slate-950"
+              />
+            </div>
+            <Select
+              value={bomStatus}
+              onValueChange={(value) => {
+                setBomStatus(value);
+                setBomPagination((previous) => ({ ...previous, page: 1 }));
+              }}
+            >
+              <SelectTrigger className="w-44 dark:bg-slate-950">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BOM_STATUSES.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item === "ALL" ? "All Status" : formatStatus(item)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-          <TabsContent value="orders">
-            <Card>
-              <CardContent className="space-y-4 p-4">
-                <div className="grid gap-3 md:grid-cols-[1fr_220px]">
-                  <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input value={orderSearch} onChange={(event) => { setOrderSearch(event.target.value); setOrderPagination((p) => ({ ...p, page: 1 })); }} placeholder="Search order, BOM, batch, product or SKU" className="pl-9" /></div>
-                  <Select value={orderStatus} onValueChange={(value) => { setOrderStatus(value); setOrderPagination((p) => ({ ...p, page: 1 })); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{ORDER_STATUSES.map((item) => <SelectItem key={item} value={item}>{formatStatus(item)}</SelectItem>)}</SelectContent></Select>
-                </div>
-                <div className="overflow-x-auto rounded-md border">
-                  <Table>
-                    <TableHeader><TableRow><TableHead>Order</TableHead><TableHead>Finished Product</TableHead><TableHead>BOM</TableHead><TableHead>Location</TableHead><TableHead>Plan / Done</TableHead><TableHead className="text-right">Cost</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
-                    <TableBody>
-                      {orderLoading ? <TableRow><TableCell colSpan={8} className="h-28 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow> : orderRows.length ? orderRows.map((row) => (
-                        <TableRow key={row.id}>
-                          <TableCell><div className="font-medium">{row.orderNo}</div><div className="text-xs text-muted-foreground">{formatDate(row.createdAt)}</div></TableCell>
-                          <TableCell><div>{row.finishedProduct?.name || "—"}</div><div className="text-xs text-muted-foreground">{row.outputBatchNo || "Batch pending"}</div></TableCell>
-                          <TableCell>{row.bom?.code} v{row.bom?.version}</TableCell><TableCell>{row.warehouse?.name || row.store?.name || "—"}</TableCell><TableCell>{row.plannedQuantity} / {row.completedQuantity}</TableCell><TableCell className="text-right">{formatMoney(row.totalMaterialCost)}</TableCell><TableCell><StatusBadge status={row.status} /></TableCell>
-                          <TableCell><div className="flex justify-end gap-1">
-                            <Button size="icon" variant="ghost" onClick={() => openDetail(row.id)}><Eye className="h-4 w-4" /></Button>
-                            <Button size="icon" variant="ghost" onClick={() => runExport(row, "xlsx")}><Download className="h-4 w-4" /></Button>
-                            {canManageOrder && row.status === "DRAFT" ? <Button size="icon" variant="ghost" title="Release Order" aria-label="Release Order" onClick={() => runRelease(row)} disabled={actionLoading === `release:${row.id}`}><Play className="h-4 w-4 text-blue-600" /></Button> : null}
-                            {canComplete && row.status === "RELEASED" ? <Button size="icon" variant="ghost" title="Complete & Post" aria-label="Complete & Post" onClick={() => openComplete(row)}><PackageCheck className="h-4 w-4 text-emerald-600" /></Button> : null}
-                            {canManageOrder && ["DRAFT", "RELEASED"].includes(row.status) ? <Button size="icon" variant="ghost" onClick={() => { setCancelTarget(row); setCancelNote(""); setCancelOpen(true); }}><XCircle className="h-4 w-4 text-orange-600" /></Button> : null}
-                            {canManageOrder && row.status === "DRAFT" ? <Button size="icon" variant="ghost" onClick={() => runDeleteOrder(row)}><Trash2 className="h-4 w-4 text-red-600" /></Button> : null}
-                          </div></TableCell>
-                        </TableRow>
-                      )) : <TableRow><TableCell colSpan={8} className="h-28 text-center text-muted-foreground">No manufacturing orders found.</TableCell></TableRow>}
-                    </TableBody>
-                  </Table>
-                </div>
-                <Pagination pagination={orderPagination} setPagination={setOrderPagination} />
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </main>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-slate-200 dark:bg-slate-800">
+                  <TableHead>Code</TableHead>
+                  <TableHead>Finished Product</TableHead>
+                  <TableHead>Version</TableHead>
+                  <TableHead>Yield</TableHead>
+                  <TableHead>Components</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-16 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {bomLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center">
+                      <div className="inline-flex items-center gap-2 text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Loading bills of material...
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : bomRows.length ? (
+                  bomRows.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell>
+                        <div className="font-medium">{row.code}</div>
+                        <div className="text-xs text-muted-foreground">{row.name}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div>{row.finishedProduct?.name || "—"}</div>
+                        <div className="text-xs text-muted-foreground">{row.finishedProduct?.sku || ""}</div>
+                      </TableCell>
+                      <TableCell>v{row.version}</TableCell>
+                      <TableCell>{row.yieldQuantity}</TableCell>
+                      <TableCell>{row.items?.length || 0}</TableCell>
+                      <TableCell><StatusBadge status={row.status} /></TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              aria-label={`Actions for ${row.code}`}
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-44">
+                            {canManageBom && row.status === "DRAFT" ? (
+                              <DropdownMenuItem
+                                forceVisible
+                                disabled={actionLoading === `bom-edit:${row.id}`}
+                                onClick={() => openEditBom(row.id)}
+                              >
+                                <FilePenLine className="h-4 w-4" /> Edit
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canManageBom && ["DRAFT", "INACTIVE"].includes(row.status) ? (
+                              <DropdownMenuItem
+                                forceVisible
+                                onClick={() => runBomAction("activate", row)}
+                              >
+                                <CheckCircle2 className="h-4 w-4" /> Activate
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canManageBom && row.status !== "ARCHIVED" ? (
+                              <DropdownMenuItem
+                                forceVisible
+                                onClick={() => runBomAction("archive", row)}
+                              >
+                                <Archive className="h-4 w-4" /> Archive
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canManageBom && row.status === "DRAFT" ? (
+                              <DropdownMenuItem
+                                forceVisible
+                                variant="destructive"
+                                onClick={() => runBomAction("delete", row)}
+                              >
+                                <Trash2 className="h-4 w-4" /> Delete
+                              </DropdownMenuItem>
+                            ) : null}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                      No BOM revisions found.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          <Pagination pagination={bomPagination} setPagination={setBomPagination} />
+        </TabsContent>
+
+        <TabsContent value="orders" className="mt-3 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-900">
+            <div className="relative min-w-[260px] flex-1">
+              <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={orderSearch}
+                onChange={(event) => {
+                  setOrderSearch(event.target.value);
+                  setOrderPagination((previous) => ({ ...previous, page: 1 }));
+                }}
+                placeholder="Search order, BOM, batch, product or SKU"
+                className="max-w-xl pl-8 dark:bg-slate-950"
+              />
+            </div>
+            <Select
+              value={orderStatus}
+              onValueChange={(value) => {
+                setOrderStatus(value);
+                setOrderPagination((previous) => ({ ...previous, page: 1 }));
+              }}
+            >
+              <SelectTrigger className="w-44 dark:bg-slate-950">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ORDER_STATUSES.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item === "ALL" ? "All Status" : formatStatus(item)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-slate-200 dark:bg-slate-800">
+                  <TableHead>Order</TableHead>
+                  <TableHead>Finished Product</TableHead>
+                  <TableHead>BOM</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Plan / Done</TableHead>
+                  <TableHead className="text-right">Cost</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-16 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {orderLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="h-24 text-center">
+                      <div className="inline-flex items-center gap-2 text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Loading manufacturing orders...
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : orderRows.length ? (
+                  orderRows.map((row) => (
+                    <TableRow key={row.id}>
+                      <TableCell>
+                        <div className="font-medium">{row.orderNo}</div>
+                        <div className="text-xs text-muted-foreground">{formatDate(row.createdAt)}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div>{row.finishedProduct?.name || "—"}</div>
+                        <div className="text-xs text-muted-foreground">{row.outputBatchNo || "Batch pending"}</div>
+                      </TableCell>
+                      <TableCell>{row.bom?.code} v{row.bom?.version}</TableCell>
+                      <TableCell>{row.warehouse?.name || row.store?.name || "—"}</TableCell>
+                      <TableCell>{row.plannedQuantity} / {row.completedQuantity}</TableCell>
+                      <TableCell className="text-right">{formatMoney(row.totalMaterialCost)}</TableCell>
+                      <TableCell><StatusBadge status={row.status} /></TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              aria-label={`Actions for ${row.orderNo}`}
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem forceVisible onClick={() => openDetail(row.id)}>
+                              <Eye className="h-4 w-4" /> View
+                            </DropdownMenuItem>
+                            <DropdownMenuItem forceVisible onClick={() => runExport(row, "xlsx")}>
+                              <Download className="h-4 w-4" /> Export XLSX
+                            </DropdownMenuItem>
+                            {canManageOrder && row.status === "DRAFT" ? (
+                              <DropdownMenuItem
+                                forceVisible
+                                disabled={actionLoading === `release:${row.id}`}
+                                onClick={() => runRelease(row)}
+                              >
+                                <Play className="h-4 w-4" /> Release Order
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canComplete && row.status === "RELEASED" ? (
+                              <DropdownMenuItem forceVisible onClick={() => openComplete(row)}>
+                                <PackageCheck className="h-4 w-4" /> Complete & Post
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canManageOrder && ["DRAFT", "RELEASED"].includes(row.status) ? (
+                              <DropdownMenuItem
+                                forceVisible
+                                onClick={() => {
+                                  setCancelTarget(row);
+                                  setCancelNote("");
+                                  setCancelOpen(true);
+                                }}
+                              >
+                                <XCircle className="h-4 w-4" /> Cancel Order
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canManageOrder && row.status === "DRAFT" ? (
+                              <DropdownMenuItem
+                                forceVisible
+                                variant="destructive"
+                                onClick={() => runDeleteOrder(row)}
+                              >
+                                <Trash2 className="h-4 w-4" /> Delete
+                              </DropdownMenuItem>
+                            ) : null}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                      No manufacturing orders found.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          <Pagination pagination={orderPagination} setPagination={setOrderPagination} />
+        </TabsContent>
+      </Tabs>
       <Footer />
 
       <BomDialog open={bomOpen} setOpen={setBomOpen} form={bomForm} setForm={setBomForm} products={options.products || []} productMap={productMap} editing={Boolean(bomEditingId)} saving={saving} submit={submitBom} />
@@ -637,8 +898,113 @@ export default function Manufacturing() {
   );
 }
 
+function getPageItems(currentPage, totalPages) {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const items = [1];
+  if (currentPage > 3) items.push("start-ellipsis");
+
+  for (
+    let page = Math.max(2, currentPage - 1);
+    page <= Math.min(totalPages - 1, currentPage + 1);
+    page += 1
+  ) {
+    items.push(page);
+  }
+
+  if (currentPage < totalPages - 2) items.push("end-ellipsis");
+  items.push(totalPages);
+  return items;
+}
+
 function Pagination({ pagination, setPagination }) {
-  return <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{pagination.total} record{pagination.total === 1 ? "" : "s"}</span><div className="flex items-center gap-2"><Button size="sm" variant="outline" disabled={pagination.page <= 1} onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}>Previous</Button><span>Page {pagination.page} of {pagination.totalPages}</span><Button size="sm" variant="outline" disabled={pagination.page >= pagination.totalPages} onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}>Next</Button></div></div>;
+  const currentPage = Math.max(1, Number(pagination.page || 1));
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
+  const pageItems = getPageItems(currentPage, totalPages);
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center text-sm text-muted-foreground">
+        <span>Rows per page:</span>
+        <Select
+          value={String(pagination.limit || 10)}
+          onValueChange={(value) =>
+            setPagination((previous) => ({
+              ...previous,
+              page: 1,
+              limit: Number(value),
+            }))
+          }
+        >
+          <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="10">10</SelectItem>
+            <SelectItem value="25">25</SelectItem>
+            <SelectItem value="50">50</SelectItem>
+            <SelectItem value="100">100</SelectItem>
+          </SelectContent>
+        </Select>
+        <span className="ml-3">{pagination.total || 0} total</span>
+      </div>
+
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={currentPage <= 1}
+          onClick={() =>
+            setPagination((previous) => ({
+              ...previous,
+              page: Math.max(1, previous.page - 1),
+            }))
+          }
+        >
+          Prev
+        </Button>
+
+        {pageItems.map((item) =>
+          typeof item === "number" ? (
+            <Button
+              key={item}
+              size="sm"
+              className={
+                item === currentPage
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "bg-white text-slate-800 hover:bg-slate-100 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
+              }
+              onClick={() =>
+                setPagination((previous) => ({ ...previous, page: item }))
+              }
+            >
+              {item}
+            </Button>
+          ) : (
+            <Button key={item} variant="ghost" size="sm" disabled>
+              ...
+            </Button>
+          )
+        )}
+
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={currentPage >= totalPages}
+          onClick={() =>
+            setPagination((previous) => ({
+              ...previous,
+              page: Math.min(totalPages, previous.page + 1),
+            }))
+          }
+        >
+          Next
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 function BomDialog({ open, setOpen, form, setForm, products, productMap, editing, saving, submit }) {

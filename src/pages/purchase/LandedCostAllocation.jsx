@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Calculator,
+  ChevronDown,
+  ChevronUp,
   CircleDollarSign,
   Download,
   Eye,
   FilePenLine,
   Loader2,
+  MoreHorizontal,
   PackageCheck,
   Plus,
   RefreshCw,
@@ -33,6 +36,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -189,7 +198,7 @@ function StatusBadge({ status }) {
 
 function SummaryCard({ label, value, helper, icon: Icon }) {
   return (
-    <Card className="gap-2 py-4">
+    <Card className="gap-2 border-slate-200 py-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <CardHeader className="flex flex-row items-center justify-between px-4 py-0">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {label}
@@ -201,6 +210,115 @@ function SummaryCard({ label, value, helper, icon: Icon }) {
         <p className="mt-1 text-xs text-muted-foreground">{helper}</p>
       </CardContent>
     </Card>
+  );
+}
+
+function getPageItems(currentPage, totalPages) {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const items = [1];
+  if (currentPage > 3) items.push("start-ellipsis");
+
+  for (
+    let page = Math.max(2, currentPage - 1);
+    page <= Math.min(totalPages - 1, currentPage + 1);
+    page += 1
+  ) {
+    items.push(page);
+  }
+
+  if (currentPage < totalPages - 2) items.push("end-ellipsis");
+  items.push(totalPages);
+  return items;
+}
+
+function Pagination({ pagination, setPagination }) {
+  const currentPage = Math.max(1, Number(pagination.page || 1));
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
+  const pageItems = getPageItems(currentPage, totalPages);
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center text-sm text-muted-foreground">
+        <span>Rows per page:</span>
+        <Select
+          value={String(pagination.limit || 10)}
+          onValueChange={(value) =>
+            setPagination((previous) => ({
+              ...previous,
+              page: 1,
+              limit: Number(value),
+            }))
+          }
+        >
+          <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="10">10</SelectItem>
+            <SelectItem value="25">25</SelectItem>
+            <SelectItem value="50">50</SelectItem>
+            <SelectItem value="100">100</SelectItem>
+          </SelectContent>
+        </Select>
+        <span className="ml-3">{pagination.total || 0} total</span>
+      </div>
+
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={currentPage <= 1}
+          onClick={() =>
+            setPagination((previous) => ({
+              ...previous,
+              page: Math.max(1, previous.page - 1),
+            }))
+          }
+        >
+          Prev
+        </Button>
+
+        {pageItems.map((item) =>
+          typeof item === "number" ? (
+            <Button
+              key={item}
+              size="sm"
+              className={
+                item === currentPage
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "bg-white text-slate-800 hover:bg-slate-100 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
+              }
+              onClick={() =>
+                setPagination((previous) => ({ ...previous, page: item }))
+              }
+            >
+              {item}
+            </Button>
+          ) : (
+            <Button key={item} variant="ghost" size="sm" disabled>
+              ...
+            </Button>
+          )
+        )}
+
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={currentPage >= totalPages}
+          onClick={() =>
+            setPagination((previous) => ({
+              ...previous,
+              page: Math.min(totalPages, previous.page + 1),
+            }))
+          }
+        >
+          Next
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -222,6 +340,7 @@ export default function LandedCostAllocation() {
   const [purchaseFilter, setPurchaseFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [summaryVisible, setSummaryVisible] = useState(true);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState("");
@@ -646,33 +765,60 @@ export default function LandedCostAllocation() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <ProductHeader title="Landed Cost Allocation" />
-      <main className="flex-1 space-y-5 p-4 md:p-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold">Landed Cost Allocation</h1>
-            <p className="text-sm text-muted-foreground">
-              Capitalize freight, customs, insurance, transport, handling and other costs into inventory batches.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <ProductsDate />
-            <Button
-              variant="outline"
-              onClick={() => setRefreshVersion((value) => value + 1)}
-            >
-              <RefreshCw className="mr-2 h-4 w-4" /> Refresh
-            </Button>
-            {canManage ? (
-              <Button onClick={openCreate}>
-                <Plus className="mr-2 h-4 w-4" /> New Landed Cost
-              </Button>
-            ) : null}
-          </div>
-        </div>
+    <div className="space-y-4">
+      <ProductsDate />
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <ProductHeader
+          title="Landed Cost Allocation"
+          breadcrumbs={[
+            { label: "Dashboard" },
+            { label: "Landed Cost Allocation", active: true },
+          ]}
+        />
+
+        <div className="flex flex-wrap items-center gap-2 pt-2">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 rounded-md border-slate-200 bg-white shadow-sm hover:bg-slate-50 dark:bg-slate-800"
+            onClick={() => setRefreshVersion((value) => value + 1)}
+            title="Refresh"
+            aria-label="Refresh landed costs"
+          >
+            <RefreshCw className="h-5 w-5 text-slate-700 dark:text-slate-300" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 rounded-md border-slate-200 bg-white shadow-sm hover:bg-slate-50 dark:bg-slate-800"
+            onClick={() => setSummaryVisible((visible) => !visible)}
+            title={summaryVisible ? "Hide summary" : "Show summary"}
+            aria-label={summaryVisible ? "Hide summary" : "Show summary"}
+            aria-expanded={summaryVisible}
+          >
+            {summaryVisible ? (
+              <ChevronUp className="h-5 w-5 text-slate-700 dark:text-slate-300" />
+            ) : (
+              <ChevronDown className="h-5 w-5 text-slate-700 dark:text-slate-300" />
+            )}
+          </Button>
+
+          {canManage ? (
+            <Button
+              size="sm"
+              className="h-10 rounded-md bg-[#0b5ed7] px-4 font-semibold text-white hover:bg-[#0a58ca]"
+              onClick={openCreate}
+            >
+              <Plus className="mr-2 h-4 w-4" /> New Landed Cost
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {summaryVisible ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <SummaryCard
             label="Filtered Total"
             value={formatMoney(summary.totalCost)}
@@ -704,172 +850,169 @@ export default function LandedCostAllocation() {
             icon={CircleDollarSign}
           />
         </div>
+      ) : null}
 
-        <Card>
-          <CardContent className="space-y-4 p-4">
-            <div className="grid gap-3 lg:grid-cols-[1fr_200px_260px]">
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPagination((previous) => ({ ...previous, page: 1 }));
-                  }}
-                  placeholder="Search reference, purchase, supplier or vendor"
-                  className="pl-9"
-                />
-              </div>
-              <Select
-                value={status}
-                onValueChange={(value) => {
-                  setStatus(value);
-                  setPagination((previous) => ({ ...previous, page: 1 }));
-                }}
-              >
-                <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((item) => (
-                    <SelectItem key={item} value={item}>{formatStatus(item)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={purchaseFilter}
-                onValueChange={(value) => {
-                  setPurchaseFilter(value);
-                  setPagination((previous) => ({ ...previous, page: 1 }));
-                }}
-              >
-                <SelectTrigger><SelectValue placeholder="Purchase" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Purchases</SelectItem>
-                  {(options.purchases || []).map((purchase) => (
-                    <SelectItem key={purchase.id} value={purchase.id}>
-                      {purchase.referenceNo} — {purchase.supplier?.name || "No supplier"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-900">
+        <div className="relative min-w-[260px] flex-1">
+          <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPagination((previous) => ({ ...previous, page: 1 }));
+            }}
+            placeholder="Search reference, purchase, supplier or vendor"
+            className="max-w-xl pl-8 dark:bg-slate-950"
+          />
+        </div>
 
-            <div className="overflow-x-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Reference</TableHead>
-                    <TableHead>Purchase</TableHead>
-                    <TableHead>Vendor</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Charges</TableHead>
-                    <TableHead className="text-right">Total Cost</TableHead>
-                    <TableHead className="text-right">Inventory Increase</TableHead>
-                    <TableHead className="text-right">Expense</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loading ? (
-                    <TableRow>
-                      <TableCell colSpan={10} className="h-28 text-center">
-                        <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-                      </TableCell>
-                    </TableRow>
-                  ) : rows.length ? (
-                    rows.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell className="font-medium">{row.referenceNo}</TableCell>
-                        <TableCell>
-                          <div>{row.purchase?.referenceNo || "—"}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {row.purchase?.supplier?.name || "No supplier"}
-                          </div>
-                        </TableCell>
-                        <TableCell>{row.vendorName || "—"}</TableCell>
-                        <TableCell>{formatDate(row.effectiveDate)}</TableCell>
-                        <TableCell>{row._count?.charges || 0}</TableCell>
-                        <TableCell className="text-right">{formatMoney(row.totalCost)}</TableCell>
-                        <TableCell className="text-right">{formatMoney(row.inventoryIncrease)}</TableCell>
-                        <TableCell className="text-right">{formatMoney(row.expenseRecognized)}</TableCell>
-                        <TableCell><StatusBadge status={row.status} /></TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-1">
-                            <Button size="icon" variant="ghost" onClick={() => openDetail(row.id)}>
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            {canManage && row.status === "DRAFT" ? (
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                disabled={actionLoading === `edit:${row.id}`}
-                                onClick={() => openEdit(row.id)}
-                              >
-                                <FilePenLine className="h-4 w-4" />
-                              </Button>
-                            ) : null}
-                            {canPost && row.status === "DRAFT" ? (
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                disabled={actionLoading === `post:${row.id}`}
-                                onClick={() => runPost(row.id)}
-                              >
-                                <Send className="h-4 w-4" />
-                              </Button>
-                            ) : null}
-                            {canManage && row.status === "DRAFT" ? (
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                disabled={actionLoading === `delete:${row.id}`}
-                                onClick={() => runDelete(row.id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-red-600" />
-                              </Button>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={9} className="h-28 text-center text-muted-foreground">
-                        No landed costs found.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={status}
+            onValueChange={(value) => {
+              setStatus(value);
+              setPagination((previous) => ({ ...previous, page: 1 }));
+            }}
+          >
+            <SelectTrigger className="w-44 dark:bg-slate-950">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item === "ALL" ? "All Status" : formatStatus(item)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">
-                {pagination.total} record{pagination.total === 1 ? "" : "s"}
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={pagination.page <= 1}
-                  onClick={() => setPagination((previous) => ({ ...previous, page: previous.page - 1 }))}
-                >
-                  Previous
-                </Button>
-                <span>Page {pagination.page} of {pagination.totalPages}</span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={pagination.page >= pagination.totalPages}
-                  onClick={() => setPagination((previous) => ({ ...previous, page: previous.page + 1 }))}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </main>
+          <Select
+            value={purchaseFilter}
+            onValueChange={(value) => {
+              setPurchaseFilter(value);
+              setPagination((previous) => ({ ...previous, page: 1 }));
+            }}
+          >
+            <SelectTrigger className="w-64 dark:bg-slate-950">
+              <SelectValue placeholder="Purchase" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Purchases</SelectItem>
+              {(options.purchases || []).map((purchase) => (
+                <SelectItem key={purchase.id} value={purchase.id}>
+                  {purchase.referenceNo} — {purchase.supplier?.name || "No supplier"}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-slate-200 dark:bg-slate-800">
+              <TableHead>Reference</TableHead>
+              <TableHead>Purchase</TableHead>
+              <TableHead>Vendor</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead>Charges</TableHead>
+              <TableHead className="text-right">Total Cost</TableHead>
+              <TableHead className="text-right">Inventory Increase</TableHead>
+              <TableHead className="text-right">Expense</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="w-16 text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={10} className="h-24 text-center">
+                  <div className="inline-flex items-center gap-2 text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading landed costs...
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : rows.length ? (
+              rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell className="font-medium">{row.referenceNo}</TableCell>
+                  <TableCell>
+                    <div>{row.purchase?.referenceNo || "—"}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {row.purchase?.supplier?.name || "No supplier"}
+                    </div>
+                  </TableCell>
+                  <TableCell>{row.vendorName || "—"}</TableCell>
+                  <TableCell>{formatDate(row.effectiveDate)}</TableCell>
+                  <TableCell>{row._count?.charges || 0}</TableCell>
+                  <TableCell className="text-right">{formatMoney(row.totalCost)}</TableCell>
+                  <TableCell className="text-right">{formatMoney(row.inventoryIncrease)}</TableCell>
+                  <TableCell className="text-right">{formatMoney(row.expenseRecognized)}</TableCell>
+                  <TableCell><StatusBadge status={row.status} /></TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          aria-label={`Actions for ${row.referenceNo}`}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem forceVisible onClick={() => openDetail(row.id)}>
+                          <Eye className="h-4 w-4" /> View
+                        </DropdownMenuItem>
+                        {canManage && row.status === "DRAFT" ? (
+                          <DropdownMenuItem
+                            forceVisible
+                            disabled={actionLoading === `edit:${row.id}`}
+                            onClick={() => openEdit(row.id)}
+                          >
+                            <FilePenLine className="h-4 w-4" /> Edit
+                          </DropdownMenuItem>
+                        ) : null}
+                        {canPost && row.status === "DRAFT" ? (
+                          <DropdownMenuItem
+                            forceVisible
+                            disabled={actionLoading === `post:${row.id}`}
+                            onClick={() => runPost(row.id)}
+                          >
+                            <Send className="h-4 w-4" /> Post
+                          </DropdownMenuItem>
+                        ) : null}
+                        {canManage && row.status === "DRAFT" ? (
+                          <DropdownMenuItem
+                            forceVisible
+                            variant="destructive"
+                            disabled={actionLoading === `delete:${row.id}`}
+                            onClick={() => runDelete(row.id)}
+                          >
+                            <Trash2 className="h-4 w-4" /> Delete
+                          </DropdownMenuItem>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
+                  No landed costs found.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Pagination pagination={pagination} setPagination={setPagination} />
       <Footer />
 
       <Dialog open={formOpen} onOpenChange={(open) => !saving && setFormOpen(open)}>
