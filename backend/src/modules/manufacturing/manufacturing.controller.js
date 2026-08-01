@@ -221,6 +221,33 @@ const completeManufacturingOrder = async (req, res, next) => {
   }
 };
 
+const reverseManufacturingCompletion = async (req, res, next) => {
+  try {
+    const result = await service.reverseCompletion({
+      companyId: req.user.companyId,
+      userId: req.user.id,
+      id: req.params.id,
+      completionId: req.params.completionId,
+      payload: {
+        ...req.body,
+        requestId:
+          req.body?.requestId ||
+          req.get?.("Idempotency-Key") ||
+          req.headers?.["idempotency-key"],
+      },
+    });
+    send(
+      res,
+      result,
+      result.duplicate
+        ? "Manufacturing reversal request was already processed"
+        : "Manufacturing production run reversed"
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
 const cancelManufacturingOrder = async (req, res, next) => {
   try {
     const result = await service.cancelOrder({
@@ -319,6 +346,7 @@ module.exports = {
   createManufacturingOrder,
   releaseManufacturingOrder,
   completeManufacturingOrder,
+  reverseManufacturingCompletion,
   cancelManufacturingOrder,
   deleteManufacturingOrder,
   exportManufacturingOrder,

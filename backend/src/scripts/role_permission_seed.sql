@@ -102,6 +102,7 @@ VALUES
   ('manufacturing', 'bom.manage', 'manufacturing.bom.manage', 'Create and manage bill of material revisions'),
   ('manufacturing', 'order.manage', 'manufacturing.order.manage', 'Create, release and cancel manufacturing orders'),
   ('manufacturing', 'complete', 'manufacturing.complete', 'Complete manufacturing orders and post inventory'),
+  ('manufacturing', 'reverse', 'manufacturing.reverse', 'Reverse the latest unchanged manufacturing production run'),
 
   ('reports', 'view', 'reports.view', 'View reports'),
   ('reports', 'export', 'reports.export', 'Export reports'),
@@ -176,7 +177,7 @@ BEGIN
           'sales.view','sales.create','sales.update','sales.delete','pos.view','pos.create',
           'purchases.view','purchases.create','purchases.update','purchases.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post',
           'stock.view','stock.update','stock.adjust','stock.transfer','stock.delete','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
-          'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete',
+          'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse',
           'reports.view','reports.export',
           'promo.view','promo.create','promo.update','promo.delete',
           'finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage',
@@ -189,7 +190,7 @@ BEGIN
           'customers.view','customers.create','customers.update','billers.view','suppliers.view','suppliers.create','suppliers.update',
           'sales.view','sales.create','sales.update','pos.view','pos.create',
           'purchases.view','purchases.create','purchases.update','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
-          'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete',
+          'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse',
           'reports.view','reports.export','promo.view','promo.update'
         ]::TEXT[]),
         ('cashier', ARRAY[
@@ -197,7 +198,7 @@ BEGIN
         ]::TEXT[]),
         ('inventory-manager', ARRAY[
           'dashboard.view','products.view','products.create','products.update','categories.view','brands.view','units.view','warranties.view',
-          'stores.view','warehouses.view','suppliers.view','purchases.landed-cost.view','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','reports.view','reports.export'
+          'stores.view','warehouses.view','suppliers.view','purchases.landed-cost.view','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse','reports.view','reports.export'
         ]::TEXT[]),
         ('purchase-manager', ARRAY[
           'dashboard.view','purchases.view','purchases.create','purchases.update','purchases.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','suppliers.view','suppliers.create','suppliers.update','suppliers.delete','products.view','warehouses.view','manufacturing.view','reports.view','reports.export'

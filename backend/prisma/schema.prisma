@@ -98,6 +98,8 @@ enum StockMovementType {
   EXPIRED
   MANUFACTURING_IN
   MANUFACTURING_OUT
+  MANUFACTURING_REVERSAL_IN
+  MANUFACTURING_REVERSAL_OUT
 }
 
 enum StockCountStatus {
@@ -452,6 +454,7 @@ model User {
   manufacturingOrdersCompleted ManufacturingOrder[]             @relation("ManufacturingOrderCompletedBy")
   manufacturingOrdersCancelled ManufacturingOrder[]             @relation("ManufacturingOrderCancelledBy")
   manufacturingCompletions     ManufacturingCompletion[]         @relation("ManufacturingCompletionCompletedBy")
+  manufacturingCompletionsReversed ManufacturingCompletion[]     @relation("ManufacturingCompletionReversedBy")
   manufacturingEvents          ManufacturingEvent[]             @relation("ManufacturingEventActor")
   expensesCreated               Expense[]                       @relation("ExpenseCreatedBy")
   incomesCreated                Income[]                        @relation("IncomeCreatedBy")
@@ -1702,19 +1705,31 @@ model ManufacturingCompletion {
   statusAfter          ManufacturingOrderStatus
   manufacturedDate     DateTime
   expiryDate           DateTime?
+  outputBatchQuantityAfter Int?
+  outputBatchCostAfter Decimal?                 @db.Decimal(12, 2)
+  finishedProductQuantityAfter Int?
+  finishedProductCostAfter Decimal?             @db.Decimal(12, 2)
   completedById        String?
   completedAt          DateTime                 @default(now())
+  reversalRequestId    String?
+  reversalRequestHash  String?
+  reversalReason       String?
+  reversedById         String?
+  reversedAt           DateTime?
 
   company            Company                           @relation(fields: [companyId], references: [id], onDelete: Cascade)
   manufacturingOrder ManufacturingOrder                @relation(fields: [manufacturingOrderId], references: [id], onDelete: Restrict)
   productBatch       ProductBatch                      @relation(fields: [productBatchId], references: [id], onDelete: Restrict)
   completedBy        User?                             @relation("ManufacturingCompletionCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  reversedBy         User?                             @relation("ManufacturingCompletionReversedBy", fields: [reversedById], references: [id], onDelete: SetNull)
   materials          ManufacturingCompletionMaterial[]
 
   @@unique([companyId, requestId])
+  @@unique([companyId, reversalRequestId])
   @@unique([manufacturingOrderId, sequence])
   @@index([companyId, manufacturingOrderId, completedAt])
   @@index([companyId, productBatchId, completedAt])
+  @@index([companyId, reversedAt])
 }
 
 model ManufacturingCompletionMaterial {
@@ -1725,6 +1740,9 @@ model ManufacturingCompletionMaterial {
   quantity                  Int
   unitCost                  Decimal  @db.Decimal(14, 4)
   totalCost                 Decimal  @db.Decimal(14, 2)
+  batchQuantityAfter        Int?
+  batchCostAfter            Decimal? @db.Decimal(12, 2)
+  productQuantityAfter      Int?
   createdAt                 DateTime @default(now())
 
   company                 Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)

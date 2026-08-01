@@ -18,6 +18,9 @@ const migrationSource = read(
 const partialMigrationSource = read(
   "backend/prisma/migrations/20260801090000_add_partial_manufacturing_completions/migration.sql"
 );
+const reversalMigrationSource = read(
+  "backend/prisma/migrations/20260801130000_add_manufacturing_run_reversal/migration.sql"
+);
 const routeSource = read("backend/src/modules/manufacturing/manufacturing.routes.js");
 const controllerSource = read(
   "backend/src/modules/manufacturing/manufacturing.controller.js"
@@ -87,6 +90,25 @@ test("Phase 14D persists immutable completion runs and exact material snapshots"
   assert.match(partialMigrationSource, /ON DELETE RESTRICT/);
 });
 
+test("Phase 14E stores immutable and idempotent production-run reversals", () => {
+  assert.match(schemaSource, /MANUFACTURING_REVERSAL_IN/);
+  assert.match(schemaSource, /MANUFACTURING_REVERSAL_OUT/);
+  assert.match(schemaSource, /reversalRequestId\s+String\?/);
+  assert.match(schemaSource, /reversalRequestHash\s+String\?/);
+  assert.match(schemaSource, /reversalReason\s+String\?/);
+  assert.match(schemaSource, /reversedAt\s+DateTime\?/);
+  assert.match(schemaSource, /outputBatchQuantityAfter\s+Int\?/);
+  assert.match(schemaSource, /finishedProductCostAfter\s+Decimal\?/);
+  assert.match(schemaSource, /batchQuantityAfter\s+Int\?/);
+  assert.match(schemaSource, /productQuantityAfter\s+Int\?/);
+  assert.match(schemaSource, /@@unique\(\[companyId, reversalRequestId\]\)/);
+  assert.match(reversalMigrationSource, /ManufacturingCompletion_post_state_check/);
+  assert.match(reversalMigrationSource, /ManufacturingCompletionMaterial_post_state_check/);
+  assert.match(reversalMigrationSource, /ManufacturingCompletion_reversal_state_check/);
+  assert.match(reversalMigrationSource, /ManufacturingCompletion_reversedById_fkey/);
+  assert.match(reversalMigrationSource, /manufacturing\.reverse/);
+});
+
 test("permissions and routes separate viewing, BOM management, order management and completion", () => {
   for (const permission of [
     "manufacturing.view",
@@ -98,10 +120,14 @@ test("permissions and routes separate viewing, BOM management, order management 
     assert.match(seedSource, new RegExp(permission.replaceAll(".", "\\.")));
     assert.match(roleSeedSource, new RegExp(permission.replaceAll(".", "\\.")));
   }
+  assert.match(reversalMigrationSource, /manufacturing\.reverse/);
+  assert.match(seedSource, /manufacturing\.reverse/);
+  assert.match(roleSeedSource, /manufacturing\.reverse/);
   assert.match(routeSource, /"\/options"[\s\S]*"manufacturing\.view"/);
   assert.match(routeSource, /router\.post\("\/boms"[\s\S]*"manufacturing\.bom\.manage"/);
   assert.match(routeSource, /"\/orders\/:id\/release"[\s\S]*"manufacturing\.order\.manage"/);
   assert.match(routeSource, /"\/orders\/:id\/complete"[\s\S]*"manufacturing\.complete"/);
+  assert.match(routeSource, /"\/orders\/:id\/completions\/:completionId\/reverse"[\s\S]*"manufacturing\.reverse"/);
   assert.match(routesIndexSource, /router\.use\("\/manufacturing"/);
   assert.match(controllerSource, /Idempotency-Key/);
   assert.match(controllerSource, /Export format must be xlsx or csv/);
@@ -260,6 +286,19 @@ test("completion validates exact company, product, location and available stock"
   assert.match(serviceSource, /Active store not found/);
 });
 
+test("run reversal is LIFO-controlled, idempotent and restores stock with opposite accounting", () => {
+  assert.match(serviceSource, /const reverseCompletion/);
+  assert.match(serviceSource, /reversalRequestId:\s*requestId/);
+  assert.match(serviceSource, /Only the latest recorded production run can be reversed/);
+  assert.match(serviceSource, /changed after this production run/);
+  assert.match(serviceSource, /type:\s*"MANUFACTURING_REVERSAL_OUT"/);
+  assert.match(serviceSource, /type:\s*"MANUFACTURING_REVERSAL_IN"/);
+  assert.match(serviceSource, /sourceType:\s*"MANUFACTURING_REVERSAL"/);
+  assert.match(serviceSource, /action:\s*"REVERSE_COMPLETION"/);
+  assert.match(serviceSource, /action:\s*"ORDER_COMPLETION_REVERSE"/);
+  assert.match(serviceSource, /nextCompletedQuantity > 0 \? "IN_PROGRESS" : "RELEASED"/);
+});
+
 test("frontend exposes BOM and order lifecycle with explicit permissions", () => {
   assert.match(appSource, /Manufacturing/);
   assert.match(appSource, /path="\/manufacturing"/);
@@ -269,6 +308,7 @@ test("frontend exposes BOM and order lifecycle with explicit permissions", () =>
   assert.match(frontendServiceSource, /\/manufacturing\/boms/);
   assert.match(frontendServiceSource, /\/manufacturing\/orders\/\$\{id\}\/release/);
   assert.match(frontendServiceSource, /\/manufacturing\/orders\/\$\{id\}\/complete/);
+  assert.match(frontendServiceSource, /\/manufacturing\/orders\/\$\{orderId\}\/completions\/\$\{completionId\}\/reverse/);
   assert.match(frontendServiceSource, /Idempotency-Key/);
   assert.match(frontendPageSource, /New Bill of Material/);
   assert.match(frontendPageSource, /New Manufacturing Order/);
@@ -279,6 +319,9 @@ test("frontend exposes BOM and order lifecycle with explicit permissions", () =>
   assert.match(frontendPageSource, /manufacturing\.bom\.manage/);
   assert.match(frontendPageSource, /manufacturing\.order\.manage/);
   assert.match(frontendPageSource, /manufacturing\.complete/);
+  assert.match(frontendPageSource, /manufacturing\.reverse/);
+  assert.match(frontendPageSource, /Reverse Production Run/);
+  assert.match(frontendPageSource, /Reverse Latest Run/);
   assert.doesNotMatch(frontendPageSource, /window\.prompt/);
 });
 
@@ -728,7 +771,11 @@ test("completing an order consumes components, creates output and posts a balanc
   assert.equal(captured.output.totalCost, 6);
   assert.equal(captured.completion.quantity, 2);
   assert.equal(captured.completion.statusAfter, "COMPLETED");
+  assert.equal(captured.completion.outputBatchQuantityAfter, 2);
+  assert.equal(captured.completion.finishedProductQuantityAfter, 3);
   assert.equal(captured.completionMaterials[0].quantity, 3);
+  assert.equal(captured.completionMaterials[0].batchQuantityAfter, 2);
+  assert.equal(captured.completionMaterials[0].productQuantityAfter, 7);
   assert.equal(captured.orderUpdate.status, "COMPLETED");
   assert.equal(captured.orderUpdate.totalMaterialCost, 6);
   assert.ok(captured.orderUpdate.completeRequestId);
@@ -738,4 +785,333 @@ test("completing an order consumes components, creates output and posts a balanc
     captured.journal.lines.reduce((sum, row) => sum + row.debit, 0),
     captured.journal.lines.reduce((sum, row) => sum + row.credit, 0)
   );
+});
+
+test("reversing the latest run removes output, restores exact materials and posts an opposite journal", async () => {
+  const backendRoot = path.resolve(projectRoot, "backend");
+  const accountingPath = path.join(
+    backendRoot,
+    "src/modules/finance/accounting.service.js"
+  );
+  const captured = {
+    movements: [],
+    batchUpdates: [],
+    productUpdates: [],
+    materialUpdate: null,
+    outputDelete: null,
+    completionUpdate: null,
+    orderUpdate: null,
+    journal: null,
+    event: null,
+    audit: null,
+    transactionOptions: null,
+  };
+  require.cache[accountingPath] = {
+    id: accountingPath,
+    filename: accountingPath,
+    loaded: true,
+    exports: {
+      postSourceEntryTx: async (_tx, payload) => {
+        captured.journal = payload;
+        return { journalEntry: { id: "journal-reversal-a" }, duplicate: false };
+      },
+    },
+    children: [],
+    paths: [],
+  };
+
+  const stockUpdatedAt = new Date("2026-08-01T09:59:00.000Z");
+  const completedAt = new Date("2026-08-01T10:00:00.000Z");
+  const componentProduct = {
+    id: "component-a",
+    name: "Component A",
+    sku: "COMP-A",
+    itemCode: null,
+    quantity: 2,
+    costPrice: 2,
+    price: 3,
+    status: true,
+    updatedAt: stockUpdatedAt,
+  };
+  const finishedProduct = {
+    id: "finished-a",
+    name: "Finished A",
+    sku: "FIN-A",
+    itemCode: null,
+    quantity: 2,
+    costPrice: 3,
+    price: 20,
+    status: true,
+    updatedAt: stockUpdatedAt,
+  };
+  const componentBatch = {
+    id: "component-batch-a",
+    companyId: "company-a",
+    productId: "component-a",
+    batchNo: "COMP-BATCH",
+    quantity: 2,
+    costPrice: 2,
+    warehouseId: "warehouse-a",
+    storeId: null,
+    status: true,
+    updatedAt: stockUpdatedAt,
+  };
+  const outputBatch = {
+    id: "output-batch-a",
+    companyId: "company-a",
+    productId: "finished-a",
+    batchNo: "FIN-BATCH",
+    quantity: 2,
+    costPrice: 3,
+    warehouseId: "warehouse-a",
+    storeId: null,
+    status: true,
+    manufacturedDate: new Date("2026-08-01T00:00:00.000Z"),
+    expiryDate: null,
+    updatedAt: stockUpdatedAt,
+  };
+  const material = {
+    id: "material-a",
+    companyId: "company-a",
+    manufacturingOrderId: "order-a",
+    componentProductId: "component-a",
+    productBatchId: "component-batch-a",
+    plannedQuantity: 3,
+    consumedQuantity: 3,
+    unitCost: 2,
+    totalCost: 6,
+    snapshotBatchQuantity: 5,
+    snapshotBatchUpdatedAt: new Date("2026-07-31T08:00:00.000Z"),
+    componentProduct,
+    productBatch: componentBatch,
+  };
+  const completionMaterial = {
+    id: "completion-material-a",
+    companyId: "company-a",
+    manufacturingCompletionId: "completion-a",
+    manufacturingMaterialId: "material-a",
+    quantity: 3,
+    unitCost: 2,
+    totalCost: 6,
+    batchQuantityAfter: 2,
+    batchCostAfter: 2,
+    productQuantityAfter: 2,
+    createdAt: completedAt,
+  };
+  const completion = {
+    id: "completion-a",
+    companyId: "company-a",
+    manufacturingOrderId: "order-a",
+    requestId: "COMPLETE:order-a",
+    requestHash: "complete-hash",
+    sequence: 1,
+    quantity: 2,
+    materialCost: 6,
+    unitCost: 3,
+    productBatchId: "output-batch-a",
+    outputBatchNo: "FIN-BATCH",
+    statusAfter: "COMPLETED",
+    manufacturedDate: new Date("2026-08-01T00:00:00.000Z"),
+    expiryDate: null,
+    outputBatchQuantityAfter: 2,
+    outputBatchCostAfter: 3,
+    finishedProductQuantityAfter: 2,
+    finishedProductCostAfter: 3,
+    completedById: "user-a",
+    completedAt,
+    reversalRequestId: null,
+    reversalRequestHash: null,
+    reversalReason: null,
+    reversedById: null,
+    reversedAt: null,
+    completedBy: { id: "user-a", fullName: "User A", email: "a@example.com", roleType: "ADMIN" },
+    reversedBy: null,
+    productBatch: outputBatch,
+    materials: [completionMaterial],
+  };
+  const order = {
+    id: "order-a",
+    companyId: "company-a",
+    orderNo: "MO-A",
+    bomId: "bom-a",
+    finishedProductId: "finished-a",
+    warehouseId: "warehouse-a",
+    storeId: null,
+    status: "COMPLETED",
+    plannedQuantity: 2,
+    completedQuantity: 2,
+    outputBatchNo: "FIN-BATCH",
+    manufacturedDate: new Date("2026-08-01T00:00:00.000Z"),
+    expiryDate: null,
+    totalMaterialCost: 6,
+    outputUnitCost: 3,
+    bom: {
+      id: "bom-a",
+      code: "BOM-A",
+      name: "Finished A",
+      version: 1,
+      finishedProductId: "finished-a",
+      yieldQuantity: 2,
+      status: "ACTIVE",
+      items: [],
+      finishedProduct,
+      createdBy: null,
+    },
+    finishedProduct,
+    warehouse: { id: "warehouse-a", name: "Main Warehouse", status: true },
+    store: null,
+    createdBy: null,
+    releasedBy: null,
+    completedBy: completion.completedBy,
+    cancelledBy: null,
+    materials: [material],
+    output: {
+      id: "output-a",
+      productId: "finished-a",
+      productBatchId: "output-batch-a",
+      quantity: 2,
+      unitCost: 3,
+      totalCost: 6,
+      product: finishedProduct,
+      productBatch: outputBatch,
+    },
+    completions: [completion],
+    events: [],
+  };
+  const reversedCompletion = {
+    ...completion,
+    reversalRequestId: "REVERSE:completion-a",
+    reversalReason: "Wrong output quantity",
+    reversedById: "user-a",
+    reversedAt: new Date("2026-08-01T10:05:00.000Z"),
+    reversedBy: completion.completedBy,
+  };
+  const reversedOrder = {
+    ...order,
+    status: "RELEASED",
+    completedQuantity: 0,
+    outputBatchNo: null,
+    manufacturedDate: null,
+    totalMaterialCost: 0,
+    outputUnitCost: 0,
+    materials: [{ ...material, consumedQuantity: 0, unitCost: 0, totalCost: 0 }],
+    output: null,
+    completions: [reversedCompletion],
+  };
+
+  const tx = {
+    manufacturingCompletion: {
+      findFirst: async () => null,
+      updateMany: async ({ data }) => {
+        captured.completionUpdate = data;
+        return { count: 1 };
+      },
+    },
+    manufacturingOrder: {
+      findFirst: async () => order,
+      update: async ({ data }) => {
+        captured.orderUpdate = data;
+        return { ...order, ...data };
+      },
+      findUnique: async () => reversedOrder,
+    },
+    stockCount: { findFirst: async () => null },
+    productBatch: {
+      findFirst: async ({ where }) =>
+        where.id === "output-batch-a" ? outputBatch : componentBatch,
+      updateMany: async ({ where, data }) => {
+        captured.batchUpdates.push({ where, data });
+        return { count: 1 };
+      },
+    },
+    product: {
+      findFirst: async ({ where }) =>
+        where.id === "finished-a" ? finishedProduct : componentProduct,
+      updateMany: async ({ where, data }) => {
+        captured.productUpdates.push({ where, data });
+        return { count: 1 };
+      },
+    },
+    manufacturingMaterial: {
+      updateMany: async ({ data }) => {
+        captured.materialUpdate = data;
+        return { count: 1 };
+      },
+    },
+    manufacturingOutput: {
+      delete: async ({ where }) => {
+        captured.outputDelete = where;
+        return order.output;
+      },
+    },
+    stockMovement: {
+      create: async ({ data }) => {
+        captured.movements.push(data);
+        return data;
+      },
+    },
+    journalEntry: {
+      findFirst: async () => ({
+        id: "journal-a",
+        entryNo: "AUTO-MANUFACT-COMPLETION",
+        status: "POSTED",
+        lines: [
+          { accountId: "inventory", accountType: "INVENTORY", accountCode: "1200", accountName: "Inventory", debit: 6, credit: 0 },
+          { accountId: "inventory", accountType: "INVENTORY", accountCode: "1200", accountName: "Inventory", debit: 0, credit: 6 },
+        ],
+      }),
+    },
+    manufacturingEvent: {
+      create: async ({ data }) => {
+        captured.event = data;
+        return data;
+      },
+    },
+    auditLog: {
+      create: async ({ data }) => {
+        captured.audit = data;
+        return data;
+      },
+    },
+  };
+  const prisma = {
+    ...tx,
+    $transaction: async (work, options) => {
+      captured.transactionOptions = options;
+      return work(tx);
+    },
+  };
+  const service = loadService(prisma);
+  const result = await service.reverseCompletion({
+    companyId: "company-a",
+    userId: "user-a",
+    id: "order-a",
+    completionId: "completion-a",
+    payload: {
+      requestId: "REVERSE:completion-a",
+      reason: "Wrong output quantity",
+    },
+  });
+
+  assert.equal(result.duplicate, false);
+  assert.equal(result.order.status, "RELEASED");
+  assert.equal(captured.transactionOptions.isolationLevel, "Serializable");
+  assert.deepEqual(
+    captured.movements.map((row) => [row.type, row.quantity]),
+    [["MANUFACTURING_REVERSAL_OUT", 2], ["MANUFACTURING_REVERSAL_IN", 3]]
+  );
+  assert.deepEqual(captured.outputDelete, { id: "output-a" });
+  assert.equal(captured.materialUpdate.consumedQuantity, 0);
+  assert.equal(captured.materialUpdate.totalCost, 0);
+  assert.equal(captured.completionUpdate.reversalReason, "Wrong output quantity");
+  assert.equal(captured.orderUpdate.status, "RELEASED");
+  assert.equal(captured.orderUpdate.completedQuantity, 0);
+  assert.equal(captured.orderUpdate.outputBatchNo, null);
+  assert.equal(captured.journal.sourceType, "MANUFACTURING_REVERSAL");
+  assert.deepEqual(
+    captured.journal.lines.map((line) => [line.debit, line.credit]),
+    [[0, 6], [6, 0]]
+  );
+  assert.equal(captured.event.action, "REVERSE_COMPLETION");
+  assert.equal(captured.audit.action, "ORDER_COMPLETION_REVERSE");
 });
