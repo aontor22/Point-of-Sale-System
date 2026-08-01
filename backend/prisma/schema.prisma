@@ -1705,6 +1705,10 @@ model ManufacturingCompletion {
   statusAfter          ManufacturingOrderStatus
   manufacturedDate     DateTime
   expiryDate           DateTime?
+  outputBatchQuantityBefore Int?
+  outputBatchCostBefore Decimal?                 @db.Decimal(12, 2)
+  finishedProductQuantityBefore Int?
+  finishedProductCostBefore Decimal?             @db.Decimal(12, 2)
   outputBatchQuantityAfter Int?
   outputBatchCostAfter Decimal?                 @db.Decimal(12, 2)
   finishedProductQuantityAfter Int?

@@ -17,7 +17,9 @@ Phase 14E adds a corrective workflow for an incorrectly posted manufacturing run
 
 These restrictions prevent the reversal from silently changing later sales, transfers, adjustments, counts, landed costs or other manufacturing history.
 
-New completions persist exact post-run batch quantities, product quantities and weighted costs. Reversal compares current inventory against those snapshots, so validation is deterministic and does not depend on application/database clock alignment. Older Phase 14D runs without these fields use the original timestamp safety fallback.
+New completions persist exact pre-run and post-run batch quantities, product quantities and weighted costs. Reversal first compares current inventory against the post-run snapshots, then restores the pre-run snapshots directly. It never reconstructs an old cost from a rounded weighted average.
+
+Older runs without pre-run snapshots remain reversible only when both the output batch and finished-product aggregate had no pre-existing quantity. If pre-existing finished stock remains, reversal is blocked because its exact historical cost cannot be recovered safely. This preserves accounting accuracy instead of applying an estimated cost.
 
 ## Atomic transaction
 
@@ -25,7 +27,7 @@ The reversal runs with PostgreSQL serializable isolation and performs all steps 
 
 1. Validate company ownership, permission, order state, latest-run sequence and idempotency.
 2. Revalidate the exact finished-product and component batches.
-3. Remove the run output from `ProductBatch` and the finished-product aggregate.
+3. Restore the exact pre-run quantity and cost snapshots on `ProductBatch` and the finished-product aggregate.
 4. Restore the exact component quantities from `ManufacturingCompletionMaterial` snapshots.
 5. Recalculate cumulative material consumption, material cost, output quantity and weighted costs.
 6. Update or remove the cumulative `ManufacturingOutput` row.
@@ -42,7 +44,7 @@ Any failure rolls back inventory, costs, accounting and history together.
 ```text
 POST /api/manufacturing/orders/:id/completions/:completionId/reverse
 Permission: manufacturing.reverse
-Header: Idempotency-Key
+Required idempotency key: `Idempotency-Key` header or `requestId` JSON field
 ```
 
 Example body:
@@ -62,6 +64,7 @@ Open a manufacturing order and use **Reverse** beside its latest production run.
 
 ```text
 20260801130000_add_manufacturing_run_reversal
+20260801150000_add_manufacturing_pre_run_snapshots
 ```
 
 Deploy the backend migration before deploying the updated frontend.

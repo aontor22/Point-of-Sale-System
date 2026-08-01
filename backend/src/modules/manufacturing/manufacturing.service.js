@@ -255,6 +255,22 @@ const serializeOrder = (order) => ({
     quantity: Number(completion.quantity || 0),
     materialCost: money(completion.materialCost),
     unitCost: fourDecimals(completion.unitCost),
+    outputBatchQuantityBefore:
+      completion.outputBatchQuantityBefore == null
+        ? null
+        : Number(completion.outputBatchQuantityBefore),
+    outputBatchCostBefore:
+      completion.outputBatchCostBefore == null
+        ? null
+        : money(completion.outputBatchCostBefore),
+    finishedProductQuantityBefore:
+      completion.finishedProductQuantityBefore == null
+        ? null
+        : Number(completion.finishedProductQuantityBefore),
+    finishedProductCostBefore:
+      completion.finishedProductCostBefore == null
+        ? null
+        : money(completion.finishedProductCostBefore),
     outputBatchQuantityAfter:
       completion.outputBatchQuantityAfter == null
         ? null
@@ -1096,25 +1112,77 @@ const assertNoOpenStockCount = async (tx, companyId, location) => {
 const changedAfter = (updatedAt, completedAt) =>
   new Date(updatedAt).getTime() > new Date(completedAt).getTime();
 
-const costAfterRemovingValue = ({
-  quantity,
-  unitCost,
-  removedQuantity,
-  removedValue,
-  label,
+const resolveReversalOutputState = ({
+  completion,
+  outputBatch,
+  finishedProduct,
+  outputQuantity,
+  runMaterialCost,
 }) => {
-  const remainingQuantity = Number(quantity || 0) - Number(removedQuantity || 0);
-  if (remainingQuantity < 0) {
-    throw httpError(409, `${label} stock is lower than the production run output`);
+  const snapshotValues = [
+    completion.outputBatchQuantityBefore,
+    completion.outputBatchCostBefore,
+    completion.finishedProductQuantityBefore,
+    completion.finishedProductCostBefore,
+  ];
+  const snapshotValueCount = snapshotValues.filter((value) => value != null).length;
+  if (snapshotValueCount > 0 && snapshotValueCount < snapshotValues.length) {
+    throw httpError(409, "The production run pre-state snapshot is incomplete");
   }
-  if (remainingQuantity === 0) return 0;
-  const remainingValue = money(
-    Number(quantity || 0) * money(unitCost) - money(removedValue)
-  );
-  if (remainingValue < -0.01) {
-    throw httpError(409, `${label} value changed after the production run`);
+
+  if (snapshotValueCount === snapshotValues.length) {
+    const state = {
+      outputBatchQuantity: Number(completion.outputBatchQuantityBefore),
+      outputBatchCost: money(completion.outputBatchCostBefore),
+      finishedProductQuantity: Number(completion.finishedProductQuantityBefore),
+      finishedProductCost: money(completion.finishedProductCostBefore),
+    };
+    if (
+      state.outputBatchQuantity < 0 ||
+      state.outputBatchCost < 0 ||
+      state.finishedProductQuantity < 0 ||
+      state.finishedProductCost < 0 ||
+      state.outputBatchQuantity + outputQuantity !== Number(outputBatch.quantity || 0) ||
+      state.finishedProductQuantity + outputQuantity !==
+        Number(finishedProduct.quantity || 0)
+    ) {
+      throw httpError(409, "The production run pre-state snapshot is inconsistent");
+    }
+    const expectedOutputBatchCost = money(
+      (state.outputBatchQuantity * state.outputBatchCost + runMaterialCost) /
+        Number(outputBatch.quantity || 0)
+    );
+    const expectedFinishedProductCost = money(
+      (state.finishedProductQuantity * state.finishedProductCost + runMaterialCost) /
+        Number(finishedProduct.quantity || 0)
+    );
+    if (
+      expectedOutputBatchCost !== money(outputBatch.costPrice) ||
+      expectedFinishedProductCost !== money(finishedProduct.costPrice)
+    ) {
+      throw httpError(409, "The production run cost snapshots are inconsistent");
+    }
+    return state;
   }
-  return money(Math.max(0, remainingValue) / remainingQuantity);
+
+  const outputBatchQuantity = Number(outputBatch.quantity || 0) - outputQuantity;
+  const finishedProductQuantity =
+    Number(finishedProduct.quantity || 0) - outputQuantity;
+  if (outputBatchQuantity < 0 || finishedProductQuantity < 0) {
+    throw httpError(409, "Finished stock is lower than the production run output");
+  }
+  if (outputBatchQuantity !== 0 || finishedProductQuantity !== 0) {
+    throw httpError(
+      409,
+      "This production run predates exact pre-run cost snapshots and cannot be safely reversed while pre-existing finished stock remains"
+    );
+  }
+  return {
+    outputBatchQuantity: 0,
+    outputBatchCost: 0,
+    finishedProductQuantity: 0,
+    finishedProductCost: 0,
+  };
 };
 
 const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
@@ -1339,6 +1407,12 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
     if (order.output && !outputBatch) {
       throw httpError(409, "The existing manufacturing output batch is missing or inactive");
     }
+    const outputBatchQuantityBefore = outputBatch
+      ? Number(outputBatch.quantity || 0)
+      : 0;
+    const outputBatchCostBefore = outputBatch
+      ? money(outputBatch.costPrice)
+      : 0;
     const runUnitCost = fourDecimals(runMaterialCost / outputQuantity);
     const outputBatchCost = money(runUnitCost);
     if (outputBatch) {
@@ -1381,8 +1455,9 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
     });
     if (!finishedProduct) throw httpError(409, "Finished product is missing");
     const oldFinishedQty = Number(finishedProduct.quantity || 0);
+    const oldFinishedCost = money(finishedProduct.costPrice);
     const weightedProductCost = money(
-      (oldFinishedQty * money(finishedProduct.costPrice) + runMaterialCost) /
+      (oldFinishedQty * oldFinishedCost + runMaterialCost) /
         (oldFinishedQty + outputQuantity)
     );
     await tx.product.update({
@@ -1459,6 +1534,10 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
         statusAfter: nextStatus,
         manufacturedDate: finalManufacturedDate,
         expiryDate: finalExpiryDate,
+        outputBatchQuantityBefore,
+        outputBatchCostBefore,
+        finishedProductQuantityBefore: oldFinishedQty,
+        finishedProductCostBefore: oldFinishedCost,
         outputBatchQuantityAfter: Number(outputBatch.quantity || 0),
         outputBatchCostAfter: money(outputBatch.costPrice),
         finishedProductQuantityAfter: oldFinishedQty + outputQuantity,
@@ -1586,9 +1665,7 @@ const reverseCompletion = async ({
   completionId,
   payload = {},
 }) => {
-  const requestId = normalizeRequestId(
-    payload.requestId || `MANUFACTURING-REVERSE:${randomUUID()}`
-  );
+  const requestId = normalizeRequestId(payload.requestId, "Reversal requestId");
   const reason = normalizeText(payload.reason, 2000, "Reversal reason", {
     required: true,
   });
@@ -1819,19 +1896,12 @@ const reverseCompletion = async ({
         ? fourDecimals(safeNextMaterialCost / nextCompletedQuantity)
         : 0;
     const nextStatus = nextCompletedQuantity > 0 ? "IN_PROGRESS" : "RELEASED";
-    const nextBatchCost = costAfterRemovingValue({
-      quantity: outputBatch.quantity,
-      unitCost: outputBatch.costPrice,
-      removedQuantity: outputQuantity,
-      removedValue: runMaterialCost,
-      label: "Output batch",
-    });
-    const nextProductCost = costAfterRemovingValue({
-      quantity: finishedProduct.quantity,
-      unitCost: finishedProduct.costPrice,
-      removedQuantity: outputQuantity,
-      removedValue: runMaterialCost,
-      label: "Finished product",
+    const restoredOutputState = resolveReversalOutputState({
+      completion,
+      outputBatch,
+      finishedProduct,
+      outputQuantity,
+      runMaterialCost,
     });
 
     const outputBatchUpdate = await tx.productBatch.updateMany({
@@ -1842,8 +1912,8 @@ const reverseCompletion = async ({
         updatedAt: outputBatch.updatedAt,
       },
       data: {
-        quantity: { decrement: outputQuantity },
-        costPrice: nextBatchCost,
+        quantity: restoredOutputState.outputBatchQuantity,
+        costPrice: restoredOutputState.outputBatchCost,
       },
     });
     if (outputBatchUpdate.count !== 1) {
@@ -1857,8 +1927,8 @@ const reverseCompletion = async ({
         updatedAt: finishedProduct.updatedAt,
       },
       data: {
-        quantity: { decrement: outputQuantity },
-        costPrice: nextProductCost,
+        quantity: restoredOutputState.finishedProductQuantity,
+        costPrice: restoredOutputState.finishedProductCost,
       },
     });
     if (productUpdate.count !== 1) {
@@ -2175,4 +2245,5 @@ module.exports = {
   componentRequirement,
   buildPartialMaterialPlan,
   sortFifoBatches,
+  resolveReversalOutputState,
 };
