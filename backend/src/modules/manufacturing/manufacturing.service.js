@@ -156,6 +156,23 @@ const orderInclude = {
       },
     },
   },
+  completions: {
+    orderBy: { sequence: "asc" },
+    include: {
+      completedBy: { select: actorSelect },
+      productBatch: {
+        select: {
+          id: true,
+          batchNo: true,
+          quantity: true,
+          costPrice: true,
+          manufacturedDate: true,
+          expiryDate: true,
+        },
+      },
+      materials: { orderBy: { createdAt: "asc" } },
+    },
+  },
   events: {
     orderBy: { createdAt: "asc" },
     include: { actor: { select: actorSelect } },
@@ -189,6 +206,10 @@ const serializeOrder = (order) => ({
   ...order,
   plannedQuantity: Number(order.plannedQuantity || 0),
   completedQuantity: Number(order.completedQuantity || 0),
+  remainingQuantity: Math.max(
+    0,
+    Number(order.plannedQuantity || 0) - Number(order.completedQuantity || 0)
+  ),
   totalMaterialCost: money(order.totalMaterialCost),
   outputUnitCost: fourDecimals(order.outputUnitCost),
   finishedProduct: serializeProduct(order.finishedProduct),
@@ -225,6 +246,26 @@ const serializeOrder = (order) => ({
           : null,
       }
     : null,
+  completions: (order.completions || []).map((completion) => ({
+    ...completion,
+    sequence: Number(completion.sequence || 0),
+    quantity: Number(completion.quantity || 0),
+    materialCost: money(completion.materialCost),
+    unitCost: fourDecimals(completion.unitCost),
+    productBatch: completion.productBatch
+      ? {
+          ...completion.productBatch,
+          quantity: Number(completion.productBatch.quantity || 0),
+          costPrice: money(completion.productBatch.costPrice),
+        }
+      : null,
+    materials: (completion.materials || []).map((material) => ({
+      ...material,
+      quantity: Number(material.quantity || 0),
+      unitCost: fourDecimals(material.unitCost),
+      totalCost: money(material.totalCost),
+    })),
+  })),
 });
 
 const normalizeBomPayload = (payload = {}) => {
@@ -721,7 +762,7 @@ const listOrders = async ({ companyId, query = {} }) => {
       _count: { _all: true },
     }),
     prisma.manufacturingOrder.aggregate({
-      where: { companyId, status: "COMPLETED" },
+      where: { companyId, status: { in: ["IN_PROGRESS", "COMPLETED"] } },
       _sum: { completedQuantity: true, totalMaterialCost: true },
     }),
   ]);
@@ -831,6 +872,63 @@ const componentRequirement = (item, orderQuantity, yieldQuantity) =>
     (Number(item.quantity) * Number(orderQuantity) * (1 + Number(item.wastagePercent || 0) / 100)) /
       Number(yieldQuantity)
   );
+
+const buildPartialMaterialPlan = ({
+  bomItems = [],
+  materials = [],
+  completedQuantity = 0,
+  completionQuantity,
+  plannedQuantity,
+  yieldQuantity,
+}) => {
+  const targetCompletedQuantity = Number(completedQuantity) + Number(completionQuantity);
+  if (
+    !Number.isInteger(targetCompletedQuantity) ||
+    targetCompletedQuantity <= Number(completedQuantity) ||
+    targetCompletedQuantity > Number(plannedQuantity)
+  ) {
+    throw httpError(400, "Completion quantity exceeds the remaining planned output");
+  }
+
+  const allocations = [];
+  for (const item of bomItems) {
+    const componentMaterials = materials.filter(
+      (material) => material.componentProductId === item.componentProductId
+    );
+    const consumedBefore = componentMaterials.reduce(
+      (sum, material) => sum + Number(material.consumedQuantity || 0),
+      0
+    );
+    const cumulativeRequirement = componentRequirement(
+      item,
+      targetCompletedQuantity,
+      yieldQuantity
+    );
+    let remaining = cumulativeRequirement - consumedBefore;
+    if (remaining < 0) {
+      throw httpError(409, "Consumed material history exceeds the BOM requirement");
+    }
+
+    for (const material of componentMaterials) {
+      if (remaining <= 0) break;
+      const availableAllocation =
+        Number(material.plannedQuantity || 0) - Number(material.consumedQuantity || 0);
+      if (availableAllocation <= 0) continue;
+      const quantity = Math.min(remaining, availableAllocation);
+      allocations.push({ material, quantity });
+      remaining -= quantity;
+    }
+
+    if (remaining > 0) {
+      throw httpError(
+        409,
+        `${item.componentProduct?.name || "A component"} has insufficient released material allocation`
+      );
+    }
+  }
+
+  return { targetCompletedQuantity, allocations };
+};
 
 const sortFifoBatches = (batches) =>
   batches.slice().sort((left, right) => {
@@ -984,16 +1082,22 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
   });
 
   return runSerializable(async (tx) => {
-    const duplicate = await tx.manufacturingOrder.findFirst({
-      where: { companyId, completeRequestId: requestId },
-      include: orderInclude,
+    const duplicate = await tx.manufacturingCompletion.findFirst({
+      where: { companyId, requestId },
+      select: { manufacturingOrderId: true, requestHash: true },
     });
     if (duplicate) {
-      if (duplicate.completeRequestHash !== requestHash) {
+      if (duplicate.requestHash !== requestHash) {
         throw httpError(409, "This completion request ID was already used with different data");
       }
-      return { order: serializeOrder(duplicate), duplicate: true };
+      const duplicateOrder = await tx.manufacturingOrder.findFirst({
+        where: { id: duplicate.manufacturingOrderId, companyId },
+        include: orderInclude,
+      });
+      if (!duplicateOrder) throw httpError(409, "Completed manufacturing history is missing");
+      return { order: serializeOrder(duplicateOrder), duplicate: true };
     }
+
     const order = await tx.manufacturingOrder.findFirst({
       where: { id, companyId },
       include: orderInclude,
@@ -1002,14 +1106,39 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
     if (order.status === "COMPLETED") {
       throw httpError(409, "Manufacturing order is already completed");
     }
-    if (order.status !== "RELEASED") {
+    if (!["RELEASED", "IN_PROGRESS"].includes(order.status)) {
       throw httpError(409, "Release the manufacturing order before completion");
     }
-    const outputQuantity = completedQuantity || order.plannedQuantity;
-    if (outputQuantity !== order.plannedQuantity) {
-      throw httpError(400, "Phase 14C supports full-order completion only");
-    }
     if (!order.materials.length) throw httpError(409, "Released material allocations are missing");
+
+    const remainingQuantity =
+      Number(order.plannedQuantity) - Number(order.completedQuantity || 0);
+    const outputQuantity = completedQuantity || remainingQuantity;
+    if (outputQuantity > remainingQuantity) {
+      throw httpError(400, `Only ${remainingQuantity} planned output units remain`);
+    }
+
+    if (Number(order.completedQuantity || 0) > 0) {
+      const existingBatchNo = order.output?.productBatch?.batchNo || order.outputBatchNo;
+      if (outputBatchNo && existingBatchNo && outputBatchNo !== existingBatchNo) {
+        throw httpError(409, "Output batch cannot change after partial production has started");
+      }
+      if (
+        manufacturedDate &&
+        order.manufacturedDate &&
+        manufacturedDate.getTime() !== new Date(order.manufacturedDate).getTime()
+      ) {
+        throw httpError(409, "Manufactured date cannot change after partial production has started");
+      }
+      const existingExpiry = order.expiryDate
+        ? new Date(order.expiryDate).getTime()
+        : null;
+      const requestedExpiry = expiryDate ? expiryDate.getTime() : existingExpiry;
+      if (requestedExpiry !== existingExpiry) {
+        throw httpError(409, "Expiry date cannot change after partial production has started");
+      }
+    }
+
     const finalManufacturedDate = manufacturedDate || order.manufacturedDate || new Date();
     const finalExpiryDate = expiryDate || order.expiryDate;
     if (finalExpiryDate && finalExpiryDate < finalManufacturedDate) {
@@ -1017,10 +1146,25 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
     }
     await assertNoOpenStockCount(tx, companyId, order);
 
+    const { targetCompletedQuantity, allocations } = buildPartialMaterialPlan({
+      bomItems: order.bom.items,
+      materials: order.materials,
+      completedQuantity: order.completedQuantity,
+      completionQuantity: outputQuantity,
+      plannedQuantity: order.plannedQuantity,
+      yieldQuantity: order.bom.yieldQuantity,
+    });
+    const sequence =
+      (order.completions || []).reduce(
+        (maximum, completion) => Math.max(maximum, Number(completion.sequence || 0)),
+        0
+      ) + 1;
+    const completionId = randomUUID();
     const requirementsByProduct = new Map();
-    let totalMaterialCost = 0;
+    let runMaterialCost = 0;
     const materialUpdates = [];
-    for (const material of order.materials) {
+    for (const allocation of allocations) {
+      const { material, quantity } = allocation;
       const batch = await tx.productBatch.findFirst({
         where: {
           id: material.productBatchId,
@@ -1033,17 +1177,28 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
       if (!batch) {
         throw httpError(409, `Component batch ${material.productBatch?.batchNo || material.productBatchId} is missing or inactive`);
       }
-      const quantity = Number(material.plannedQuantity);
       if (Number(batch.quantity || 0) < quantity) {
         throw httpError(
           409,
-          `Batch ${batch.batchNo} has ${batch.quantity} units but ${quantity} are required. Recreate or re-release the order`
+          `Batch ${batch.batchNo} has ${batch.quantity} units but ${quantity} are required for this production run`
         );
       }
       const unitCost = fourDecimals(batch.costPrice);
       const totalCost = money(quantity * unitCost);
-      totalMaterialCost = money(totalMaterialCost + totalCost);
-      materialUpdates.push({ material, batch, quantity, unitCost, totalCost });
+      const cumulativeConsumed = Number(material.consumedQuantity || 0) + quantity;
+      const cumulativeCost = money(Number(material.totalCost || 0) + totalCost);
+      const cumulativeUnitCost = fourDecimals(cumulativeCost / cumulativeConsumed);
+      runMaterialCost = money(runMaterialCost + totalCost);
+      materialUpdates.push({
+        material,
+        batch,
+        quantity,
+        unitCost,
+        totalCost,
+        cumulativeConsumed,
+        cumulativeCost,
+        cumulativeUnitCost,
+      });
       requirementsByProduct.set(
         material.componentProductId,
         (requirementsByProduct.get(material.componentProductId) || 0) + quantity
@@ -1061,16 +1216,19 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
     }
 
     for (const row of materialUpdates) {
-      await tx.productBatch.update({
-        where: { id: row.batch.id },
+      const updatedBatch = await tx.productBatch.updateMany({
+        where: { id: row.batch.id, companyId, quantity: { gte: row.quantity } },
         data: { quantity: { decrement: row.quantity } },
       });
+      if (updatedBatch.count !== 1) {
+        throw httpError(409, `Batch ${row.batch.batchNo} changed during completion`);
+      }
       await tx.manufacturingMaterial.update({
         where: { id: row.material.id },
         data: {
-          consumedQuantity: row.quantity,
-          unitCost: row.unitCost,
-          totalCost: row.totalCost,
+          consumedQuantity: row.cumulativeConsumed,
+          unitCost: row.cumulativeUnitCost,
+          totalCost: row.cumulativeCost,
         },
       });
       await tx.stockMovement.create({
@@ -1083,27 +1241,44 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
           type: "MANUFACTURING_OUT",
           quantity: row.quantity,
           referenceNo: order.orderNo,
-          note: `Material consumption for ${order.finishedProduct.name}`,
+          note: `Material consumption for ${order.finishedProduct.name}, run ${sequence}`,
           createdById: userId,
         },
       });
     }
 
-    const batchNo = outputBatchNo || order.outputBatchNo || `MFG-${order.orderNo}`;
-    let outputBatch = await tx.productBatch.findFirst({
-      where: {
-        companyId,
-        productId: order.finishedProductId,
-        batchNo,
-        ...locationWhere(order),
-      },
-    });
-    const outputUnitCost = fourDecimals(totalMaterialCost / outputQuantity);
-    const outputBatchCost = money(outputUnitCost);
+    const batchNo =
+      order.output?.productBatch?.batchNo ||
+      outputBatchNo ||
+      order.outputBatchNo ||
+      `MFG-${order.orderNo}`;
+    let outputBatch = order.output
+      ? await tx.productBatch.findFirst({
+          where: {
+            id: order.output.productBatchId,
+            companyId,
+            productId: order.finishedProductId,
+            status: true,
+            ...locationWhere(order),
+          },
+        })
+      : await tx.productBatch.findFirst({
+          where: {
+            companyId,
+            productId: order.finishedProductId,
+            batchNo,
+            ...locationWhere(order),
+          },
+        });
+    if (order.output && !outputBatch) {
+      throw httpError(409, "The existing manufacturing output batch is missing or inactive");
+    }
+    const runUnitCost = fourDecimals(runMaterialCost / outputQuantity);
+    const outputBatchCost = money(runUnitCost);
     if (outputBatch) {
       const oldQty = Number(outputBatch.quantity || 0);
       const weightedCost = money(
-        (oldQty * money(outputBatch.costPrice) + totalMaterialCost) /
+        (oldQty * money(outputBatch.costPrice) + runMaterialCost) /
           (oldQty + outputQuantity)
       );
       outputBatch = await tx.productBatch.update({
@@ -1141,7 +1316,7 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
     if (!finishedProduct) throw httpError(409, "Finished product is missing");
     const oldFinishedQty = Number(finishedProduct.quantity || 0);
     const weightedProductCost = money(
-      (oldFinishedQty * money(finishedProduct.costPrice) + totalMaterialCost) /
+      (oldFinishedQty * money(finishedProduct.costPrice) + runMaterialCost) /
         (oldFinishedQty + outputQuantity)
     );
     await tx.product.update({
@@ -1163,82 +1338,161 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
         type: "MANUFACTURING_IN",
         quantity: outputQuantity,
         referenceNo: order.orderNo,
-        note: `Manufacturing output from BOM ${order.bom.code} v${order.bom.version}`,
+        note: `Manufacturing output from BOM ${order.bom.code} v${order.bom.version}, run ${sequence}`,
         createdById: userId,
       },
     });
-    await tx.manufacturingOutput.create({
+
+    const cumulativeMaterialCost = money(
+      Number(order.totalMaterialCost || 0) + runMaterialCost
+    );
+    const cumulativeOutputUnitCost = fourDecimals(
+      cumulativeMaterialCost / targetCompletedQuantity
+    );
+    if (order.output) {
+      await tx.manufacturingOutput.update({
+        where: { id: order.output.id },
+        data: {
+          productBatchId: outputBatch.id,
+          quantity: targetCompletedQuantity,
+          unitCost: cumulativeOutputUnitCost,
+          totalCost: cumulativeMaterialCost,
+        },
+      });
+    } else {
+      await tx.manufacturingOutput.create({
+        data: {
+          companyId,
+          manufacturingOrderId: order.id,
+          productId: order.finishedProductId,
+          productBatchId: outputBatch.id,
+          quantity: targetCompletedQuantity,
+          unitCost: cumulativeOutputUnitCost,
+          totalCost: cumulativeMaterialCost,
+        },
+      });
+    }
+
+    const nextStatus =
+      targetCompletedQuantity === Number(order.plannedQuantity)
+        ? "COMPLETED"
+        : "IN_PROGRESS";
+    await tx.manufacturingCompletion.create({
       data: {
+        id: completionId,
         companyId,
         manufacturingOrderId: order.id,
-        productId: order.finishedProductId,
-        productBatchId: outputBatch.id,
+        requestId,
+        requestHash,
+        sequence,
         quantity: outputQuantity,
-        unitCost: outputUnitCost,
-        totalCost: totalMaterialCost,
+        materialCost: runMaterialCost,
+        unitCost: runUnitCost,
+        productBatchId: outputBatch.id,
+        outputBatchNo: batchNo,
+        statusAfter: nextStatus,
+        manufacturedDate: finalManufacturedDate,
+        expiryDate: finalExpiryDate,
+        completedById: userId,
       },
     });
+    if (materialUpdates.length) {
+      await tx.manufacturingCompletionMaterial.createMany({
+        data: materialUpdates.map((row) => ({
+          companyId,
+          manufacturingCompletionId: completionId,
+          manufacturingMaterialId: row.material.id,
+          quantity: row.quantity,
+          unitCost: row.unitCost,
+          totalCost: row.totalCost,
+        })),
+      });
+    }
 
-    const accounts = await accounting.ensureDefaultAccounts(tx, companyId, userId);
-    const accountMap = new Map(accounts.filter((account) => account.systemKey).map((account) => [account.systemKey, account]));
-    await accounting.postSourceEntryTx(tx, {
-      companyId,
-      userId,
-      sourceType: "MANUFACTURING",
-      sourceId: order.id,
-      entryDate: new Date(),
-      description: `Manufacturing order ${order.orderNo}`,
-      requestHash,
-      lines: [
-        makeAccountLine(accountMap, "INVENTORY", totalMaterialCost, 0, `Finished goods ${order.finishedProduct.name}`),
-        makeAccountLine(accountMap, "INVENTORY", 0, totalMaterialCost, "Raw material consumption"),
-      ],
-    });
+    if (runMaterialCost > 0) {
+      const accounts = await accounting.ensureDefaultAccounts(tx, companyId, userId);
+      const accountMap = new Map(
+        accounts
+          .filter((account) => account.systemKey)
+          .map((account) => [account.systemKey, account])
+      );
+      await accounting.postSourceEntryTx(tx, {
+        companyId,
+        userId,
+        sourceType: "MANUFACTURING",
+        sourceId: completionId,
+        entryDate: new Date(),
+        description: `Manufacturing order ${order.orderNo}, run ${sequence}`,
+        requestHash,
+        lines: [
+          makeAccountLine(accountMap, "INVENTORY", runMaterialCost, 0, `Finished goods ${order.finishedProduct.name}`),
+          makeAccountLine(accountMap, "INVENTORY", 0, runMaterialCost, "Raw material consumption"),
+        ],
+      });
+    }
 
     await tx.manufacturingOrder.update({
       where: { id: order.id },
       data: {
-        status: "COMPLETED",
-        completedQuantity: outputQuantity,
+        status: nextStatus,
+        completedQuantity: targetCompletedQuantity,
         outputBatchNo: batchNo,
-        manufacturedDate: finalManufacturedDate,
-        expiryDate: finalExpiryDate,
-        totalMaterialCost,
-        outputUnitCost,
-        completeRequestId: requestId,
-        completeRequestHash: requestHash,
-        completedById: userId,
-        completedAt: new Date(),
+        manufacturedDate: order.manufacturedDate || finalManufacturedDate,
+        expiryDate: order.expiryDate || finalExpiryDate,
+        totalMaterialCost: cumulativeMaterialCost,
+        outputUnitCost: cumulativeOutputUnitCost,
+        ...(nextStatus === "COMPLETED"
+          ? {
+              completeRequestId: requestId,
+              completeRequestHash: requestHash,
+              completedById: userId,
+              completedAt: new Date(),
+            }
+          : {}),
       },
     });
     await addEvent(tx, {
       companyId,
       manufacturingOrderId: order.id,
-      action: "COMPLETE",
-      fromStatus: "RELEASED",
-      toStatus: "COMPLETED",
+      action: nextStatus === "COMPLETED" ? "COMPLETE" : "PARTIAL_COMPLETE",
+      fromStatus: order.status,
+      toStatus: nextStatus,
       actorId: userId,
       metadata: {
+        sequence,
         outputQuantity,
+        completedQuantity: targetCompletedQuantity,
+        remainingQuantity: Number(order.plannedQuantity) - targetCompletedQuantity,
         outputBatchId: outputBatch.id,
         outputBatchNo: batchNo,
-        totalMaterialCost,
-        outputUnitCost,
+        runMaterialCost,
+        runUnitCost,
+        cumulativeMaterialCost,
+        cumulativeOutputUnitCost,
+        completionId,
         requestId,
       },
     });
     await audit(tx, {
       companyId,
       userId,
-      action: "ORDER_COMPLETE",
+      action: nextStatus === "COMPLETED" ? "ORDER_COMPLETE" : "ORDER_PARTIAL_COMPLETE",
       entityType: "ManufacturingOrder",
       entityId: order.id,
-      description: `Completed manufacturing order ${order.orderNo}`,
+      description:
+        nextStatus === "COMPLETED"
+          ? `Completed manufacturing order ${order.orderNo}`
+          : `Posted partial manufacturing run ${sequence} for ${order.orderNo}`,
       metadata: {
+        completionId,
+        sequence,
         finishedProductId: order.finishedProductId,
         outputBatchId: outputBatch.id,
         outputQuantity,
-        totalMaterialCost,
+        completedQuantity: targetCompletedQuantity,
+        remainingQuantity: Number(order.plannedQuantity) - targetCompletedQuantity,
+        runMaterialCost,
+        cumulativeMaterialCost,
         requestId,
       },
     });
@@ -1260,6 +1514,9 @@ const cancelOrder = async ({ companyId, userId, id, payload = {} }) => {
     if (existing.status === "CANCELLED") {
       const duplicate = await tx.manufacturingOrder.findUnique({ where: { id }, include: orderInclude });
       return { order: serializeOrder(duplicate), duplicate: true };
+    }
+    if (existing.status === "IN_PROGRESS") {
+      throw httpError(409, "Manufacturing orders with posted partial production cannot be cancelled");
     }
     if (!["DRAFT", "RELEASED"].includes(existing.status)) {
       throw httpError(409, "Completed manufacturing orders cannot be cancelled");
@@ -1364,5 +1621,6 @@ module.exports = {
   deleteOrder,
   getManufacturingExportRows,
   componentRequirement,
+  buildPartialMaterialPlan,
   sortFifoBatches,
 };

@@ -362,6 +362,8 @@ model Company {
   manufacturingOrders   ManufacturingOrder[]
   manufacturingMaterials ManufacturingMaterial[]
   manufacturingOutputs  ManufacturingOutput[]
+  manufacturingCompletions ManufacturingCompletion[]
+  manufacturingCompletionMaterials ManufacturingCompletionMaterial[]
   manufacturingEvents   ManufacturingEvent[]
   expenseCategories      ExpenseCategory[]
   incomeCategories      IncomeCategory[]
@@ -449,6 +451,7 @@ model User {
   manufacturingOrdersReleased  ManufacturingOrder[]             @relation("ManufacturingOrderReleasedBy")
   manufacturingOrdersCompleted ManufacturingOrder[]             @relation("ManufacturingOrderCompletedBy")
   manufacturingOrdersCancelled ManufacturingOrder[]             @relation("ManufacturingOrderCancelledBy")
+  manufacturingCompletions     ManufacturingCompletion[]         @relation("ManufacturingCompletionCompletedBy")
   manufacturingEvents          ManufacturingEvent[]             @relation("ManufacturingEventActor")
   expensesCreated               Expense[]                       @relation("ExpenseCreatedBy")
   incomesCreated                Income[]                        @relation("IncomeCreatedBy")
@@ -819,6 +822,7 @@ model ProductBatch {
   landedCostAllocations    LandedCostAllocation[]
   manufacturingMaterials  ManufacturingMaterial[]
   manufacturingOutputs    ManufacturingOutput[]
+  manufacturingCompletions ManufacturingCompletion[]
 
   @@index([companyId, productId])
   @@index([companyId, expiryDate])
@@ -1623,6 +1627,7 @@ model ManufacturingOrder {
   cancelledBy     User?                 @relation("ManufacturingOrderCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
   materials       ManufacturingMaterial[]
   output          ManufacturingOutput?
+  completions     ManufacturingCompletion[]
   events          ManufacturingEvent[]
 
   @@unique([companyId, orderNo])
@@ -1654,6 +1659,7 @@ model ManufacturingMaterial {
   manufacturingOrder ManufacturingOrder @relation(fields: [manufacturingOrderId], references: [id], onDelete: Cascade)
   componentProduct   Product            @relation("ManufacturingComponentProduct", fields: [componentProductId], references: [id], onDelete: Restrict)
   productBatch       ProductBatch       @relation(fields: [productBatchId], references: [id], onDelete: Restrict)
+  completionLines    ManufacturingCompletionMaterial[]
 
   @@unique([manufacturingOrderId, productBatchId])
   @@index([companyId, manufacturingOrderId])
@@ -1679,6 +1685,55 @@ model ManufacturingOutput {
 
   @@index([companyId, productId])
   @@index([companyId, productBatchId])
+}
+
+model ManufacturingCompletion {
+  id                   String                   @id @default(uuid())
+  companyId            String
+  manufacturingOrderId String
+  requestId            String
+  requestHash          String
+  sequence             Int
+  quantity             Int
+  materialCost         Decimal                  @db.Decimal(14, 2)
+  unitCost             Decimal                  @db.Decimal(14, 4)
+  productBatchId       String
+  outputBatchNo        String
+  statusAfter          ManufacturingOrderStatus
+  manufacturedDate     DateTime
+  expiryDate           DateTime?
+  completedById        String?
+  completedAt          DateTime                 @default(now())
+
+  company            Company                           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  manufacturingOrder ManufacturingOrder                @relation(fields: [manufacturingOrderId], references: [id], onDelete: Restrict)
+  productBatch       ProductBatch                      @relation(fields: [productBatchId], references: [id], onDelete: Restrict)
+  completedBy        User?                             @relation("ManufacturingCompletionCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  materials          ManufacturingCompletionMaterial[]
+
+  @@unique([companyId, requestId])
+  @@unique([manufacturingOrderId, sequence])
+  @@index([companyId, manufacturingOrderId, completedAt])
+  @@index([companyId, productBatchId, completedAt])
+}
+
+model ManufacturingCompletionMaterial {
+  id                        String   @id @default(uuid())
+  companyId                 String
+  manufacturingCompletionId String
+  manufacturingMaterialId   String
+  quantity                  Int
+  unitCost                  Decimal  @db.Decimal(14, 4)
+  totalCost                 Decimal  @db.Decimal(14, 2)
+  createdAt                 DateTime @default(now())
+
+  company                 Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  manufacturingCompletion ManufacturingCompletion @relation(fields: [manufacturingCompletionId], references: [id], onDelete: Cascade)
+  manufacturingMaterial   ManufacturingMaterial   @relation(fields: [manufacturingMaterialId], references: [id], onDelete: Restrict)
+
+  @@unique([manufacturingCompletionId, manufacturingMaterialId])
+  @@index([companyId, manufacturingCompletionId])
+  @@index([companyId, manufacturingMaterialId])
 }
 
 model ManufacturingEvent {
