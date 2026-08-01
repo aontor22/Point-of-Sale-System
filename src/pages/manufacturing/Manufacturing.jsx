@@ -220,7 +220,7 @@ export default function Manufacturing() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
   const [completeTarget, setCompleteTarget] = useState(null);
-  const [completeForm, setCompleteForm] = useState({ outputBatchNo: "", manufacturedDate: "", expiryDate: "" });
+  const [completeForm, setCompleteForm] = useState({ completedQuantity: "", outputBatchNo: "", manufacturedDate: "", expiryDate: "" });
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelNote, setCancelNote] = useState("");
@@ -437,8 +437,13 @@ export default function Manufacturing() {
   };
 
   const openComplete = (row) => {
+    const remainingQuantity = Math.max(
+      0,
+      Number(row.plannedQuantity || 0) - Number(row.completedQuantity || 0)
+    );
     setCompleteTarget(row);
     setCompleteForm({
+      completedQuantity: String(remainingQuantity),
       outputBatchNo: row.outputBatchNo || `MFG-${row.orderNo}`,
       manufacturedDate: dateInputValue(row.manufacturedDate || new Date()),
       expiryDate: dateInputValue(row.expiryDate),
@@ -449,13 +454,18 @@ export default function Manufacturing() {
   const submitComplete = async () => {
     try {
       setSaving(true);
-      await completeManufacturingOrder(completeTarget.id, {
-        completedQuantity: completeTarget.plannedQuantity,
+      const result = await completeManufacturingOrder(completeTarget.id, {
+        completedQuantity: Number(completeForm.completedQuantity),
         outputBatchNo: completeForm.outputBatchNo,
         manufacturedDate: completeForm.manufacturedDate || undefined,
         expiryDate: completeForm.expiryDate || undefined,
       });
-      appToast.success("Manufacturing completed and stock posted");
+      const remaining = Number(result.order?.remainingQuantity || 0);
+      appToast.success(
+        result.order?.status === "COMPLETED"
+          ? "Manufacturing completed and stock posted"
+          : `Partial production posted. ${remaining} unit${remaining === 1 ? "" : "s"} remaining`
+      );
       setCompleteOpen(false);
       setRefreshVersion((value) => value + 1);
     } catch (error) {
@@ -508,6 +518,20 @@ export default function Manufacturing() {
       setActionLoading("");
     }
   };
+
+  const completeRemaining = completeTarget
+    ? Math.max(
+        0,
+        Number(completeTarget.plannedQuantity || 0) -
+          Number(completeTarget.completedQuantity || 0)
+      )
+    : 0;
+  const completeQuantity = Number(completeForm.completedQuantity || 0);
+  const completeInvalid =
+    !Number.isInteger(completeQuantity) ||
+    completeQuantity <= 0 ||
+    completeQuantity > completeRemaining ||
+    !completeForm.outputBatchNo.trim();
 
   return (
     <div className="space-y-4">
@@ -575,8 +599,8 @@ export default function Manufacturing() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard label="Active BOMs" value={bomSummary.ACTIVE || 0} helper="Current production recipes" icon={Boxes} />
           <SummaryCard label="Released Orders" value={orderSummary.RELEASED || 0} helper="Materials allocated, waiting to post" icon={Play} />
-          <SummaryCard label="Completed Units" value={orderSummary.completedUnits || 0} helper="Finished units posted" icon={PackageCheck} />
-          <SummaryCard label="Material Cost" value={formatMoney(orderSummary.materialCost)} helper="Completed manufacturing value" icon={Factory} />
+          <SummaryCard label="Posted Units" value={orderSummary.completedUnits || 0} helper="Partial and completed output" icon={PackageCheck} />
+          <SummaryCard label="Material Cost" value={formatMoney(orderSummary.materialCost)} helper="Posted manufacturing value" icon={Factory} />
         </div>
       ) : null}
 
@@ -826,9 +850,9 @@ export default function Manufacturing() {
                                 <Play className="h-4 w-4" /> Release Order
                               </DropdownMenuItem>
                             ) : null}
-                            {canComplete && row.status === "RELEASED" ? (
+                            {canComplete && ["RELEASED", "IN_PROGRESS"].includes(row.status) ? (
                               <DropdownMenuItem forceVisible onClick={() => openComplete(row)}>
-                                <PackageCheck className="h-4 w-4" /> Complete & Post
+                                <PackageCheck className="h-4 w-4" /> Post Production
                               </DropdownMenuItem>
                             ) : null}
                             {canManageOrder && ["DRAFT", "RELEASED"].includes(row.status) ? (
@@ -884,10 +908,19 @@ export default function Manufacturing() {
       </Dialog>
 
       <Dialog open={completeOpen} onOpenChange={(open) => !saving && setCompleteOpen(open)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Complete Manufacturing</DialogTitle><DialogDescription>This atomic action consumes all released material batches and posts the full planned output.</DialogDescription></DialogHeader>
-          <div className="space-y-4"><div className="space-y-2"><Label>Output Batch No *</Label><Input value={completeForm.outputBatchNo} onChange={(event) => setCompleteForm((p) => ({ ...p, outputBatchNo: event.target.value }))} /></div><div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label>Manufactured Date</Label><Input type="date" value={completeForm.manufacturedDate} onChange={(event) => setCompleteForm((p) => ({ ...p, manufacturedDate: event.target.value }))} /></div><div className="space-y-2"><Label>Expiry Date</Label><Input type="date" value={completeForm.expiryDate} onChange={(event) => setCompleteForm((p) => ({ ...p, expiryDate: event.target.value }))} /></div></div></div>
-          <DialogFooter><Button variant="outline" onClick={() => setCompleteOpen(false)} disabled={saving}>Cancel</Button><Button onClick={submitComplete} disabled={saving}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PackageCheck className="mr-2 h-4 w-4" />}Complete & Post</Button></DialogFooter>
+        <DialogContent className="max-w-xl">
+          <DialogHeader><DialogTitle>Post Manufacturing Output</DialogTitle><DialogDescription>Post some or all remaining units. Material consumption, stock movements, cost and accounting are committed atomically for this run.</DialogDescription></DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2 rounded-md border bg-slate-50 p-3 text-center text-sm dark:bg-slate-900">
+              <div><div className="text-xs text-muted-foreground">Planned</div><div className="font-semibold">{completeTarget?.plannedQuantity || 0}</div></div>
+              <div><div className="text-xs text-muted-foreground">Posted</div><div className="font-semibold">{completeTarget?.completedQuantity || 0}</div></div>
+              <div><div className="text-xs text-muted-foreground">Remaining</div><div className="font-semibold">{completeRemaining}</div></div>
+            </div>
+            <div className="space-y-2"><Label>Output Quantity This Run *</Label><Input type="number" min="1" max={completeRemaining} value={completeForm.completedQuantity} onChange={(event) => setCompleteForm((p) => ({ ...p, completedQuantity: event.target.value }))} /><p className="text-xs text-muted-foreground">Maximum {completeRemaining} units. Posting fewer units keeps the order in progress.</p></div>
+            <div className="space-y-2"><Label>Output Batch No *</Label><Input disabled={Number(completeTarget?.completedQuantity || 0) > 0} value={completeForm.outputBatchNo} onChange={(event) => setCompleteForm((p) => ({ ...p, outputBatchNo: event.target.value }))} /></div>
+            <div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label>Manufactured Date</Label><Input disabled={Number(completeTarget?.completedQuantity || 0) > 0} type="date" value={completeForm.manufacturedDate} onChange={(event) => setCompleteForm((p) => ({ ...p, manufacturedDate: event.target.value }))} /></div><div className="space-y-2"><Label>Expiry Date</Label><Input disabled={Number(completeTarget?.completedQuantity || 0) > 0} type="date" value={completeForm.expiryDate} onChange={(event) => setCompleteForm((p) => ({ ...p, expiryDate: event.target.value }))} /></div></div>
+          </div>
+          <DialogFooter><Button variant="outline" onClick={() => setCompleteOpen(false)} disabled={saving}>Cancel</Button><Button onClick={submitComplete} disabled={saving || completeInvalid}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PackageCheck className="mr-2 h-4 w-4" />}Post {completeQuantity > 0 ? completeQuantity : ""} Unit{completeQuantity === 1 ? "" : "s"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -1018,7 +1051,118 @@ function OrderDialog({ open, setOpen, form, setForm, options, saving, submit }) 
 }
 
 function OrderDetail({ order }) {
-  return <div className="space-y-5"><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4"><Info label="Order" value={order.orderNo} /><Info label="Status" value={<StatusBadge status={order.status} />} /><Info label="Finished Product" value={order.finishedProduct?.name} /><Info label="Location" value={order.warehouse?.name || order.store?.name} /><Info label="BOM" value={`${order.bom?.code || ""} v${order.bom?.version || ""}`} /><Info label="Plan / Completed" value={`${order.plannedQuantity} / ${order.completedQuantity}`} /><Info label="Output Batch" value={order.outputBatchNo || "—"} /><Info label="Material Cost" value={formatMoney(order.totalMaterialCost)} /></div><div><h3 className="mb-2 font-medium">Material Batches</h3><div className="overflow-x-auto rounded-md border"><Table><TableHeader><TableRow><TableHead>Component</TableHead><TableHead>Batch</TableHead><TableHead>Planned</TableHead><TableHead>Consumed</TableHead><TableHead className="text-right">Unit Cost</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader><TableBody>{(order.materials || []).length ? order.materials.map((row) => <TableRow key={row.id}><TableCell>{row.componentProduct?.name}</TableCell><TableCell>{row.productBatch?.batchNo}</TableCell><TableCell>{row.plannedQuantity}</TableCell><TableCell>{row.consumedQuantity}</TableCell><TableCell className="text-right">{formatMoney(row.unitCost)}</TableCell><TableCell className="text-right">{formatMoney(row.totalCost)}</TableCell></TableRow>) : <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Release the order to allocate material batches.</TableCell></TableRow>}</TableBody></Table></div></div>{order.output ? <div><h3 className="mb-2 font-medium">Output</h3><div className="rounded-md border p-3 text-sm">{order.output.product?.name} — batch {order.output.productBatch?.batchNo} — {order.output.quantity} units at {formatMoney(order.output.unitCost)}</div></div> : null}<div><h3 className="mb-2 font-medium">Lifecycle</h3><div className="space-y-2">{(order.events || []).map((event) => <div key={event.id} className="flex items-center justify-between rounded-md border p-3 text-sm"><div><span className="font-medium">{formatStatus(event.action)}</span>{event.note ? <span className="text-muted-foreground"> — {event.note}</span> : null}</div><div className="text-xs text-muted-foreground">{event.actor?.fullName || "System"} · {formatDate(event.createdAt)}</div></div>)}</div></div></div>;
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <Info label="Order" value={order.orderNo} />
+        <Info label="Status" value={<StatusBadge status={order.status} />} />
+        <Info label="Finished Product" value={order.finishedProduct?.name} />
+        <Info label="Location" value={order.warehouse?.name || order.store?.name} />
+        <Info label="BOM" value={`${order.bom?.code || ""} v${order.bom?.version || ""}`} />
+        <Info label="Plan / Posted" value={`${order.plannedQuantity} / ${order.completedQuantity}`} />
+        <Info label="Remaining" value={order.remainingQuantity} />
+        <Info label="Material Cost" value={formatMoney(order.totalMaterialCost)} />
+      </div>
+
+      <div>
+        <h3 className="mb-2 font-medium">Material Batches</h3>
+        <div className="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Component</TableHead>
+                <TableHead>Batch</TableHead>
+                <TableHead>Planned</TableHead>
+                <TableHead>Consumed</TableHead>
+                <TableHead className="text-right">Unit Cost</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(order.materials || []).length ? (
+                order.materials.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell>{row.componentProduct?.name}</TableCell>
+                    <TableCell>{row.productBatch?.batchNo}</TableCell>
+                    <TableCell>{row.plannedQuantity}</TableCell>
+                    <TableCell>{row.consumedQuantity}</TableCell>
+                    <TableCell className="text-right">{formatMoney(row.unitCost)}</TableCell>
+                    <TableCell className="text-right">{formatMoney(row.totalCost)}</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                    Release the order to allocate material batches.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      {(order.completions || []).length ? (
+        <div>
+          <h3 className="mb-2 font-medium">Production Runs</h3>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Run</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Output</TableHead>
+                  <TableHead>Batch</TableHead>
+                  <TableHead className="text-right">Material Cost</TableHead>
+                  <TableHead>Status After</TableHead>
+                  <TableHead>Posted By</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {order.completions.map((completion) => (
+                  <TableRow key={completion.id}>
+                    <TableCell>#{completion.sequence}</TableCell>
+                    <TableCell>{formatDate(completion.completedAt)}</TableCell>
+                    <TableCell>{completion.quantity}</TableCell>
+                    <TableCell>{completion.outputBatchNo}</TableCell>
+                    <TableCell className="text-right">{formatMoney(completion.materialCost)}</TableCell>
+                    <TableCell><StatusBadge status={completion.statusAfter} /></TableCell>
+                    <TableCell>{completion.completedBy?.fullName || "System"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      ) : null}
+
+      {order.output ? (
+        <div>
+          <h3 className="mb-2 font-medium">Cumulative Output</h3>
+          <div className="rounded-md border p-3 text-sm">
+            {order.output.product?.name} — batch {order.output.productBatch?.batchNo} — {order.output.quantity} units at {formatMoney(order.output.unitCost)}
+          </div>
+        </div>
+      ) : null}
+
+      <div>
+        <h3 className="mb-2 font-medium">Lifecycle</h3>
+        <div className="space-y-2">
+          {(order.events || []).map((event) => (
+            <div key={event.id} className="flex items-center justify-between rounded-md border p-3 text-sm">
+              <div>
+                <span className="font-medium">{formatStatus(event.action)}</span>
+                {event.note ? <span className="text-muted-foreground"> — {event.note}</span> : null}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {event.actor?.fullName || "System"} · {formatDate(event.createdAt)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Info({ label, value }) {
