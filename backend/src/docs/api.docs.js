@@ -20671,7 +20671,7 @@ apiDocs.components.schemas.ManufacturingReversalPayload = {
   required: ["reason"],
   properties: {
     reason: { type: "string", minLength: 1, maxLength: 2000 },
-    requestId: { type: "string", minLength: 8, maxLength: 120 },
+    requestId: { type: "string", minLength: 8, maxLength: 120, description: "Required when the Idempotency-Key header is omitted." },
   },
 };
 
@@ -20719,12 +20719,12 @@ apiDocs.paths["/manufacturing/orders/{id}/complete"] = {
 apiDocs.paths["/manufacturing/orders/{id}/completions/{completionId}/reverse"] = {
   post: {
     summary: "Reverse the latest manufacturing production run",
-    description: "Requires manufacturing.reverse. In one serializable and idempotent transaction, reverses only the latest recorded, unreversed completion after matching current inventory to its exact post-run quantity and cost snapshots. Removes the run output, restores exact material quantities, recalculates cumulative output and weighted costs, writes MANUFACTURING_REVERSAL_OUT/IN stock movements, posts the opposite accounting journal, marks the original run as reversed without deleting it, and returns the order to IN_PROGRESS or RELEASED.",
+    description: "Requires manufacturing.reverse and an 8-120 character idempotency key in the Idempotency-Key header or requestId body field. In one serializable transaction, reverses only the latest recorded, unreversed completion after matching current inventory to its exact post-run snapshots. Restores the captured pre-run batch/product quantities and costs without reconstructing rounded weighted averages, restores exact materials, updates cumulative output, writes MANUFACTURING_REVERSAL_OUT/IN movements, posts the opposite accounting journal, preserves the original run, and returns the order to IN_PROGRESS or RELEASED. Legacy runs without pre-run snapshots are blocked when pre-existing finished stock prevents exact cost restoration.",
     tags: ["Manufacturing"],
     parameters: [
       manufacturingIdParameter,
       { in: "path", name: "completionId", required: true, schema: { type: "string" } },
-      { in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } },
+      { in: "header", name: "Idempotency-Key", description: "Required unless requestId is supplied in the JSON body.", schema: { type: "string", minLength: 8, maxLength: 120 } },
     ],
     requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingReversalPayload" } } } },
     responses: manufacturingResponses,

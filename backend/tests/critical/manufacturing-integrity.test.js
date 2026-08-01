@@ -21,6 +21,9 @@ const partialMigrationSource = read(
 const reversalMigrationSource = read(
   "backend/prisma/migrations/20260801130000_add_manufacturing_run_reversal/migration.sql"
 );
+const reversalSnapshotMigrationSource = read(
+  "backend/prisma/migrations/20260801150000_add_manufacturing_pre_run_snapshots/migration.sql"
+);
 const routeSource = read("backend/src/modules/manufacturing/manufacturing.routes.js");
 const controllerSource = read(
   "backend/src/modules/manufacturing/manufacturing.controller.js"
@@ -97,6 +100,10 @@ test("Phase 14E stores immutable and idempotent production-run reversals", () =>
   assert.match(schemaSource, /reversalRequestHash\s+String\?/);
   assert.match(schemaSource, /reversalReason\s+String\?/);
   assert.match(schemaSource, /reversedAt\s+DateTime\?/);
+  assert.match(schemaSource, /outputBatchQuantityBefore\s+Int\?/);
+  assert.match(schemaSource, /outputBatchCostBefore\s+Decimal\?/);
+  assert.match(schemaSource, /finishedProductQuantityBefore\s+Int\?/);
+  assert.match(schemaSource, /finishedProductCostBefore\s+Decimal\?/);
   assert.match(schemaSource, /outputBatchQuantityAfter\s+Int\?/);
   assert.match(schemaSource, /finishedProductCostAfter\s+Decimal\?/);
   assert.match(schemaSource, /batchQuantityAfter\s+Int\?/);
@@ -107,6 +114,14 @@ test("Phase 14E stores immutable and idempotent production-run reversals", () =>
   assert.match(reversalMigrationSource, /ManufacturingCompletion_reversal_state_check/);
   assert.match(reversalMigrationSource, /ManufacturingCompletion_reversedById_fkey/);
   assert.match(reversalMigrationSource, /manufacturing\.reverse/);
+  assert.match(
+    reversalSnapshotMigrationSource,
+    /ManufacturingCompletion_pre_state_check/
+  );
+  assert.match(
+    reversalSnapshotMigrationSource,
+    /"outputBatchQuantityAfter" = "outputBatchQuantityBefore" \+ "quantity"/
+  );
 });
 
 test("permissions and routes separate viewing, BOM management, order management and completion", () => {
@@ -297,6 +312,86 @@ test("run reversal is LIFO-controlled, idempotent and restores stock with opposi
   assert.match(serviceSource, /action:\s*"REVERSE_COMPLETION"/);
   assert.match(serviceSource, /action:\s*"ORDER_COMPLETION_REVERSE"/);
   assert.match(serviceSource, /nextCompletedQuantity > 0 \? "IN_PROGRESS" : "RELEASED"/);
+  assert.match(serviceSource, /resolveReversalOutputState/);
+  assert.doesNotMatch(
+    serviceSource,
+    /payload\.requestId \|\| `MANUFACTURING-REVERSE:/
+  );
+});
+
+test("reversal restores exact pre-run weighted costs and blocks unsafe legacy inversion", () => {
+  const { resolveReversalOutputState } = loadService();
+  const exact = resolveReversalOutputState({
+    completion: {
+      outputBatchQuantityBefore: 1,
+      outputBatchCostBefore: 39.74,
+      finishedProductQuantityBefore: 1,
+      finishedProductCostBefore: 39.74,
+    },
+    outputBatch: { quantity: 9965, costPrice: 89.56 },
+    finishedProduct: { quantity: 9965, costPrice: 89.56 },
+    outputQuantity: 9964,
+    runMaterialCost: 892375.84,
+  });
+  assert.deepEqual(exact, {
+    outputBatchQuantity: 1,
+    outputBatchCost: 39.74,
+    finishedProductQuantity: 1,
+    finishedProductCost: 39.74,
+  });
+
+  assert.throws(
+    () =>
+      resolveReversalOutputState({
+        completion: {},
+        outputBatch: { quantity: 9965, costPrice: 89.56 },
+        finishedProduct: { quantity: 9965, costPrice: 89.56 },
+        outputQuantity: 9964,
+        runMaterialCost: 892375.84,
+      }),
+    /predates exact pre-run cost snapshots/
+  );
+
+  assert.deepEqual(
+    resolveReversalOutputState({
+      completion: {},
+      outputBatch: { quantity: 2, costPrice: 3 },
+      finishedProduct: { quantity: 2, costPrice: 3 },
+      outputQuantity: 2,
+      runMaterialCost: 6,
+    }),
+    {
+      outputBatchQuantity: 0,
+      outputBatchCost: 0,
+      finishedProductQuantity: 0,
+      finishedProductCost: 0,
+    }
+  );
+});
+
+test("reversal requires a caller-supplied idempotency key before opening a transaction", async () => {
+  let transactionOpened = false;
+  const service = loadService({
+    $transaction: async () => {
+      transactionOpened = true;
+      throw new Error("transaction should not open");
+    },
+  });
+  await assert.rejects(
+    service.reverseCompletion({
+      companyId: "company-a",
+      userId: "user-a",
+      id: "order-a",
+      completionId: "completion-a",
+      payload: { reason: "Wrong output quantity" },
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 400);
+      assert.match(error.message, /Reversal requestId/);
+      return true;
+    }
+  );
+  assert.equal(transactionOpened, false);
 });
 
 test("frontend exposes BOM and order lifecycle with explicit permissions", () => {
@@ -771,6 +866,10 @@ test("completing an order consumes components, creates output and posts a balanc
   assert.equal(captured.output.totalCost, 6);
   assert.equal(captured.completion.quantity, 2);
   assert.equal(captured.completion.statusAfter, "COMPLETED");
+  assert.equal(captured.completion.outputBatchQuantityBefore, 0);
+  assert.equal(captured.completion.outputBatchCostBefore, 0);
+  assert.equal(captured.completion.finishedProductQuantityBefore, 1);
+  assert.equal(captured.completion.finishedProductCostBefore, 10);
   assert.equal(captured.completion.outputBatchQuantityAfter, 2);
   assert.equal(captured.completion.finishedProductQuantityAfter, 3);
   assert.equal(captured.completionMaterials[0].quantity, 3);
@@ -787,7 +886,7 @@ test("completing an order consumes components, creates output and posts a balanc
   );
 });
 
-test("reversing the latest run removes output, restores exact materials and posts an opposite journal", async () => {
+test("reversing the latest run restores pre-existing output cost, exact materials and opposite accounting", async () => {
   const backendRoot = path.resolve(projectRoot, "backend");
   const accountingPath = path.join(
     backendRoot,
@@ -838,8 +937,8 @@ test("reversing the latest run removes output, restores exact materials and post
     name: "Finished A",
     sku: "FIN-A",
     itemCode: null,
-    quantity: 2,
-    costPrice: 3,
+    quantity: 3,
+    costPrice: 2.33,
     price: 20,
     status: true,
     updatedAt: stockUpdatedAt,
@@ -861,8 +960,8 @@ test("reversing the latest run removes output, restores exact materials and post
     companyId: "company-a",
     productId: "finished-a",
     batchNo: "FIN-BATCH",
-    quantity: 2,
-    costPrice: 3,
+    quantity: 3,
+    costPrice: 2.33,
     warehouseId: "warehouse-a",
     storeId: null,
     status: true,
@@ -913,10 +1012,14 @@ test("reversing the latest run removes output, restores exact materials and post
     statusAfter: "COMPLETED",
     manufacturedDate: new Date("2026-08-01T00:00:00.000Z"),
     expiryDate: null,
-    outputBatchQuantityAfter: 2,
-    outputBatchCostAfter: 3,
-    finishedProductQuantityAfter: 2,
-    finishedProductCostAfter: 3,
+    outputBatchQuantityBefore: 1,
+    outputBatchCostBefore: 1,
+    finishedProductQuantityBefore: 1,
+    finishedProductCostBefore: 1,
+    outputBatchQuantityAfter: 3,
+    outputBatchCostAfter: 2.33,
+    finishedProductQuantityAfter: 3,
+    finishedProductCostAfter: 2.33,
     completedById: "user-a",
     completedAt,
     reversalRequestId: null,
@@ -1101,6 +1204,14 @@ test("reversing the latest run removes output, restores exact materials and post
     [["MANUFACTURING_REVERSAL_OUT", 2], ["MANUFACTURING_REVERSAL_IN", 3]]
   );
   assert.deepEqual(captured.outputDelete, { id: "output-a" });
+  assert.deepEqual(captured.batchUpdates[0].data, {
+    quantity: 1,
+    costPrice: 1,
+  });
+  assert.deepEqual(captured.productUpdates[0].data, {
+    quantity: 1,
+    costPrice: 1,
+  });
   assert.equal(captured.materialUpdate.consumedQuantity, 0);
   assert.equal(captured.materialUpdate.totalCost, 0);
   assert.equal(captured.completionUpdate.reversalReason, "Wrong output quantity");
