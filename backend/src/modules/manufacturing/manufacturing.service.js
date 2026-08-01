@@ -100,6 +100,7 @@ const productSelect = {
   costPrice: true,
   price: true,
   status: true,
+  updatedAt: true,
 };
 
 const bomInclude = {
@@ -152,6 +153,7 @@ const orderInclude = {
           storeId: true,
           manufacturedDate: true,
           expiryDate: true,
+          updatedAt: true,
         },
       },
     },
@@ -160,6 +162,7 @@ const orderInclude = {
     orderBy: { sequence: "asc" },
     include: {
       completedBy: { select: actorSelect },
+      reversedBy: { select: actorSelect },
       productBatch: {
         select: {
           id: true,
@@ -252,6 +255,22 @@ const serializeOrder = (order) => ({
     quantity: Number(completion.quantity || 0),
     materialCost: money(completion.materialCost),
     unitCost: fourDecimals(completion.unitCost),
+    outputBatchQuantityAfter:
+      completion.outputBatchQuantityAfter == null
+        ? null
+        : Number(completion.outputBatchQuantityAfter),
+    outputBatchCostAfter:
+      completion.outputBatchCostAfter == null
+        ? null
+        : money(completion.outputBatchCostAfter),
+    finishedProductQuantityAfter:
+      completion.finishedProductQuantityAfter == null
+        ? null
+        : Number(completion.finishedProductQuantityAfter),
+    finishedProductCostAfter:
+      completion.finishedProductCostAfter == null
+        ? null
+        : money(completion.finishedProductCostAfter),
     productBatch: completion.productBatch
       ? {
           ...completion.productBatch,
@@ -264,6 +283,18 @@ const serializeOrder = (order) => ({
       quantity: Number(material.quantity || 0),
       unitCost: fourDecimals(material.unitCost),
       totalCost: money(material.totalCost),
+      batchQuantityAfter:
+        material.batchQuantityAfter == null
+          ? null
+          : Number(material.batchQuantityAfter),
+      batchCostAfter:
+        material.batchCostAfter == null
+          ? null
+          : money(material.batchCostAfter),
+      productQuantityAfter:
+        material.productQuantityAfter == null
+          ? null
+          : Number(material.productQuantityAfter),
     })),
   })),
 });
@@ -1062,6 +1093,30 @@ const assertNoOpenStockCount = async (tx, companyId, location) => {
   }
 };
 
+const changedAfter = (updatedAt, completedAt) =>
+  new Date(updatedAt).getTime() > new Date(completedAt).getTime();
+
+const costAfterRemovingValue = ({
+  quantity,
+  unitCost,
+  removedQuantity,
+  removedValue,
+  label,
+}) => {
+  const remainingQuantity = Number(quantity || 0) - Number(removedQuantity || 0);
+  if (remainingQuantity < 0) {
+    throw httpError(409, `${label} stock is lower than the production run output`);
+  }
+  if (remainingQuantity === 0) return 0;
+  const remainingValue = money(
+    Number(quantity || 0) * money(unitCost) - money(removedValue)
+  );
+  if (remainingValue < -0.01) {
+    throw httpError(409, `${label} value changed after the production run`);
+  }
+  return money(Math.max(0, remainingValue) / remainingQuantity);
+};
+
 const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
   const requestId = normalizeRequestId(
     payload.requestId || `MANUFACTURING-COMPLETE:${randomUUID()}`
@@ -1205,7 +1260,18 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
       );
     }
 
+    const componentProductQuantityAfter = new Map();
     for (const [productId, quantity] of requirementsByProduct.entries()) {
+      const componentProduct = order.materials.find(
+        (material) => material.componentProductId === productId
+      )?.componentProduct;
+      if (!componentProduct || Number(componentProduct.quantity || 0) < quantity) {
+        throw httpError(409, "Component product aggregate stock is lower than its batch stock");
+      }
+      componentProductQuantityAfter.set(
+        productId,
+        Number(componentProduct.quantity || 0) - quantity
+      );
       const updated = await tx.product.updateMany({
         where: { id: productId, companyId, quantity: { gte: quantity } },
         data: { quantity: { decrement: quantity } },
@@ -1393,6 +1459,10 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
         statusAfter: nextStatus,
         manufacturedDate: finalManufacturedDate,
         expiryDate: finalExpiryDate,
+        outputBatchQuantityAfter: Number(outputBatch.quantity || 0),
+        outputBatchCostAfter: money(outputBatch.costPrice),
+        finishedProductQuantityAfter: oldFinishedQty + outputQuantity,
+        finishedProductCostAfter: weightedProductCost,
         completedById: userId,
       },
     });
@@ -1405,6 +1475,11 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
           quantity: row.quantity,
           unitCost: row.unitCost,
           totalCost: row.totalCost,
+          batchQuantityAfter: Number(row.batch.quantity || 0) - row.quantity,
+          batchCostAfter: money(row.batch.costPrice),
+          productQuantityAfter: componentProductQuantityAfter.get(
+            row.material.componentProductId
+          ),
         })),
       });
     }
@@ -1501,6 +1576,482 @@ const completeOrder = async ({ companyId, userId, id, payload = {} }) => {
       include: orderInclude,
     });
     return { order: serializeOrder(completed), duplicate: false };
+  });
+};
+
+const reverseCompletion = async ({
+  companyId,
+  userId,
+  id,
+  completionId,
+  payload = {},
+}) => {
+  const requestId = normalizeRequestId(
+    payload.requestId || `MANUFACTURING-REVERSE:${randomUUID()}`
+  );
+  const reason = normalizeText(payload.reason, 2000, "Reversal reason", {
+    required: true,
+  });
+  const requestHash = hashPayload({ id, completionId, requestId, reason });
+
+  return runSerializable(async (tx) => {
+    const duplicate = await tx.manufacturingCompletion.findFirst({
+      where: { companyId, reversalRequestId: requestId },
+      select: {
+        id: true,
+        manufacturingOrderId: true,
+        reversalRequestHash: true,
+      },
+    });
+    if (duplicate) {
+      if (
+        duplicate.id !== completionId ||
+        duplicate.manufacturingOrderId !== id ||
+        duplicate.reversalRequestHash !== requestHash
+      ) {
+        throw httpError(409, "This reversal request ID was already used with different data");
+      }
+      const duplicateOrder = await tx.manufacturingOrder.findFirst({
+        where: { id, companyId },
+        include: orderInclude,
+      });
+      if (!duplicateOrder) throw httpError(409, "Reversed manufacturing history is missing");
+      return { order: serializeOrder(duplicateOrder), duplicate: true };
+    }
+
+    const order = await tx.manufacturingOrder.findFirst({
+      where: { id, companyId },
+      include: orderInclude,
+    });
+    if (!order) throw httpError(404, "Manufacturing order not found");
+    if (!["IN_PROGRESS", "COMPLETED"].includes(order.status)) {
+      throw httpError(409, "This manufacturing order has no posted production to reverse");
+    }
+    if (!order.output) throw httpError(409, "Manufacturing output history is missing");
+
+    const completion = (order.completions || []).find((row) => row.id === completionId);
+    if (!completion) throw httpError(404, "Manufacturing production run not found");
+    const latestCompletion = [...(order.completions || [])].sort(
+      (left, right) => Number(right.sequence || 0) - Number(left.sequence || 0)
+    )[0];
+    if (latestCompletion?.id !== completion.id) {
+      throw httpError(409, "Only the latest recorded production run can be reversed");
+    }
+    if (completion.reversedAt) {
+      throw httpError(409, "The latest production run is already reversed");
+    }
+
+    await assertNoOpenStockCount(tx, companyId, order);
+    const completedAt = new Date(completion.completedAt);
+    const outputQuantity = Number(completion.quantity || 0);
+    const runMaterialCost = money(completion.materialCost);
+    const outputBatch = await tx.productBatch.findFirst({
+      where: {
+        id: completion.productBatchId,
+        companyId,
+        productId: order.finishedProductId,
+        status: true,
+        ...locationWhere(order),
+      },
+    });
+    if (!outputBatch) throw httpError(409, "The manufacturing output batch is missing or inactive");
+    if (Number(outputBatch.quantity || 0) < outputQuantity) {
+      throw httpError(409, "Produced stock has already been consumed, transferred, or adjusted");
+    }
+
+    const finishedProduct = await tx.product.findFirst({
+      where: { id: order.finishedProductId, companyId },
+    });
+    if (!finishedProduct) throw httpError(409, "Finished product is missing");
+    if (Number(finishedProduct.quantity || 0) < outputQuantity) {
+      throw httpError(409, "Finished-product aggregate stock is lower than the run output");
+    }
+    const hasOutputPostState = [
+      completion.outputBatchQuantityAfter,
+      completion.outputBatchCostAfter,
+      completion.finishedProductQuantityAfter,
+      completion.finishedProductCostAfter,
+    ].every((value) => value != null);
+    if (hasOutputPostState) {
+      if (
+        Number(outputBatch.quantity || 0) !== Number(completion.outputBatchQuantityAfter) ||
+        money(outputBatch.costPrice) !== money(completion.outputBatchCostAfter)
+      ) {
+        throw httpError(409, "The output batch changed after this production run");
+      }
+      if (
+        Number(finishedProduct.quantity || 0) !==
+          Number(completion.finishedProductQuantityAfter) ||
+        money(finishedProduct.costPrice) !== money(completion.finishedProductCostAfter)
+      ) {
+        throw httpError(409, "Finished-product stock or cost changed after this production run");
+      }
+    } else {
+      if (changedAfter(outputBatch.updatedAt, completedAt)) {
+        throw httpError(409, "The output batch changed after this production run");
+      }
+      if (changedAfter(finishedProduct.updatedAt, completedAt)) {
+        throw httpError(409, "Finished-product stock or cost changed after this production run");
+      }
+    }
+
+    const materialsById = new Map(
+      (order.materials || []).map((material) => [material.id, material])
+    );
+    const materialRows = [];
+    const restoredByProduct = new Map();
+    for (const line of completion.materials || []) {
+      const material = materialsById.get(line.manufacturingMaterialId);
+      if (!material) throw httpError(409, "Production-run material history is incomplete");
+      const quantity = Number(line.quantity || 0);
+      if (Number(material.consumedQuantity || 0) < quantity) {
+        throw httpError(409, "Cumulative material consumption is lower than the run history");
+      }
+      const batch = await tx.productBatch.findFirst({
+        where: {
+          id: material.productBatchId,
+          companyId,
+          productId: material.componentProductId,
+          status: true,
+          ...locationWhere(order),
+        },
+      });
+      if (!batch) throw httpError(409, "A consumed component batch is missing or inactive");
+      const hasMaterialPostState = [
+        line.batchQuantityAfter,
+        line.batchCostAfter,
+        line.productQuantityAfter,
+      ].every((value) => value != null);
+      if (hasMaterialPostState) {
+        if (
+          Number(batch.quantity || 0) !== Number(line.batchQuantityAfter) ||
+          money(batch.costPrice) !== money(line.batchCostAfter)
+        ) {
+          throw httpError(
+            409,
+            `Component batch ${batch.batchNo} changed after this production run`
+          );
+        }
+      } else if (changedAfter(batch.updatedAt, completedAt)) {
+        throw httpError(
+          409,
+          `Component batch ${batch.batchNo} changed after this production run`
+        );
+      }
+      const nextConsumedQuantity = Number(material.consumedQuantity || 0) - quantity;
+      const nextTotalCost = money(Number(material.totalCost || 0) - Number(line.totalCost || 0));
+      if (nextTotalCost < -0.01) {
+        throw httpError(409, "Cumulative material cost is lower than the run history");
+      }
+      materialRows.push({
+        line,
+        material,
+        batch,
+        quantity,
+        nextConsumedQuantity,
+        nextTotalCost: Math.max(0, nextTotalCost),
+        nextUnitCost:
+          nextConsumedQuantity > 0
+            ? fourDecimals(Math.max(0, nextTotalCost) / nextConsumedQuantity)
+            : 0,
+        expectedProductQuantity:
+          line.productQuantityAfter == null
+            ? null
+            : Number(line.productQuantityAfter),
+      });
+      restoredByProduct.set(
+        material.componentProductId,
+        (restoredByProduct.get(material.componentProductId) || 0) + quantity
+      );
+    }
+
+    const componentProductState = new Map();
+    for (const row of materialRows) {
+      if (!componentProductState.has(row.material.componentProductId)) {
+        const product = await tx.product.findFirst({
+          where: {
+            id: row.material.componentProductId,
+            companyId,
+            status: true,
+          },
+        });
+        if (!product) throw httpError(409, "A consumed component product is missing or inactive");
+        componentProductState.set(row.material.componentProductId, product);
+      }
+      const product = componentProductState.get(row.material.componentProductId);
+      if (
+        row.expectedProductQuantity != null &&
+        Number(product.quantity || 0) !== row.expectedProductQuantity
+      ) {
+        throw httpError(409, "Component-product stock changed after this production run");
+      }
+      if (
+        row.expectedProductQuantity == null &&
+        changedAfter(product.updatedAt, completedAt)
+      ) {
+        throw httpError(409, "Component-product stock changed after this production run");
+      }
+    }
+
+    const originalJournal = await tx.journalEntry.findFirst({
+      where: {
+        companyId,
+        sourceType: "MANUFACTURING",
+        sourceId: completion.id,
+      },
+      include: { lines: true },
+    });
+    if (runMaterialCost > 0 && !originalJournal) {
+      throw httpError(409, "The production run accounting journal is missing");
+    }
+    if (originalJournal && originalJournal.status !== "POSTED") {
+      throw httpError(409, "The production run accounting journal was already changed");
+    }
+
+    const nextCompletedQuantity = Number(order.completedQuantity || 0) - outputQuantity;
+    const nextMaterialCost = money(Number(order.totalMaterialCost || 0) - runMaterialCost);
+    if (nextCompletedQuantity < 0 || nextMaterialCost < -0.01) {
+      throw httpError(409, "Manufacturing cumulative totals are inconsistent with run history");
+    }
+    const safeNextMaterialCost = Math.max(0, nextMaterialCost);
+    const nextOutputUnitCost =
+      nextCompletedQuantity > 0
+        ? fourDecimals(safeNextMaterialCost / nextCompletedQuantity)
+        : 0;
+    const nextStatus = nextCompletedQuantity > 0 ? "IN_PROGRESS" : "RELEASED";
+    const nextBatchCost = costAfterRemovingValue({
+      quantity: outputBatch.quantity,
+      unitCost: outputBatch.costPrice,
+      removedQuantity: outputQuantity,
+      removedValue: runMaterialCost,
+      label: "Output batch",
+    });
+    const nextProductCost = costAfterRemovingValue({
+      quantity: finishedProduct.quantity,
+      unitCost: finishedProduct.costPrice,
+      removedQuantity: outputQuantity,
+      removedValue: runMaterialCost,
+      label: "Finished product",
+    });
+
+    const outputBatchUpdate = await tx.productBatch.updateMany({
+      where: {
+        id: outputBatch.id,
+        companyId,
+        quantity: { gte: outputQuantity },
+        updatedAt: outputBatch.updatedAt,
+      },
+      data: {
+        quantity: { decrement: outputQuantity },
+        costPrice: nextBatchCost,
+      },
+    });
+    if (outputBatchUpdate.count !== 1) {
+      throw httpError(409, "The output batch changed during reversal");
+    }
+    const productUpdate = await tx.product.updateMany({
+      where: {
+        id: finishedProduct.id,
+        companyId,
+        quantity: { gte: outputQuantity },
+        updatedAt: finishedProduct.updatedAt,
+      },
+      data: {
+        quantity: { decrement: outputQuantity },
+        costPrice: nextProductCost,
+      },
+    });
+    if (productUpdate.count !== 1) {
+      throw httpError(409, "Finished-product stock changed during reversal");
+    }
+    await tx.stockMovement.create({
+      data: {
+        companyId,
+        productId: order.finishedProductId,
+        productBatchId: outputBatch.id,
+        warehouseId: order.warehouseId,
+        storeId: order.storeId,
+        type: "MANUFACTURING_REVERSAL_OUT",
+        quantity: outputQuantity,
+        referenceNo: order.orderNo,
+        note: `Reversal of manufacturing run ${completion.sequence}: ${reason}`,
+        createdById: userId,
+      },
+    });
+
+    for (const row of materialRows) {
+      const batchUpdate = await tx.productBatch.updateMany({
+        where: {
+          id: row.batch.id,
+          companyId,
+          updatedAt: row.batch.updatedAt,
+        },
+        data: { quantity: { increment: row.quantity } },
+      });
+      if (batchUpdate.count !== 1) {
+        throw httpError(409, `Component batch ${row.batch.batchNo} changed during reversal`);
+      }
+      const materialUpdate = await tx.manufacturingMaterial.updateMany({
+        where: {
+          id: row.material.id,
+          companyId,
+          manufacturingOrderId: order.id,
+          consumedQuantity: { gte: row.quantity },
+        },
+        data: {
+          consumedQuantity: row.nextConsumedQuantity,
+          unitCost: row.nextUnitCost,
+          totalCost: row.nextTotalCost,
+        },
+      });
+      if (materialUpdate.count !== 1) {
+        throw httpError(409, "Material consumption changed during reversal");
+      }
+      await tx.stockMovement.create({
+        data: {
+          companyId,
+          productId: row.material.componentProductId,
+          productBatchId: row.batch.id,
+          warehouseId: order.warehouseId,
+          storeId: order.storeId,
+          type: "MANUFACTURING_REVERSAL_IN",
+          quantity: row.quantity,
+          referenceNo: order.orderNo,
+          note: `Material restoration from reversed manufacturing run ${completion.sequence}`,
+          createdById: userId,
+        },
+      });
+    }
+
+    for (const [productId, quantity] of restoredByProduct.entries()) {
+      const expectedQuantity = materialRows.find(
+        (row) => row.material.componentProductId === productId
+      )?.expectedProductQuantity;
+      const restored = await tx.product.updateMany({
+        where: {
+          id: productId,
+          companyId,
+          ...(expectedQuantity == null ? {} : { quantity: expectedQuantity }),
+        },
+        data: { quantity: { increment: quantity } },
+      });
+      if (restored.count !== 1) {
+        throw httpError(409, "A component product is missing during reversal");
+      }
+    }
+
+    if (nextCompletedQuantity > 0) {
+      await tx.manufacturingOutput.update({
+        where: { id: order.output.id },
+        data: {
+          quantity: nextCompletedQuantity,
+          unitCost: nextOutputUnitCost,
+          totalCost: safeNextMaterialCost,
+        },
+      });
+    } else {
+      await tx.manufacturingOutput.delete({ where: { id: order.output.id } });
+    }
+
+    if (originalJournal) {
+      await accounting.postSourceEntryTx(tx, {
+        companyId,
+        userId,
+        sourceType: "MANUFACTURING_REVERSAL",
+        sourceId: completion.id,
+        entryDate: new Date(),
+        description: `Reversal of manufacturing order ${order.orderNo}, run ${completion.sequence}`,
+        requestHash,
+        lines: originalJournal.lines.map((line) => ({
+          accountId: line.accountId,
+          accountType: line.accountType,
+          accountCode: line.accountCode,
+          accountName: line.accountName,
+          bankAccountId: line.bankAccountId,
+          cashSessionId: line.cashSessionId,
+          debit: money(line.credit),
+          credit: money(line.debit),
+          memo: `Reversal of ${originalJournal.entryNo}`,
+        })),
+      });
+    }
+
+    const reversedAt = new Date();
+    const marked = await tx.manufacturingCompletion.updateMany({
+      where: { id: completion.id, companyId, reversedAt: null },
+      data: {
+        reversalRequestId: requestId,
+        reversalRequestHash: requestHash,
+        reversalReason: reason,
+        reversedById: userId,
+        reversedAt,
+      },
+    });
+    if (marked.count !== 1) {
+      throw httpError(409, "The production run changed during reversal");
+    }
+
+    await tx.manufacturingOrder.update({
+      where: { id: order.id },
+      data: {
+        status: nextStatus,
+        completedQuantity: nextCompletedQuantity,
+        totalMaterialCost: safeNextMaterialCost,
+        outputUnitCost: nextOutputUnitCost,
+        completeRequestId: null,
+        completeRequestHash: null,
+        completedById: null,
+        completedAt: null,
+        ...(nextCompletedQuantity === 0
+          ? {
+              outputBatchNo: null,
+              manufacturedDate: null,
+              expiryDate: null,
+            }
+          : {}),
+      },
+    });
+    await addEvent(tx, {
+      companyId,
+      manufacturingOrderId: order.id,
+      action: "REVERSE_COMPLETION",
+      fromStatus: order.status,
+      toStatus: nextStatus,
+      actorId: userId,
+      note: reason,
+      metadata: {
+        completionId: completion.id,
+        sequence: completion.sequence,
+        reversedOutputQuantity: outputQuantity,
+        restoredMaterialCost: runMaterialCost,
+        completedQuantity: nextCompletedQuantity,
+        remainingQuantity: Number(order.plannedQuantity) - nextCompletedQuantity,
+        requestId,
+      },
+    });
+    await audit(tx, {
+      companyId,
+      userId,
+      action: "ORDER_COMPLETION_REVERSE",
+      entityType: "ManufacturingCompletion",
+      entityId: completion.id,
+      description: `Reversed manufacturing run ${completion.sequence} for ${order.orderNo}`,
+      metadata: {
+        manufacturingOrderId: order.id,
+        sequence: completion.sequence,
+        outputQuantity,
+        runMaterialCost,
+        nextCompletedQuantity,
+        reason,
+        requestId,
+      },
+    });
+
+    const reversedOrder = await tx.manufacturingOrder.findUnique({
+      where: { id: order.id },
+      include: orderInclude,
+    });
+    return { order: serializeOrder(reversedOrder), duplicate: false };
   });
 };
 
@@ -1617,6 +2168,7 @@ module.exports = {
   createOrder,
   releaseOrder,
   completeOrder,
+  reverseCompletion,
   cancelOrder,
   deleteOrder,
   getManufacturingExportRows,

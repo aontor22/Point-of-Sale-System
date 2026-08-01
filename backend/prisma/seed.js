@@ -78,6 +78,7 @@ async function main() {
     ["manufacturing", "bom.manage", "manufacturing.bom.manage"],
     ["manufacturing", "order.manage", "manufacturing.order.manage"],
     ["manufacturing", "complete", "manufacturing.complete"],
+    ["manufacturing", "reverse", "manufacturing.reverse"],
     ["reports", "view", "reports.view"],
     ["reports", "export", "reports.export"],
   ];
