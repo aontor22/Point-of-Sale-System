@@ -20604,7 +20604,7 @@ apiDocs.paths["/purchases/landed-costs/{id}"] = {
 
 apiDocs.tags.push({
   name: "Manufacturing",
-  description: "Company-scoped bills of material, FIFO material planning, assembly and atomic manufacturing completion APIs",
+  description: "Company-scoped bills of material, FIFO material planning, assembly and atomic full or partial manufacturing completion APIs",
 });
 
 apiDocs.components.schemas.ManufacturingBomPayload = {
@@ -20654,7 +20654,7 @@ apiDocs.components.schemas.ManufacturingOrderPayload = {
 apiDocs.components.schemas.ManufacturingCompletePayload = {
   type: "object",
   properties: {
-    completedQuantity: { type: "integer", minimum: 1 },
+    completedQuantity: { type: "integer", minimum: 1, description: "Output quantity to post in this run. Omit to post all remaining planned units." },
     outputBatchNo: { type: "string", maxLength: 120 },
     manufacturedDate: { type: "string", format: "date-time" },
     expiryDate: { type: "string", format: "date-time" },
@@ -20706,24 +20706,25 @@ apiDocs.paths["/manufacturing/orders/{id}/release"] = {
   post: { summary: "Release and plan manufacturing materials", description: "Requires manufacturing.order.manage. Calculates BOM demand with wastage and allocates exact company/location batches in FEFO/FIFO order without changing stock.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/orders/{id}/complete"] = {
-  post: { summary: "Complete manufacturing and post inventory", description: "Requires manufacturing.complete. In one serializable and idempotent transaction, revalidates material batches, blocks active physical counts, consumes component stock, creates or increments the output batch, updates product aggregates and weighted costs, writes MANUFACTURING_OUT/IN movements, posts an inventory reclassification journal and writes audit history.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter, { in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }], requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingCompletePayload" } } } }, responses: manufacturingResponses },
+  post: { summary: "Post a full or partial manufacturing completion", description: "Requires manufacturing.complete. Posts one positive output quantity up to the remaining planned quantity. Each serializable and idempotent run revalidates component batches, blocks active physical counts, consumes the cumulative BOM requirement, creates or increments the fixed output batch, updates product aggregates and weighted costs, writes MANUFACTURING_OUT/IN movements, posts a run-specific inventory reclassification journal and records immutable completion/material history. The order becomes IN_PROGRESS until its planned quantity is fully posted.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter, { in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }], requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingCompletePayload" } } } }, responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/orders/{id}/cancel"] = {
-  post: { summary: "Cancel a draft or released manufacturing order", description: "Requires manufacturing.order.manage. No inventory changes are reversed because completion has not occurred.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingCancelPayload" } } } }, responses: manufacturingResponses },
+  post: { summary: "Cancel a draft or released manufacturing order", description: "Requires manufacturing.order.manage. Cancellation is blocked after any partial production is posted, so no inventory history is silently reversed.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingCancelPayload" } } } }, responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/orders/{id}"] = {
-  get: { summary: "Get manufacturing order details", description: "Requires manufacturing.view. Returns BOM, location, exact material batches, output and lifecycle events.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  get: { summary: "Get manufacturing order details", description: "Requires manufacturing.view. Returns BOM, location, exact material batches, cumulative output, immutable completion runs and lifecycle events.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
   delete: { summary: "Delete a draft manufacturing order", description: "Requires manufacturing.order.manage. Released or historical orders remain immutable.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
 
 apiDocs["x-documentation-audit"].routeOperations = 388;
 apiDocs["x-documentation-audit"].routePaths = 265;
-apiDocs["x-documentation-audit"].auditedAt = "2026-07-30";
+apiDocs["x-documentation-audit"].auditedAt = "2026-08-01";
 apiDocs["x-documentation-audit"].notes.push(
   "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations.",
   "Chart of accounts, automatic source posting, fiscal-period locking and journal-backed financial statements are documented.",
   "VAT/tax controls, bank reconciliation, period-end closing entries and retained earnings transfer are documented.",
   "Fixed assets, depreciation, payroll accounting and account-month budget controls are documented.",
+  "Manufacturing supports serializable partial completion runs with cumulative BOM consumption, immutable per-run cost history and run-specific journals.",
   "Physical stock count snapshots, approval, conflict detection, idempotent posting and batch-level reconciliation are documented.",
   "Landed-cost drafts, quantity/value/manual allocation, batch and product revaluation, accounting journals, export and idempotent posting are documented.",
   "BOM revisions, cycle-safe activation, FEFO/FIFO material planning, atomic manufacturing completion, weighted output costing, inventory journals and exports are documented."

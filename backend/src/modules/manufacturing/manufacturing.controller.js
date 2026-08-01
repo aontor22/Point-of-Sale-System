@@ -211,8 +211,10 @@ const completeManufacturingOrder = async (req, res, next) => {
       res,
       result,
       result.duplicate
-        ? "Manufacturing order was already completed"
-        : "Manufacturing order completed and inventory posted"
+        ? "Manufacturing completion request was already processed"
+        : result.order?.status === "COMPLETED"
+          ? "Manufacturing order completed and inventory posted"
+          : "Partial manufacturing output and inventory posted"
     );
   } catch (error) {
     next(error);

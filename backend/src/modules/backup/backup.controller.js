@@ -688,6 +688,10 @@ const exportCompanyBackup = async (req, res, next) => {
         include: {
           materials: { orderBy: { createdAt: "asc" } },
           output: true,
+          completions: {
+            orderBy: { sequence: "asc" },
+            include: { materials: { orderBy: { createdAt: "asc" } } },
+          },
           events: { orderBy: { createdAt: "asc" } },
         },
       }),

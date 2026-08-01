@@ -15,6 +15,9 @@ const schemaSource = read("backend/prisma/schema.prisma");
 const migrationSource = read(
   "backend/prisma/migrations/20260730220000_add_bom_and_manufacturing/migration.sql"
 );
+const partialMigrationSource = read(
+  "backend/prisma/migrations/20260801090000_add_partial_manufacturing_completions/migration.sql"
+);
 const routeSource = read("backend/src/modules/manufacturing/manufacturing.routes.js");
 const controllerSource = read(
   "backend/src/modules/manufacturing/manufacturing.controller.js"
@@ -42,7 +45,7 @@ test("Phase 14C schema and migration define auditable BOM and manufacturing enti
   );
   assert.match(
     schemaSource,
-    /enum ManufacturingOrderStatus[\s\S]*DRAFT[\s\S]*RELEASED[\s\S]*COMPLETED[\s\S]*CANCELLED/
+    /enum ManufacturingOrderStatus[\s\S]*DRAFT[\s\S]*RELEASED[\s\S]*IN_PROGRESS[\s\S]*COMPLETED[\s\S]*CANCELLED/
   );
   assert.match(
     schemaSource,
@@ -67,6 +70,21 @@ test("Phase 14C schema and migration define auditable BOM and manufacturing enti
   assert.match(migrationSource, /BillOfMaterial_one_active_product_key/);
   assert.match(migrationSource, /ManufacturingOrder_planned_positive_check/);
   assert.match(migrationSource, /ManufacturingMaterial_consumed_range_check/);
+});
+
+test("Phase 14D persists immutable completion runs and exact material snapshots", () => {
+  for (const model of [
+    "ManufacturingCompletion",
+    "ManufacturingCompletionMaterial",
+  ]) {
+    assert.match(schemaSource, new RegExp(`model ${model} \\{`));
+    assert.match(partialMigrationSource, new RegExp(`CREATE TABLE "${model}"`));
+  }
+  assert.match(schemaSource, /@@unique\(\[companyId, requestId\]\)/);
+  assert.match(schemaSource, /@@unique\(\[manufacturingOrderId, sequence\]\)/);
+  assert.match(partialMigrationSource, /ManufacturingCompletion_quantity_positive_check/);
+  assert.match(partialMigrationSource, /ManufacturingCompletionMaterial_quantity_positive_check/);
+  assert.match(partialMigrationSource, /ON DELETE RESTRICT/);
 });
 
 test("permissions and routes separate viewing, BOM management, order management and completion", () => {
@@ -102,6 +120,54 @@ test("component requirements include yield and wastage and round up safely", () 
   assert.equal(
     componentRequirement({ quantity: 1, wastagePercent: 2.5 }, 3, 2),
     2
+  );
+});
+
+test("partial completion consumes only the cumulative BOM increment across released batches", () => {
+  const { buildPartialMaterialPlan } = loadService();
+  const item = {
+    componentProductId: "component-a",
+    quantity: 2,
+    wastagePercent: 0,
+    componentProduct: { name: "Component A" },
+  };
+  const materials = [
+    {
+      id: "material-a",
+      componentProductId: "component-a",
+      plannedQuantity: 5,
+      consumedQuantity: 4,
+    },
+    {
+      id: "material-b",
+      componentProductId: "component-a",
+      plannedQuantity: 5,
+      consumedQuantity: 0,
+    },
+  ];
+  const result = buildPartialMaterialPlan({
+    bomItems: [item],
+    materials,
+    completedQuantity: 2,
+    completionQuantity: 2,
+    plannedQuantity: 5,
+    yieldQuantity: 1,
+  });
+  assert.equal(result.targetCompletedQuantity, 4);
+  assert.deepEqual(
+    result.allocations.map(({ material, quantity }) => [material.id, quantity]),
+    [["material-a", 1], ["material-b", 3]]
+  );
+  assert.throws(
+    () => buildPartialMaterialPlan({
+      bomItems: [item],
+      materials,
+      completedQuantity: 4,
+      completionQuantity: 2,
+      plannedQuantity: 5,
+      yieldQuantity: 1,
+    }),
+    /exceeds the remaining planned output/
   );
 });
 
@@ -165,16 +231,21 @@ test("completion is serializable, idempotent and posts component/output inventor
   assert.match(serviceSource, /isolationLevel:\s*"Serializable"/);
   assert.match(serviceSource, /error\?\.code !== "P2034"/);
   assert.match(serviceSource, /completeRequestId:\s*requestId/);
-  assert.match(serviceSource, /Phase 14C supports full-order completion only/);
+  assert.match(serviceSource, /tx\.manufacturingCompletion\.findFirst/);
+  assert.match(serviceSource, /buildPartialMaterialPlan/);
+  assert.match(serviceSource, /"IN_PROGRESS"/);
   assert.match(serviceSource, /assertNoOpenStockCount/);
   assert.match(serviceSource, /quantity:\s*\{ decrement:\s*quantity \}/);
   assert.match(serviceSource, /type:\s*"MANUFACTURING_OUT"/);
   assert.match(serviceSource, /quantity:\s*\{ increment:\s*outputQuantity \}/);
   assert.match(serviceSource, /type:\s*"MANUFACTURING_IN"/);
   assert.match(serviceSource, /tx\.manufacturingOutput\.create/);
+  assert.match(serviceSource, /tx\.manufacturingOutput\.update/);
+  assert.match(serviceSource, /tx\.manufacturingCompletionMaterial\.createMany/);
   assert.match(serviceSource, /accounting\.postSourceEntryTx/);
   assert.match(serviceSource, /sourceType:\s*"MANUFACTURING"/);
-  assert.match(serviceSource, /action:\s*"ORDER_COMPLETE"/);
+  assert.match(serviceSource, /sourceId:\s*completionId/);
+  assert.match(serviceSource, /"ORDER_PARTIAL_COMPLETE"/);
 });
 
 test("completion validates exact company, product, location and available stock", () => {
@@ -202,7 +273,9 @@ test("frontend exposes BOM and order lifecycle with explicit permissions", () =>
   assert.match(frontendPageSource, /New Bill of Material/);
   assert.match(frontendPageSource, /New Manufacturing Order/);
   assert.match(frontendPageSource, /Release Order/);
-  assert.match(frontendPageSource, /Complete & Post/);
+  assert.match(frontendPageSource, /Post Production/);
+  assert.match(frontendPageSource, /Production Runs/);
+  assert.match(frontendPageSource, /\["RELEASED", "IN_PROGRESS"\]/);
   assert.match(frontendPageSource, /manufacturing\.bom\.manage/);
   assert.match(frontendPageSource, /manufacturing\.order\.manage/);
   assert.match(frontendPageSource, /manufacturing\.complete/);
@@ -216,6 +289,7 @@ test("company backup includes BOM definitions and manufacturing execution histor
   assert.match(backupSource, /billsOfMaterial/);
   assert.match(backupSource, /manufacturingOrders/);
   assert.match(backupSource, /materials:\s*\{ orderBy:/);
+  assert.match(backupSource, /completions:\s*\{/);
   assert.match(backupSource, /events:\s*\{ orderBy:/);
 });
 
@@ -389,6 +463,8 @@ test("completing an order consumes components, creates output and posts a balanc
     productUpdates: [],
     batchUpdates: [],
     output: null,
+    completion: null,
+    completionMaterials: [],
     orderUpdate: null,
     transactionOptions: null,
   };
@@ -482,9 +558,17 @@ test("completing an order consumes components, creates output and posts a balanc
       name: "Finished A",
       version: 1,
       finishedProductId: "finished-a",
-      yieldQuantity: 1,
+      yieldQuantity: 2,
       status: "ACTIVE",
-      items: [],
+      items: [
+        {
+          id: "bom-item-a",
+          componentProductId: "component-a",
+          quantity: 3,
+          wastagePercent: 0,
+          componentProduct,
+        },
+      ],
       finishedProduct,
       createdBy: null,
     },
@@ -497,6 +581,7 @@ test("completing an order consumes components, creates output and posts a balanc
     cancelledBy: null,
     materials: [material],
     output: null,
+    completions: [],
     events: [],
   };
   const outputBatch = {
@@ -532,7 +617,7 @@ test("completing an order consumes components, creates output and posts a balanc
     manufacturingOrder: {
       findFirst: async ({ where }) => {
         manufacturingFindCalls += 1;
-        return where.completeRequestId ? null : order;
+        return where.id === "order-a" ? order : null;
       },
       update: async ({ data }) => {
         captured.orderUpdate = data;
@@ -563,6 +648,10 @@ test("completing an order consumes components, creates output and posts a balanc
         captured.batchUpdates.push({ where, data });
         return { id: where.id, ...data };
       },
+      updateMany: async ({ where, data }) => {
+        captured.batchUpdates.push({ where, data, many: true });
+        return { count: 1 };
+      },
       create: async ({ data }) => ({ id: "output-batch-a", ...data }),
     },
     product: {
@@ -591,6 +680,19 @@ test("completing an order consumes components, creates output and posts a balanc
         return data;
       },
     },
+    manufacturingCompletion: {
+      findFirst: async () => null,
+      create: async ({ data }) => {
+        captured.completion = data;
+        return data;
+      },
+    },
+    manufacturingCompletionMaterial: {
+      createMany: async ({ data }) => {
+        captured.completionMaterials.push(...data);
+        return { count: data.length };
+      },
+    },
     manufacturingEvent: { create: async ({ data }) => data },
     auditLog: { create: async ({ data }) => data },
   };
@@ -616,7 +718,7 @@ test("completing an order consumes components, creates output and posts a balanc
 
   assert.equal(result.duplicate, false);
   assert.equal(captured.transactionOptions.isolationLevel, "Serializable");
-  assert.equal(manufacturingFindCalls, 2);
+  assert.equal(manufacturingFindCalls, 1);
   assert.equal(productBatchFindCalls, 2);
   assert.deepEqual(
     captured.movements.map((row) => [row.type, row.quantity]),
@@ -624,6 +726,9 @@ test("completing an order consumes components, creates output and posts a balanc
   );
   assert.equal(captured.output.quantity, 2);
   assert.equal(captured.output.totalCost, 6);
+  assert.equal(captured.completion.quantity, 2);
+  assert.equal(captured.completion.statusAfter, "COMPLETED");
+  assert.equal(captured.completionMaterials[0].quantity, 3);
   assert.equal(captured.orderUpdate.status, "COMPLETED");
   assert.equal(captured.orderUpdate.totalMaterialCost, 6);
   assert.ok(captured.orderUpdate.completeRequestId);
