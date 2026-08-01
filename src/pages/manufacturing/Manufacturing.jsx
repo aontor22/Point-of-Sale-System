@@ -15,6 +15,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Trash2,
   XCircle,
@@ -78,6 +79,7 @@ import {
   getManufacturingOrder,
   getManufacturingOrders,
   releaseManufacturingOrder,
+  reverseManufacturingCompletion,
   updateBom,
 } from "@/services/manufacturingService";
 
@@ -190,6 +192,7 @@ export default function Manufacturing() {
   const canManageBom = hasPermission("manufacturing.bom.manage");
   const canManageOrder = hasPermission("manufacturing.order.manage");
   const canComplete = hasPermission("manufacturing.complete");
+  const canReverse = hasPermission("manufacturing.reverse");
 
   const [tab, setTab] = useState("orders");
   const [options, setOptions] = useState({ products: [], boms: [], warehouses: [], stores: [] });
@@ -224,6 +227,9 @@ export default function Manufacturing() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelNote, setCancelNote] = useState("");
+  const [reverseOpen, setReverseOpen] = useState(false);
+  const [reverseTarget, setReverseTarget] = useState(null);
+  const [reverseReason, setReverseReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [actionLoading, setActionLoading] = useState("");
 
@@ -470,6 +476,33 @@ export default function Manufacturing() {
       setRefreshVersion((value) => value + 1);
     } catch (error) {
       appToast.error(errorMessage(error, "Failed to complete manufacturing order"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openReverse = (order, completion) => {
+    setReverseTarget({ order, completion });
+    setReverseReason("");
+    setReverseOpen(true);
+  };
+
+  const submitReverse = async () => {
+    try {
+      setSaving(true);
+      const result = await reverseManufacturingCompletion(
+        reverseTarget.order.id,
+        reverseTarget.completion.id,
+        { reason: reverseReason }
+      );
+      appToast.success("Manufacturing production run reversed");
+      setDetail(result.order);
+      setReverseOpen(false);
+      setReverseTarget(null);
+      setReverseReason("");
+      setRefreshVersion((value) => value + 1);
+    } catch (error) {
+      appToast.error(errorMessage(error, "Failed to reverse manufacturing run"));
     } finally {
       setSaving(false);
     }
@@ -903,7 +936,7 @@ export default function Manufacturing() {
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
         <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
           <DialogHeader><DialogTitle>Manufacturing Order Details</DialogTitle><DialogDescription>Exact planned/consumed batches, output and lifecycle history.</DialogDescription></DialogHeader>
-          {detailLoading ? <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" /> : detail ? <OrderDetail order={detail} /> : null}
+          {detailLoading ? <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" /> : detail ? <OrderDetail order={detail} canReverse={canReverse} reversing={saving} onReverse={openReverse} /> : null}
         </DialogContent>
       </Dialog>
 
@@ -921,6 +954,40 @@ export default function Manufacturing() {
             <div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label>Manufactured Date</Label><Input disabled={Number(completeTarget?.completedQuantity || 0) > 0} type="date" value={completeForm.manufacturedDate} onChange={(event) => setCompleteForm((p) => ({ ...p, manufacturedDate: event.target.value }))} /></div><div className="space-y-2"><Label>Expiry Date</Label><Input disabled={Number(completeTarget?.completedQuantity || 0) > 0} type="date" value={completeForm.expiryDate} onChange={(event) => setCompleteForm((p) => ({ ...p, expiryDate: event.target.value }))} /></div></div>
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setCompleteOpen(false)} disabled={saving}>Cancel</Button><Button onClick={submitComplete} disabled={saving || completeInvalid}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PackageCheck className="mr-2 h-4 w-4" />}Post {completeQuantity > 0 ? completeQuantity : ""} Unit{completeQuantity === 1 ? "" : "s"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={reverseOpen} onOpenChange={(open) => !saving && setReverseOpen(open)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Reverse Production Run</DialogTitle>
+            <DialogDescription>
+              This posts a new audit trail; it does not delete the original run. Reversal is allowed only for the latest recorded run while its output and component batches remain unchanged.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2 rounded-md border bg-slate-50 p-3 text-center text-sm dark:bg-slate-900">
+              <div><div className="text-xs text-muted-foreground">Run</div><div className="font-semibold">#{reverseTarget?.completion?.sequence || "—"}</div></div>
+              <div><div className="text-xs text-muted-foreground">Output</div><div className="font-semibold">{reverseTarget?.completion?.quantity || 0}</div></div>
+              <div><div className="text-xs text-muted-foreground">Material Cost</div><div className="font-semibold">{formatMoney(reverseTarget?.completion?.materialCost)}</div></div>
+            </div>
+            <div className="space-y-2">
+              <Label>Reversal Reason *</Label>
+              <Textarea
+                value={reverseReason}
+                onChange={(event) => setReverseReason(event.target.value)}
+                placeholder="Explain why this production run must be corrected"
+                maxLength={2000}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReverseOpen(false)} disabled={saving}>Back</Button>
+            <Button variant="destructive" onClick={submitReverse} disabled={saving || !reverseReason.trim()}>
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-2 h-4 w-4" />}
+              Reverse Latest Run
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -1050,7 +1117,15 @@ function OrderDialog({ open, setOpen, form, setForm, options, saving, submit }) 
   return <Dialog open={open} onOpenChange={(value) => !saving && setOpen(value)}><DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>New Manufacturing Order</DialogTitle><DialogDescription>Release will plan exact FEFO/FIFO batches. Completion will revalidate and post stock atomically.</DialogDescription></DialogHeader><div className="grid gap-4 md:grid-cols-2"><div className="space-y-2 md:col-span-2"><Label>Active BOM *</Label><Select value={form.bomId} onValueChange={(value) => setForm((p) => ({ ...p, bomId: value }))}><SelectTrigger><SelectValue placeholder="Select active BOM" /></SelectTrigger><SelectContent>{(options.boms || []).map((bom) => <SelectItem key={bom.id} value={bom.id}>{bom.code} v{bom.version} — {bom.finishedProduct?.name}</SelectItem>)}</SelectContent></Select>{selectedBom ? <p className="text-xs text-muted-foreground">Yield {selectedBom.yieldQuantity}; {selectedBom.items?.length || 0} components</p> : null}</div><div className="space-y-2"><Label>Order No</Label><Input value={form.orderNo} onChange={(event) => setForm((p) => ({ ...p, orderNo: event.target.value }))} placeholder="Auto generated when blank" /></div><div className="space-y-2"><Label>Planned Output *</Label><Input type="number" min="1" value={form.plannedQuantity} onChange={(event) => setForm((p) => ({ ...p, plannedQuantity: event.target.value }))} /></div><div className="space-y-2"><Label>Location Type *</Label><Select value={form.locationType} onValueChange={(value) => setForm((p) => ({ ...p, locationType: value, warehouseId: "", storeId: "" }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="warehouse">Warehouse</SelectItem><SelectItem value="store">Store</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label>{form.locationType === "warehouse" ? "Warehouse" : "Store"} *</Label>{form.locationType === "warehouse" ? <Select value={form.warehouseId} onValueChange={(value) => setForm((p) => ({ ...p, warehouseId: value }))}><SelectTrigger><SelectValue placeholder="Select warehouse" /></SelectTrigger><SelectContent>{(options.warehouses || []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select> : <Select value={form.storeId} onValueChange={(value) => setForm((p) => ({ ...p, storeId: value }))}><SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger><SelectContent>{(options.stores || []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select>}</div><div className="space-y-2 md:col-span-2"><Label>Output Batch No</Label><Input value={form.outputBatchNo} onChange={(event) => setForm((p) => ({ ...p, outputBatchNo: event.target.value }))} placeholder="Defaults to MFG-{order number}" /></div><div className="space-y-2"><Label>Manufactured Date</Label><Input type="date" value={form.manufacturedDate} onChange={(event) => setForm((p) => ({ ...p, manufacturedDate: event.target.value }))} /></div><div className="space-y-2"><Label>Expiry Date</Label><Input type="date" value={form.expiryDate} onChange={(event) => setForm((p) => ({ ...p, expiryDate: event.target.value }))} /></div><div className="space-y-2 md:col-span-2"><Label>Notes</Label><Textarea value={form.notes} onChange={(event) => setForm((p) => ({ ...p, notes: event.target.value }))} /></div></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button><Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Create Order</Button></DialogFooter></DialogContent></Dialog>;
 }
 
-function OrderDetail({ order }) {
+function OrderDetail({ order, canReverse, reversing, onReverse }) {
+  const latestCompletionId = (order.completions || []).reduce(
+    (latest, completion) =>
+      !latest || Number(completion.sequence || 0) > Number(latest.sequence || 0)
+        ? completion
+        : latest,
+    null
+  )?.id;
+
   return (
     <div className="space-y-5">
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -1116,6 +1191,7 @@ function OrderDetail({ order }) {
                   <TableHead className="text-right">Material Cost</TableHead>
                   <TableHead>Status After</TableHead>
                   <TableHead>Posted By</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1126,8 +1202,31 @@ function OrderDetail({ order }) {
                     <TableCell>{completion.quantity}</TableCell>
                     <TableCell>{completion.outputBatchNo}</TableCell>
                     <TableCell className="text-right">{formatMoney(completion.materialCost)}</TableCell>
-                    <TableCell><StatusBadge status={completion.statusAfter} /></TableCell>
+                    <TableCell>
+                      {completion.reversedAt ? (
+                        <div>
+                          <Badge variant="outline" className="border-red-200 bg-red-100 text-red-700">Reversed</Badge>
+                          <div className="mt-1 max-w-56 text-xs text-muted-foreground" title={completion.reversalReason || ""}>{completion.reversalReason}</div>
+                        </div>
+                      ) : (
+                        <StatusBadge status={completion.statusAfter} />
+                      )}
+                    </TableCell>
                     <TableCell>{completion.completedBy?.fullName || "System"}</TableCell>
+                    <TableCell className="text-right">
+                      {canReverse && completion.id === latestCompletionId && !completion.reversedAt ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={reversing}
+                          onClick={() => onReverse(order, completion)}
+                        >
+                          <RotateCcw className="mr-2 h-4 w-4" /> Reverse
+                        </Button>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -11,7 +11,7 @@ const requestId = (prefix) => {
 const storage = () => {
   try {
     return typeof window !== "undefined" ? window.sessionStorage : null;
-  } catch (_error) {
+  } catch {
     return null;
   }
 };
@@ -85,6 +85,26 @@ export const completeManufacturingOrder = async (id, payload = {}) => {
   );
   const response = await api.post(
     `/manufacturing/orders/${id}/complete`,
+    { ...payload, requestId: idempotencyKey },
+    { headers: { "Idempotency-Key": idempotencyKey } }
+  );
+  clearRequestId(key);
+  return response.data.data;
+};
+
+export const reverseManufacturingCompletion = async (
+  orderId,
+  completionId,
+  payload = {}
+) => {
+  const key = `manufacturing-reverse:${completionId}`;
+  const idempotencyKey = stableRequestId(
+    key,
+    "MANUFACTURING-REVERSE",
+    payload.requestId
+  );
+  const response = await api.post(
+    `/manufacturing/orders/${orderId}/completions/${completionId}/reverse`,
     { ...payload, requestId: idempotencyKey },
     { headers: { "Idempotency-Key": idempotencyKey } }
   );
