@@ -17,6 +17,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Shuffle,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -79,6 +80,7 @@ import {
   getManufacturingOrder,
   getManufacturingOrders,
   releaseManufacturingOrder,
+  replanManufacturingMaterials,
   reverseManufacturingCompletion,
   updateBom,
 } from "@/services/manufacturingService";
@@ -230,6 +232,9 @@ export default function Manufacturing() {
   const [reverseOpen, setReverseOpen] = useState(false);
   const [reverseTarget, setReverseTarget] = useState(null);
   const [reverseReason, setReverseReason] = useState("");
+  const [replanOpen, setReplanOpen] = useState(false);
+  const [replanTarget, setReplanTarget] = useState(null);
+  const [replanReason, setReplanReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [actionLoading, setActionLoading] = useState("");
 
@@ -439,6 +444,32 @@ export default function Manufacturing() {
       appToast.error(errorMessage(error, "Failed to release manufacturing order"));
     } finally {
       setActionLoading("");
+    }
+  };
+
+  const openReplan = (row) => {
+    setDetailOpen(false);
+    setReplanTarget(row);
+    setReplanReason("");
+    setReplanOpen(true);
+  };
+
+  const submitReplan = async () => {
+    try {
+      setSaving(true);
+      const result = await replanManufacturingMaterials(replanTarget.id, {
+        reason: replanReason,
+      });
+      appToast.success("Remaining manufacturing materials replanned");
+      if (detail?.id === result.order?.id) setDetail(result.order);
+      setReplanOpen(false);
+      setReplanTarget(null);
+      setReplanReason("");
+      setRefreshVersion((value) => value + 1);
+    } catch (error) {
+      appToast.error(errorMessage(error, "Failed to replan manufacturing materials"));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -714,7 +745,16 @@ export default function Manufacturing() {
                       <TableCell>v{row.version}</TableCell>
                       <TableCell>{row.yieldQuantity}</TableCell>
                       <TableCell>{row.items?.length || 0}</TableCell>
-                      <TableCell><StatusBadge status={row.status} /></TableCell>
+                      <TableCell>
+                        <StatusBadge status={row.status} />
+                        {["RELEASED", "IN_PROGRESS"].includes(row.status) ? (
+                          <div className={`mt-1 text-xs ${row.materialPlan?.needsReplan ? "font-medium text-amber-700" : "text-emerald-700"}`}>
+                            {row.materialPlan?.needsReplan
+                              ? "Material shortage"
+                              : `Plan v${row.materialPlan?.revision || 1} ready`}
+                          </div>
+                        ) : null}
+                      </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -883,6 +923,11 @@ export default function Manufacturing() {
                                 <Play className="h-4 w-4" /> Release Order
                               </DropdownMenuItem>
                             ) : null}
+                            {canManageOrder && ["RELEASED", "IN_PROGRESS"].includes(row.status) ? (
+                              <DropdownMenuItem forceVisible onClick={() => openReplan(row)}>
+                                <Shuffle className="h-4 w-4" /> Replan Materials
+                              </DropdownMenuItem>
+                            ) : null}
                             {canComplete && ["RELEASED", "IN_PROGRESS"].includes(row.status) ? (
                               <DropdownMenuItem forceVisible onClick={() => openComplete(row)}>
                                 <PackageCheck className="h-4 w-4" /> Post Production
@@ -936,7 +981,7 @@ export default function Manufacturing() {
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
         <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
           <DialogHeader><DialogTitle>Manufacturing Order Details</DialogTitle><DialogDescription>Exact planned/consumed batches, output and lifecycle history.</DialogDescription></DialogHeader>
-          {detailLoading ? <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" /> : detail ? <OrderDetail order={detail} canReverse={canReverse} reversing={saving} onReverse={openReverse} /> : null}
+          {detailLoading ? <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" /> : detail ? <OrderDetail order={detail} canReverse={canReverse} canReplan={canManageOrder} busy={saving} onReverse={openReverse} onReplan={openReplan} /> : null}
         </DialogContent>
       </Dialog>
 
@@ -954,6 +999,53 @@ export default function Manufacturing() {
             <div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label>Manufactured Date</Label><Input disabled={Number(completeTarget?.completedQuantity || 0) > 0} type="date" value={completeForm.manufacturedDate} onChange={(event) => setCompleteForm((p) => ({ ...p, manufacturedDate: event.target.value }))} /></div><div className="space-y-2"><Label>Expiry Date</Label><Input disabled={Number(completeTarget?.completedQuantity || 0) > 0} type="date" value={completeForm.expiryDate} onChange={(event) => setCompleteForm((p) => ({ ...p, expiryDate: event.target.value }))} /></div></div>
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setCompleteOpen(false)} disabled={saving}>Cancel</Button><Button onClick={submitComplete} disabled={saving || completeInvalid}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PackageCheck className="mr-2 h-4 w-4" />}Post {completeQuantity > 0 ? completeQuantity : ""} Unit{completeQuantity === 1 ? "" : "s"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={replanOpen} onOpenChange={(open) => !saving && setReplanOpen(open)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Replan Remaining Materials</DialogTitle>
+            <DialogDescription>
+              Consumed material history stays unchanged. The remaining full-order requirement will be reassigned to currently available FEFO/FIFO batches without changing stock.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="rounded-md border bg-slate-50 p-3 text-sm dark:bg-slate-900">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-medium">{replanTarget?.orderNo || "Manufacturing order"}</span>
+                <Badge variant="outline">Plan v{replanTarget?.materialPlan?.revision || 1}</Badge>
+              </div>
+              {(replanTarget?.materialPlan?.shortages || []).length ? (
+                <div className="mt-3 space-y-1 text-amber-700">
+                  {replanTarget.materialPlan.shortages.map((shortage) => (
+                    <div key={shortage.componentProductId}>
+                      {shortage.componentName}: short by {shortage.shortageQuantity} unit{shortage.shortageQuantity === 1 ? "" : "s"}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 text-muted-foreground">Current allocations will be refreshed using live batch availability.</p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label>Replan Reason *</Label>
+              <Textarea
+                value={replanReason}
+                onChange={(event) => setReplanReason(event.target.value)}
+                placeholder="Example: allocated batch was used by another stock operation"
+                minLength={3}
+                maxLength={2000}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReplanOpen(false)} disabled={saving}>Back</Button>
+            <Button onClick={submitReplan} disabled={saving || replanReason.trim().length < 3}>
+              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Shuffle className="mr-2 h-4 w-4" />}
+              Replan Materials
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -1117,7 +1209,7 @@ function OrderDialog({ open, setOpen, form, setForm, options, saving, submit }) 
   return <Dialog open={open} onOpenChange={(value) => !saving && setOpen(value)}><DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>New Manufacturing Order</DialogTitle><DialogDescription>Release will plan exact FEFO/FIFO batches. Completion will revalidate and post stock atomically.</DialogDescription></DialogHeader><div className="grid gap-4 md:grid-cols-2"><div className="space-y-2 md:col-span-2"><Label>Active BOM *</Label><Select value={form.bomId} onValueChange={(value) => setForm((p) => ({ ...p, bomId: value }))}><SelectTrigger><SelectValue placeholder="Select active BOM" /></SelectTrigger><SelectContent>{(options.boms || []).map((bom) => <SelectItem key={bom.id} value={bom.id}>{bom.code} v{bom.version} — {bom.finishedProduct?.name}</SelectItem>)}</SelectContent></Select>{selectedBom ? <p className="text-xs text-muted-foreground">Yield {selectedBom.yieldQuantity}; {selectedBom.items?.length || 0} components</p> : null}</div><div className="space-y-2"><Label>Order No</Label><Input value={form.orderNo} onChange={(event) => setForm((p) => ({ ...p, orderNo: event.target.value }))} placeholder="Auto generated when blank" /></div><div className="space-y-2"><Label>Planned Output *</Label><Input type="number" min="1" value={form.plannedQuantity} onChange={(event) => setForm((p) => ({ ...p, plannedQuantity: event.target.value }))} /></div><div className="space-y-2"><Label>Location Type *</Label><Select value={form.locationType} onValueChange={(value) => setForm((p) => ({ ...p, locationType: value, warehouseId: "", storeId: "" }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="warehouse">Warehouse</SelectItem><SelectItem value="store">Store</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label>{form.locationType === "warehouse" ? "Warehouse" : "Store"} *</Label>{form.locationType === "warehouse" ? <Select value={form.warehouseId} onValueChange={(value) => setForm((p) => ({ ...p, warehouseId: value }))}><SelectTrigger><SelectValue placeholder="Select warehouse" /></SelectTrigger><SelectContent>{(options.warehouses || []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select> : <Select value={form.storeId} onValueChange={(value) => setForm((p) => ({ ...p, storeId: value }))}><SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger><SelectContent>{(options.stores || []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select>}</div><div className="space-y-2 md:col-span-2"><Label>Output Batch No</Label><Input value={form.outputBatchNo} onChange={(event) => setForm((p) => ({ ...p, outputBatchNo: event.target.value }))} placeholder="Defaults to MFG-{order number}" /></div><div className="space-y-2"><Label>Manufactured Date</Label><Input type="date" value={form.manufacturedDate} onChange={(event) => setForm((p) => ({ ...p, manufacturedDate: event.target.value }))} /></div><div className="space-y-2"><Label>Expiry Date</Label><Input type="date" value={form.expiryDate} onChange={(event) => setForm((p) => ({ ...p, expiryDate: event.target.value }))} /></div><div className="space-y-2 md:col-span-2"><Label>Notes</Label><Textarea value={form.notes} onChange={(event) => setForm((p) => ({ ...p, notes: event.target.value }))} /></div></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button><Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Create Order</Button></DialogFooter></DialogContent></Dialog>;
 }
 
-function OrderDetail({ order, canReverse, reversing, onReverse }) {
+function OrderDetail({ order, canReverse, canReplan, busy, onReverse, onReplan }) {
   const latestCompletionId = (order.completions || []).reduce(
     (latest, completion) =>
       !latest || Number(completion.sequence || 0) > Number(latest.sequence || 0)
@@ -1139,6 +1231,38 @@ function OrderDetail({ order, canReverse, reversing, onReverse }) {
         <Info label="Material Cost" value={formatMoney(order.totalMaterialCost)} />
       </div>
 
+      {["RELEASED", "IN_PROGRESS"].includes(order.status) ? (
+        <div className={`rounded-md border p-4 ${order.materialPlan?.needsReplan ? "border-amber-300 bg-amber-50 dark:bg-amber-950/20" : "border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20"}`}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-medium">Material Plan v{order.materialPlan?.revision || 1}</h3>
+                <Badge variant="outline" className={order.materialPlan?.needsReplan ? "border-amber-300 text-amber-700" : "border-emerald-300 text-emerald-700"}>
+                  {order.materialPlan?.needsReplan ? "Shortage detected" : "Ready"}
+                </Badge>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {order.materialPlan?.activeLineCount || 0} current batch lines; {order.materialPlan?.historicalLineCount || 0} historical lines preserved.
+              </p>
+              {(order.materialPlan?.shortages || []).length ? (
+                <div className="mt-2 space-y-1 text-sm text-amber-800 dark:text-amber-300">
+                  {order.materialPlan.shortages.map((shortage) => (
+                    <div key={shortage.componentProductId}>
+                      {shortage.componentName}: {shortage.shortageQuantity} unit{shortage.shortageQuantity === 1 ? "" : "s"} unavailable for the remaining plan
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+            {canReplan ? (
+              <Button variant="outline" disabled={busy} onClick={() => onReplan(order)}>
+                <Shuffle className="mr-2 h-4 w-4" /> Replan Materials
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       <div>
         <h3 className="mb-2 font-medium">Material Batches</h3>
         <div className="overflow-x-auto rounded-md border">
@@ -1147,8 +1271,10 @@ function OrderDetail({ order, canReverse, reversing, onReverse }) {
               <TableRow>
                 <TableHead>Component</TableHead>
                 <TableHead>Batch</TableHead>
+                <TableHead>Plan</TableHead>
                 <TableHead>Planned</TableHead>
                 <TableHead>Consumed</TableHead>
+                <TableHead>Available</TableHead>
                 <TableHead className="text-right">Unit Cost</TableHead>
                 <TableHead className="text-right">Total</TableHead>
               </TableRow>
@@ -1156,18 +1282,24 @@ function OrderDetail({ order, canReverse, reversing, onReverse }) {
             <TableBody>
               {(order.materials || []).length ? (
                 order.materials.map((row) => (
-                  <TableRow key={row.id}>
+                  <TableRow key={row.id} className={row.isActiveAllocation ? "" : "opacity-60"}>
                     <TableCell>{row.componentProduct?.name}</TableCell>
                     <TableCell>{row.productBatch?.batchNo}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={row.isActiveAllocation ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-slate-100 text-slate-600"}>
+                        {row.isActiveAllocation ? `Current v${row.allocationRevision}` : "Historical"}
+                      </Badge>
+                    </TableCell>
                     <TableCell>{row.plannedQuantity}</TableCell>
                     <TableCell>{row.consumedQuantity}</TableCell>
+                    <TableCell>{row.productBatch?.quantity ?? "—"}</TableCell>
                     <TableCell className="text-right">{formatMoney(row.unitCost)}</TableCell>
                     <TableCell className="text-right">{formatMoney(row.totalCost)}</TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  <TableCell colSpan={8} className="text-center text-muted-foreground">
                     Release the order to allocate material batches.
                   </TableCell>
                 </TableRow>
@@ -1176,6 +1308,36 @@ function OrderDetail({ order, canReverse, reversing, onReverse }) {
           </Table>
         </div>
       </div>
+
+      {(order.materialReplans || []).length ? (
+        <div>
+          <h3 className="mb-2 font-medium">Material Replan History</h3>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Revision</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Reason</TableHead>
+                  <TableHead>Current Lines</TableHead>
+                  <TableHead>Replanned By</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {order.materialReplans.map((replan) => (
+                  <TableRow key={replan.id}>
+                    <TableCell>v{Number(replan.sequence || 0) + 1}</TableCell>
+                    <TableCell>{formatDate(replan.createdAt)}</TableCell>
+                    <TableCell className="max-w-96" title={replan.reason}>{replan.reason}</TableCell>
+                    <TableCell>{(replan.afterPlan || []).filter((row) => row.isActiveAllocation).length}</TableCell>
+                    <TableCell>{replan.createdBy?.fullName || "System"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      ) : null}
 
       {(order.completions || []).length ? (
         <div>
@@ -1218,7 +1380,7 @@ function OrderDetail({ order, canReverse, reversing, onReverse }) {
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={reversing}
+                          disabled={busy}
                           onClick={() => onReverse(order, completion)}
                         >
                           <RotateCcw className="mr-2 h-4 w-4" /> Reverse
