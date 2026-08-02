@@ -200,6 +200,29 @@ test("Finance UI uses the shared shell, real CSV export and read-only report tab
   assert.match(accounting, /getFinancialStatements\(filters\)/);
 });
 
+test("Finance UI explains operation prerequisites and constrains long tables", () => {
+  const tablePage = read(path.join(frontendRoot, "src/pages/finance&accounts/FinanceTablePage.jsx"));
+  const operations = read(path.join(frontendRoot, "src/pages/finance&accounts/FinanceOperations.jsx"));
+  const accounting = read(path.join(frontendRoot, "src/pages/finance&accounts/AccountingSetup.jsx"));
+
+  assert.match(operations, /Enter a register name and unique code/);
+  assert.match(operations, /Open a cash session before recording movement/);
+  assert.match(operations, /Movement amount must be greater than zero/);
+  assert.match(operations, /Journal entry must be balanced/);
+  assert.doesNotMatch(operations, /disabled=\{saving \|\| !registerForm\.name/);
+  assert.doesNotMatch(operations, /disabled=\{saving \|\| !openForm\.cashRegisterId/);
+
+  assert.match(accounting, /max-h-\[28rem\] overflow-auto/);
+  assert.match(accounting, /sticky top-0 z-10/);
+  assert.match(accounting, /Protected<\/span>/);
+  assert.match(accounting, /grid items-start gap-5/);
+
+  assert.match(tablePage, /flex min-h-0 flex-1 flex-col gap-4/);
+  assert.match(tablePage, /min-h-\[20rem\] flex-1 flex-col overflow-hidden/);
+  assert.match(tablePage, /min-h-\[12rem\] flex-1 overflow-auto/);
+  assert.match(tablePage, /shrink-0 flex-wrap items-center justify-between gap-3 border-t/);
+});
+
 test("Finance writes reject invalid amounts and completed transfer actions stay hidden", () => {
   const controller = read(financeControllerPath);
   const configs = read(path.join(frontendRoot, "src/pages/finance&accounts/financeConfigs.jsx"));
