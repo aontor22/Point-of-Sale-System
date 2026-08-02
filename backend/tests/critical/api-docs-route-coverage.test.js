@@ -88,8 +88,8 @@ test("OpenAPI documents every mounted Express route exactly once", () => {
   assert.equal(new Set(actual).size, actual.length, "Duplicate Express route operations found");
   assert.equal(new Set(documented).size, documented.length, "Duplicate documented operations found");
   assert.deepEqual(documented, actual);
-  assert.equal(documented.length, 389);
-  assert.equal(Object.keys(apiDocs.paths || {}).length, 266);
+  assert.equal(documented.length, 390);
+  assert.equal(Object.keys(apiDocs.paths || {}).length, 267);
 });
 
 test("all local schema references resolve", () => {
