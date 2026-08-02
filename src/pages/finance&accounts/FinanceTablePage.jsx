@@ -347,7 +347,7 @@ export default function FinanceTablePage({ config }) {
   const tableColSpan = config.columns.length + (readOnly ? 0 : 2);
 
   return (
-    <FinancePageShell contentClassName="space-y-4">
+    <FinancePageShell contentClassName="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <ProductsHeader
           title={config.title}
@@ -365,8 +365,8 @@ export default function FinanceTablePage({ config }) {
         </div>
       )}
 
-      <div className="flex-1 rounded-xl border bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex w-full flex-col gap-3 p-3 lg:flex-row lg:items-center">
+      <div className="flex min-h-[20rem] flex-1 flex-col overflow-hidden rounded-xl border bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex w-full shrink-0 flex-col gap-3 border-b p-3 lg:flex-row lg:items-center dark:border-slate-800">
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -456,9 +456,9 @@ export default function FinanceTablePage({ config }) {
           )}
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="min-h-[12rem] flex-1 overflow-auto [&_[data-slot=table-container]]:overflow-visible">
           <Table>
-            <TableHeader>
+            <TableHeader className="sticky top-0 z-10 bg-slate-200 dark:bg-slate-800">
               <TableRow className="bg-slate-200 dark:bg-slate-800">
                 {!readOnly && (
                   <TableHead className="w-10">
@@ -555,9 +555,9 @@ export default function FinanceTablePage({ config }) {
           </Table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t px-3 py-3 dark:border-slate-800">
           <div className="flex items-center text-sm text-muted-foreground">
-            <span className="p-4">Row per page:</span>
+            <span>Row per page:</span>
             <Select
               value={String(rowsPerPage)}
               onValueChange={(value) => {
@@ -577,7 +577,7 @@ export default function FinanceTablePage({ config }) {
             </Select>
           </div>
 
-          <div className="flex items-center gap-1 pr-3">
+          <div className="flex items-center gap-1">
             <Button variant="ghost" size="sm" disabled={currentPage === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               Prev
             </Button>

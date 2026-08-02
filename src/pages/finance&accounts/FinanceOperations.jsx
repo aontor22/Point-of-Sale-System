@@ -65,6 +65,10 @@ export default function FinanceOperations() {
   const [journalForm, setJournalForm] = useState({ entryNo: "", entryDate: today(), description: "", lines: [emptyLine(), emptyLine()] });
 
   const openSessions = useMemo(() => sessions.filter((item) => item.status === "OPEN"), [sessions]);
+  const availableRegisters = useMemo(
+    () => registers.filter((item) => item.status && !item.sessions?.length),
+    [registers]
+  );
 
   const loadAll = useCallback(async () => {
     try {
@@ -106,34 +110,88 @@ export default function FinanceOperations() {
     }
   };
 
-  const handleCreateRegister = () => execute(async () => {
-    await createCashRegister({
-      ...registerForm,
-      storeId: registerForm.storeId === "none" ? null : registerForm.storeId,
-      openingFloat: Number(registerForm.openingFloat || 0),
-    });
-    setRegisterForm({ name: "", code: "", storeId: "none", openingFloat: "0" });
-  }, "Cash register created");
+  const handleCreateRegister = () => {
+    const name = registerForm.name.trim();
+    const code = registerForm.code.trim().toUpperCase();
+    const openingFloat = Number(registerForm.openingFloat || 0);
 
-  const handleOpenSession = () => execute(async () => {
-    await openCashSession({ ...openForm, openingCash: Number(openForm.openingCash || 0) });
-    setOpenForm({ cashRegisterId: "", businessDate: today(), openingCash: "0", note: "" });
-  }, "Cash session opened");
+    if (!name || !code) {
+      appToast.error("Enter a register name and unique code");
+      return;
+    }
+    if (!Number.isFinite(openingFloat) || openingFloat < 0) {
+      appToast.error("Opening float must be a valid non-negative amount");
+      return;
+    }
 
-  const handleMovement = () => execute(async () => {
-    const amount = Number(movementForm.amount || 0);
-    await addCashMovement(movementForm.cashSessionId, {
-      type: movementForm.type,
-      amount,
-      impact: movementForm.type === "ADJUSTMENT" ? (movementForm.impactSign === "negative" ? -amount : amount) : undefined,
-      note: movementForm.note,
-    });
-    setMovementForm({ cashSessionId: "", type: "CASH_IN", amount: "", impactSign: "positive", note: "" });
-  }, "Cash movement recorded");
+    return execute(async () => {
+      await createCashRegister({
+        ...registerForm,
+        name,
+        code,
+        storeId: registerForm.storeId === "none" ? null : registerForm.storeId,
+        openingFloat,
+      });
+      setRegisterForm({ name: "", code: "", storeId: "none", openingFloat: "0" });
+    }, "Cash register created");
+  };
+
+  const handleOpenSession = () => {
+    if (!openForm.cashRegisterId) {
+      const message = availableRegisters.length
+        ? "Select an available cash register"
+        : registers.length
+          ? "No register is available. Close its current session or create another register"
+          : "Create a cash register before opening a session";
+      appToast.error(message);
+      return;
+    }
+    if (!openForm.businessDate) {
+      appToast.error("Select a business date");
+      return;
+    }
+
+    const openingCash = Number(openForm.openingCash || 0);
+    if (!Number.isFinite(openingCash) || openingCash < 0) {
+      appToast.error("Opening cash must be a valid non-negative amount");
+      return;
+    }
+
+    return execute(async () => {
+      await openCashSession({ ...openForm, openingCash, note: openForm.note.trim() });
+      setOpenForm({ cashRegisterId: "", businessDate: today(), openingCash: "0", note: "" });
+    }, "Cash session opened");
+  };
+
+  const handleMovement = () => {
+    if (!movementForm.cashSessionId) {
+      appToast.error(openSessions.length ? "Select an open cash session" : "Open a cash session before recording movement");
+      return;
+    }
+
+    const amount = Number(movementForm.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      appToast.error("Movement amount must be greater than zero");
+      return;
+    }
+
+    return execute(async () => {
+      await addCashMovement(movementForm.cashSessionId, {
+        type: movementForm.type,
+        amount,
+        impact: movementForm.type === "ADJUSTMENT" ? (movementForm.impactSign === "negative" ? -amount : amount) : undefined,
+        note: movementForm.note.trim(),
+      });
+      setMovementForm({ cashSessionId: "", type: "CASH_IN", amount: "", impactSign: "positive", note: "" });
+    }, "Cash movement recorded");
+  };
 
   const handlePreview = async () => {
     try {
-      if (!closeForm.cashSessionId) return appToast.error("Select an open cash session");
+      if (!closeForm.cashSessionId) {
+        appToast.error(openSessions.length ? "Select an open cash session" : "There is no open cash session to preview");
+        return;
+      }
       setSaving(true);
       const data = await previewDailyClosing(closeForm.cashSessionId);
       setPreview(data);
@@ -143,10 +201,31 @@ export default function FinanceOperations() {
     } finally { setSaving(false); }
   };
 
-  const handleClose = () => execute(async () => {
-    await closeCashSession(closeForm.cashSessionId, { countedCash: Number(closeForm.countedCash || 0), note: closeForm.note });
-    setCloseForm({ cashSessionId: "", countedCash: "", note: "" });
-  }, "Daily closing completed");
+  const handleClose = () => {
+    if (!closeForm.cashSessionId) {
+      appToast.error(openSessions.length ? "Select an open cash session" : "There is no open cash session to close");
+      return;
+    }
+    if (closeForm.countedCash === "") {
+      appToast.error("Enter the counted cash amount");
+      return;
+    }
+
+    const countedCash = Number(closeForm.countedCash);
+    if (!Number.isFinite(countedCash) || countedCash < 0) {
+      appToast.error("Counted cash must be a valid non-negative amount");
+      return;
+    }
+
+    const session = openSessions.find((item) => item.id === closeForm.cashSessionId);
+    const registerName = session?.cashRegister?.name || "this register";
+    if (!window.confirm(`Close and reconcile ${registerName} with ${formatMoney(countedCash)} counted cash?`)) return;
+
+    return execute(async () => {
+      await closeCashSession(closeForm.cashSessionId, { countedCash, note: closeForm.note.trim() });
+      setCloseForm({ cashSessionId: "", countedCash: "", note: "" });
+    }, "Daily closing completed");
+  };
 
   const updateJournalLine = (index, key, value) => {
     setJournalForm((current) => ({
@@ -160,19 +239,58 @@ export default function FinanceOperations() {
     credit: totals.credit + Number(line.credit || 0),
   }), { debit: 0, credit: 0 }), [journalForm.lines]);
 
-  const handleCreateJournal = () => execute(async () => {
-    await createJournalEntry({
-      ...journalForm,
-      lines: journalForm.lines.map((line) => ({
-        ...line,
-        bankAccountId: line.accountType === "BANK" ? line.bankAccountId : null,
-        cashSessionId: line.accountType === "CASH" ? line.cashSessionId : null,
-        debit: Number(line.debit || 0),
-        credit: Number(line.credit || 0),
-      })),
-    });
-    setJournalForm({ entryNo: "", entryDate: today(), description: "", lines: [emptyLine(), emptyLine()] });
-  }, "Draft journal entry created");
+  const handleCreateJournal = () => {
+    if (!journalForm.description.trim()) {
+      appToast.error("Enter a journal description");
+      return;
+    }
+    if (!journalForm.entryDate) {
+      appToast.error("Select a journal entry date");
+      return;
+    }
+
+    for (let index = 0; index < journalForm.lines.length; index += 1) {
+      const line = journalForm.lines[index];
+      const debit = Number(line.debit || 0);
+      const credit = Number(line.credit || 0);
+      if (!line.accountId) {
+        appToast.error(`Select a chart account on journal line ${index + 1}`);
+        return;
+      }
+      if (!Number.isFinite(debit) || !Number.isFinite(credit) || !((debit > 0 && credit === 0) || (credit > 0 && debit === 0))) {
+        appToast.error(`Journal line ${index + 1} must contain either a debit or a credit amount`);
+        return;
+      }
+      if (line.accountType === "BANK" && !line.bankAccountId) {
+        appToast.error(`Select a bank account on journal line ${index + 1}`);
+        return;
+      }
+      if (line.accountType === "CASH" && !line.cashSessionId) {
+        appToast.error(`Select an open cash session on journal line ${index + 1}`);
+        return;
+      }
+    }
+
+    if (journalTotals.debit <= 0 || Math.abs(journalTotals.debit - journalTotals.credit) > 0.001) {
+      appToast.error("Journal entry must be balanced: total debit must equal total credit");
+      return;
+    }
+
+    return execute(async () => {
+      await createJournalEntry({
+        ...journalForm,
+        description: journalForm.description.trim(),
+        lines: journalForm.lines.map((line) => ({
+          ...line,
+          bankAccountId: line.accountType === "BANK" ? line.bankAccountId : null,
+          cashSessionId: line.accountType === "CASH" ? line.cashSessionId : null,
+          debit: Number(line.debit || 0),
+          credit: Number(line.credit || 0),
+        })),
+      });
+      setJournalForm({ entryNo: "", entryDate: today(), description: "", lines: [emptyLine(), emptyLine()] });
+    }, "Draft journal entry created");
+  };
 
   if (loading) {
     return <div className="flex min-h-[70vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -214,10 +332,13 @@ export default function FinanceOperations() {
                 <div><Label>Store</Label><Select value={registerForm.storeId} onValueChange={(value) => setRegisterForm({ ...registerForm, storeId: value })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Company-wide</SelectItem>{(options.stores || []).map((store) => <SelectItem key={store.id} value={store.id}>{store.name}</SelectItem>)}</SelectContent></Select></div>
                 <div><Label>Default Opening Float</Label><Input type="number" min="0" step="0.01" value={registerForm.openingFloat} onChange={(e) => setRegisterForm({ ...registerForm, openingFloat: e.target.value })} /></div>
               </div>
-              <Button disabled={saving || !registerForm.name || !registerForm.code} onClick={handleCreateRegister}><Plus className="mr-2 h-4 w-4" />Create Register</Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button disabled={saving} onClick={handleCreateRegister}><Plus className="mr-2 h-4 w-4" />Create Register</Button>
+                <p className="text-xs text-slate-500">Register name and a unique code are required.</p>
+              </div>
               <div className="overflow-auto rounded-xl border">
                 <Table><TableHeader><TableRow><TableHead>Register</TableHead><TableHead>Store</TableHead><TableHead>Float</TableHead><TableHead>Status</TableHead></TableRow></TableHeader><TableBody>
-                  {registers.map((item) => <TableRow key={item.id}><TableCell><div className="font-medium">{item.name}</div><div className="text-xs text-slate-500">{item.code}</div></TableCell><TableCell>{item.store?.name || "Company-wide"}</TableCell><TableCell>{formatMoney(item.openingFloat)}</TableCell><TableCell>{item.sessions?.length ? statusBadge("OPEN") : statusBadge(item.status ? "ACTIVE" : "INACTIVE")}</TableCell></TableRow>)}
+                  {registers.length === 0 ? <TableRow><TableCell colSpan={4} className="h-24 text-center text-slate-500">No cash registers yet. Create the first register above.</TableCell></TableRow> : registers.map((item) => <TableRow key={item.id}><TableCell><div className="font-medium">{item.name}</div><div className="text-xs text-slate-500">{item.code}</div></TableCell><TableCell>{item.store?.name || "Company-wide"}</TableCell><TableCell>{formatMoney(item.openingFloat)}</TableCell><TableCell>{item.sessions?.length ? statusBadge("OPEN") : statusBadge(item.status ? "ACTIVE" : "INACTIVE")}</TableCell></TableRow>)}
                 </TableBody></Table>
               </div>
             </section>
@@ -227,30 +348,36 @@ export default function FinanceOperations() {
               <Select value={openForm.cashRegisterId} onValueChange={(value) => {
                 const register = registers.find((item) => item.id === value);
                 setOpenForm({ ...openForm, cashRegisterId: value, openingCash: String(register?.openingFloat || 0) });
-              }}><SelectTrigger><SelectValue placeholder="Select available register" /></SelectTrigger><SelectContent>{registers.filter((item) => item.status && !item.sessions?.length).map((item) => <SelectItem key={item.id} value={item.id}>{item.name} ({item.code})</SelectItem>)}</SelectContent></Select>
+              }}><SelectTrigger><SelectValue placeholder="Select available register" /></SelectTrigger><SelectContent>{availableRegisters.length ? availableRegisters.map((item) => <SelectItem key={item.id} value={item.id}>{item.name} ({item.code})</SelectItem>) : <SelectItem value="no-available-register" disabled>No available register</SelectItem>}</SelectContent></Select>
               <div className="grid gap-3 md:grid-cols-2"><div><Label>Business Date</Label><Input type="date" value={openForm.businessDate} onChange={(e) => setOpenForm({ ...openForm, businessDate: e.target.value })} /></div><div><Label>Opening Cash</Label><Input type="number" min="0" step="0.01" value={openForm.openingCash} onChange={(e) => setOpenForm({ ...openForm, openingCash: e.target.value })} /></div></div>
               <Input placeholder="Opening note" value={openForm.note} onChange={(e) => setOpenForm({ ...openForm, note: e.target.value })} />
-              <Button disabled={saving || !openForm.cashRegisterId} onClick={handleOpenSession}>Open Cash Session</Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button disabled={saving} onClick={handleOpenSession}>Open Cash Session</Button>
+                {!availableRegisters.length && <p className="text-xs text-amber-600">Create a register, or close an existing open session, to continue.</p>}
+              </div>
 
               <div className="border-t pt-4"><h3 className="mb-3 font-semibold">Cash In / Cash Out</h3>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <Select value={movementForm.cashSessionId} onValueChange={(value) => setMovementForm({ ...movementForm, cashSessionId: value })}><SelectTrigger><SelectValue placeholder="Open session" /></SelectTrigger><SelectContent>{openSessions.map((item) => <SelectItem key={item.id} value={item.id}>{item.cashRegister?.name}</SelectItem>)}</SelectContent></Select>
+                  <Select value={movementForm.cashSessionId} onValueChange={(value) => setMovementForm({ ...movementForm, cashSessionId: value })}><SelectTrigger><SelectValue placeholder="Open session" /></SelectTrigger><SelectContent>{openSessions.length ? openSessions.map((item) => <SelectItem key={item.id} value={item.id}>{item.cashRegister?.name}</SelectItem>) : <SelectItem value="no-open-session" disabled>No open cash session</SelectItem>}</SelectContent></Select>
                   <Select value={movementForm.type} onValueChange={(value) => setMovementForm({ ...movementForm, type: value })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="CASH_IN">Cash In</SelectItem><SelectItem value="CASH_OUT">Cash Out</SelectItem><SelectItem value="ADJUSTMENT">Adjustment</SelectItem></SelectContent></Select>
                   <Input type="number" min="0" step="0.01" placeholder="Amount" value={movementForm.amount} onChange={(e) => setMovementForm({ ...movementForm, amount: e.target.value })} />
                   {movementForm.type === "ADJUSTMENT" ? <Select value={movementForm.impactSign} onValueChange={(value) => setMovementForm({ ...movementForm, impactSign: value })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="positive">Increase cash</SelectItem><SelectItem value="negative">Decrease cash</SelectItem></SelectContent></Select> : <Input placeholder="Note" value={movementForm.note} onChange={(e) => setMovementForm({ ...movementForm, note: e.target.value })} />}
                 </div>
                 {movementForm.type === "ADJUSTMENT" && <Input className="mt-3" placeholder="Adjustment reason" value={movementForm.note} onChange={(e) => setMovementForm({ ...movementForm, note: e.target.value })} />}
-                <Button className="mt-3" variant="outline" disabled={saving || !movementForm.cashSessionId || !movementForm.amount} onClick={handleMovement}>Record Movement</Button>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <Button variant="outline" disabled={saving} onClick={handleMovement}>Record Movement</Button>
+                  {!openSessions.length && <p className="text-xs text-amber-600">Open a cash session before recording cash movement.</p>}
+                </div>
               </div>
             </section>
 
             <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm xl:col-span-2">
               <h2 className="flex items-center gap-2 text-lg font-semibold"><Scale className="h-5 w-5" />Close & Reconcile</h2>
               <div className="grid gap-3 md:grid-cols-4">
-                <Select value={closeForm.cashSessionId} onValueChange={(value) => { setCloseForm({ cashSessionId: value, countedCash: "", note: "" }); setPreview(null); }}><SelectTrigger><SelectValue placeholder="Select open session" /></SelectTrigger><SelectContent>{openSessions.map((item) => <SelectItem key={item.id} value={item.id}>{item.cashRegister?.name} — {new Date(item.openedAt).toLocaleString()}</SelectItem>)}</SelectContent></Select>
+                <Select value={closeForm.cashSessionId} onValueChange={(value) => { setCloseForm({ cashSessionId: value, countedCash: "", note: "" }); setPreview(null); }}><SelectTrigger><SelectValue placeholder="Select open session" /></SelectTrigger><SelectContent>{openSessions.length ? openSessions.map((item) => <SelectItem key={item.id} value={item.id}>{item.cashRegister?.name} — {new Date(item.openedAt).toLocaleString()}</SelectItem>) : <SelectItem value="no-session-to-close" disabled>No open cash session</SelectItem>}</SelectContent></Select>
                 <Input type="number" min="0" step="0.01" placeholder="Counted cash" value={closeForm.countedCash} onChange={(e) => setCloseForm({ ...closeForm, countedCash: e.target.value })} />
                 <Input placeholder="Closing note" value={closeForm.note} onChange={(e) => setCloseForm({ ...closeForm, note: e.target.value })} />
-                <div className="flex gap-2"><Button variant="outline" disabled={saving || !closeForm.cashSessionId} onClick={handlePreview}>Preview</Button><Button disabled={saving || !closeForm.cashSessionId || closeForm.countedCash === ""} onClick={handleClose}>Close</Button></div>
+                <div className="flex gap-2"><Button variant="outline" disabled={saving} onClick={handlePreview}>Preview</Button><Button disabled={saving} onClick={handleClose}>Close</Button></div>
               </div>
               {preview?.summary && <div className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3 lg:grid-cols-6">{[
                 ["Opening", preview.summary.openingCash], ["Cash sales/in", preview.summary.cashSales + preview.summary.cashIncome + preview.summary.manualCashIn], ["Refunds/out", preview.summary.cashRefunds + preview.summary.cashExpenses + preview.summary.manualCashOut], ["Expected", preview.summary.expectedCash], ["Counted", Number(closeForm.countedCash || 0)], ["Variance", Number(closeForm.countedCash || 0) - preview.summary.expectedCash],
@@ -282,9 +409,9 @@ export default function FinanceOperations() {
                 <TableCell><Input className="min-w-28" type="number" min="0" step="0.01" value={line.debit} onChange={(e) => updateJournalLine(index, "debit", e.target.value)} /></TableCell>
                 <TableCell><Input className="min-w-28" type="number" min="0" step="0.01" value={line.credit} onChange={(e) => updateJournalLine(index, "credit", e.target.value)} /></TableCell>
               </TableRow>)}</TableBody></Table></div>
-              <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="outline" onClick={() => setJournalForm((current) => ({ ...current, lines: [...current.lines, emptyLine()] }))}><Plus className="mr-2 h-4 w-4" />Add Line</Button><div className={`font-semibold ${Math.abs(journalTotals.debit - journalTotals.credit) < 0.001 && journalTotals.debit > 0 ? "text-emerald-600" : "text-red-600"}`}>Debit {formatMoney(journalTotals.debit)} · Credit {formatMoney(journalTotals.credit)}</div><Button disabled={saving || !journalForm.description || journalTotals.debit <= 0 || Math.abs(journalTotals.debit - journalTotals.credit) > 0.001} onClick={handleCreateJournal}>Save Draft</Button></div>
+              <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="outline" disabled={saving} onClick={() => setJournalForm((current) => ({ ...current, lines: [...current.lines, emptyLine()] }))}><Plus className="mr-2 h-4 w-4" />Add Line</Button><div className={`font-semibold ${Math.abs(journalTotals.debit - journalTotals.credit) < 0.001 && journalTotals.debit > 0 ? "text-emerald-600" : "text-red-600"}`}>Debit {formatMoney(journalTotals.debit)} · Credit {formatMoney(journalTotals.credit)}</div><Button disabled={saving} onClick={handleCreateJournal}>Save Draft</Button></div>
             </section>
-            <section className="rounded-2xl border bg-white p-5 shadow-sm"><div className="overflow-auto"><Table><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Entry</TableHead><TableHead>Description</TableHead><TableHead>Total</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader><TableBody>{journals.map((entry) => <TableRow key={entry.id}><TableCell>{new Date(entry.entryDate).toLocaleDateString()}</TableCell><TableCell className="font-medium">{entry.entryNo}</TableCell><TableCell>{entry.description}</TableCell><TableCell>{formatMoney(entry.totalDebit)}</TableCell><TableCell>{statusBadge(entry.status)}</TableCell><TableCell><div className="flex gap-2">{entry.status === "DRAFT" && <Button size="sm" onClick={() => execute(() => postJournalEntry(entry.id), "Journal posted")}>Post</Button>}{entry.status === "POSTED" && <Button size="sm" variant="destructive" onClick={() => execute(() => voidJournalEntry(entry.id, `Void ${entry.entryNo}`), "Journal reversed and voided")}>Void</Button>}</div></TableCell></TableRow>)}</TableBody></Table></div></section>
+            <section className="rounded-2xl border bg-white p-5 shadow-sm"><div className="overflow-auto"><Table><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Entry</TableHead><TableHead>Description</TableHead><TableHead>Total</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader><TableBody>{journals.map((entry) => <TableRow key={entry.id}><TableCell>{new Date(entry.entryDate).toLocaleDateString()}</TableCell><TableCell className="font-medium">{entry.entryNo}</TableCell><TableCell>{entry.description}</TableCell><TableCell>{formatMoney(entry.totalDebit)}</TableCell><TableCell>{statusBadge(entry.status)}</TableCell><TableCell><div className="flex gap-2">{entry.status === "DRAFT" && <Button size="sm" disabled={saving} onClick={() => execute(() => postJournalEntry(entry.id), "Journal posted")}>Post</Button>}{entry.status === "POSTED" && <Button size="sm" variant="destructive" disabled={saving} onClick={() => execute(() => voidJournalEntry(entry.id, `Void ${entry.entryNo}`), "Journal reversed and voided")}>Void</Button>}</div></TableCell></TableRow>)}</TableBody></Table></div></section>
           </div>
         )}
 
