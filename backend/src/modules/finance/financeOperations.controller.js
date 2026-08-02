@@ -11,7 +11,7 @@ const getOperationsOptions = async (req, res, next) => {
 
 const getCashRegisters = async (req, res, next) => {
   try {
-    send(res, await operations.listCashRegisters({ companyId: req.user.companyId, ...req.query }), "Cash registers fetched");
+    send(res, await operations.listCashRegisters({ ...req.query, companyId: req.user.companyId }), "Cash registers fetched");
   } catch (error) { next(error); }
 };
 
@@ -31,7 +31,7 @@ const updateCashRegister = async (req, res, next) => {
 
 const getCashSessions = async (req, res, next) => {
   try {
-    send(res, await operations.listCashSessions({ companyId: req.user.companyId, ...req.query }), "Cash sessions fetched");
+    send(res, await operations.listCashSessions({ ...req.query, companyId: req.user.companyId }), "Cash sessions fetched");
   } catch (error) { next(error); }
 };
 
@@ -64,7 +64,7 @@ const closeCashSession = async (req, res, next) => {
 
 const getDailyClosings = async (req, res, next) => {
   try {
-    send(res, await operations.listDailyClosings({ companyId: req.user.companyId, ...req.query }), "Daily closings fetched");
+    send(res, await operations.listDailyClosings({ ...req.query, companyId: req.user.companyId }), "Daily closings fetched");
   } catch (error) { next(error); }
 };
 
@@ -78,13 +78,13 @@ const createDailyClosing = async (req, res, next) => {
 
 const getBankTransactions = async (req, res, next) => {
   try {
-    send(res, await operations.listBankTransactions({ companyId: req.user.companyId, ...req.query }), "Bank transactions fetched");
+    send(res, await operations.listBankTransactions({ ...req.query, companyId: req.user.companyId }), "Bank transactions fetched");
   } catch (error) { next(error); }
 };
 
 const getJournalEntries = async (req, res, next) => {
   try {
-    send(res, await operations.listJournalEntries({ companyId: req.user.companyId, ...req.query }), "Journal entries fetched");
+    send(res, await operations.listJournalEntries({ ...req.query, companyId: req.user.companyId }), "Journal entries fetched");
   } catch (error) { next(error); }
 };
 

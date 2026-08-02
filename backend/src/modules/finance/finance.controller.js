@@ -87,12 +87,37 @@ const normalizeRow = (row) => {
   );
 };
 
+const positiveInteger = (value, fallback, maximum = 100) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(Math.max(Math.trunc(parsed), 1), maximum);
+};
+
 const getPagination = (page, limit, total) => ({
   total,
   page: Number(page),
   limit: Number(limit),
   totalPages: Math.max(1, Math.ceil(total / Number(limit))),
 });
+
+const paginateReport = (report, query, searchableFields) => {
+  const safePage = positiveInteger(query.page, 1, 1_000_000);
+  const safeLimit = positiveInteger(query.limit, 10, 100);
+  const needle = String(query.search || "").trim().toLowerCase();
+  const sourceItems = Array.isArray(report?.items) ? report.items : [];
+  const filteredItems = needle
+    ? sourceItems.filter((item) => searchableFields.some((field) =>
+      String(item?.[field] ?? "").toLowerCase().includes(needle)
+    ))
+    : sourceItems;
+  const start = (safePage - 1) * safeLimit;
+
+  return {
+    ...report,
+    items: filteredItems.slice(start, start + safeLimit),
+    pagination: getPagination(safePage, safeLimit, filteredItems.length),
+  };
+};
 
 const getDateWhere = (startDate, endDate, fieldName = "createdAt") => {
   const where = {};
@@ -227,8 +252,8 @@ const getFinanceOptions = async (req, res, next) => {
 const getExpenses = async (req, res, next) => {
   try {
     const { search = "", categoryId, status, paymentMethod, startDate, endDate, page = 1, limit = 10 } = req.query;
-    const safePage = Math.max(Number(page || 1), 1);
-    const safeLimit = Math.max(Number(limit || 10), 1);
+    const safePage = positiveInteger(page, 1, 1_000_000);
+    const safeLimit = positiveInteger(limit, 10, 100);
     const skip = (safePage - 1) * safeLimit;
     const companyId = req.user.companyId;
 
@@ -359,11 +384,17 @@ const updateExpense = async (req, res, next) => {
     await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.expenseDate });
     await accounting.assertSourceMutable({ companyId: req.user.companyId, sourceType: "EXPENSE", sourceId: existing.id });
     if (req.body.expenseDate || req.body.date) await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: req.body.expenseDate || req.body.date });
+    if (req.body.amount !== undefined) {
+      const amount = Number(req.body.amount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return res.status(400).json({ success: false, message: "Expense amount must be greater than zero" });
+      }
+    }
 
     const categoryId = req.body.categoryId || (await getOrCreateExpenseCategory(req.user.companyId, req.body.category));
     const data = {
       ...(categoryId && { categoryId }),
-      ...(req.body.amount !== undefined && { amount: toNumber(req.body.amount) }),
+      ...(req.body.amount !== undefined && { amount: Number(req.body.amount) }),
       ...(req.body.description !== undefined && { description: req.body.description || null }),
       ...(req.body.paymentMethod !== undefined && { paymentMethod: normalizePaymentMethod(req.body.paymentMethod) }),
       ...(req.body.vendor !== undefined && { vendor: req.body.vendor || null }),
@@ -394,8 +425,8 @@ const deleteExpense = async (req, res, next) => {
 const getIncomes = async (req, res, next) => {
   try {
     const { search = "", categoryId, status, paymentMethod, startDate, endDate, page = 1, limit = 10 } = req.query;
-    const safePage = Math.max(Number(page || 1), 1);
-    const safeLimit = Math.max(Number(limit || 10), 1);
+    const safePage = positiveInteger(page, 1, 1_000_000);
+    const safeLimit = positiveInteger(limit, 10, 100);
     const skip = (safePage - 1) * safeLimit;
     const companyId = req.user.companyId;
 
@@ -447,6 +478,10 @@ const getIncomes = async (req, res, next) => {
 const createIncome = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
+    const amount = Number(req.body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({ success: false, message: "Income amount must be greater than zero" });
+    }
     await accounting.assertPeriodEditable({ companyId, entryDate: req.body.incomeDate || req.body.date || new Date() });
     const categoryId = req.body.categoryId || (await getOrCreateIncomeCategory(companyId, req.body.category));
 
@@ -454,7 +489,7 @@ const createIncome = async (req, res, next) => {
       data: {
         companyId,
         source: req.body.source || "Income",
-        amount: toNumber(req.body.amount),
+        amount,
         categoryId,
         paymentMethod: normalizePaymentMethod(req.body.paymentMethod),
         invoiceNo: req.body.invoiceNo || null,
@@ -478,11 +513,17 @@ const updateIncome = async (req, res, next) => {
     await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: existing.incomeDate });
     await accounting.assertSourceMutable({ companyId: req.user.companyId, sourceType: "INCOME", sourceId: existing.id });
     if (req.body.incomeDate || req.body.date) await accounting.assertPeriodEditable({ companyId: req.user.companyId, entryDate: req.body.incomeDate || req.body.date });
+    if (req.body.amount !== undefined) {
+      const amount = Number(req.body.amount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return res.status(400).json({ success: false, message: "Income amount must be greater than zero" });
+      }
+    }
 
     const categoryId = req.body.categoryId || (await getOrCreateIncomeCategory(req.user.companyId, req.body.category));
     const data = {
       ...(req.body.source !== undefined && { source: req.body.source || "Income" }),
-      ...(req.body.amount !== undefined && { amount: toNumber(req.body.amount) }),
+      ...(req.body.amount !== undefined && { amount: Number(req.body.amount) }),
       ...(categoryId && { categoryId }),
       ...(req.body.paymentMethod !== undefined && { paymentMethod: normalizePaymentMethod(req.body.paymentMethod) }),
       ...(req.body.invoiceNo !== undefined && { invoiceNo: req.body.invoiceNo || null }),
@@ -514,8 +555,8 @@ const getBankAccounts = async (req, res, next) => {
   try {
     await ensureFinanceTables();
     const { search = "", status, page = 1, limit = 10 } = req.query;
-    const safePage = Math.max(Number(page || 1), 1);
-    const safeLimit = Math.max(Number(limit || 10), 1);
+    const safePage = positiveInteger(page, 1, 1_000_000);
+    const safeLimit = positiveInteger(limit, 10, 100);
     const offset = (safePage - 1) * safeLimit;
     const values = [req.user.companyId];
     const conditions = [`"companyId" = $1`];
@@ -531,16 +572,25 @@ const getBankAccounts = async (req, res, next) => {
     }
 
     const whereSql = conditions.join(" AND ");
-    const countRows = await prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS total FROM "BankAccount" WHERE ${whereSql}`, ...values);
-    const rows = await prisma.$queryRawUnsafe(
-      `SELECT * FROM "BankAccount" WHERE ${whereSql} ORDER BY "createdAt" DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      ...values,
-      safeLimit,
-      offset
-    );
+    const [summaryRows, rows] = await Promise.all([
+      prisma.$queryRawUnsafe(
+        `SELECT COUNT(*)::int AS total,
+                COALESCE(SUM("currentBalance"), 0)::numeric AS "totalBalance",
+                COUNT(*) FILTER (WHERE "status" = TRUE)::int AS "activeAccounts"
+         FROM "BankAccount" WHERE ${whereSql}`,
+        ...values
+      ),
+      prisma.$queryRawUnsafe(
+        `SELECT * FROM "BankAccount" WHERE ${whereSql} ORDER BY "createdAt" DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+        ...values,
+        safeLimit,
+        offset
+      ),
+    ]);
 
     const items = rows.map(normalizeRow);
-    const totalBalance = items.reduce((sum, item) => sum + toNumber(item.currentBalance), 0);
+    const totals = summaryRows?.[0] || {};
+    const total = Number(totals.total || 0);
 
     return res.status(200).json({
       success: true,
@@ -548,8 +598,12 @@ const getBankAccounts = async (req, res, next) => {
       data: {
         bankAccounts: items,
         items,
-        summary: { totalAccounts: Number(countRows?.[0]?.total || 0), totalBalance, activeAccounts: items.filter((i) => i.status).length },
-        pagination: getPagination(safePage, safeLimit, Number(countRows?.[0]?.total || 0)),
+        summary: {
+          totalAccounts: total,
+          totalBalance: toNumber(totals.totalBalance),
+          activeAccounts: Number(totals.activeAccounts || 0),
+        },
+        pagination: getPagination(safePage, safeLimit, total),
       },
     });
   } catch (error) {
@@ -559,9 +613,9 @@ const getBankAccounts = async (req, res, next) => {
 
 const createBankAccount = async (req, res, next) => {
   try {
-    const openingBalance = toNumber(req.body.openingBalance);
-    if (openingBalance < 0) {
-      return res.status(400).json({ success: false, message: "Opening balance cannot be negative" });
+    const openingBalance = Number(req.body.openingBalance || 0);
+    if (!Number.isFinite(openingBalance) || openingBalance < 0) {
+      return res.status(400).json({ success: false, message: "Opening balance must be a valid non-negative amount" });
     }
     const accountName = String(req.body.accountName || "").trim();
     const bankName = String(req.body.bankName || "").trim();
@@ -630,6 +684,12 @@ const updateBankAccount = async (req, res, next) => {
     const existing = await prisma.bankAccount.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Bank account not found" });
     const transactionCount = await prisma.bankTransaction.count({ where: { companyId: req.user.companyId, bankAccountId: existing.id } });
+    if (req.body.openingBalance !== undefined && !Number.isFinite(Number(req.body.openingBalance))) {
+      return res.status(400).json({ success: false, message: "Opening balance must be a valid non-negative amount" });
+    }
+    if (req.body.currentBalance !== undefined && !Number.isFinite(Number(req.body.currentBalance))) {
+      return res.status(400).json({ success: false, message: "Current balance must be a valid amount" });
+    }
     const openingChanged = req.body.openingBalance !== undefined && toNumber(req.body.openingBalance) !== toNumber(existing.openingBalance);
     const currentChanged = req.body.currentBalance !== undefined && toNumber(req.body.currentBalance) !== toNumber(existing.currentBalance);
     if ((openingChanged || currentChanged) && transactionCount > 0) {
@@ -646,6 +706,9 @@ const updateBankAccount = async (req, res, next) => {
       ...(req.body.accountType !== undefined && { accountType: String(req.body.accountType || "CURRENT").toUpperCase() }),
       ...(req.body.status !== undefined && { status: req.body.status === true || req.body.status === "true" || req.body.status === "ACTIVE" }),
     };
+    if ([data.accountName ?? existing.accountName, data.bankName ?? existing.bankName, data.accountNo ?? existing.accountNo].some((value) => !String(value || "").trim())) {
+      return res.status(400).json({ success: false, message: "Account name, bank name and account number are required" });
+    }
     if (openingChanged) {
       const openingBalance = toNumber(req.body.openingBalance);
       if (openingBalance < 0) return res.status(400).json({ success: false, message: "Opening balance cannot be negative" });
@@ -683,8 +746,8 @@ const getMoneyTransfers = async (req, res, next) => {
   try {
     await ensureFinanceTables();
     const { search = "", status, startDate, endDate, page = 1, limit = 10 } = req.query;
-    const safePage = Math.max(Number(page || 1), 1);
-    const safeLimit = Math.max(Number(limit || 10), 1);
+    const safePage = positiveInteger(page, 1, 1_000_000);
+    const safeLimit = positiveInteger(limit, 10, 100);
     const offset = (safePage - 1) * safeLimit;
     const values = [req.user.companyId];
     const conditions = [`mt."companyId" = $1`];
@@ -709,27 +772,38 @@ const getMoneyTransfers = async (req, res, next) => {
     }
 
     const whereSql = conditions.join(" AND ");
-    const countRows = await prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS total FROM "MoneyTransfer" mt LEFT JOIN "BankAccount" fa ON fa."id"=mt."fromAccountId" LEFT JOIN "BankAccount" ta ON ta."id"=mt."toAccountId" WHERE ${whereSql}`, ...values);
-    const rows = await prisma.$queryRawUnsafe(
-      `SELECT mt.*, COALESCE(fa."accountName", mt."fromAccount") AS "fromAccountName", COALESCE(ta."accountName", mt."toAccount") AS "toAccountName"
-       FROM "MoneyTransfer" mt
-       LEFT JOIN "BankAccount" fa ON fa."id"=mt."fromAccountId"
-       LEFT JOIN "BankAccount" ta ON ta."id"=mt."toAccountId"
-       WHERE ${whereSql} ORDER BY mt."transferDate" DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      ...values,
-      safeLimit,
-      offset
-    );
+    const [summaryRows, rows] = await Promise.all([
+      prisma.$queryRawUnsafe(
+        `SELECT COUNT(*)::int AS total, COALESCE(SUM(mt."amount"), 0)::numeric AS "totalAmount"
+         FROM "MoneyTransfer" mt
+         LEFT JOIN "BankAccount" fa ON fa."id"=mt."fromAccountId"
+         LEFT JOIN "BankAccount" ta ON ta."id"=mt."toAccountId"
+         WHERE ${whereSql}`,
+        ...values
+      ),
+      prisma.$queryRawUnsafe(
+        `SELECT mt.*, COALESCE(fa."accountName", mt."fromAccount") AS "fromAccountName", COALESCE(ta."accountName", mt."toAccount") AS "toAccountName"
+         FROM "MoneyTransfer" mt
+         LEFT JOIN "BankAccount" fa ON fa."id"=mt."fromAccountId"
+         LEFT JOIN "BankAccount" ta ON ta."id"=mt."toAccountId"
+         WHERE ${whereSql} ORDER BY mt."transferDate" DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+        ...values,
+        safeLimit,
+        offset
+      ),
+    ]);
 
     const items = rows.map(normalizeRow);
+    const totals = summaryRows?.[0] || {};
+    const total = Number(totals.total || 0);
     return res.status(200).json({
       success: true,
       message: "Money transfers fetched successfully",
       data: {
         moneyTransfers: items,
         items,
-        summary: { totalTransfers: Number(countRows?.[0]?.total || 0), totalAmount: items.reduce((sum, item) => sum + toNumber(item.amount), 0) },
-        pagination: getPagination(safePage, safeLimit, Number(countRows?.[0]?.total || 0)),
+        summary: { totalTransfers: total, totalAmount: toNumber(totals.totalAmount) },
+        pagination: getPagination(safePage, safeLimit, total),
       },
     });
   } catch (error) {
@@ -763,6 +837,9 @@ const updateMoneyTransfer = async (req, res, next) => {
     }
     if (String(req.body.status || existing.status).toUpperCase() === "COMPLETED") {
       return res.status(409).json({ success: false, message: "Create a new completed transfer with an idempotency requestId" });
+    }
+    if (req.body.status !== undefined && String(req.body.status).toUpperCase() !== "PENDING") {
+      return res.status(400).json({ success: false, message: "A draft transfer status must remain PENDING" });
     }
 
     const nextFromAccountId = req.body.fromAccountId !== undefined ? req.body.fromAccountId : existing.fromAccountId;
@@ -814,7 +891,7 @@ const updateMoneyTransfer = async (req, res, next) => {
         toAccountId: nextToAccountId,
         amount: nextAmount,
         ...(req.body.transferDate !== undefined && { transferDate: toDate(req.body.transferDate) }),
-        ...(req.body.status !== undefined && { status: String(req.body.status).toUpperCase() }),
+        ...(req.body.status !== undefined && { status: "PENDING" }),
         ...(req.body.note !== undefined && { note: req.body.note || null }),
       },
     });
@@ -858,29 +935,46 @@ const getFinanceBase = async (companyId, startDate, endDate) => {
 
 const getBalanceSheet = async (req, res, next) => {
   try {
-    const statements = await accounting.getFinancialStatements({ companyId: req.user.companyId, userId: req.user.id, ...req.query, autoSync: true });
-    return res.status(200).json({ success: true, message: "Balance sheet fetched successfully", data: statements.balanceSheet });
+    const statements = await accounting.getFinancialStatements({
+      companyId: req.user.companyId,
+      startDate: req.query.startDate,
+      endDate: req.query.endDate,
+      autoSync: false,
+    });
+    const data = paginateReport(statements.balanceSheet, req.query, ["section", "account", "accountName", "accountCode"]);
+    return res.status(200).json({ success: true, message: "Balance sheet fetched successfully", data });
   } catch (error) { next(error); }
 };
 
 const getTrialBalance = async (req, res, next) => {
   try {
-    const statements = await accounting.getFinancialStatements({ companyId: req.user.companyId, userId: req.user.id, ...req.query, autoSync: true });
-    return res.status(200).json({ success: true, message: "Trial balance fetched successfully", data: statements.trialBalance });
+    const statements = await accounting.getFinancialStatements({
+      companyId: req.user.companyId,
+      startDate: req.query.startDate,
+      endDate: req.query.endDate,
+      autoSync: false,
+    });
+    const data = paginateReport(statements.trialBalance, req.query, ["accountCode", "accountName", "category"]);
+    return res.status(200).json({ success: true, message: "Trial balance fetched successfully", data });
   } catch (error) { next(error); }
 };
 
 const getCashFlow = async (req, res, next) => {
   try {
-    const statements = await accounting.getFinancialStatements({ companyId: req.user.companyId, userId: req.user.id, ...req.query, autoSync: true });
-    return res.status(200).json({ success: true, message: "Cash flow fetched successfully", data: statements.cashFlow });
+    const statements = await accounting.getFinancialStatements({
+      companyId: req.user.companyId,
+      startDate: req.query.startDate,
+      endDate: req.query.endDate,
+      autoSync: false,
+    });
+    const data = paginateReport(statements.cashFlow, req.query, ["type", "activity"]);
+    return res.status(200).json({ success: true, message: "Cash flow fetched successfully", data });
   } catch (error) { next(error); }
 };
 
 const getAccountStatement = async (req, res, next) => {
   try {
-    await accounting.syncAccounting({ companyId: req.user.companyId, userId: req.user.id, limit: 1000 });
-    const ledger = await accounting.getGeneralLedger({ companyId: req.user.companyId, ...req.query });
+    const ledger = await accounting.getGeneralLedger({ ...req.query, companyId: req.user.companyId });
     const items = ledger.items.map((item) => ({ ...item, type: item.sourceType || "Journal", description: `${item.entryNo} - ${item.description}` }));
     return res.status(200).json({ success: true, message: "Account statement fetched successfully", data: { ...ledger, items } });
   } catch (error) { next(error); }

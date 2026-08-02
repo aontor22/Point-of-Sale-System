@@ -2,6 +2,11 @@ const crypto = require("crypto");
 const prisma = require("../../config/prisma");
 
 const money = (value) => Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
+const positiveInteger = (value, fallback, maximum) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(Math.max(Math.trunc(parsed), 1), maximum);
+};
 const httpError = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 const normalizeDate = (value, fallback = new Date()) => {
   const date = value ? new Date(value) : fallback;
@@ -193,7 +198,7 @@ const categoryAmount = (item, category = item?.category) => {
 };
 
 const syncAccounting = async ({ companyId, userId = null, limit = 500 }) => runSerializable(async (tx) => {
-  const safeLimit = Math.min(Math.max(Number(limit || 500), 1), 1000);
+  const safeLimit = positiveInteger(limit, 500, 1000);
   const accounts = await accountMap(tx, companyId, userId);
   const created = [];
   const skipped = [];
@@ -337,8 +342,8 @@ const syncAccountingUntilCaughtUp = async ({ companyId, userId = null, limit = 1
 
 const listAccounts = async ({ companyId, search = "", category, active, page = 1, limit = 100 }) => {
   await runSerializable((tx) => ensureDefaultAccounts(tx, companyId));
-  const safePage = Math.max(Number(page || 1), 1);
-  const safeLimit = Math.min(Math.max(Number(limit || 100), 1), 250);
+  const safePage = positiveInteger(page, 1, 1_000_000);
+  const safeLimit = positiveInteger(limit, 100, 250);
   const where = {
     companyId,
     ...(category && category !== "all" && { category: String(category).toUpperCase() }),
@@ -464,7 +469,7 @@ const getTrialBalance = async ({ companyId, startDate, endDate, excludeSourceTyp
   return { items, summary: { totalDebit, totalCredit, difference: money(totalDebit - totalCredit), balanced: totalDebit === totalCredit } };
 };
 
-const getFinancialStatements = async ({ companyId, startDate, endDate, autoSync = true, userId = null }) => {
+const getFinancialStatements = async ({ companyId, startDate, endDate, autoSync = false, userId = null }) => {
   if (autoSync) await syncAccounting({ companyId, userId, limit: 1000 });
   const periodTrial = await getTrialBalance({ companyId, startDate, endDate, excludeSourceTypes: ["PERIOD_CLOSE", "RETAINED_EARNINGS_TRANSFER"] });
   const cumulativeTrial = await getTrialBalance({ companyId, endDate });
@@ -498,8 +503,8 @@ const getFinancialStatements = async ({ companyId, startDate, endDate, autoSync 
 };
 
 const getGeneralLedger = async ({ companyId, accountId, search = "", startDate, endDate, page = 1, limit = 100 }) => {
-  const safePage = Math.max(Number(page || 1), 1);
-  const safeLimit = Math.min(Math.max(Number(limit || 100), 1), 500);
+  const safePage = positiveInteger(page, 1, 1_000_000);
+  const safeLimit = positiveInteger(limit, 100, 500);
   const entryDate = dateFilter(startDate, endDate);
   const account = accountId ? await prisma.chartOfAccount.findFirst({ where: { id: accountId, companyId } }) : null;
   if (accountId && !account) throw httpError(404, "Account not found");

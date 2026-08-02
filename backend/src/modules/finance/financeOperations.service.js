@@ -4,6 +4,11 @@ const accounting = require("./accounting.service");
 
 const money = (value) =>
   Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
+const positiveInteger = (value, fallback, maximum) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(Math.max(Math.trunc(parsed), 1), maximum);
+};
 
 const createHttpError = (statusCode, message) => {
   const error = new Error(message);
@@ -72,8 +77,8 @@ const runSerializable = async (work) => {
 };
 
 const listCashRegisters = async ({ companyId, search = "", status, page = 1, limit = 20 }) => {
-  const safePage = Math.max(Number(page || 1), 1);
-  const safeLimit = Math.min(Math.max(Number(limit || 20), 1), 100);
+  const safePage = positiveInteger(page, 1, 1_000_000);
+  const safeLimit = positiveInteger(limit, 20, 100);
   const where = {
     companyId,
     ...(status !== undefined && status !== "all" && { status: String(status) === "true" }),
@@ -460,8 +465,8 @@ const calculateSessionSummary = async (db, session, endAt = new Date()) => {
 };
 
 const listCashSessions = async ({ companyId, status, cashRegisterId, page = 1, limit = 20 }) => {
-  const safePage = Math.max(Number(page || 1), 1);
-  const safeLimit = Math.min(Math.max(Number(limit || 20), 1), 100);
+  const safePage = positiveInteger(page, 1, 1_000_000);
+  const safeLimit = positiveInteger(limit, 20, 100);
   const where = {
     companyId,
     ...(status && status !== "all" && { status: String(status).toUpperCase() }),
@@ -594,8 +599,8 @@ const closeCashSession = async ({ companyId, userId, sessionId, payload }) => {
 };
 
 const listDailyClosings = async ({ companyId, cashRegisterId, startDate, endDate, page = 1, limit = 20 }) => {
-  const safePage = Math.max(Number(page || 1), 1);
-  const safeLimit = Math.min(Math.max(Number(limit || 20), 1), 100);
+  const safePage = positiveInteger(page, 1, 1_000_000);
+  const safeLimit = positiveInteger(limit, 20, 100);
   const dateWhere = {};
   if (startDate) dateWhere.gte = normalizeBusinessDate(startDate);
   if (endDate) dateWhere.lte = normalizeBusinessDate(endDate);
@@ -915,8 +920,8 @@ const voidJournalEntry = async ({ companyId, userId, id, payload }) => {
 };
 
 const listJournalEntries = async ({ companyId, search = "", status, startDate, endDate, page = 1, limit = 20 }) => {
-  const safePage = Math.max(Number(page || 1), 1);
-  const safeLimit = Math.min(Math.max(Number(limit || 20), 1), 100);
+  const safePage = positiveInteger(page, 1, 1_000_000);
+  const safeLimit = positiveInteger(limit, 20, 100);
   const dateWhere = {};
   if (startDate) dateWhere.gte = normalizeDate(startDate);
   if (endDate) {
@@ -1074,8 +1079,8 @@ const createAtomicMoneyTransfer = async ({ companyId, userId, payload }) => {
 
 
 const listBankTransactions = async ({ companyId, bankAccountId, type, startDate, endDate, page = 1, limit = 50 }) => {
-  const safePage = Math.max(Number(page || 1), 1);
-  const safeLimit = Math.min(Math.max(Number(limit || 50), 1), 200);
+  const safePage = positiveInteger(page, 1, 1_000_000);
+  const safeLimit = positiveInteger(limit, 50, 200);
   const dateWhere = {};
   if (startDate) dateWhere.gte = normalizeDate(startDate);
   if (endDate) {
