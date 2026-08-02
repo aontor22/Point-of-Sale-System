@@ -20159,14 +20159,40 @@ apiDocs.paths["/finance/fiscal-periods/{id}/lock"] = {
   post: { summary: "Permanently lock a closed fiscal period", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses },
 };
 apiDocs.paths["/finance/accounting/sync"] = {
-  post: { summary: "Idempotently post missing operational transactions to the general ledger", description: "Creates company-scoped automatic journals for sales, purchases, returns, payments, settlements, income and expenses. Closed or locked periods reject missing postings.", tags: ["Finance & Accounts"], responses: accountingResponses },
+  post: { summary: "Idempotently post missing operational transactions to the general ledger", description: "Creates company-scoped automatic journals for sales, purchases, returns, payments, settlements, income and expenses. Work is processed in bounded batches until caught up; closed or locked periods reject missing postings.", tags: ["Finance & Accounts"], responses: accountingResponses },
 };
 apiDocs.paths["/finance/financial-statements"] = {
-  get: { summary: "Get journal-backed trial balance, profit and loss, balance sheet and cash flow", tags: ["Finance & Accounts"], responses: accountingResponses },
+  get: {
+    summary: "Get journal-backed trial balance, profit and loss, balance sheet and cash flow",
+    description: "Read-only report generation. Use POST /finance/accounting/sync when missing operational transactions must first be posted to the ledger.",
+    tags: ["Finance & Accounts"],
+    parameters: [
+      { in: "query", name: "startDate", schema: { type: "string", format: "date" } },
+      { in: "query", name: "endDate", schema: { type: "string", format: "date" } },
+    ],
+    responses: accountingResponses,
+  },
 };
 apiDocs.paths["/finance/general-ledger"] = {
   get: { summary: "Get account-level journal lines with running balance", tags: ["Finance & Accounts"], responses: accountingResponses },
 };
+
+const financeReportListParameters = [
+  { in: "query", name: "search", schema: { type: "string" } },
+  { in: "query", name: "startDate", schema: { type: "string", format: "date" } },
+  { in: "query", name: "endDate", schema: { type: "string", format: "date" } },
+  { in: "query", name: "page", schema: { type: "integer", minimum: 1, default: 1 } },
+  { in: "query", name: "limit", schema: { type: "integer", minimum: 1, maximum: 100, default: 10 } },
+];
+for (const reportPath of ["/finance/balance-sheet", "/finance/trial-balance", "/finance/cash-flow"]) {
+  apiDocs.paths[reportPath].get.parameters = financeReportListParameters;
+  apiDocs.paths[reportPath].get.description = "Read-only, company-scoped report with server-side search and pagination.";
+}
+apiDocs.paths["/finance/account-statement"].get.parameters = [
+  ...financeReportListParameters,
+  { in: "query", name: "accountId", schema: { type: "string", format: "uuid" } },
+];
+apiDocs.paths["/finance/account-statement"].get.description = "Read-only, company-scoped posted journal statement with search and pagination.";
 
 apiDocs.paths["/finance/tax-codes"] = {
   get: { summary: "List company VAT and tax codes", tags: ["Finance & Accounts"], responses: accountingResponses },

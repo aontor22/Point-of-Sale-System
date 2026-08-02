@@ -16,7 +16,7 @@ const getLedgerOptions = async (req, res, next) => {
 
 const getLedgerParties = async (req, res, next) => {
   try {
-    const data = await getPartiesData({ companyId: req.user.companyId, ...req.query });
+    const data = await getPartiesData({ ...req.query, companyId: req.user.companyId });
     return res.status(200).json({ success: true, message: "Party ledger balances fetched successfully", data });
   } catch (error) {
     next(error);
@@ -25,7 +25,7 @@ const getLedgerParties = async (req, res, next) => {
 
 const getPartyStatement = async (req, res, next) => {
   try {
-    const data = await getStatementData({ companyId: req.user.companyId, ...req.query });
+    const data = await getStatementData({ ...req.query, companyId: req.user.companyId });
     return res.status(200).json({ success: true, message: "Party statement fetched successfully", data });
   } catch (error) {
     next(error);
