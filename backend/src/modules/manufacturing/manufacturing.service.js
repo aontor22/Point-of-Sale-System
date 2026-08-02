@@ -122,7 +122,11 @@ const orderInclude = {
   completedBy: { select: actorSelect },
   cancelledBy: { select: actorSelect },
   materials: {
-    orderBy: [{ componentProductId: "asc" }, { createdAt: "asc" }],
+    orderBy: [
+      { componentProductId: "asc" },
+      { allocationPosition: "asc" },
+      { createdAt: "asc" },
+    ],
     include: {
       componentProduct: { select: productSelect },
       productBatch: {
@@ -139,6 +143,10 @@ const orderInclude = {
         },
       },
     },
+  },
+  materialReplans: {
+    orderBy: { sequence: "asc" },
+    include: { createdBy: { select: actorSelect } },
   },
   output: {
     include: {
@@ -205,6 +213,81 @@ const serializeBom = (bom) => ({
   })),
 });
 
+const getMaterialPlanSummary = (order) => {
+  const materials = order.materials || [];
+  const currentMaterials = materials.filter(
+    (material) => material.isActiveAllocation !== false
+  );
+  const shortages = [];
+
+  for (const item of order.bom?.items || []) {
+    const componentMaterials = materials.filter(
+      (material) => material.componentProductId === item.componentProductId
+    );
+    const currentComponentMaterials = currentMaterials.filter(
+      (material) => material.componentProductId === item.componentProductId
+    );
+    const consumedQuantity = componentMaterials.reduce(
+      (sum, material) => sum + Number(material.consumedQuantity || 0),
+      0
+    );
+    const requiredQuantity = Math.ceil(
+      (Number(item.quantity) *
+        Number(order.plannedQuantity) *
+        (1 + Number(item.wastagePercent || 0) / 100)) /
+        Number(order.bom.yieldQuantity)
+    );
+    const remainingRequired = Math.max(0, requiredQuantity - consumedQuantity);
+    let remainingToAllocate = remainingRequired;
+    let unavailableAllocated = 0;
+
+    for (const material of currentComponentMaterials) {
+      if (remainingToAllocate <= 0) break;
+      const plannedRemaining = Math.max(
+        0,
+        Number(material.plannedQuantity || 0) -
+          Number(material.consumedQuantity || 0)
+      );
+      const expectedFromBatch = Math.min(remainingToAllocate, plannedRemaining);
+      const batchAvailable = material.productBatch?.status === false
+        ? 0
+        : Math.max(0, Number(material.productBatch?.quantity || 0));
+      unavailableAllocated += Math.max(
+        0,
+        expectedFromBatch - Math.min(expectedFromBatch, batchAvailable)
+      );
+      remainingToAllocate -= expectedFromBatch;
+    }
+
+    const shortageQuantity = remainingToAllocate + unavailableAllocated;
+    if (shortageQuantity > 0) {
+      shortages.push({
+        componentProductId: item.componentProductId,
+        componentName: item.componentProduct?.name || "Component",
+        requiredQuantity,
+        consumedQuantity,
+        remainingRequired,
+        shortageQuantity,
+      });
+    }
+  }
+
+  const latestReplan = (order.materialReplans || []).at(-1) || null;
+  const trackShortages = ["RELEASED", "IN_PROGRESS"].includes(order.status);
+  return {
+    revision: Math.max(
+      1,
+      ...materials.map((material) => Number(material.allocationRevision || 1))
+    ),
+    activeLineCount: currentMaterials.length,
+    historicalLineCount: materials.length - currentMaterials.length,
+    needsReplan: trackShortages && shortages.length > 0,
+    shortages: trackShortages ? shortages : [],
+    replanCount: Number(order.materialReplans?.length || 0),
+    lastReplannedAt: latestReplan?.createdAt || null,
+  };
+};
+
 const serializeOrder = (order) => ({
   ...order,
   plannedQuantity: Number(order.plannedQuantity || 0),
@@ -217,11 +300,15 @@ const serializeOrder = (order) => ({
   outputUnitCost: fourDecimals(order.outputUnitCost),
   finishedProduct: serializeProduct(order.finishedProduct),
   bom: order.bom ? serializeBom(order.bom) : null,
+  materialPlan: getMaterialPlanSummary(order),
   materials: (order.materials || []).map((material) => ({
     ...material,
     plannedQuantity: Number(material.plannedQuantity || 0),
     consumedQuantity: Number(material.consumedQuantity || 0),
     snapshotBatchQuantity: Number(material.snapshotBatchQuantity || 0),
+    isActiveAllocation: material.isActiveAllocation !== false,
+    allocationRevision: Number(material.allocationRevision || 1),
+    allocationPosition: Number(material.allocationPosition || 0),
     unitCost: fourDecimals(material.unitCost),
     totalCost: money(material.totalCost),
     componentProduct: serializeProduct(material.componentProduct),
@@ -232,6 +319,12 @@ const serializeOrder = (order) => ({
           costPrice: money(material.productBatch.costPrice),
         }
       : null,
+  })),
+  materialReplans: (order.materialReplans || []).map((replan) => ({
+    ...replan,
+    sequence: Number(replan.sequence || 0),
+    beforePlan: Array.isArray(replan.beforePlan) ? replan.beforePlan : [],
+    afterPlan: Array.isArray(replan.afterPlan) ? replan.afterPlan : [],
   })),
   output: order.output
     ? {
@@ -942,6 +1035,9 @@ const buildPartialMaterialPlan = ({
     const componentMaterials = materials.filter(
       (material) => material.componentProductId === item.componentProductId
     );
+    const activeComponentMaterials = componentMaterials.filter(
+      (material) => material.isActiveAllocation !== false
+    );
     const consumedBefore = componentMaterials.reduce(
       (sum, material) => sum + Number(material.consumedQuantity || 0),
       0
@@ -956,7 +1052,7 @@ const buildPartialMaterialPlan = ({
       throw httpError(409, "Consumed material history exceeds the BOM requirement");
     }
 
-    for (const material of componentMaterials) {
+    for (const material of activeComponentMaterials) {
       if (remaining <= 0) break;
       const availableAllocation =
         Number(material.plannedQuantity || 0) - Number(material.consumedQuantity || 0);
@@ -969,7 +1065,7 @@ const buildPartialMaterialPlan = ({
     if (remaining > 0) {
       throw httpError(
         409,
-        `${item.componentProduct?.name || "A component"} has insufficient released material allocation`
+        `${item.componentProduct?.name || "A component"} has insufficient current material allocation. Replan the remaining materials before posting production`
       );
     }
   }
@@ -984,6 +1080,102 @@ const sortFifoBatches = (batches) =>
     if (leftExpiry !== rightExpiry) return leftExpiry - rightExpiry;
     return new Date(left.createdAt).getTime() - new Date(right.createdAt).getTime();
   });
+
+const buildRemainingMaterialPlan = ({
+  bomItems = [],
+  materials = [],
+  batchesByProduct = new Map(),
+  plannedQuantity,
+  yieldQuantity,
+}) => {
+  const allocations = [];
+  const shortages = [];
+
+  for (const item of bomItems) {
+    const consumedQuantity = materials
+      .filter((material) => material.componentProductId === item.componentProductId)
+      .reduce(
+        (sum, material) => sum + Number(material.consumedQuantity || 0),
+        0
+      );
+    const requiredQuantity = componentRequirement(
+      item,
+      plannedQuantity,
+      yieldQuantity
+    );
+    if (consumedQuantity > requiredQuantity) {
+      throw httpError(
+        409,
+        `${item.componentProduct?.name || "A component"} consumption exceeds the current BOM requirement`
+      );
+    }
+
+    const remainingRequired = requiredQuantity - consumedQuantity;
+    const batches = sortFifoBatches(
+      batchesByProduct.get(item.componentProductId) || []
+    );
+    const availableQuantity = batches.reduce(
+      (sum, batch) => sum + Number(batch.quantity || 0),
+      0
+    );
+    if (availableQuantity < remainingRequired) {
+      shortages.push({
+        componentProductId: item.componentProductId,
+        componentName: item.componentProduct?.name || "Component",
+        requiredQuantity,
+        consumedQuantity,
+        remainingRequired,
+        availableQuantity,
+        shortageQuantity: remainingRequired - availableQuantity,
+      });
+      continue;
+    }
+
+    let remaining = remainingRequired;
+    let allocationPosition = 0;
+    for (const batch of batches) {
+      if (remaining <= 0) break;
+      const quantity = Math.min(remaining, Number(batch.quantity || 0));
+      if (quantity <= 0) continue;
+      allocations.push({
+        componentProductId: item.componentProductId,
+        componentName: item.componentProduct?.name || "Component",
+        batch,
+        quantity,
+        allocationPosition,
+      });
+      allocationPosition += 1;
+      remaining -= quantity;
+    }
+  }
+
+  if (shortages.length) {
+    const summary = shortages
+      .map(
+        (item) =>
+          `${item.componentName}: short by ${item.shortageQuantity} unit${item.shortageQuantity === 1 ? "" : "s"}`
+      )
+      .join("; ");
+    throw httpError(409, `Material replanning failed. ${summary}`, { shortages });
+  }
+
+  return allocations;
+};
+
+const snapshotMaterialPlan = (materials = []) =>
+  materials.map((material) => ({
+    materialId: material.id,
+    componentProductId: material.componentProductId,
+    componentName: material.componentProduct?.name || null,
+    productBatchId: material.productBatchId,
+    batchNo: material.productBatch?.batchNo || null,
+    plannedQuantity: Number(material.plannedQuantity || 0),
+    consumedQuantity: Number(material.consumedQuantity || 0),
+    batchQuantity: Number(material.productBatch?.quantity || 0),
+    isActiveAllocation: material.isActiveAllocation !== false,
+    allocationRevision: Number(material.allocationRevision || 1),
+    allocationPosition: Number(material.allocationPosition || 0),
+  }));
 
 const releaseOrder = async ({ companyId, userId, id }) =>
   runSerializable(async (tx) => {
@@ -1032,6 +1224,7 @@ const releaseOrder = async ({ companyId, userId, id }) =>
         );
       }
       let remaining = required;
+      let allocationPosition = 0;
       for (const batch of batches) {
         if (remaining <= 0) break;
         const allocated = Math.min(remaining, Number(batch.quantity));
@@ -1043,7 +1236,11 @@ const releaseOrder = async ({ companyId, userId, id }) =>
           plannedQuantity: allocated,
           snapshotBatchQuantity: Number(batch.quantity),
           snapshotBatchUpdatedAt: batch.updatedAt,
+          isActiveAllocation: true,
+          allocationRevision: 1,
+          allocationPosition,
         });
+        allocationPosition += 1;
         remaining -= allocated;
       }
     }
@@ -1107,6 +1304,285 @@ const assertNoOpenStockCount = async (tx, companyId, location) => {
       `Physical stock count ${conflict.countNo} is ${conflict.status.toLowerCase()} at this location`
     );
   }
+};
+
+const replanMaterials = async ({ companyId, userId, id, payload = {} }) => {
+  const requestId = normalizeRequestId(payload.requestId, "Replan requestId");
+  const reason = normalizeText(payload.reason, 2000, "Replan reason", {
+    required: true,
+  });
+  if (reason.length < 3) {
+    throw httpError(400, "Replan reason must contain at least 3 characters");
+  }
+  const requestHash = hashPayload({ id, requestId, reason });
+
+  return runSerializable(async (tx) => {
+    const duplicate = await tx.manufacturingMaterialReplan.findFirst({
+      where: { companyId, requestId },
+    });
+    if (duplicate) {
+      if (
+        duplicate.manufacturingOrderId !== id ||
+        duplicate.requestHash !== requestHash
+      ) {
+        throw httpError(409, "This material replan request ID was already used with different data");
+      }
+      const duplicateOrder = await tx.manufacturingOrder.findFirst({
+        where: { id, companyId },
+        include: orderInclude,
+      });
+      if (!duplicateOrder) throw httpError(409, "Replanned manufacturing order is missing");
+      return {
+        order: serializeOrder(duplicateOrder),
+        replan: { ...duplicate, sequence: Number(duplicate.sequence || 0) },
+        duplicate: true,
+      };
+    }
+
+    const order = await tx.manufacturingOrder.findFirst({
+      where: { id, companyId },
+      include: orderInclude,
+    });
+    if (!order) throw httpError(404, "Manufacturing order not found");
+    if (!["RELEASED", "IN_PROGRESS"].includes(order.status)) {
+      throw httpError(
+        409,
+        "Only released or in-progress manufacturing orders can replan materials"
+      );
+    }
+    if (!order.materials.length) {
+      throw httpError(409, "Released material allocations are missing");
+    }
+
+    await validateLocation(tx, companyId, order);
+    await assertNoOpenStockCount(tx, companyId, order);
+
+    const componentIds = [
+      ...new Set(order.bom.items.map((item) => item.componentProductId)),
+    ];
+    const [batches, products] = await Promise.all([
+      tx.productBatch.findMany({
+        where: {
+          companyId,
+          productId: { in: componentIds },
+          status: true,
+          quantity: { gt: 0 },
+          ...locationWhere(order),
+        },
+        select: {
+          id: true,
+          productId: true,
+          batchNo: true,
+          quantity: true,
+          costPrice: true,
+          expiryDate: true,
+          createdAt: true,
+          updatedAt: true,
+          status: true,
+          warehouseId: true,
+          storeId: true,
+        },
+      }),
+      tx.product.findMany({
+        where: { companyId, id: { in: componentIds } },
+        select: { id: true, name: true, quantity: true, status: true },
+      }),
+    ]);
+
+    const productById = new Map(products.map((product) => [product.id, product]));
+    for (const item of order.bom.items) {
+      const product = productById.get(item.componentProductId);
+      if (!product) {
+        throw httpError(409, `${item.componentProduct.name} is no longer available`);
+      }
+      const consumed = order.materials
+        .filter(
+          (material) =>
+            material.componentProductId === item.componentProductId
+        )
+        .reduce(
+          (sum, material) => sum + Number(material.consumedQuantity || 0),
+          0
+        );
+      const remainingRequired = Math.max(
+        0,
+        componentRequirement(
+          item,
+          order.plannedQuantity,
+          order.bom.yieldQuantity
+        ) - consumed
+      );
+      if (Number(product.quantity || 0) < remainingRequired) {
+        throw httpError(
+          409,
+          `${product.name} aggregate stock is lower than the ${remainingRequired} units still required`
+        );
+      }
+    }
+
+    const batchesByProduct = new Map();
+    for (const batch of batches) {
+      const rows = batchesByProduct.get(batch.productId) || [];
+      rows.push(batch);
+      batchesByProduct.set(batch.productId, rows);
+    }
+    const allocations = buildRemainingMaterialPlan({
+      bomItems: order.bom.items,
+      materials: order.materials,
+      batchesByProduct,
+      plannedQuantity: order.plannedQuantity,
+      yieldQuantity: order.bom.yieldQuantity,
+    });
+
+    const sequence =
+      (order.materialReplans || []).reduce(
+        (maximum, replan) => Math.max(maximum, Number(replan.sequence || 0)),
+        0
+      ) + 1;
+    const allocationRevision =
+      Math.max(
+        1,
+        ...order.materials.map((material) =>
+          Number(material.allocationRevision || 1)
+        )
+      ) + 1;
+    const beforePlan = snapshotMaterialPlan(order.materials);
+    const existingByBatch = new Map(
+      order.materials.map((material) => [material.productBatchId, material])
+    );
+    const materialOperations = allocations.map((allocation) => {
+      const existing = existingByBatch.get(allocation.batch.id);
+      const consumedQuantity = Number(existing?.consumedQuantity || 0);
+      return {
+        id: existing?.id || randomUUID(),
+        existing,
+        componentProductId: allocation.componentProductId,
+        componentName: allocation.componentName,
+        batch: allocation.batch,
+        allocationPosition: allocation.allocationPosition,
+        allocatedQuantity: allocation.quantity,
+        consumedQuantity,
+        plannedQuantity: consumedQuantity + allocation.quantity,
+      };
+    });
+
+    const afterPlanById = new Map(
+      beforePlan.map((row) => [
+        row.materialId,
+        { ...row, isActiveAllocation: false },
+      ])
+    );
+    for (const operation of materialOperations) {
+      afterPlanById.set(operation.id, {
+        materialId: operation.id,
+        componentProductId: operation.componentProductId,
+        componentName: operation.componentName,
+        productBatchId: operation.batch.id,
+        batchNo: operation.batch.batchNo,
+        plannedQuantity: operation.plannedQuantity,
+        consumedQuantity: operation.consumedQuantity,
+        batchQuantity: Number(operation.batch.quantity || 0),
+        isActiveAllocation: true,
+        allocationRevision,
+        allocationPosition: operation.allocationPosition,
+      });
+    }
+    const afterPlan = [...afterPlanById.values()].sort((left, right) =>
+      `${left.componentProductId}:${left.batchNo || left.productBatchId}`.localeCompare(
+        `${right.componentProductId}:${right.batchNo || right.productBatchId}`
+      )
+    );
+
+    const replan = await tx.manufacturingMaterialReplan.create({
+      data: {
+        companyId,
+        manufacturingOrderId: order.id,
+        requestId,
+        requestHash,
+        sequence,
+        reason,
+        beforePlan,
+        afterPlan,
+        createdById: userId,
+      },
+    });
+
+    await tx.manufacturingMaterial.updateMany({
+      where: { companyId, manufacturingOrderId: order.id },
+      data: { isActiveAllocation: false },
+    });
+    for (const operation of materialOperations) {
+      const data = {
+        plannedQuantity: operation.plannedQuantity,
+        snapshotBatchQuantity: Number(operation.batch.quantity || 0),
+        snapshotBatchUpdatedAt: operation.batch.updatedAt,
+        isActiveAllocation: true,
+        allocationRevision,
+        allocationPosition: operation.allocationPosition,
+      };
+      if (operation.existing) {
+        await tx.manufacturingMaterial.update({
+          where: { id: operation.id },
+          data,
+        });
+      } else {
+        await tx.manufacturingMaterial.create({
+          data: {
+            id: operation.id,
+            companyId,
+            manufacturingOrderId: order.id,
+            componentProductId: operation.componentProductId,
+            productBatchId: operation.batch.id,
+            consumedQuantity: 0,
+            ...data,
+          },
+        });
+      }
+    }
+
+    await addEvent(tx, {
+      companyId,
+      manufacturingOrderId: order.id,
+      action: "REPLAN_MATERIALS",
+      fromStatus: order.status,
+      toStatus: order.status,
+      actorId: userId,
+      note: reason,
+      metadata: {
+        replanId: replan.id,
+        sequence,
+        allocationRevision,
+        activeMaterialLines: materialOperations.length,
+        requestId,
+      },
+    });
+    await audit(tx, {
+      companyId,
+      userId,
+      action: "ORDER_MATERIAL_REPLAN",
+      entityType: "ManufacturingOrder",
+      entityId: order.id,
+      description: `Replanned remaining materials for ${order.orderNo}`,
+      metadata: {
+        replanId: replan.id,
+        sequence,
+        allocationRevision,
+        reason,
+        activeMaterialLines: materialOperations.length,
+        requestId,
+      },
+    });
+
+    const replannedOrder = await tx.manufacturingOrder.findUnique({
+      where: { id: order.id },
+      include: orderInclude,
+    });
+    return {
+      order: serializeOrder(replannedOrder),
+      replan: { ...replan, sequence: Number(replan.sequence || 0) },
+      duplicate: false,
+    };
+  });
 };
 
 const changedAfter = (updatedAt, completedAt) =>
@@ -2237,6 +2713,7 @@ module.exports = {
   getOrder,
   createOrder,
   releaseOrder,
+  replanMaterials,
   completeOrder,
   reverseCompletion,
   cancelOrder,
@@ -2244,6 +2721,7 @@ module.exports = {
   getManufacturingExportRows,
   componentRequirement,
   buildPartialMaterialPlan,
+  buildRemainingMaterialPlan,
   sortFifoBatches,
   resolveReversalOutputState,
 };
