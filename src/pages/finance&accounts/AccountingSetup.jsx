@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpenCheck, BriefcaseBusiness, CalendarRange, FileBarChart, Landmark, Loader2, LockKeyhole, Plus, ReceiptText, RefreshCw, RotateCcw, Scale, ShieldCheck } from "lucide-react";
 
-import Footer from "@/components/ui/Footer";
+import ProductsHeader from "@/components/ui/ProductHeader";
 import { appToast } from "@/components/ui/AppToast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import {
 } from "@/services/accountingService";
 import { BankReconciliationControls, TaxControls } from "./ComplianceControls";
 import PlanningControls from "./PlanningControls";
+import FinancePageShell from "./FinancePageShell";
 
 const today = () => {
   const date = new Date();
@@ -80,7 +81,7 @@ export default function AccountingSetup() {
   const loadStatements = async () => {
     try {
       setSaving(true);
-      const data = await getFinancialStatements({ ...filters, autoSync: true });
+      const data = await getFinancialStatements(filters);
       setStatements(data);
       appToast.success("Financial statements refreshed");
     } catch (error) { appToast.error(error?.response?.data?.message || "Failed to load statements"); }
@@ -113,11 +114,10 @@ export default function AccountingSetup() {
   if (loading) return <div className="flex min-h-[70vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
 
   return (
-    <div className="min-h-screen bg-slate-50/60 p-4 md:p-6">
-      <div className="mx-auto max-w-[1500px] space-y-5">
-        <header className="flex flex-col gap-3 rounded-2xl border bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-          <div><h1 className="text-2xl font-bold text-slate-900">Accounting Control</h1><p className="text-sm text-slate-500">Chart of accounts, VAT controls, bank reconciliation, fixed assets, payroll accounting, budgets and journal-backed statements.</p></div>
-          <div className="flex gap-2"><Button variant="outline" onClick={loadBase}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button><Button disabled={saving} onClick={() => execute(() => syncAccounting(1000), "Operational transactions synchronized")}><RotateCcw className="mr-2 h-4 w-4" />Sync Posting</Button></div>
+    <FinancePageShell contentClassName="space-y-5">
+        <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="space-y-1"><ProductsHeader title="Accounting Control" breadcrumbs={[{ label: "Dashboard" }, { label: "Accounting Control", active: true }]} /><p className="text-sm text-slate-500 dark:text-slate-400">Chart of accounts, VAT controls, bank reconciliation, fixed assets, payroll accounting, budgets and journal-backed statements.</p></div>
+          <div className="flex gap-2"><Button variant="outline" onClick={loadBase}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button><Button disabled={saving} onClick={() => execute(() => syncAccounting(250), "Operational transactions synchronized")}><RotateCcw className="mr-2 h-4 w-4" />Sync Posting</Button></div>
         </header>
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -125,7 +125,7 @@ export default function AccountingSetup() {
         </div>
 
         <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-2">
-          {[ ["accounts", "Chart of Accounts", BookOpenCheck], ["periods", "Fiscal Periods", CalendarRange], ["tax", "VAT & Tax", ReceiptText], ["bank-recon", "Bank Reconciliation", Landmark], ["planning", "Assets, Payroll & Budget", BriefcaseBusiness], ["ledger", "General Ledger", Scale], ["statements", "Statements", FileBarChart] ].map(([key, label, Icon]) => <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}><Icon className="mr-2 h-4 w-4" />{label}</Button>)}
+          {[ ["accounts", "Chart of Accounts", BookOpenCheck], ["periods", "Fiscal Periods", CalendarRange], ["tax", "VAT & Tax", ReceiptText], ["bank-recon", "Bank Reconciliation", Landmark], ["planning", "Assets, Payroll & Budget", BriefcaseBusiness], ["ledger", "General Ledger", Scale], ["statements", "Statements", FileBarChart] ].map(([key, label, Icon]) => <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}>{React.createElement(Icon, { className: "mr-2 h-4 w-4" })}{label}</Button>)}
         </div>
 
         {tab === "accounts" && <div className="grid gap-5 xl:grid-cols-[380px_1fr]">
@@ -155,6 +155,12 @@ export default function AccountingSetup() {
         {(tab === "ledger" || tab === "statements") && <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm"><div className="flex flex-wrap items-end gap-3"><div><Label>Start Date</Label><Input type="date" value={filters.startDate} onChange={(e) => setFilters({ ...filters, startDate: e.target.value })} /></div><div><Label>End Date</Label><Input type="date" value={filters.endDate} onChange={(e) => setFilters({ ...filters, endDate: e.target.value })} /></div>{tab === "ledger" && <div className="min-w-64"><Label>Account</Label><Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All accounts</SelectItem>{accounts.map((item) => <SelectItem key={item.id} value={item.id}>{item.code} — {item.name}</SelectItem>)}</SelectContent></Select></div>}<Button disabled={saving} onClick={tab === "ledger" ? loadLedger : loadStatements}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Generate</Button></div></section>}
 
         {tab === "ledger" && <section className="overflow-hidden rounded-2xl border bg-white shadow-sm"><Table><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Entry</TableHead><TableHead>Account</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Debit</TableHead><TableHead className="text-right">Credit</TableHead><TableHead className="text-right">Balance</TableHead></TableRow></TableHeader><TableBody>{(ledger.items || []).map((item) => <TableRow key={item.id}><TableCell>{String(item.date).slice(0, 10)}</TableCell><TableCell>{item.entryNo}</TableCell><TableCell>{item.accountCode} — {item.accountName}</TableCell><TableCell>{item.description}</TableCell><TableCell className="text-right">{formatMoney(item.debit)}</TableCell><TableCell className="text-right">{formatMoney(item.credit)}</TableCell><TableCell className="text-right font-semibold">{formatMoney(item.balance)}</TableCell></TableRow>)}</TableBody></Table></section>}
+
+        {tab === "statements" && !statements && (
+          <section className="flex min-h-44 items-center justify-center rounded-2xl border border-dashed bg-white p-6 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div><FileBarChart className="mx-auto h-8 w-8 text-slate-400" /><p className="mt-3 font-medium">Generate financial statements</p><p className="mt-1 text-sm text-slate-500">Select a date range above, then generate the latest journal-backed reports.</p></div>
+          </section>
+        )}
 
         {tab === "statements" && statements && (
           <div className="grid gap-5 xl:grid-cols-2">
@@ -199,8 +205,6 @@ export default function AccountingSetup() {
             </section>
           </div>
         )}
-      </div>
-      <Footer />
-    </div>
+    </FinancePageShell>
   );
 }

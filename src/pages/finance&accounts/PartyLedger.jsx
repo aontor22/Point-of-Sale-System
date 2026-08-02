@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  BookOpenCheck,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -12,7 +11,7 @@ import {
   Search,
 } from "lucide-react";
 
-import Footer from "@/components/ui/Footer";
+import ProductsHeader from "@/components/ui/ProductHeader";
 import { appToast } from "@/components/ui/AppToast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +46,7 @@ import {
   getLedgerParties,
   getPartyStatement,
 } from "@/services/ledgerService";
+import FinancePageShell from "./FinancePageShell";
 
 const money = (value) => Number(value || 0).toLocaleString(undefined, {
   minimumFractionDigits: 2,
@@ -376,14 +376,13 @@ export default function PartyLedger() {
   const aging = summary?.aging || {};
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 dark:bg-slate-950 sm:p-6">
-      <div className="mx-auto max-w-[1600px] space-y-5">
-        <div className="flex flex-col gap-3 rounded-xl border bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <BookOpenCheck className="h-6 w-6 text-blue-600" />
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Customer & Supplier Ledger</h1>
-            </div>
+    <FinancePageShell contentClassName="space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1">
+            <ProductsHeader
+              title="Customer & Supplier Ledger"
+              breadcrumbs={[{ label: "Dashboard" }, { label: "Party Ledger", active: true }]}
+            />
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Invoices, returns, payments, advances, aging and running balances in one statement.</p>
           </div>
           <div className="flex flex-wrap gap-2 print:hidden">
@@ -394,8 +393,8 @@ export default function PartyLedger() {
           </div>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-[360px_1fr]">
-          <section className="space-y-4 rounded-xl border bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 print:hidden">
+        <div className="grid items-start gap-4 xl:grid-cols-[360px_1fr]">
+          <section className="self-start space-y-4 rounded-xl border bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 print:hidden">
             <div className="grid grid-cols-2 gap-2">
               <Button variant={partyType === "CUSTOMER" ? "default" : "outline"} onClick={() => changePartyType("CUSTOMER")}>Customers</Button>
               <Button variant={partyType === "SUPPLIER" ? "default" : "outline"} onClick={() => changePartyType("SUPPLIER")}>Suppliers</Button>
@@ -477,8 +476,6 @@ export default function PartyLedger() {
             </section>
           </main>
         </div>
-      </div>
-
       <Dialog open={settlementOpen} onOpenChange={setSettlementOpen}>
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>New {partyType === "CUSTOMER" ? "Customer" : "Supplier"} Settlement</DialogTitle><DialogDescription>Record and reconcile payment for {selectedParty?.name || "the selected party"}. Receipts/payments can automatically clear oldest dues.</DialogDescription></DialogHeader>
@@ -494,7 +491,6 @@ export default function PartyLedger() {
         </DialogContent>
       </Dialog>
 
-      <Footer />
-    </div>
+    </FinancePageShell>
   );
 }

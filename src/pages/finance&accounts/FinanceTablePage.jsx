@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Download,
   Edit,
@@ -6,12 +6,13 @@ import {
   Loader2,
   MoreHorizontal,
   Plus,
+  RotateCcw,
   Search,
   Trash2,
 } from "lucide-react";
 
 import ProductsDate from "@/components/ui/ProductsDate";
-import Footer from "@/components/ui/Footer";
+import ProductsHeader from "@/components/ui/ProductHeader";
 import StatExpenseCard from "@/components/ui/CardChange";
 import ButtonComponent from "@/components/ui/ChangeButton";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
@@ -42,6 +43,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCurrency } from "@/context/CurrencyContext";
+import FinancePageShell from "./FinancePageShell";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -103,8 +105,15 @@ const mapFieldValue = (row, field, formatMoney) => {
   return value ?? "-";
 };
 
+const csvCell = (value) => {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replaceAll('"', '""')}"`;
+};
+
 export default function FinanceTablePage({ config }) {
   const { formatMoney } = useCurrency();
+  const readOnly = config.readOnly === true;
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [categoryId, setCategoryId] = useState("all");
@@ -117,6 +126,8 @@ export default function FinanceTablePage({ config }) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const [viewOpen, setViewOpen] = useState(false);
@@ -143,7 +154,7 @@ export default function FinanceTablePage({ config }) {
     return query;
   }, [search, page, rowsPerPage, status, categoryId, paymentMethod, startDate, endDate]);
 
-  const loadOptions = async () => {
+  const loadOptions = useCallback(async () => {
     if (!config.getOptions) return;
     try {
       const data = await config.getOptions();
@@ -151,9 +162,9 @@ export default function FinanceTablePage({ config }) {
     } catch (error) {
       console.error("Failed to load finance options", error);
     }
-  };
+  }, [config]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const data = await config.getList(params);
@@ -167,17 +178,17 @@ export default function FinanceTablePage({ config }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [config, page, params, rowsPerPage]);
 
   useEffect(() => {
     loadOptions();
-  }, [config.key]);
+  }, [loadOptions]);
 
   useEffect(() => {
     clearTimeout(searchTimer.current);
     searchTimer.current = setTimeout(loadData, 250);
     return () => clearTimeout(searchTimer.current);
-  }, [params, config.key]);
+  }, [loadData]);
 
   const totalPages = Math.max(1, pagination.totalPages || 1);
   const currentPage = Math.min(page, totalPages);
@@ -199,6 +210,7 @@ export default function FinanceTablePage({ config }) {
   };
 
   const handleSave = async (payload, mode) => {
+    if (saving) return;
     if (!config.createItem && mode === "add") return;
     if (!config.updateItem && mode === "edit") return;
 
@@ -239,6 +251,64 @@ export default function FinanceTablePage({ config }) {
     }
   };
 
+  const handleExport = async () => {
+    try {
+      setExporting(true);
+      const firstPage = await config.getList({ ...params, page: 1, limit: 100 });
+      const rowsFrom = (data) => data?.[config.dataKey] || data?.items || [];
+      const exportRows = [...rowsFrom(firstPage)];
+      const exportPages = Math.max(1, Number(firstPage?.pagination?.totalPages || 1));
+
+      for (let exportPage = 2; exportPage <= exportPages; exportPage += 1) {
+        const nextPage = await config.getList({ ...params, page: exportPage, limit: 100 });
+        exportRows.push(...rowsFrom(nextPage));
+      }
+
+      if (!exportRows.length) {
+        appToast.info("No records to export");
+        return;
+      }
+
+      const csvRows = [
+        config.columns.map((column) => column.label),
+        ...exportRows.map((row) => config.columns.map((column) => mapFieldValue(row, column, formatMoney))),
+      ];
+      const csv = csvRows
+        .map((row) => row.map(csvCell).join(","))
+        .join("\n");
+      const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${config.key}-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      appToast.success(`${exportRows.length} records exported`);
+    } catch (error) {
+      console.error(`Failed to export ${config.title}`, error);
+      appToast.error(error?.response?.data?.message || `Failed to export ${config.title}`);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleSync = async () => {
+    if (!config.syncItem) return;
+    try {
+      setSyncing(true);
+      await config.syncItem();
+      await loadData();
+      appToast.success("Accounting postings synchronized");
+    } catch (error) {
+      console.error("Accounting synchronization failed", error);
+      appToast.error(error?.response?.data?.message || "Failed to synchronize accounting postings");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const pageItems = useMemo(() => {
     const items = [];
     if (totalPages <= 7) {
@@ -274,14 +344,17 @@ export default function FinanceTablePage({ config }) {
   }, [config.formFields, options, config.categoryType]);
 
   const viewFields = config.viewFields || config.columns.map((column) => ({ key: column.key, label: column.label, type: column.type }));
+  const tableColSpan = config.columns.length + (readOnly ? 0 : 2);
 
   return (
-    <div className="space-y-4">
-      <ProductsDate startDate={startDate} endDate={endDate} onChange={setDateRange} />
-
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">{config.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Dashboard <span className="px-1">›</span> {config.title}</p>
+    <FinancePageShell contentClassName="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <ProductsHeader
+          title={config.title}
+          breadcrumbs={[{ label: "Dashboard" }, { label: config.title, active: true }]}
+          className="sm:flex-1"
+        />
+        <ProductsDate startDate={startDate} endDate={endDate} onChange={setDateRange} />
       </div>
 
       {config.summaryCards && (
@@ -292,8 +365,8 @@ export default function FinanceTablePage({ config }) {
         </div>
       )}
 
-      <div className="flex-1 flex-wrap items-center justify-between gap-3 rounded-md border bg-white shadow-sm dark:bg-slate-900">
-        <div className="flex w-full items-center gap-2 p-3">
+      <div className="flex-1 rounded-xl border bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex w-full flex-col gap-3 p-3 lg:flex-row lg:items-center">
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -307,7 +380,7 @@ export default function FinanceTablePage({ config }) {
             />
           </div>
 
-          <div className="ml-auto flex gap-3">
+          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
             {config.categoryType && (
               <Select value={categoryId} onValueChange={(value) => { setCategoryId(value); setPage(1); }}>
                 <SelectTrigger className="w-42.5">
@@ -351,11 +424,23 @@ export default function FinanceTablePage({ config }) {
             )}
           </div>
 
+          {config.syncItem && (
+            <ButtonComponent
+              title="Sync Posting"
+              className="gap-2 border border-slate-200 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              icon={<RotateCcw size={16} className={syncing ? "animate-spin" : ""} />}
+              onClick={handleSync}
+              disabled={syncing}
+              permission="finance.update"
+            />
+          )}
+
           <ButtonComponent
-            title="Export"
+            title={exporting ? "Exporting" : "Export"}
             className="bg-green-600 text-white gap-2 hover:bg-orange-600"
-            icon={<Download size={16} />}
-            onClick={() => appToast.info("Export is ready for this page")}
+            icon={exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+            onClick={handleExport}
+            disabled={exporting}
           />
 
           {config.createItem && (
@@ -371,27 +456,29 @@ export default function FinanceTablePage({ config }) {
           )}
         </div>
 
-        <div className="overflow-hidden">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-200 dark:bg-slate-800">
-                <TableHead className="w-10">
-                  <Checkbox
-                    aria-label="Select all"
-                    checked={allSelectedOnPage ? true : someSelectedOnPage ? "indeterminate" : false}
-                    onCheckedChange={handleToggleAllOnPage}
-                  />
-                </TableHead>
+                {!readOnly && (
+                  <TableHead className="w-10">
+                    <Checkbox
+                      aria-label="Select all"
+                      checked={allSelectedOnPage ? true : someSelectedOnPage ? "indeterminate" : false}
+                      onCheckedChange={handleToggleAllOnPage}
+                    />
+                  </TableHead>
+                )}
                 {config.columns.map((column) => (
                   <TableHead key={column.key} className={column.align === "right" ? "text-right" : ""}>{column.label}</TableHead>
                 ))}
-                <TableHead>Action</TableHead>
+                {!readOnly && <TableHead>Action</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={config.columns.length + 2} className="h-24 text-center">
+                  <TableCell colSpan={tableColSpan} className="h-32 text-center">
                     <div className="inline-flex items-center gap-2 text-muted-foreground">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       Loading {config.title.toLowerCase()}...
@@ -400,26 +487,28 @@ export default function FinanceTablePage({ config }) {
                 </TableRow>
               ) : rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={config.columns.length + 2} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={tableColSpan} className="h-32 text-center text-muted-foreground">
                     No records found
                   </TableCell>
                 </TableRow>
               ) : (
                 rows.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell>
-                      <Checkbox
-                        aria-label={`Select ${row.id}`}
-                        checked={selectedIds.includes(row.id)}
-                        onCheckedChange={(checked) => handleToggleRow(row.id, checked)}
-                      />
-                    </TableCell>
+                    {!readOnly && (
+                      <TableCell>
+                        <Checkbox
+                          aria-label={`Select ${row.id}`}
+                          checked={selectedIds.includes(row.id)}
+                          onCheckedChange={(checked) => handleToggleRow(row.id, checked)}
+                        />
+                      </TableCell>
+                    )}
                     {config.columns.map((column) => (
                       <TableCell key={column.key} className={column.align === "right" ? "text-right" : ""}>
                         {renderCell(row, column, formatMoney)}
                       </TableCell>
                     ))}
-                    <TableCell>
+                    {!readOnly && <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -436,7 +525,7 @@ export default function FinanceTablePage({ config }) {
                           >
                             <Eye className="h-4 w-4" /> View
                           </DropdownMenuItem>
-                          {config.updateItem && (
+                          {config.updateItem && (!config.canEdit || config.canEdit(row)) && (
                             <DropdownMenuItem
                               className="gap-2"
                               onClick={() => {
@@ -447,7 +536,7 @@ export default function FinanceTablePage({ config }) {
                               <Edit className="h-4 w-4" /> Edit
                             </DropdownMenuItem>
                           )}
-                          {config.deleteItem && (
+                          {config.deleteItem && (!config.canDelete || config.canDelete(row)) && (
                             <DropdownMenuItem
                               className="gap-2 text-destructive"
                               onClick={() => handleDelete(row)}
@@ -458,7 +547,7 @@ export default function FinanceTablePage({ config }) {
                           )}
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    </TableCell>
+                    </TableCell>}
                   </TableRow>
                 ))
               )}
@@ -546,7 +635,6 @@ export default function FinanceTablePage({ config }) {
         />
       )}
 
-      <Footer />
-    </div>
+    </FinancePageShell>
   );
 }

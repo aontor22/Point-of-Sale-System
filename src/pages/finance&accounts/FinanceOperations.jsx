@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpenCheck, CircleDollarSign, Landmark, Loader2, LockKeyhole, Plus, RefreshCw, Scale, WalletCards } from "lucide-react";
 
-import Footer from "@/components/ui/Footer";
+import ProductsHeader from "@/components/ui/ProductHeader";
 import { appToast } from "@/components/ui/AppToast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,7 @@ import {
   previewDailyClosing,
   voidJournalEntry,
 } from "@/services/financeOperationsService";
+import FinancePageShell from "./FinancePageShell";
 
 const today = () => {
   const date = new Date();
@@ -178,17 +179,19 @@ export default function FinanceOperations() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/60 p-4 md:p-6">
-      <div className="mx-auto max-w-[1500px] space-y-5">
-        <div className="flex flex-col gap-3 rounded-2xl border bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Finance Operations</h1>
-            <p className="text-sm text-slate-500">Cash register, double-entry journal, bank control and immutable daily closing.</p>
+    <FinancePageShell contentClassName="space-y-5">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="space-y-1">
+            <ProductsHeader
+              title="Finance Operations"
+              breadcrumbs={[{ label: "Dashboard" }, { label: "Finance Operations", active: true }]}
+            />
+            <p className="text-sm text-slate-500 dark:text-slate-400">Cash register, double-entry journal, bank control and immutable daily closing.</p>
           </div>
           <Button variant="outline" onClick={loadAll}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>
         </div>
 
-        <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-2">
+        <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
           {[
             ["cash", "Cash Register", WalletCards],
             ["bank", "Bank Activity", Landmark],
@@ -196,7 +199,7 @@ export default function FinanceOperations() {
             ["closing", "Daily Closings", LockKeyhole],
           ].map(([key, label, Icon]) => (
             <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}>
-              <Icon className="mr-2 h-4 w-4" />{label}
+              {React.createElement(Icon, { className: "mr-2 h-4 w-4" })}{label}
             </Button>
           ))}
         </div>
@@ -286,8 +289,6 @@ export default function FinanceOperations() {
         )}
 
         {tab === "closing" && <section className="rounded-2xl border bg-white p-5 shadow-sm"><div className="overflow-auto"><Table><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Register</TableHead><TableHead>Sales</TableHead><TableHead>Expected</TableHead><TableHead>Counted</TableHead><TableHead>Variance</TableHead><TableHead>Closed</TableHead></TableRow></TableHeader><TableBody>{closings.map((item) => <TableRow key={item.id}><TableCell>{new Date(item.businessDate).toLocaleDateString()}</TableCell><TableCell>{item.cashRegister?.name}</TableCell><TableCell>{formatMoney(item.totalSales)}</TableCell><TableCell>{formatMoney(item.expectedCash)}</TableCell><TableCell>{formatMoney(item.countedCash)}</TableCell><TableCell className={Number(item.variance) === 0 ? "text-emerald-600" : "text-red-600"}>{formatMoney(item.variance)}</TableCell><TableCell>{new Date(item.closedAt).toLocaleString()}</TableCell></TableRow>)}</TableBody></Table></div></section>}
-      </div>
-      <Footer />
-    </div>
+    </FinancePageShell>
   );
 }
