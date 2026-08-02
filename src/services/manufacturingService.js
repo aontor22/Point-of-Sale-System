@@ -76,6 +76,22 @@ export const createManufacturingOrder = async (payload) => {
 export const releaseManufacturingOrder = async (id) =>
   (await api.post(`/manufacturing/orders/${id}/release`)).data.data;
 
+export const replanManufacturingMaterials = async (id, payload = {}) => {
+  const key = `manufacturing-replan:${id}`;
+  const idempotencyKey = stableRequestId(
+    key,
+    "MANUFACTURING-REPLAN",
+    payload.requestId
+  );
+  const response = await api.post(
+    `/manufacturing/orders/${id}/replan-materials`,
+    { ...payload, requestId: idempotencyKey },
+    { headers: { "Idempotency-Key": idempotencyKey } }
+  );
+  clearRequestId(key);
+  return response.data.data;
+};
+
 export const completeManufacturingOrder = async (id, payload = {}) => {
   const key = `manufacturing-complete:${id}`;
   const idempotencyKey = stableRequestId(
