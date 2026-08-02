@@ -21,6 +21,7 @@ router.get("/orders", auth, permission("manufacturing.view"), controller.getManu
 router.post("/orders", auth, permission("manufacturing.order.manage"), controller.createManufacturingOrder);
 router.get("/orders/:id/export", auth, permission("manufacturing.view"), controller.exportManufacturingOrder);
 router.post("/orders/:id/release", auth, permission("manufacturing.order.manage"), controller.releaseManufacturingOrder);
+router.post("/orders/:id/replan-materials", auth, permission("manufacturing.order.manage"), controller.replanManufacturingMaterials);
 router.post("/orders/:id/complete", auth, permission("manufacturing.complete"), controller.completeManufacturingOrder);
 router.post("/orders/:id/completions/:completionId/reverse", auth, permission("manufacturing.reverse"), controller.reverseManufacturingCompletion);
 router.post("/orders/:id/cancel", auth, permission("manufacturing.order.manage"), controller.cancelManufacturingOrder);

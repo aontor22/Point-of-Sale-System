@@ -366,6 +366,7 @@ model Company {
   manufacturingOutputs  ManufacturingOutput[]
   manufacturingCompletions ManufacturingCompletion[]
   manufacturingCompletionMaterials ManufacturingCompletionMaterial[]
+  manufacturingMaterialReplans ManufacturingMaterialReplan[]
   manufacturingEvents   ManufacturingEvent[]
   expenseCategories      ExpenseCategory[]
   incomeCategories      IncomeCategory[]
@@ -455,6 +456,7 @@ model User {
   manufacturingOrdersCancelled ManufacturingOrder[]             @relation("ManufacturingOrderCancelledBy")
   manufacturingCompletions     ManufacturingCompletion[]         @relation("ManufacturingCompletionCompletedBy")
   manufacturingCompletionsReversed ManufacturingCompletion[]     @relation("ManufacturingCompletionReversedBy")
+  manufacturingMaterialReplans ManufacturingMaterialReplan[]     @relation("ManufacturingMaterialReplanCreatedBy")
   manufacturingEvents          ManufacturingEvent[]             @relation("ManufacturingEventActor")
   expensesCreated               Expense[]                       @relation("ExpenseCreatedBy")
   incomesCreated                Income[]                        @relation("IncomeCreatedBy")
@@ -1629,6 +1631,7 @@ model ManufacturingOrder {
   completedBy     User?                 @relation("ManufacturingOrderCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
   cancelledBy     User?                 @relation("ManufacturingOrderCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
   materials       ManufacturingMaterial[]
+  materialReplans ManufacturingMaterialReplan[]
   output          ManufacturingOutput?
   completions     ManufacturingCompletion[]
   events          ManufacturingEvent[]
@@ -1655,6 +1658,9 @@ model ManufacturingMaterial {
   totalCost              Decimal  @default(0) @db.Decimal(14, 2)
   snapshotBatchQuantity  Int
   snapshotBatchUpdatedAt DateTime
+  isActiveAllocation     Boolean  @default(true)
+  allocationRevision     Int      @default(1)
+  allocationPosition     Int      @default(0)
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
 
@@ -1668,6 +1674,29 @@ model ManufacturingMaterial {
   @@index([companyId, manufacturingOrderId])
   @@index([companyId, componentProductId])
   @@index([companyId, productBatchId])
+  @@index([companyId, manufacturingOrderId, isActiveAllocation])
+}
+
+model ManufacturingMaterialReplan {
+  id                   String   @id @default(uuid())
+  companyId            String
+  manufacturingOrderId String
+  requestId            String
+  requestHash          String
+  sequence             Int
+  reason               String
+  beforePlan           Json
+  afterPlan            Json
+  createdById          String?
+  createdAt            DateTime @default(now())
+
+  company            Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  manufacturingOrder ManufacturingOrder @relation(fields: [manufacturingOrderId], references: [id], onDelete: Restrict)
+  createdBy          User?              @relation("ManufacturingMaterialReplanCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, requestId])
+  @@unique([manufacturingOrderId, sequence])
+  @@index([companyId, manufacturingOrderId, createdAt])
 }
 
 model ManufacturingOutput {

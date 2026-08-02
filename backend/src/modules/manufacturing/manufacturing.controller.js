@@ -193,6 +193,32 @@ const releaseManufacturingOrder = async (req, res, next) => {
   }
 };
 
+const replanManufacturingMaterials = async (req, res, next) => {
+  try {
+    const result = await service.replanMaterials({
+      companyId: req.user.companyId,
+      userId: req.user.id,
+      id: req.params.id,
+      payload: {
+        ...req.body,
+        requestId:
+          req.body?.requestId ||
+          req.get?.("Idempotency-Key") ||
+          req.headers?.["idempotency-key"],
+      },
+    });
+    send(
+      res,
+      result,
+      result.duplicate
+        ? "Manufacturing material replan request was already processed"
+        : "Remaining manufacturing materials replanned"
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
 const completeManufacturingOrder = async (req, res, next) => {
   try {
     const result = await service.completeOrder({
@@ -345,6 +371,7 @@ module.exports = {
   getManufacturingOrder,
   createManufacturingOrder,
   releaseManufacturingOrder,
+  replanManufacturingMaterials,
   completeManufacturingOrder,
   reverseManufacturingCompletion,
   cancelManufacturingOrder,

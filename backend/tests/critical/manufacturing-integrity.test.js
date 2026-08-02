@@ -24,6 +24,9 @@ const reversalMigrationSource = read(
 const reversalSnapshotMigrationSource = read(
   "backend/prisma/migrations/20260801150000_add_manufacturing_pre_run_snapshots/migration.sql"
 );
+const replanMigrationSource = read(
+  "backend/prisma/migrations/20260802090000_add_manufacturing_material_replanning/migration.sql"
+);
 const routeSource = read("backend/src/modules/manufacturing/manufacturing.routes.js");
 const controllerSource = read(
   "backend/src/modules/manufacturing/manufacturing.controller.js"
@@ -124,6 +127,23 @@ test("Phase 14E stores immutable and idempotent production-run reversals", () =>
   );
 });
 
+test("Phase 14F stores current allocation revisions and immutable material replans", () => {
+  assert.match(schemaSource, /model ManufacturingMaterialReplan \{/);
+  assert.match(schemaSource, /isActiveAllocation\s+Boolean\s+@default\(true\)/);
+  assert.match(schemaSource, /allocationRevision\s+Int\s+@default\(1\)/);
+  assert.match(schemaSource, /allocationPosition\s+Int\s+@default\(0\)/);
+  assert.match(schemaSource, /beforePlan\s+Json/);
+  assert.match(schemaSource, /afterPlan\s+Json/);
+  assert.match(schemaSource, /@@unique\(\[companyId, requestId\]\)/);
+  assert.match(schemaSource, /@@unique\(\[manufacturingOrderId, sequence\]\)/);
+  assert.match(replanMigrationSource, /CREATE TABLE "ManufacturingMaterialReplan"/);
+  assert.match(replanMigrationSource, /ManufacturingMaterial_allocation_revision_positive_check/);
+  assert.match(replanMigrationSource, /ManufacturingMaterial_allocation_position_non_negative_check/);
+  assert.match(replanMigrationSource, /ManufacturingMaterialReplan_plan_json_check/);
+  assert.match(replanMigrationSource, /JSONB_TYPEOF\("beforePlan"\) = 'array'/);
+  assert.match(replanMigrationSource, /ON DELETE RESTRICT/);
+});
+
 test("permissions and routes separate viewing, BOM management, order management and completion", () => {
   for (const permission of [
     "manufacturing.view",
@@ -141,6 +161,7 @@ test("permissions and routes separate viewing, BOM management, order management 
   assert.match(routeSource, /"\/options"[\s\S]*"manufacturing\.view"/);
   assert.match(routeSource, /router\.post\("\/boms"[\s\S]*"manufacturing\.bom\.manage"/);
   assert.match(routeSource, /"\/orders\/:id\/release"[\s\S]*"manufacturing\.order\.manage"/);
+  assert.match(routeSource, /"\/orders\/:id\/replan-materials"[\s\S]*"manufacturing\.order\.manage"/);
   assert.match(routeSource, /"\/orders\/:id\/complete"[\s\S]*"manufacturing\.complete"/);
   assert.match(routeSource, /"\/orders\/:id\/completions\/:completionId\/reverse"[\s\S]*"manufacturing\.reverse"/);
   assert.match(routesIndexSource, /router\.use\("\/manufacturing"/);
@@ -242,6 +263,107 @@ test("material batch ordering follows FEFO then FIFO without mutating input", ()
     ["early-expiry", "late-expiry", "no-expiry-old", "no-expiry-new"]
   );
   assert.equal(input[0].id, "late-expiry");
+});
+
+test("material replanning preserves consumed history and reallocates only the remainder in FEFO order", () => {
+  const { buildRemainingMaterialPlan } = loadService();
+  const item = {
+    componentProductId: "component-a",
+    quantity: 2,
+    wastagePercent: 0,
+    componentProduct: { name: "Component A" },
+  };
+  const result = buildRemainingMaterialPlan({
+    bomItems: [item],
+    materials: [
+      {
+        componentProductId: "component-a",
+        plannedQuantity: 5,
+        consumedQuantity: 4,
+        isActiveAllocation: false,
+      },
+    ],
+    batchesByProduct: new Map([
+      [
+        "component-a",
+        [
+          {
+            id: "later",
+            quantity: 4,
+            expiryDate: new Date("2027-01-01T00:00:00.000Z"),
+            createdAt: new Date("2026-01-01T00:00:00.000Z"),
+          },
+          {
+            id: "early",
+            quantity: 3,
+            expiryDate: new Date("2026-09-01T00:00:00.000Z"),
+            createdAt: new Date("2026-02-01T00:00:00.000Z"),
+          },
+        ],
+      ],
+    ]),
+    plannedQuantity: 5,
+    yieldQuantity: 1,
+  });
+  assert.deepEqual(
+    result.map((row) => [row.batch.id, row.quantity, row.allocationPosition]),
+    [["early", 3, 0], ["later", 3, 1]]
+  );
+});
+
+test("material replanning reports exact shortages and completion ignores historical allocations", () => {
+  const service = loadService();
+  const item = {
+    componentProductId: "component-a",
+    quantity: 2,
+    wastagePercent: 0,
+    componentProduct: { name: "Component A" },
+  };
+  assert.throws(
+    () =>
+      service.buildRemainingMaterialPlan({
+        bomItems: [item],
+        materials: [{ componentProductId: "component-a", consumedQuantity: 4 }],
+        batchesByProduct: new Map([
+          ["component-a", [{ id: "only", quantity: 2, createdAt: new Date() }]],
+        ]),
+        plannedQuantity: 5,
+        yieldQuantity: 1,
+      }),
+    (error) => {
+      assert.equal(error.statusCode, 409);
+      assert.equal(error.shortages[0].shortageQuantity, 4);
+      return true;
+    }
+  );
+
+  const partial = service.buildPartialMaterialPlan({
+    bomItems: [{ ...item, quantity: 1 }],
+    materials: [
+      {
+        id: "historical",
+        componentProductId: "component-a",
+        plannedQuantity: 100,
+        consumedQuantity: 0,
+        isActiveAllocation: false,
+      },
+      {
+        id: "current",
+        componentProductId: "component-a",
+        plannedQuantity: 4,
+        consumedQuantity: 0,
+        isActiveAllocation: true,
+      },
+    ],
+    completedQuantity: 0,
+    completionQuantity: 4,
+    plannedQuantity: 4,
+    yieldQuantity: 1,
+  });
+  assert.deepEqual(
+    partial.allocations.map(({ material, quantity }) => [material.id, quantity]),
+    [["current", 4]]
+  );
 });
 
 test("BOM activation blocks cycles and keeps one active revision per finished product", () => {
@@ -402,12 +524,15 @@ test("frontend exposes BOM and order lifecycle with explicit permissions", () =>
   assert.match(permissionSource, /"\/manufacturing":\s*"manufacturing\.view"/);
   assert.match(frontendServiceSource, /\/manufacturing\/boms/);
   assert.match(frontendServiceSource, /\/manufacturing\/orders\/\$\{id\}\/release/);
+  assert.match(frontendServiceSource, /\/manufacturing\/orders\/\$\{id\}\/replan-materials/);
   assert.match(frontendServiceSource, /\/manufacturing\/orders\/\$\{id\}\/complete/);
   assert.match(frontendServiceSource, /\/manufacturing\/orders\/\$\{orderId\}\/completions\/\$\{completionId\}\/reverse/);
   assert.match(frontendServiceSource, /Idempotency-Key/);
   assert.match(frontendPageSource, /New Bill of Material/);
   assert.match(frontendPageSource, /New Manufacturing Order/);
   assert.match(frontendPageSource, /Release Order/);
+  assert.match(frontendPageSource, /Replan Remaining Materials/);
+  assert.match(frontendPageSource, /Material Replan History/);
   assert.match(frontendPageSource, /Post Production/);
   assert.match(frontendPageSource, /Production Runs/);
   assert.match(frontendPageSource, /\["RELEASED", "IN_PROGRESS"\]/);
@@ -428,6 +553,7 @@ test("company backup includes BOM definitions and manufacturing execution histor
   assert.match(backupSource, /manufacturingOrders/);
   assert.match(backupSource, /materials:\s*\{ orderBy:/);
   assert.match(backupSource, /completions:\s*\{/);
+  assert.match(backupSource, /materialReplans:\s*\{ orderBy:/);
   assert.match(backupSource, /events:\s*\{ orderBy:/);
 });
 
@@ -587,6 +713,295 @@ test("releasing an order allocates FEFO batches and records snapshots without st
   assert.equal(calls.materials[0].snapshotBatchUpdatedAt, snapshotA);
   assert.equal(calls.events[0].action, "RELEASE");
   assert.equal(calls.audits[0].action, "ORDER_RELEASE");
+});
+
+test("replanning replaces only the remaining allocation and preserves immutable history without stock writes", async () => {
+  const componentProduct = {
+    id: "component-a",
+    name: "Component A",
+    sku: "COMP-A",
+    itemCode: null,
+    quantity: 7,
+    costPrice: 2,
+    price: 3,
+    status: true,
+  };
+  const finishedProduct = {
+    id: "finished-a",
+    name: "Finished A",
+    sku: "FIN-A",
+    itemCode: null,
+    quantity: 2,
+    costPrice: 5,
+    price: 10,
+    status: true,
+  };
+  const materialRows = [
+    {
+      id: "material-used",
+      companyId: "company-a",
+      manufacturingOrderId: "order-a",
+      componentProductId: "component-a",
+      productBatchId: "batch-used",
+      plannedQuantity: 6,
+      consumedQuantity: 4,
+      unitCost: 2,
+      totalCost: 8,
+      snapshotBatchQuantity: 6,
+      snapshotBatchUpdatedAt: new Date("2026-08-01T08:00:00.000Z"),
+      isActiveAllocation: true,
+      allocationRevision: 1,
+      allocationPosition: 0,
+      componentProduct,
+      productBatch: {
+        id: "batch-used",
+        batchNo: "USED",
+        quantity: 0,
+        costPrice: 2,
+        status: true,
+      },
+    },
+    {
+      id: "material-stale",
+      companyId: "company-a",
+      manufacturingOrderId: "order-a",
+      componentProductId: "component-a",
+      productBatchId: "batch-stale",
+      plannedQuantity: 4,
+      consumedQuantity: 0,
+      unitCost: 0,
+      totalCost: 0,
+      snapshotBatchQuantity: 4,
+      snapshotBatchUpdatedAt: new Date("2026-08-01T09:00:00.000Z"),
+      isActiveAllocation: true,
+      allocationRevision: 1,
+      allocationPosition: 1,
+      componentProduct,
+      productBatch: {
+        id: "batch-stale",
+        batchNo: "STALE",
+        quantity: 1,
+        costPrice: 2,
+        status: true,
+      },
+    },
+  ];
+  const bom = {
+    id: "bom-a",
+    code: "BOM-A",
+    name: "Finished A",
+    version: 1,
+    finishedProductId: "finished-a",
+    yieldQuantity: 1,
+    status: "ACTIVE",
+    items: [
+      {
+        id: "bom-item-a",
+        componentProductId: "component-a",
+        quantity: 2,
+        wastagePercent: 0,
+        componentProduct,
+      },
+    ],
+    finishedProduct,
+    createdBy: null,
+  };
+  const order = {
+    id: "order-a",
+    companyId: "company-a",
+    orderNo: "MO-A",
+    bomId: "bom-a",
+    finishedProductId: "finished-a",
+    warehouseId: "warehouse-a",
+    storeId: null,
+    status: "IN_PROGRESS",
+    plannedQuantity: 5,
+    completedQuantity: 2,
+    totalMaterialCost: 8,
+    outputUnitCost: 4,
+    bom,
+    finishedProduct,
+    warehouse: { id: "warehouse-a", name: "Main Warehouse", status: true },
+    store: null,
+    createdBy: null,
+    releasedBy: null,
+    completedBy: null,
+    cancelledBy: null,
+    materials: materialRows,
+    materialReplans: [],
+    output: null,
+    completions: [],
+    events: [],
+  };
+  const captured = {
+    replan: null,
+    event: null,
+    audit: null,
+    transactionOptions: null,
+  };
+  const replans = [];
+  const newBatch = {
+    id: "batch-new",
+    productId: "component-a",
+    batchNo: "NEW-EARLY",
+    quantity: 6,
+    costPrice: 2.5,
+    expiryDate: new Date("2026-10-01T00:00:00.000Z"),
+    createdAt: new Date("2026-08-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-08-02T08:00:00.000Z"),
+    status: true,
+    warehouseId: "warehouse-a",
+    storeId: null,
+  };
+  const staleBatch = {
+    id: "batch-stale",
+    productId: "component-a",
+    batchNo: "STALE",
+    quantity: 1,
+    costPrice: 2,
+    expiryDate: new Date("2027-01-01T00:00:00.000Z"),
+    createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    updatedAt: new Date("2026-08-02T07:00:00.000Z"),
+    status: true,
+    warehouseId: "warehouse-a",
+    storeId: null,
+  };
+  const tx = {
+    manufacturingMaterialReplan: {
+      findFirst: async () => null,
+      create: async ({ data }) => {
+        captured.replan = {
+          id: "replan-a",
+          createdAt: new Date("2026-08-02T09:00:00.000Z"),
+          createdBy: null,
+          ...data,
+        };
+        replans.push(captured.replan);
+        return captured.replan;
+      },
+    },
+    manufacturingOrder: {
+      findFirst: async () => order,
+      findUnique: async () => ({
+        ...order,
+        materials: materialRows,
+        materialReplans: replans,
+      }),
+    },
+    warehouse: { findFirst: async () => order.warehouse },
+    stockCount: { findFirst: async () => null },
+    productBatch: {
+      findMany: async () => [staleBatch, newBatch],
+      update: async () => {
+        throw new Error("Replanning must not mutate batch stock");
+      },
+    },
+    product: {
+      findMany: async () => [componentProduct],
+      update: async () => {
+        throw new Error("Replanning must not mutate aggregate stock");
+      },
+    },
+    manufacturingMaterial: {
+      updateMany: async () => {
+        materialRows.forEach((row) => {
+          row.isActiveAllocation = false;
+        });
+        return { count: materialRows.length };
+      },
+      update: async ({ where, data }) => {
+        const row = materialRows.find((item) => item.id === where.id);
+        Object.assign(row, data);
+        return row;
+      },
+      create: async ({ data }) => {
+        const row = {
+          ...data,
+          unitCost: 0,
+          totalCost: 0,
+          componentProduct,
+          productBatch: newBatch,
+        };
+        materialRows.push(row);
+        return row;
+      },
+    },
+    stockMovement: {
+      create: async () => {
+        throw new Error("Replanning must not write stock movements");
+      },
+    },
+    manufacturingEvent: {
+      create: async ({ data }) => {
+        captured.event = data;
+        return data;
+      },
+    },
+    auditLog: {
+      create: async ({ data }) => {
+        captured.audit = data;
+        return data;
+      },
+    },
+  };
+  const service = loadService({
+    ...tx,
+    $transaction: async (work, options) => {
+      captured.transactionOptions = options;
+      return work(tx);
+    },
+  });
+  const result = await service.replanMaterials({
+    companyId: "company-a",
+    userId: "user-a",
+    id: "order-a",
+    payload: {
+      requestId: "REPLAN:order-a:001",
+      reason: "Allocated batch was used by another operation",
+    },
+  });
+
+  assert.equal(result.duplicate, false);
+  assert.equal(captured.transactionOptions.isolationLevel, "Serializable");
+  assert.equal(captured.replan.sequence, 1);
+  assert.equal(captured.replan.beforePlan.length, 2);
+  assert.equal(
+    captured.replan.afterPlan.filter((row) => row.isActiveAllocation).length,
+    1
+  );
+  const current = materialRows.filter((row) => row.isActiveAllocation);
+  assert.equal(current.length, 1);
+  assert.equal(current[0].productBatchId, "batch-new");
+  assert.equal(current[0].plannedQuantity, 6);
+  assert.equal(current[0].allocationRevision, 2);
+  assert.equal(current[0].allocationPosition, 0);
+  assert.equal(captured.event.action, "REPLAN_MATERIALS");
+  assert.equal(captured.audit.action, "ORDER_MATERIAL_REPLAN");
+  assert.equal(result.order.materialPlan.needsReplan, false);
+});
+
+test("material replanning requires a caller idempotency key before opening a transaction", async () => {
+  let transactionOpened = false;
+  const service = loadService({
+    $transaction: async () => {
+      transactionOpened = true;
+      throw new Error("transaction should not open");
+    },
+  });
+  await assert.rejects(
+    service.replanMaterials({
+      companyId: "company-a",
+      userId: "user-a",
+      id: "order-a",
+      payload: { reason: "Refresh remaining batches" },
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 400);
+      assert.match(error.message, /Replan requestId/);
+      return true;
+    }
+  );
+  assert.equal(transactionOpened, false);
 });
 
 test("completing an order consumes components, creates output and posts a balanced journal", async () => {

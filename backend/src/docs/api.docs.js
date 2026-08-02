@@ -20604,7 +20604,7 @@ apiDocs.paths["/purchases/landed-costs/{id}"] = {
 
 apiDocs.tags.push({
   name: "Manufacturing",
-  description: "Company-scoped bills of material, FIFO material planning, assembly, atomic completion and controlled latest-run reversal APIs",
+  description: "Company-scoped bills of material, FEFO/FIFO material planning and replanning, assembly, atomic completion and controlled latest-run reversal APIs",
 });
 
 apiDocs.components.schemas.ManufacturingBomPayload = {
@@ -20674,6 +20674,14 @@ apiDocs.components.schemas.ManufacturingReversalPayload = {
     requestId: { type: "string", minLength: 8, maxLength: 120, description: "Required when the Idempotency-Key header is omitted." },
   },
 };
+apiDocs.components.schemas.ManufacturingMaterialReplanPayload = {
+  type: "object",
+  required: ["reason"],
+  properties: {
+    reason: { type: "string", minLength: 3, maxLength: 2000 },
+    requestId: { type: "string", minLength: 8, maxLength: 120, description: "Required when the Idempotency-Key header is omitted." },
+  },
+};
 
 const manufacturingResponses = {
   "200": { description: "Successful manufacturing response", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } },
@@ -20713,6 +20721,19 @@ apiDocs.paths["/manufacturing/orders/{id}/export"] = {
 apiDocs.paths["/manufacturing/orders/{id}/release"] = {
   post: { summary: "Release and plan manufacturing materials", description: "Requires manufacturing.order.manage. Calculates BOM demand with wastage and allocates exact company/location batches in FEFO/FIFO order without changing stock.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
+apiDocs.paths["/manufacturing/orders/{id}/replan-materials"] = {
+  post: {
+    summary: "Replan remaining manufacturing materials",
+    description: "Requires manufacturing.order.manage and an 8-120 character idempotency key in the Idempotency-Key header or requestId body field. For a RELEASED or IN_PROGRESS order, a serializable transaction preserves every consumed and historical allocation, recalculates only the remaining full-order BOM requirement, selects currently available company/location batches in deterministic FEFO/FIFO order, records immutable before/after plan snapshots and audit history, and does not mutate inventory or accounting. Replanning is blocked by active physical stock counts and insufficient aggregate or batch stock.",
+    tags: ["Manufacturing"],
+    parameters: [
+      manufacturingIdParameter,
+      { in: "header", name: "Idempotency-Key", description: "Required unless requestId is supplied in the JSON body.", schema: { type: "string", minLength: 8, maxLength: 120 } },
+    ],
+    requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingMaterialReplanPayload" } } } },
+    responses: manufacturingResponses,
+  },
+};
 apiDocs.paths["/manufacturing/orders/{id}/complete"] = {
   post: { summary: "Post a full or partial manufacturing completion", description: "Requires manufacturing.complete. Posts one positive output quantity up to the remaining planned quantity. Each serializable and idempotent run revalidates component batches, blocks active physical counts, consumes the cumulative BOM requirement, creates or increments the fixed output batch, updates product aggregates and weighted costs, writes MANUFACTURING_OUT/IN movements, posts a run-specific inventory reclassification journal and records immutable completion/material history. The order becomes IN_PROGRESS until its planned quantity is fully posted.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter, { in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }], requestBody: { content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingCompletePayload" } } } }, responses: manufacturingResponses },
 };
@@ -20738,9 +20759,9 @@ apiDocs.paths["/manufacturing/orders/{id}"] = {
   delete: { summary: "Delete a draft manufacturing order", description: "Requires manufacturing.order.manage. Released or historical orders remain immutable.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
 
-apiDocs["x-documentation-audit"].routeOperations = 389;
-apiDocs["x-documentation-audit"].routePaths = 266;
-apiDocs["x-documentation-audit"].auditedAt = "2026-08-01";
+apiDocs["x-documentation-audit"].routeOperations = 390;
+apiDocs["x-documentation-audit"].routePaths = 267;
+apiDocs["x-documentation-audit"].auditedAt = "2026-08-02";
 apiDocs["x-documentation-audit"].notes.push(
   "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations.",
   "Chart of accounts, automatic source posting, fiscal-period locking and journal-backed financial statements are documented.",
@@ -20748,6 +20769,7 @@ apiDocs["x-documentation-audit"].notes.push(
   "Fixed assets, depreciation, payroll accounting and account-month budget controls are documented.",
   "Manufacturing supports serializable partial completion runs with cumulative BOM consumption, immutable per-run cost history and run-specific journals.",
   "Manufacturing latest-run reversal is idempotent, LIFO-controlled, stock-safe, journal-backed and preserves the original completion history.",
+  "Manufacturing material replanning is idempotent, FEFO/FIFO deterministic, shortage-aware, stock-neutral and preserves immutable before/after allocation history.",
   "Physical stock count snapshots, approval, conflict detection, idempotent posting and batch-level reconciliation are documented.",
   "Landed-cost drafts, quantity/value/manual allocation, batch and product revaluation, accounting journals, export and idempotent posting are documented.",
   "BOM revisions, cycle-safe activation, FEFO/FIFO material planning, atomic manufacturing completion, weighted output costing, inventory journals and exports are documented."
