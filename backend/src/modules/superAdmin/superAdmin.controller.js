@@ -11,6 +11,7 @@ const RESOURCE_CONFIG = {
     dateField: "createdAt",
     orderBy: '"createdAt" DESC',
     searchFields: ["packageName", "packageCode", "billingCycle", "features", "status"],
+    filterFields: { billingCycle: "billingCycle" },
     numericFields: ["price"],
     integerFields: ["maxUsers", "maxStores"],
     dateFields: [],
@@ -44,6 +45,7 @@ const RESOURCE_CONFIG = {
     dateField: "createdAt",
     orderBy: '"createdAt" DESC',
     searchFields: ["companyName", "domain", "provider", "plan", "sslStatus", "status"],
+    filterFields: { provider: "provider", plan: "plan", sslStatus: "sslStatus" },
     numericFields: [],
     integerFields: [],
     dateFields: ["renewalDate"],
@@ -74,6 +76,7 @@ const RESOURCE_CONFIG = {
     dateField: "purchaseDate",
     orderBy: '"purchaseDate" DESC, "createdAt" DESC',
     searchFields: ["transactionNo", "companyName", "packageName", "paymentMethod", "status", "note"],
+    filterFields: { packageName: "packageName", paymentMethod: "paymentMethod", currency: "currency" },
     numericFields: ["amount"],
     integerFields: [],
     dateFields: ["purchaseDate", "expiryDate"],
@@ -109,6 +112,41 @@ const toInt = (value) => {
   const parsed = Number.parseInt(value, 10);
   return Number.isNaN(parsed) ? 0 : parsed;
 };
+
+const MAX_PAGE_SIZE = 100;
+
+const createHttpError = (statusCode, message) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+};
+
+const parsePagination = (query = {}) => {
+  const requestedPage = Number.parseInt(query.page, 10);
+  const requestedLimit = Number.parseInt(query.limit, 10);
+  const page = Number.isFinite(requestedPage) ? Math.max(requestedPage, 1) : 1;
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.min(Math.max(requestedLimit, 1), MAX_PAGE_SIZE)
+    : 10;
+  return { page, limit, offset: (page - 1) * limit };
+};
+
+const parseDateFilter = (value, label, inclusiveEnd = false) => {
+  if (!value) return null;
+  const rawValue = String(value).trim();
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(rawValue);
+  const date = new Date(isDateOnly ? `${rawValue}T00:00:00.000Z` : rawValue);
+  if (Number.isNaN(date.getTime())) {
+    throw createHttpError(400, `${label} must be a valid date`);
+  }
+  if (inclusiveEnd) {
+    if (isDateOnly) date.setUTCHours(23, 59, 59, 999);
+    else date.setHours(23, 59, 59, 999);
+  }
+  return date;
+};
+
+const normalizeCurrency = (value) => String(value || "USD").trim().toUpperCase() || "USD";
 
 const normalizeStatus = (value) => String(value || "").trim();
 
@@ -364,15 +402,20 @@ const buildWhere = (req, config) => {
     clauses.push(`LOWER("status") = LOWER($${values.length})`);
   }
 
+  Object.entries(config.filterFields || {}).forEach(([queryKey, column]) => {
+    const value = req.query[queryKey];
+    if (value === undefined || value === null || value === "" || value === "all") return;
+    values.push(String(value).trim());
+    clauses.push(`LOWER(COALESCE("${column}", '')) = LOWER($${values.length})`);
+  });
+
   if (startDate && config.dateField) {
-    values.push(new Date(startDate));
+    values.push(parseDateFilter(startDate, "startDate"));
     clauses.push(`"${config.dateField}" >= $${values.length}`);
   }
 
   if (endDate && config.dateField) {
-    const inclusiveEnd = new Date(endDate);
-    inclusiveEnd.setHours(23, 59, 59, 999);
-    values.push(inclusiveEnd);
+    values.push(parseDateFilter(endDate, "endDate", true));
     clauses.push(`"${config.dateField}" <= $${values.length}`);
   }
 
@@ -410,18 +453,52 @@ const getSummary = async (resource, config) => {
   }
 
   if (resource === "transactions") {
-    const rows = await prisma.$queryRawUnsafe(`
-      SELECT
-        COUNT(*)::int AS total,
-        COALESCE(SUM("amount"), 0)::float AS "totalAmount",
-        SUM(CASE WHEN LOWER("status") = 'paid' THEN 1 ELSE 0 END)::int AS paid,
-        SUM(CASE WHEN LOWER("status") = 'pending' THEN 1 ELSE 0 END)::int AS pending
-      FROM "${table}"
-    `);
-    return rows[0] || {};
+    const [countRows, currencyRows] = await Promise.all([
+      prisma.$queryRawUnsafe(`
+        SELECT
+          COUNT(*)::int AS total,
+          SUM(CASE WHEN LOWER("status") = 'paid' THEN 1 ELSE 0 END)::int AS paid,
+          SUM(CASE WHEN LOWER("status") = 'pending' THEN 1 ELSE 0 END)::int AS pending
+        FROM "${table}"
+      `),
+      prisma.$queryRawUnsafe(`
+        SELECT UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) AS "currency",
+          COALESCE(SUM("amount"), 0)::float AS "amount",
+          COUNT(*)::int AS "count"
+        FROM "${table}"
+        GROUP BY UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD'))
+        ORDER BY UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) ASC
+      `),
+    ]);
+    const amountByCurrency = currencyRows.map((row) => ({
+      currency: normalizeCurrency(row.currency),
+      amount: Number(row.amount || 0),
+      count: Number(row.count || 0),
+    }));
+    const primary = amountByCurrency.find((item) => item.currency === "USD") || amountByCurrency[0] || { currency: "USD", amount: 0 };
+    return {
+      ...(countRows[0] || {}),
+      currency: primary.currency,
+      totalAmount: primary.amount,
+      amountByCurrency,
+    };
   }
 
   return {};
+};
+
+const getResourceFilterOptions = async (config) => {
+  const entries = Object.entries(config.filterFields || {});
+  if (!entries.length) return {};
+
+  const result = {};
+  await Promise.all(entries.map(async ([queryKey, column]) => {
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT DISTINCT "${column}" AS "value" FROM "${config.table}" WHERE "${column}" IS NOT NULL AND TRIM("${column}") <> '' ORDER BY "${column}" ASC`
+    );
+    result[queryKey] = rows.map((row) => row.value).filter(Boolean);
+  }));
+  return result;
 };
 
 const getResourceList = (resource) => async (req, res, next) => {
@@ -429,28 +506,25 @@ const getResourceList = (resource) => async (req, res, next) => {
     await ensureSuperAdminTables();
     const config = RESOURCE_CONFIG[resource];
     const table = tableName(resource);
-    const requestedPage = Number.parseInt(req.query.page, 10);
-    const requestedLimit = Number.parseInt(req.query.limit, 10);
-    const page = Number.isFinite(requestedPage) ? Math.max(requestedPage, 1) : 1;
-    const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 10;
-    const offset = (page - 1) * limit;
+    const { page, limit, offset } = parsePagination(req.query);
     const { values, whereSql } = buildWhere(req, config);
 
-    const countRows = await prisma.$queryRawUnsafe(
-      `SELECT COUNT(*)::int AS total FROM "${table}" ${whereSql}`,
-      ...values
-    );
+    const [countRows, rows, summary, filterOptions] = await Promise.all([
+      prisma.$queryRawUnsafe(
+        `SELECT COUNT(*)::int AS total FROM "${table}" ${whereSql}`,
+        ...values
+      ),
+      prisma.$queryRawUnsafe(
+        `SELECT * FROM "${table}" ${whereSql} ORDER BY ${config.orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+        ...values,
+        limit,
+        offset
+      ),
+      getSummary(resource, config),
+      getResourceFilterOptions(config),
+    ]);
     const total = Number(countRows?.[0]?.total || 0);
     const totalPages = Math.max(1, Math.ceil(total / limit));
-
-    const rows = await prisma.$queryRawUnsafe(
-      `SELECT * FROM "${table}" ${whereSql} ORDER BY ${config.orderBy} LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      ...values,
-      limit,
-      offset
-    );
-
-    const summary = await getSummary(resource, config);
 
     res.status(200).json({
       success: true,
@@ -459,6 +533,7 @@ const getResourceList = (resource) => async (req, res, next) => {
         [config.dataKey]: rows.map(formatRow),
         items: rows.map(formatRow),
         summary,
+        filterOptions,
         pagination: {
           total,
           page,
@@ -669,18 +744,43 @@ const shortDate = (value) => {
   return date.toISOString().slice(0, 10);
 };
 
-const getLatestTransactionMap = async () => {
+const getLatestTransactionMap = async (companyNames = []) => {
   await ensureSuperAdminTables();
+  const normalizedNames = Array.from(new Set(
+    companyNames.map((name) => String(name || "").trim().toLowerCase()).filter(Boolean)
+  ));
+  const values = [...normalizedNames];
+  const whereSql = values.length
+    ? `WHERE LOWER("companyName") IN (${values.map((_, index) => `$${index + 1}`).join(", ")})`
+    : "";
   const rows = await prisma.$queryRawUnsafe(`
     SELECT DISTINCT ON (LOWER("companyName")) *
     FROM "SuperAdminPurchaseTransaction"
+    ${whereSql}
     ORDER BY LOWER("companyName"), "purchaseDate" DESC, "createdAt" DESC
-  `);
+  `, ...values);
 
   return rows.reduce((map, row) => {
     map.set(String(row.companyName || "").toLowerCase(), row);
     return map;
   }, new Map());
+};
+
+const getCompanyRevenueMap = async (companyIds = []) => {
+  const ids = Array.from(new Set(companyIds.filter(Boolean)));
+  if (!ids.length) return new Map();
+
+  try {
+    const rows = await prisma.sale.groupBy({
+      by: ["companyId"],
+      where: { companyId: { in: ids } },
+      _sum: { grandTotal: true },
+    });
+    return new Map(rows.map((row) => [row.companyId, Number(row._sum?.grandTotal || 0)]));
+  } catch (error) {
+    console.error("Failed to aggregate company revenue", error);
+    return new Map();
+  }
 };
 
 
@@ -726,11 +826,16 @@ const getDateDaysFromNow = (days = 0) => {
   return date;
 };
 
-const getMonthlyTransactionMetrics = async (months = getLastMonths(12)) => {
+const getMonthlyTransactionMetrics = async (months = getLastMonths(12), currency = null) => {
   const startDate = new Date(`${months[0].key}-01T00:00:00.000Z`);
   const endMonth = months[months.length - 1];
   const [year, month] = endMonth.key.split("-").map(Number);
   const endDate = new Date(Date.UTC(year, month, 1));
+  const values = [startDate, endDate];
+  const currencySql = currency
+    ? `AND UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) = $3`
+    : "";
+  if (currency) values.push(normalizeCurrency(currency));
 
   const rows = await prisma.$queryRawUnsafe(
     `SELECT
@@ -739,10 +844,10 @@ const getMonthlyTransactionMetrics = async (months = getLastMonths(12)) => {
       COUNT(*)::int AS "transactions"
     FROM "SuperAdminPurchaseTransaction"
     WHERE "purchaseDate" >= $1 AND "purchaseDate" < $2
+      ${currencySql}
     GROUP BY DATE_TRUNC('month', "purchaseDate")
     ORDER BY DATE_TRUNC('month', "purchaseDate") ASC`,
-    startDate,
-    endDate
+    ...values
   );
 
   const rowMap = new Map(rows.map((row) => [row.monthKey, row]));
@@ -750,6 +855,7 @@ const getMonthlyTransactionMetrics = async (months = getLastMonths(12)) => {
     ...item,
     revenue: Number(rowMap.get(item.key)?.revenue || 0),
     transactions: Number(rowMap.get(item.key)?.transactions || 0),
+    currency: currency ? normalizeCurrency(currency) : undefined,
   }));
 };
 
@@ -763,8 +869,12 @@ const getMonthlyCompanyMetrics = async (months = getLastMonths(12)) => {
     `SELECT
       TO_CHAR(DATE_TRUNC('month', "createdAt"), 'YYYY-MM') AS "monthKey",
       COUNT(*)::int AS "companies"
-    FROM "Company"
-    WHERE "createdAt" >= $1 AND "createdAt" < $2
+    FROM "Company" c
+    WHERE c."createdAt" >= $1 AND c."createdAt" < $2
+      AND NOT EXISTS (
+        SELECT 1 FROM "SuperAdminDeletedCompany" deleted
+        WHERE deleted."companyId" = c."id"
+      )
     GROUP BY DATE_TRUNC('month', "createdAt")
     ORDER BY DATE_TRUNC('month', "createdAt") ASC`,
     startDate,
@@ -778,29 +888,41 @@ const getMonthlyCompanyMetrics = async (months = getLastMonths(12)) => {
   }));
 };
 
-const getSubscriptionPlanDistribution = async () => {
+const getSubscriptionPlanDistribution = async (currency = "USD") => {
+  const normalizedCurrency = normalizeCurrency(currency);
   const rows = await prisma.$queryRawUnsafe(
     `SELECT
       "packageName" AS "name",
       COUNT(*)::int AS "value",
-      COALESCE(SUM("amount"), 0)::float AS "revenue"
+      COALESCE(SUM(CASE
+        WHEN UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) = $1 THEN "amount"
+        ELSE 0
+      END), 0)::float AS "revenue"
     FROM "SuperAdminPurchaseTransaction"
     GROUP BY "packageName"
-    ORDER BY COUNT(*) DESC, "packageName" ASC`
+    ORDER BY COUNT(*) DESC, "packageName" ASC`,
+    normalizedCurrency
   );
 
   return rows.map((row) => ({
     name: row.name || "Unknown",
     value: Number(row.value || 0),
     revenue: Number(row.revenue || 0),
+    currency: normalizedCurrency,
   }));
 };
 
-const getWeeklyTransactionMetrics = async () => {
+const getWeeklyTransactionMetrics = async (currency = null) => {
   const days = getLastDays(7);
   const startDate = new Date(`${days[0].key}T00:00:00.000Z`);
   const endDate = new Date(`${days[days.length - 1].key}T00:00:00.000Z`);
   endDate.setDate(endDate.getDate() + 1);
+
+  const values = [startDate, endDate];
+  const currencySql = currency
+    ? `AND UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) = $3`
+    : "";
+  if (currency) values.push(normalizeCurrency(currency));
 
   const rows = await prisma.$queryRawUnsafe(
     `SELECT
@@ -809,10 +931,10 @@ const getWeeklyTransactionMetrics = async () => {
       COALESCE(SUM("amount"), 0)::float AS "amount"
     FROM "SuperAdminPurchaseTransaction"
     WHERE "purchaseDate" >= $1 AND "purchaseDate" < $2
+      ${currencySql}
     GROUP BY TO_CHAR("purchaseDate", 'YYYY-MM-DD')
     ORDER BY TO_CHAR("purchaseDate", 'YYYY-MM-DD') ASC`,
-    startDate,
-    endDate
+    ...values
   );
 
   const rowMap = new Map(rows.map((row) => [row.dayKey, row]));
@@ -924,9 +1046,16 @@ const getSuperAdminDashboard = async (req, res, next) => {
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const currentMonth = getCurrentMonthRange();
     const months12 = getLastMonths(12);
     const months7 = getLastMonths(7);
+    const deletedIds = Array.from(await getDeletedCompanyIds());
+    const visibleCompanyWhere = deletedIds.length ? { id: { notIn: deletedIds } } : {};
+    const visibleCompanyIdWhere = deletedIds.length ? { companyId: { notIn: deletedIds } } : {};
+    const userWhere = deletedIds.length
+      ? { OR: [{ companyId: null }, { companyId: { notIn: deletedIds } }] }
+      : {};
+    const subscriptionSummary = await getSubscriptionCurrencySummary();
+    const primaryCurrency = subscriptionSummary.currency;
 
     const [
       companyCount,
@@ -935,7 +1064,6 @@ const getSuperAdminDashboard = async (req, res, next) => {
       saleTodayCount,
       packageCount,
       domainCount,
-      transactionSummary,
       failedLogRows,
       revenueOverview,
       companyMonthly,
@@ -944,35 +1072,23 @@ const getSuperAdminDashboard = async (req, res, next) => {
       transactionTrends,
       recentActivity,
     ] = await Promise.all([
-      prisma.company.count(),
-      prisma.company.count({ where: { status: true } }),
-      prisma.user.count(),
-      prisma.sale.count({ where: { createdAt: { gte: today, lt: tomorrow } } }),
+      prisma.company.count({ where: visibleCompanyWhere }),
+      prisma.company.count({ where: { ...visibleCompanyWhere, status: true } }),
+      prisma.user.count({ where: userWhere }),
+      prisma.sale.count({ where: { ...visibleCompanyIdWhere, createdAt: { gte: today, lt: tomorrow } } }),
       rawCount("SuperAdminPackage"),
       rawCount("SuperAdminDomain"),
-      prisma.$queryRawUnsafe(
-        `SELECT
-          COUNT(*)::int AS "total",
-          COALESCE(SUM("amount"), 0)::float AS "revenue",
-          COALESCE(SUM(CASE WHEN "purchaseDate" >= $1 AND "purchaseDate" < $2 THEN "amount" ELSE 0 END), 0)::float AS "monthlyRevenue"
-        FROM "SuperAdminPurchaseTransaction"`,
-        currentMonth.start,
-        currentMonth.end
-      ),
       prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "failed" FROM "SuperAdminActivityLog" WHERE LOWER("status") = 'failed'`),
-      getMonthlyTransactionMetrics(months12),
+      getMonthlyTransactionMetrics(months12, primaryCurrency),
       getMonthlyCompanyMetrics(months7),
-      getMonthlyTransactionMetrics(months7),
-      getSubscriptionPlanDistribution(),
-      getWeeklyTransactionMetrics(),
+      getMonthlyTransactionMetrics(months7, primaryCurrency),
+      getSubscriptionPlanDistribution(primaryCurrency),
+      getWeeklyTransactionMetrics(primaryCurrency),
       getRecentActivityRows(5),
     ]);
 
-    const transactionCount = Number(transactionSummary?.[0]?.total || 0);
-    const subscriptionRevenue = Number(transactionSummary?.[0]?.revenue || 0);
-    const monthlyRevenue = Number(transactionSummary?.[0]?.monthlyRevenue || 0);
+    const transactionCount = Number(subscriptionSummary.total || 0);
     const failedLogs = Number(failedLogRows?.[0]?.failed || 0);
-
     const growthMetrics = months7.map((item, index) => ({
       month: item.month,
       companies: Number(companyMonthly[index]?.companies || 0),
@@ -987,8 +1103,12 @@ const getSuperAdminDashboard = async (req, res, next) => {
           companies: companyCount,
           activeCompanies: activeCompanyCount,
           subscriptions: transactionCount,
-          subscriptionRevenue,
-          monthlyRevenue,
+          activeSubscriptions: subscriptionSummary.active,
+          subscriptionRevenue: subscriptionSummary.revenue,
+          monthlyRevenue: subscriptionSummary.monthlyRevenue,
+          revenueCurrency: primaryCurrency,
+          revenueByCurrency: subscriptionSummary.revenueByCurrency,
+          monthlyRevenueByCurrency: subscriptionSummary.monthlyRevenueByCurrency,
           salesToday: saleTodayCount,
           packages: packageCount,
           domains: domainCount,
@@ -997,6 +1117,7 @@ const getSuperAdminDashboard = async (req, res, next) => {
           supportTickets: failedLogs,
         },
         revenueOverview,
+        revenueCurrency: primaryCurrency,
         subscriptionPlans,
         transactionTrends,
         growthMetrics,
@@ -1018,20 +1139,71 @@ const normalizeCompanyStatus = (value) => {
   return true;
 };
 
-const formatCompanyForSuperAdmin = async (company, latestTransactions = new Map()) => {
+const COMPANY_LATEST_TRANSACTION_JOIN = `
+  LEFT JOIN (
+    SELECT DISTINCT ON (LOWER("companyName"))
+      "companyName", "packageName", "expiryDate", "purchaseDate", "createdAt"
+    FROM "SuperAdminPurchaseTransaction"
+    ORDER BY LOWER("companyName"), "purchaseDate" DESC, "createdAt" DESC
+  ) latest_tx ON LOWER(latest_tx."companyName") = LOWER(c."name")
+`;
+
+const buildCompanyListWhere = (query = {}) => {
+  const values = [];
+  const clauses = [`NOT EXISTS (
+    SELECT 1 FROM "SuperAdminDeletedCompany" deleted
+    WHERE deleted."companyId" = c."id"
+  )`];
+  const { search, status, plan, startDate, endDate } = query;
+
+  if (String(search || "").trim()) {
+    values.push(`%${String(search).trim()}%`);
+    const ref = `$${values.length}`;
+    clauses.push(`(
+      c."name" ILIKE ${ref}
+      OR COALESCE(c."email", '') ILIKE ${ref}
+      OR COALESCE(c."phone", '') ILIKE ${ref}
+      OR COALESCE(c."domain", '') ILIKE ${ref}
+      OR COALESCE(c."address", '') ILIKE ${ref}
+      OR COALESCE(latest_tx."packageName", '') ILIKE ${ref}
+      OR EXISTS (
+        SELECT 1 FROM "User" search_user
+        WHERE search_user."companyId" = c."id"
+          AND (search_user."fullName" ILIKE ${ref} OR search_user."email" ILIKE ${ref})
+      )
+    )`);
+  }
+
+  if (status && status !== "all") {
+    const normalized = String(status).trim().toLowerCase();
+    if (!["active", "suspended", "inactive"].includes(normalized)) {
+      throw createHttpError(400, "status must be Active or Suspended");
+    }
+    values.push(normalized === "active");
+    clauses.push(`c."status" = $${values.length}`);
+  }
+
+  if (plan && plan !== "all") {
+    values.push(String(plan).trim());
+    clauses.push(`LOWER(COALESCE(latest_tx."packageName", '')) = LOWER($${values.length})`);
+  }
+
+  if (startDate) {
+    values.push(parseDateFilter(startDate, "startDate"));
+    clauses.push(`c."createdAt" >= $${values.length}`);
+  }
+
+  if (endDate) {
+    values.push(parseDateFilter(endDate, "endDate", true));
+    clauses.push(`c."createdAt" <= $${values.length}`);
+  }
+
+  return { values, whereSql: `WHERE ${clauses.join(" AND ")}` };
+};
+
+const formatCompanyForSuperAdmin = (company, latestTransactions = new Map(), revenueByCompany = new Map()) => {
   const users = company.users || [];
   const latest = latestTransactions.get(String(company.name || "").toLowerCase());
-  let revenue = 0;
-
-  try {
-    const saleAgg = await prisma.sale.aggregate({
-      where: { companyId: company.id },
-      _sum: { grandTotal: true },
-    });
-    revenue = Number(saleAgg?._sum?.grandTotal || 0);
-  } catch (error) {
-    revenue = 0;
-  }
 
   return {
     id: company.id,
@@ -1045,7 +1217,7 @@ const formatCompanyForSuperAdmin = async (company, latestTransactions = new Map(
     subscription: latest?.packageName || "-",
     status: company.status ? "Active" : "Suspended",
     users: company._count?.users || users.length || 0,
-    revenue,
+    revenue: Number(revenueByCompany.get(company.id) || 0),
     registered: shortDate(company.createdAt),
     expiry: shortDate(latest?.expiryDate),
     createdAt: company.createdAt,
@@ -1059,36 +1231,107 @@ const getDeletedCompanyIds = async () => {
   return new Set(rows.map((row) => row.companyId));
 };
 
+const getCompanySummary = async () => {
+  const currentMonth = getCurrentMonthRange();
+  const rows = await prisma.$queryRawUnsafe(`
+    SELECT
+      COUNT(*)::int AS "total",
+      SUM(CASE WHEN c."status" = TRUE THEN 1 ELSE 0 END)::int AS "active",
+      SUM(CASE WHEN c."status" = FALSE THEN 1 ELSE 0 END)::int AS "suspended",
+      SUM(CASE WHEN c."createdAt" >= $1 AND c."createdAt" < $2 THEN 1 ELSE 0 END)::int AS "newThisMonth",
+      COALESCE(SUM(COALESCE(sales."revenue", 0)), 0)::float AS "totalRevenue"
+    FROM "Company" c
+    LEFT JOIN (
+      SELECT "companyId", COALESCE(SUM("grandTotal"), 0)::float AS "revenue"
+      FROM "Sale"
+      GROUP BY "companyId"
+    ) sales ON sales."companyId" = c."id"
+    WHERE NOT EXISTS (
+      SELECT 1 FROM "SuperAdminDeletedCompany" deleted
+      WHERE deleted."companyId" = c."id"
+    )
+  `, currentMonth.start, currentMonth.end);
+  const summary = rows[0] || {};
+  const total = Number(summary.total || 0);
+  const active = Number(summary.active || 0);
+  return {
+    total,
+    active,
+    pending: 0,
+    suspended: Number(summary.suspended || 0),
+    newThisMonth: Number(summary.newThisMonth || 0),
+    activeRate: total ? Math.round((active / total) * 1000) / 10 : 0,
+    totalRevenue: Number(summary.totalRevenue || 0),
+  };
+};
+
+const getCompanyPlanOptions = async () => {
+  const rows = await prisma.$queryRawUnsafe(`
+    SELECT DISTINCT latest_tx."packageName" AS "plan"
+    FROM "Company" c
+    ${COMPANY_LATEST_TRANSACTION_JOIN}
+    WHERE latest_tx."packageName" IS NOT NULL
+      AND TRIM(latest_tx."packageName") <> ''
+      AND NOT EXISTS (
+        SELECT 1 FROM "SuperAdminDeletedCompany" deleted
+        WHERE deleted."companyId" = c."id"
+      )
+    ORDER BY latest_tx."packageName" ASC
+  `);
+  return rows.map((row) => row.plan).filter(Boolean);
+};
+
 const getCompanies = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
-    const latestTransactions = await getLatestTransactionMap();
-    const currentMonth = getCurrentMonthRange();
+    const { page, limit, offset } = parsePagination(req.query);
+    const { values, whereSql } = buildCompanyListWhere(req.query);
 
-    const companies = await prisma.company.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        users: {
-          orderBy: { createdAt: "asc" },
-          select: { fullName: true, email: true },
+    const [countRows, idRows, summary, planOptions] = await Promise.all([
+      prisma.$queryRawUnsafe(`
+        SELECT COUNT(*)::int AS "total"
+        FROM "Company" c
+        ${COMPANY_LATEST_TRANSACTION_JOIN}
+        ${whereSql}
+      `, ...values),
+      prisma.$queryRawUnsafe(`
+        SELECT c."id"
+        FROM "Company" c
+        ${COMPANY_LATEST_TRANSACTION_JOIN}
+        ${whereSql}
+        ORDER BY c."createdAt" DESC, c."id" ASC
+        LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+      `, ...values, limit, offset),
+      getCompanySummary(),
+      getCompanyPlanOptions(),
+    ]);
+
+    const total = Number(countRows?.[0]?.total || 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const companyIds = idRows.map((row) => row.id);
+    let companies = [];
+
+    if (companyIds.length) {
+      const foundCompanies = await prisma.company.findMany({
+        where: { id: { in: companyIds } },
+        include: {
+          users: {
+            orderBy: { createdAt: "asc" },
+            take: 1,
+            select: { fullName: true, email: true },
+          },
+          _count: { select: { users: true } },
         },
-        _count: {
-          select: { users: true },
-        },
-      },
-    });
-
-    const deletedIds = await getDeletedCompanyIds();
-    const visibleCompanies = companies.filter((company) => !deletedIds.has(company.id));
-
-    const rows = [];
-    for (const company of visibleCompanies) {
-      rows.push(await formatCompanyForSuperAdmin(company, latestTransactions));
+      });
+      const companyMap = new Map(foundCompanies.map((company) => [company.id, company]));
+      companies = companyIds.map((id) => companyMap.get(id)).filter(Boolean);
     }
 
-    const active = rows.filter((item) => item.status === "Active").length;
-    const suspended = rows.filter((item) => item.status === "Suspended").length;
-    const newThisMonth = visibleCompanies.filter((company) => company.createdAt >= currentMonth.start && company.createdAt < currentMonth.end).length;
+    const [latestTransactions, revenueByCompany] = await Promise.all([
+      getLatestTransactionMap(companies.map((company) => company.name)),
+      getCompanyRevenueMap(companyIds),
+    ]);
+    const rows = companies.map((company) => formatCompanyForSuperAdmin(company, latestTransactions, revenueByCompany));
 
     res.status(200).json({
       success: true,
@@ -1096,15 +1339,9 @@ const getCompanies = async (req, res, next) => {
       data: {
         companies: rows,
         items: rows,
-        summary: {
-          total: rows.length,
-          active,
-          pending: 0,
-          suspended,
-          newThisMonth,
-          activeRate: rows.length ? Math.round((active / rows.length) * 1000) / 10 : 0,
-          totalRevenue: rows.reduce((sum, item) => sum + Number(item.revenue || 0), 0),
-        },
+        summary,
+        filterOptions: { plans: planOptions },
+        pagination: { total, page, limit, totalPages },
       },
     });
   } catch (error) {
@@ -1115,7 +1352,6 @@ const getCompanies = async (req, res, next) => {
 const getCompanyById = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
-    const latestTransactions = await getLatestTransactionMap();
     const company = await prisma.company.findUnique({
       where: { id: req.params.id },
       include: {
@@ -1133,7 +1369,11 @@ const getCompanyById = async (req, res, next) => {
       return res.status(404).json({ success: false, message: "Company not found" });
     }
 
-    const item = await formatCompanyForSuperAdmin(company, latestTransactions);
+    const [latestTransactions, revenueByCompany] = await Promise.all([
+      getLatestTransactionMap([company.name]),
+      getCompanyRevenueMap([company.id]),
+    ]);
+    const item = formatCompanyForSuperAdmin(company, latestTransactions, revenueByCompany);
     res.status(200).json({ success: true, message: "Company fetched successfully", data: { item, company: item } });
   } catch (error) {
     next(error);
@@ -1168,8 +1408,11 @@ const createCompany = async (req, res, next) => {
       },
     });
 
-    const latestTransactions = await getLatestTransactionMap();
-    const item = await formatCompanyForSuperAdmin(company, latestTransactions);
+    const [latestTransactions, revenueByCompany] = await Promise.all([
+      getLatestTransactionMap([company.name]),
+      getCompanyRevenueMap([company.id]),
+    ]);
+    const item = formatCompanyForSuperAdmin(company, latestTransactions, revenueByCompany);
 
     await createActivityLog(req, "Super Admin Company", "Create", "Company created", `Company ${item.company} created successfully`);
 
@@ -1218,8 +1461,11 @@ const updateCompany = async (req, res, next) => {
       },
     });
 
-    const latestTransactions = await getLatestTransactionMap();
-    const item = await formatCompanyForSuperAdmin(company, latestTransactions);
+    const [latestTransactions, revenueByCompany] = await Promise.all([
+      getLatestTransactionMap([company.name]),
+      getCompanyRevenueMap([company.id]),
+    ]);
+    const item = formatCompanyForSuperAdmin(company, latestTransactions, revenueByCompany);
 
     await createActivityLog(req, "Super Admin Company", "Update", "Company updated", `Company ${item.company} updated successfully`);
 
@@ -1253,66 +1499,222 @@ const deleteCompany = async (req, res, next) => {
   }
 };
 
+const buildSubscriptionWhere = (query = {}) => {
+  const values = [];
+  const clauses = [];
+  const { search, status, plan, currency, paymentMethod, startDate, endDate } = query;
+
+  if (String(search || "").trim()) {
+    values.push(`%${String(search).trim()}%`);
+    const ref = `$${values.length}`;
+    clauses.push(`(
+      t."transactionNo" ILIKE ${ref}
+      OR t."companyName" ILIKE ${ref}
+      OR t."packageName" ILIKE ${ref}
+      OR COALESCE(t."paymentMethod", '') ILIKE ${ref}
+      OR COALESCE(t."note", '') ILIKE ${ref}
+    )`);
+  }
+
+  if (status && status !== "all") {
+    values.push(String(status).trim());
+    clauses.push(`LOWER(t."status") = LOWER($${values.length})`);
+  }
+
+  if (plan && plan !== "all") {
+    values.push(String(plan).trim());
+    clauses.push(`LOWER(t."packageName") = LOWER($${values.length})`);
+  }
+
+  if (currency && currency !== "all") {
+    values.push(normalizeCurrency(currency));
+    clauses.push(`UPPER(COALESCE(NULLIF(TRIM(t."currency"), ''), 'USD')) = $${values.length}`);
+  }
+
+  if (paymentMethod && paymentMethod !== "all") {
+    values.push(String(paymentMethod).trim());
+    clauses.push(`LOWER(COALESCE(t."paymentMethod", '')) = LOWER($${values.length})`);
+  }
+
+  if (startDate) {
+    values.push(parseDateFilter(startDate, "startDate"));
+    clauses.push(`t."purchaseDate" >= $${values.length}`);
+  }
+
+  if (endDate) {
+    values.push(parseDateFilter(endDate, "endDate", true));
+    clauses.push(`t."purchaseDate" <= $${values.length}`);
+  }
+
+  return { values, whereSql: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "" };
+};
+
+const getSubscriptionCurrencySummary = async () => {
+  const currentMonth = getCurrentMonthRange();
+  const [countRows, currencyRows] = await Promise.all([
+    prisma.$queryRawUnsafe(`
+      SELECT
+        COUNT(*)::int AS "total",
+        SUM(CASE WHEN LOWER("status") IN ('paid', 'active') THEN 1 ELSE 0 END)::int AS "active",
+        SUM(CASE WHEN "expiryDate" IS NOT NULL AND "expiryDate" >= NOW() AND "expiryDate" <= NOW() + INTERVAL '30 days' THEN 1 ELSE 0 END)::int AS "expiringSoon"
+      FROM "SuperAdminPurchaseTransaction"
+    `),
+    prisma.$queryRawUnsafe(`
+      SELECT
+        UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) AS "currency",
+        COALESCE(SUM("amount"), 0)::float AS "amount",
+        COALESCE(SUM(CASE WHEN "purchaseDate" >= $1 AND "purchaseDate" < $2 THEN "amount" ELSE 0 END), 0)::float AS "monthlyAmount",
+        COUNT(*)::int AS "count"
+      FROM "SuperAdminPurchaseTransaction"
+      GROUP BY UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD'))
+      ORDER BY UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) ASC
+    `, currentMonth.start, currentMonth.end),
+  ]);
+
+  const totals = currencyRows.map((row) => ({
+    currency: normalizeCurrency(row.currency),
+    amount: Number(row.amount || 0),
+    monthlyAmount: Number(row.monthlyAmount || 0),
+    count: Number(row.count || 0),
+  }));
+  const preferredCurrency = normalizeCurrency(process.env.SUPER_ADMIN_BASE_CURRENCY || "USD");
+  const primary = totals.find((item) => item.currency === preferredCurrency) || totals[0] || {
+    currency: preferredCurrency,
+    amount: 0,
+    monthlyAmount: 0,
+    count: 0,
+  };
+  const countSummary = countRows[0] || {};
+  const total = Number(countSummary.total || 0);
+  const active = Number(countSummary.active || 0);
+
+  return {
+    total,
+    active,
+    expiringSoon: Number(countSummary.expiringSoon || 0),
+    activeRate: total ? Math.round((active / total) * 1000) / 10 : 0,
+    currency: primary.currency,
+    revenue: primary.amount,
+    monthlyRevenue: primary.monthlyAmount,
+    revenueByCurrency: totals.map(({ currency, amount, count }) => ({ currency, amount, count })),
+    monthlyRevenueByCurrency: totals.map(({ currency, monthlyAmount, count }) => ({ currency, amount: monthlyAmount, count })),
+  };
+};
+
+const getSubscriptionFilterOptions = async () => {
+  const [plans, currencies, methods] = await Promise.all([
+    prisma.$queryRawUnsafe(`SELECT DISTINCT "packageName" AS "value" FROM "SuperAdminPurchaseTransaction" WHERE TRIM("packageName") <> '' ORDER BY "packageName" ASC`),
+    prisma.$queryRawUnsafe(`SELECT DISTINCT UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) AS "value" FROM "SuperAdminPurchaseTransaction" ORDER BY "value" ASC`),
+    prisma.$queryRawUnsafe(`SELECT DISTINCT "paymentMethod" AS "value" FROM "SuperAdminPurchaseTransaction" WHERE "paymentMethod" IS NOT NULL AND TRIM("paymentMethod") <> '' ORDER BY "paymentMethod" ASC`),
+  ]);
+  return {
+    plans: plans.map((row) => row.value).filter(Boolean),
+    currencies: currencies.map((row) => normalizeCurrency(row.value)).filter(Boolean),
+    paymentMethods: methods.map((row) => row.value).filter(Boolean),
+  };
+};
+
+const getSubscriptionTiers = async (primaryCurrency) => {
+  const rows = await prisma.$queryRawUnsafe(`
+    SELECT
+      "packageName" AS "name",
+      UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) AS "currency",
+      COUNT(*)::int AS "count",
+      COALESCE(SUM("amount"), 0)::float AS "amount"
+    FROM "SuperAdminPurchaseTransaction"
+    GROUP BY "packageName", UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD'))
+    ORDER BY "packageName" ASC
+  `);
+  const planMap = new Map();
+  rows.forEach((row) => {
+    const name = row.name || "Unknown";
+    if (!planMap.has(name)) planMap.set(name, { name, subscriptions: 0, revenueByCurrency: [] });
+    const item = planMap.get(name);
+    item.subscriptions += Number(row.count || 0);
+    item.revenueByCurrency.push({ currency: normalizeCurrency(row.currency), amount: Number(row.amount || 0) });
+  });
+  const tiers = Array.from(planMap.values());
+  const totalSubscriptions = tiers.reduce((sum, item) => sum + item.subscriptions, 0);
+  return tiers.map((item) => ({
+    ...item,
+    currency: primaryCurrency,
+    price: item.revenueByCurrency.find((entry) => entry.currency === primaryCurrency)?.amount || 0,
+    share: totalSubscriptions ? Math.round((item.subscriptions / totalSubscriptions) * 1000) / 10 : 0,
+  })).sort((a, b) => b.subscriptions - a.subscriptions || a.name.localeCompare(b.name));
+};
+
 const getSubscriptions = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
-    const currentMonth = getCurrentMonthRange();
-    const now = new Date();
-    const renewalWindow = getDateDaysFromNow(30);
+    const { page, limit, offset } = parsePagination(req.query);
+    const { values, whereSql } = buildSubscriptionWhere(req.query);
     const months6 = getLastMonths(6);
 
-    const rows = await prisma.$queryRawUnsafe(`
-      SELECT * FROM "SuperAdminPurchaseTransaction"
-      ORDER BY "purchaseDate" DESC, "createdAt" DESC
-    `);
+    const [countRows, rawRows, summary, filterOptions] = await Promise.all([
+      prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "total" FROM "SuperAdminPurchaseTransaction" t ${whereSql}`, ...values),
+      prisma.$queryRawUnsafe(`
+        SELECT t.*, package_config."billingCycle" AS "billingCycle"
+        FROM "SuperAdminPurchaseTransaction" t
+        LEFT JOIN (
+          SELECT DISTINCT ON (LOWER("packageName")) "packageName", "billingCycle", "updatedAt"
+          FROM "SuperAdminPackage"
+          ORDER BY LOWER("packageName"), "updatedAt" DESC
+        ) package_config ON LOWER(package_config."packageName") = LOWER(t."packageName")
+        ${whereSql}
+        ORDER BY t."purchaseDate" DESC, t."createdAt" DESC
+        LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+      `, ...values, limit, offset),
+      getSubscriptionCurrencySummary(),
+      getSubscriptionFilterOptions(),
+    ]);
 
-    const subscriptions = rows.map((row) => ({
+    const total = Number(countRows?.[0]?.total || 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const subscriptions = rawRows.map((row) => ({
       id: row.id,
+      transactionNo: row.transactionNo,
       company: row.companyName,
+      companyName: row.companyName,
       subscription: row.packageName,
+      packageName: row.packageName,
       price: Number(row.amount || 0),
-      billing: row.packageName === "Enterprise" ? "Yearly" : "Monthly",
+      amount: Number(row.amount || 0),
+      currency: normalizeCurrency(row.currency),
+      billing: row.billingCycle || "Not Configured",
       status: row.status,
       paymentMethod: row.paymentMethod || "-",
       startDate: shortDate(row.purchaseDate),
+      purchaseDate: row.purchaseDate,
       renewalDate: shortDate(row.expiryDate),
-      autoRenew: row.status === "Paid" ? "Yes" : "No",
+      expiryDate: row.expiryDate,
+      autoRenew: "Not Tracked",
+      note: row.note || "",
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
     }));
 
-    const active = subscriptions.filter((item) => ["Paid", "Active"].includes(item.status)).length;
-    const expiringSoon = rows.filter((row) => row.expiryDate && row.expiryDate >= now && row.expiryDate <= renewalWindow).length;
-    const monthlyRevenue = rows
-      .filter((row) => row.purchaseDate >= currentMonth.start && row.purchaseDate < currentMonth.end)
-      .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    const [tiers, monthlyRevenueRows, trendRows] = await Promise.all([
+      getSubscriptionTiers(summary.currency),
+      getMonthlyTransactionMetrics(months6, summary.currency),
+      prisma.$queryRawUnsafe(
+        `SELECT
+          TO_CHAR(DATE_TRUNC('month', "purchaseDate"), 'YYYY-MM') AS "monthKey",
+          "packageName" AS "packageName",
+          COUNT(*)::int AS "count"
+        FROM "SuperAdminPurchaseTransaction"
+        WHERE "purchaseDate" >= $1
+        GROUP BY DATE_TRUNC('month', "purchaseDate"), "packageName"
+        ORDER BY DATE_TRUNC('month', "purchaseDate") ASC`,
+        new Date(`${months6[0].key}-01T00:00:00.000Z`)
+      ),
+    ]);
 
-    const byPlan = await getSubscriptionPlanDistribution();
-    const totalPlanCount = byPlan.reduce((sum, item) => sum + Number(item.value || 0), 0);
-    const tiers = byPlan.map((item) => ({
-      name: item.name,
-      subscriptions: item.value,
-      price: item.revenue,
-      share: totalPlanCount ? Math.round((item.value / totalPlanCount) * 1000) / 10 : 0,
-    }));
-
-    const monthlyRevenueRows = await getMonthlyTransactionMetrics(months6);
-    const trendRows = await prisma.$queryRawUnsafe(
-      `SELECT
-        TO_CHAR(DATE_TRUNC('month', "purchaseDate"), 'YYYY-MM') AS "monthKey",
-        "packageName" AS "packageName",
-        COUNT(*)::int AS "count"
-      FROM "SuperAdminPurchaseTransaction"
-      WHERE "purchaseDate" >= $1
-      GROUP BY DATE_TRUNC('month', "purchaseDate"), "packageName"
-      ORDER BY DATE_TRUNC('month', "purchaseDate") ASC`,
-      new Date(`${months6[0].key}-01T00:00:00.000Z`)
-    );
-
-    const planNames = Array.from(new Set(byPlan.map((item) => item.name))).filter(Boolean);
+    const planNames = tiers.map((item) => item.name).filter(Boolean);
     const subscriptionsByPlan = months6.map((month) => {
       const item = { month: month.month };
-      planNames.forEach((plan) => {
-        const match = trendRows.find((row) => row.monthKey === month.key && row.packageName === plan);
-        item[plan] = Number(match?.count || 0);
+      planNames.forEach((planName) => {
+        const match = trendRows.find((row) => row.monthKey === month.key && row.packageName === planName);
+        item[planName] = Number(match?.count || 0);
       });
       return item;
     });
@@ -1323,21 +1725,23 @@ const getSubscriptions = async (req, res, next) => {
       data: {
         subscriptions,
         items: subscriptions,
-        summary: {
-          total: subscriptions.length,
-          active,
-          expiringSoon,
-          revenue: subscriptions.reduce((sum, item) => sum + Number(item.price || 0), 0),
-          monthlyRevenue,
-          activeRate: subscriptions.length ? Math.round((active / subscriptions.length) * 1000) / 10 : 0,
-        },
-        byPlan,
+        summary,
+        byPlan: tiers.map((tier) => ({
+          name: tier.name,
+          value: tier.subscriptions,
+          revenue: tier.price,
+          currency: tier.currency,
+          revenueByCurrency: tier.revenueByCurrency,
+        })),
         tiers,
-        subscriptionTrends: {
-          data: subscriptionsByPlan,
-          plans: planNames,
-        },
-        revenueGrowth: monthlyRevenueRows.map((row) => ({ month: row.month, value: row.revenue })),
+        filterOptions,
+        pagination: { total, page, limit, totalPages },
+        subscriptionTrends: { data: subscriptionsByPlan, plans: planNames },
+        revenueGrowth: monthlyRevenueRows.map((row) => ({
+          month: row.month,
+          value: row.revenue,
+          currency: summary.currency,
+        })),
       },
     });
   } catch (error) {
@@ -1348,6 +1752,13 @@ const getSubscriptions = async (req, res, next) => {
 const getSystemOverview = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
+    const deletedIds = Array.from(await getDeletedCompanyIds());
+    const visibleCompanyWhere = deletedIds.length ? { id: { notIn: deletedIds } } : {};
+    const visibleCompanyIdWhere = deletedIds.length ? { companyId: { notIn: deletedIds } } : {};
+    const userWhere = deletedIds.length
+      ? { OR: [{ companyId: null }, { companyId: { notIn: deletedIds } }] }
+      : {};
+    const subscriptionSummary = await getSubscriptionCurrencySummary();
 
     const [
       companyCount,
@@ -1362,31 +1773,29 @@ const getSystemOverview = async (req, res, next) => {
       activePackageRows,
       domainCount,
       connectedDomainRows,
-      transactionAgg,
       activityCount,
       failedActivityRows,
     ] = await Promise.all([
-      prisma.company.count(),
-      prisma.company.count({ where: { status: true } }),
-      prisma.user.count(),
-      prisma.product.count(),
-      prisma.sale.count(),
-      prisma.purchase.count(),
-      prisma.sale.aggregate({ _sum: { grandTotal: true, dueAmount: true } }),
-      prisma.purchase.aggregate({ _sum: { totalAmount: true, dueAmount: true } }),
+      prisma.company.count({ where: visibleCompanyWhere }),
+      prisma.company.count({ where: { ...visibleCompanyWhere, status: true } }),
+      prisma.user.count({ where: userWhere }),
+      prisma.product.count({ where: visibleCompanyIdWhere }),
+      prisma.sale.count({ where: visibleCompanyIdWhere }),
+      prisma.purchase.count({ where: visibleCompanyIdWhere }),
+      prisma.sale.aggregate({ where: visibleCompanyIdWhere, _sum: { grandTotal: true, dueAmount: true } }),
+      prisma.purchase.aggregate({ where: visibleCompanyIdWhere, _sum: { totalAmount: true, dueAmount: true } }),
       rawCount("SuperAdminPackage"),
       prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "count" FROM "SuperAdminPackage" WHERE LOWER("status") = 'active'`),
       rawCount("SuperAdminDomain"),
       prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "count" FROM "SuperAdminDomain" WHERE LOWER("status") = 'connected'`),
-      prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "total", COALESCE(SUM("amount"), 0)::float AS "amount" FROM "SuperAdminPurchaseTransaction"`),
       rawCount("SuperAdminActivityLog"),
       prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "count" FROM "SuperAdminActivityLog" WHERE LOWER("status") = 'failed'`),
     ]);
 
     const totalSales = toNumber(saleAgg?._sum?.grandTotal);
     const totalPurchase = toNumber(purchaseAgg?._sum?.totalAmount);
-    const subscriptionRevenue = Number(transactionAgg?.[0]?.amount || 0);
-    const transactionCount = Number(transactionAgg?.[0]?.total || 0);
+    const subscriptionRevenue = Number(subscriptionSummary.revenue || 0);
+    const transactionCount = Number(subscriptionSummary.total || 0);
     const activePackages = Number(activePackageRows?.[0]?.count || 0);
     const connectedDomains = Number(connectedDomainRows?.[0]?.count || 0);
     const failedActivity = Number(failedActivityRows?.[0]?.count || 0);
@@ -1395,8 +1804,15 @@ const getSystemOverview = async (req, res, next) => {
     const cards = [
       { title: "Companies", value: companyCount, subtitle: `${activeCompanyCount} active`, tone: "green" },
       { title: "Users", value: userCount, subtitle: "System users", tone: "blue" },
-      { title: "Products", value: productCount, subtitle: "All companies", tone: "purple" },
-      { title: "SaaS Revenue", value: subscriptionRevenue, type: "currency", subtitle: `${transactionCount} transactions`, tone: "orange" },
+      { title: "Products", value: productCount, subtitle: "Visible companies", tone: "purple" },
+      {
+        title: "SaaS Revenue",
+        value: subscriptionRevenue,
+        type: "currency",
+        currency: subscriptionSummary.currency,
+        subtitle: `${transactionCount} transactions`,
+        tone: "orange",
+      },
     ];
 
     const moduleStatus = (total, active, warn = false) => {
@@ -1410,9 +1826,9 @@ const getSystemOverview = async (req, res, next) => {
       { id: "companies", module: "Companies", total: companyCount, active: activeCompanyCount, status: moduleStatus(companyCount, activeCompanyCount), lastChecked: new Date() },
       { id: "packages", module: "Packages", total: packageCount, active: activePackages, status: moduleStatus(packageCount, activePackages), lastChecked: new Date() },
       { id: "domains", module: "Domain", total: domainCount, active: connectedDomains, status: moduleStatus(domainCount, connectedDomains), lastChecked: new Date() },
-      { id: "payment-gateway", module: "Payment Gateway", total: transactionCount, active: transactionCount, amount: subscriptionRevenue, status: integrations.paymentGateway.status === "Operational" ? "Healthy" : integrations.paymentGateway.status, lastChecked: new Date() },
+      { id: "payment-gateway", module: "Payment Gateway", total: transactionCount, active: transactionCount, amount: subscriptionRevenue, currency: subscriptionSummary.currency, status: integrations.paymentGateway.status === "Operational" ? "Healthy" : integrations.paymentGateway.status, lastChecked: new Date() },
       { id: "email-service", module: "Email Service", total: userCount, active: userCount, status: integrations.emailService.status === "Operational" ? "Healthy" : integrations.emailService.status, lastChecked: new Date() },
-      { id: "transactions", module: "Purchase Transactions", total: transactionCount, active: transactionCount, amount: subscriptionRevenue, status: moduleStatus(transactionCount, transactionCount), lastChecked: new Date() },
+      { id: "transactions", module: "Purchase Transactions", total: transactionCount, active: subscriptionSummary.active, amount: subscriptionRevenue, currency: subscriptionSummary.currency, status: moduleStatus(transactionCount, subscriptionSummary.active), lastChecked: new Date() },
       { id: "sales", module: "Sales", total: saleCount, active: saleCount, amount: totalSales, status: moduleStatus(saleCount, saleCount), lastChecked: new Date() },
       { id: "purchases", module: "Purchases", total: purchaseCount, active: purchaseCount, amount: totalPurchase, status: moduleStatus(purchaseCount, purchaseCount), lastChecked: new Date() },
       { id: "activity", module: "Activity Log", total: activityCount, active: activityCount - failedActivity, status: moduleStatus(activityCount, activityCount - failedActivity, failedActivity > 0), lastChecked: new Date() },
@@ -1432,6 +1848,8 @@ const getSystemOverview = async (req, res, next) => {
           totalSales,
           totalPurchase,
           subscriptionRevenue,
+          subscriptionRevenueCurrency: subscriptionSummary.currency,
+          subscriptionRevenueByCurrency: subscriptionSummary.revenueByCurrency,
           transactionCount,
           saleDue: toNumber(saleAgg?._sum?.dueAmount),
           purchaseDue: toNumber(purchaseAgg?._sum?.dueAmount),
@@ -1447,9 +1865,7 @@ const getSystemOverview = async (req, res, next) => {
 const getActivityLog = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
-    const page = Math.max(Number(req.query.page || 1), 1);
-    const limit = Math.max(Number(req.query.limit || 10), 1);
-    const offset = (page - 1) * limit;
+    const { page, limit, offset } = parsePagination(req.query);
     const values = [];
     const clauses = [];
     const { search, status, module, startDate, endDate } = req.query;
@@ -1470,14 +1886,12 @@ const getActivityLog = async (req, res, next) => {
     }
 
     if (startDate) {
-      values.push(new Date(startDate));
+      values.push(parseDateFilter(startDate, "startDate"));
       clauses.push(`"createdAt" >= $${values.length}`);
     }
 
     if (endDate) {
-      const inclusiveEnd = new Date(endDate);
-      inclusiveEnd.setHours(23, 59, 59, 999);
-      values.push(inclusiveEnd);
+      values.push(parseDateFilter(endDate, "endDate", true));
       clauses.push(`"createdAt" <= $${values.length}`);
     }
 
@@ -1492,14 +1906,17 @@ const getActivityLog = async (req, res, next) => {
       offset
     );
 
-    const summaryRows = await prisma.$queryRawUnsafe(`
-      SELECT
-        COUNT(*)::int AS total,
-        SUM(CASE WHEN LOWER("status") = 'success' THEN 1 ELSE 0 END)::int AS "success",
-        SUM(CASE WHEN LOWER("status") = 'failed' THEN 1 ELSE 0 END)::int AS "failed",
-        SUM(CASE WHEN LOWER("status") = 'warning' THEN 1 ELSE 0 END)::int AS "warning"
-      FROM "SuperAdminActivityLog"
-    `);
+    const [summaryRows, moduleRows] = await Promise.all([
+      prisma.$queryRawUnsafe(`
+        SELECT
+          COUNT(*)::int AS total,
+          SUM(CASE WHEN LOWER("status") = 'success' THEN 1 ELSE 0 END)::int AS "success",
+          SUM(CASE WHEN LOWER("status") = 'failed' THEN 1 ELSE 0 END)::int AS "failed",
+          SUM(CASE WHEN LOWER("status") = 'warning' THEN 1 ELSE 0 END)::int AS "warning"
+        FROM "SuperAdminActivityLog"
+      `),
+      prisma.$queryRawUnsafe(`SELECT DISTINCT "module" AS "value" FROM "SuperAdminActivityLog" WHERE TRIM("module") <> '' ORDER BY "module" ASC`),
+    ]);
 
     res.status(200).json({
       success: true,
@@ -1508,6 +1925,7 @@ const getActivityLog = async (req, res, next) => {
         logs: rows.map(formatRow),
         items: rows.map(formatRow),
         summary: summaryRows?.[0] || {},
+        filterOptions: { modules: moduleRows.map((row) => row.value).filter(Boolean) },
         pagination: { total, page, limit, totalPages },
       },
     });
