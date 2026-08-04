@@ -149,6 +149,7 @@ export default function ProductsPage() {
         handleExportCurrentCsv,
         handleExportCurrentPdf,
         handleExportCurrentXls,
+        handleResetFilters,
         handleRefresh,
 
         startDate,
@@ -291,12 +292,7 @@ export default function ProductsPage() {
                         variant="outline"
                         className="gap-2 dark:bg-slate-900"
                         disabled={!search && category === "all" && brand === "all"}
-                        onClick={() => {
-                            setSearch("");
-                            setCategory("all");
-                            setBrand("all");
-                            setPage(1);
-                        }}
+                        onClick={handleResetFilters}
                     >
                         <Filter className="h-4 w-4" />
                         {t("Reset Filters")}
