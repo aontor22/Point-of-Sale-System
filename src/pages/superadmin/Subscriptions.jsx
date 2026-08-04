@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
@@ -16,6 +16,11 @@ import {
     getSuperAdminSubscriptions,
     updateSuperAdminTransaction,
 } from "@/services/superAdminService";
+import {
+    exportSuperAdminRows,
+    fetchAllSuperAdminRows,
+} from "@/utils/superAdminExport";
+import { currency } from "./superAdminConfigs";
 
 import {
     MoreHorizontal,
@@ -28,6 +33,7 @@ import {
     Plus,
     Building2,
     Loader2,
+    X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -55,6 +61,14 @@ import {
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import ButtonComponent from "@/components/ui/ChangeButton";
+
+const toDateParam = (date) => {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return undefined;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 
 const dateInputValue = (value) => {
     if (!value || value === "-") return "";
@@ -93,12 +107,26 @@ const subscriptionFields = [
 const subscriptionViewFields = [
     { key: "company", label: "Company" },
     { key: "subscription", label: "Plan" },
-    { key: "price", label: "Price", render: (value) => `$${Number(value || 0).toLocaleString()}` },
+    { key: "price", label: "Price", render: (value, row) => currency(value, row?.currency) },
+    { key: "currency", label: "Currency" },
     { key: "billing", label: "Billing" },
     { key: "status", label: "Status" },
     { key: "paymentMethod", label: "Payment Method" },
     { key: "startDate", label: "Start Date" },
     { key: "renewalDate", label: "Renewal Date" },
+    { key: "autoRenew", label: "Auto Renew" },
+];
+
+const subscriptionExportColumns = [
+    { key: "transactionNo", label: "Transaction No" },
+    { key: "company", label: "Company" },
+    { key: "subscription", label: "Plan" },
+    { key: "price", label: "Price", type: "currency" },
+    { key: "billing", label: "Billing" },
+    { key: "status", label: "Status" },
+    { key: "paymentMethod", label: "Payment Method" },
+    { key: "purchaseDate", label: "Start Date", type: "date" },
+    { key: "expiryDate", label: "Renewal Date", type: "date" },
     { key: "autoRenew", label: "Auto Renew" },
 ];
 
@@ -118,32 +146,23 @@ const mapSubscriptionInitialData = (row) => ({
     transactionNo: row?.transactionNo || "",
     companyName: row?.company || row?.companyName || "",
     packageName: row?.subscription || row?.packageName || "",
-    paymentMethod: row?.paymentMethod || "Card",
+    paymentMethod: row?.paymentMethod === "-" ? "Card" : row?.paymentMethod || "Card",
     amount: row?.price || row?.amount || 0,
     currency: row?.currency || "USD",
     status: row?.status || "Paid",
-    purchaseDate: dateInputValue(row?.startDate || row?.purchaseDate),
-    expiryDate: dateInputValue(row?.renewalDate || row?.expiryDate),
+    purchaseDate: dateInputValue(row?.purchaseDate || row?.startDate),
+    expiryDate: dateInputValue(row?.expiryDate || row?.renewalDate),
     note: row?.note || "",
 });
 
-const csvEscape = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
-
-const downloadFile = (content, filename, type) => {
-    const blob = new Blob([content], { type });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
-};
-
-const DashBoard = () => {
+const Subscriptions = () => {
     const [search, setSearch] = useState("");
-    const [category, setCategory] = useState("all");
-    const [brand, setBrand] = useState("all");
-
+    const [statusFilter, setStatusFilter] = useState("all");
+    const [planFilter, setPlanFilter] = useState("all");
+    const [currencyFilter, setCurrencyFilter] = useState("all");
+    const [paymentMethodFilter, setPaymentMethodFilter] = useState("all");
+    const [dateRange, setDateRange] = useState([null, null]);
+    const [startDate, endDate] = dateRange;
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
     const [rows, setRows] = useState([]);
@@ -151,77 +170,116 @@ const DashBoard = () => {
     const [tiers, setTiers] = useState([]);
     const [subscriptionTrends, setSubscriptionTrends] = useState({ data: [], plans: [] });
     const [revenueGrowth, setRevenueGrowth] = useState([]);
+    const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 10, totalPages: 1 });
+    const [filterOptions, setFilterOptions] = useState({ plans: [], currencies: [], paymentMethods: [] });
     const [loading, setLoading] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const [selectedRows, setSelectedRows] = useState({});
     const [selectedItem, setSelectedItem] = useState(null);
     const [viewOpen, setViewOpen] = useState(false);
     const [addOpen, setAddOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
     const [showMoreFilters, setShowMoreFilters] = useState(false);
+    const requestSequence = useRef(0);
 
-    const loadSubscriptions = async () => {
+    const queryParams = useMemo(() => {
+        const params = { page, limit: rowsPerPage };
+        if (search.trim()) params.search = search.trim();
+        if (statusFilter !== "all") params.status = statusFilter;
+        if (planFilter !== "all") params.plan = planFilter;
+        if (currencyFilter !== "all") params.currency = currencyFilter;
+        if (paymentMethodFilter !== "all") params.paymentMethod = paymentMethodFilter;
+        if (startDate) params.startDate = toDateParam(startDate);
+        if (endDate) params.endDate = toDateParam(endDate);
+        return params;
+    }, [page, rowsPerPage, search, statusFilter, planFilter, currencyFilter, paymentMethodFilter, startDate, endDate]);
+
+    const loadSubscriptions = useCallback(async (overrides = {}) => {
+        const requestId = ++requestSequence.current;
         try {
             setLoading(true);
-            const data = await getSuperAdminSubscriptions();
+            const data = await getSuperAdminSubscriptions({ ...queryParams, ...overrides });
+            if (requestId !== requestSequence.current) return;
+
+            const nextPagination = data?.pagination || { total: 0, page, limit: rowsPerPage, totalPages: 1 };
+            const nextTotalPages = Math.max(1, Number(nextPagination.totalPages || 1));
+            if (page > nextTotalPages) {
+                setPage(nextTotalPages);
+                return;
+            }
+
             setRows(data?.subscriptions || []);
             setSummary(data?.summary || {});
             setTiers(data?.tiers || []);
             setSubscriptionTrends(data?.subscriptionTrends || { data: [], plans: [] });
             setRevenueGrowth(data?.revenueGrowth || []);
+            setPagination(nextPagination);
+            setFilterOptions(data?.filterOptions || { plans: [], currencies: [], paymentMethods: [] });
         } catch (error) {
+            if (requestId !== requestSequence.current) return;
             console.error("Failed to load super admin subscriptions", error);
+            setRows([]);
             appToast.error(error?.response?.data?.message || "Failed to load subscriptions");
         } finally {
-            setLoading(false);
+            if (requestId === requestSequence.current) setLoading(false);
         }
-    };
+    }, [queryParams, page, rowsPerPage]);
 
     useEffect(() => {
-        let isMounted = true;
-        const load = async () => {
-            if (!isMounted) return;
-            await loadSubscriptions();
-        };
-        load();
+        const timer = window.setTimeout(() => loadSubscriptions(), 300);
         return () => {
-            isMounted = false;
+            window.clearTimeout(timer);
+            requestSequence.current += 1;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [loadSubscriptions]);
 
-    const filtered = rows.filter((r) => {
-        const s = search.toLowerCase();
-        const matchSearch =
-            String(r.company || "").toLowerCase().includes(s) ||
-            String(r.subscription || "").toLowerCase().includes(s) ||
-            String(r.paymentMethod || "").toLowerCase().includes(s);
+    useEffect(() => {
+        setSelectedRows({});
+    }, [search, statusFilter, planFilter, currencyFilter, paymentMethodFilter, startDate, endDate]);
 
-        const matchCat = category === "all" || r.status === category;
-        const matchBrand = brand === "all" || r.subscription === brand;
-
-        return matchSearch && matchCat && matchBrand;
-    });
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
+    const totalPages = Math.max(1, Number(pagination.totalPages || 1));
     const currentPage = Math.min(page, totalPages);
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const paginatedRows = filtered.slice(startIndex, startIndex + rowsPerPage);
+    const selectedIds = Object.keys(selectedRows);
+    const currentPageIds = rows.map((row) => row.id);
+    const allSelectedOnPage = currentPageIds.length > 0 && currentPageIds.every((id) => Boolean(selectedRows[id]));
+    const someSelectedOnPage = currentPageIds.some((id) => Boolean(selectedRows[id])) && !allSelectedOnPage;
 
     const pageItems = useMemo(() => {
         const pages = [];
         if (totalPages <= 7) {
-            for (let i = 1; i <= totalPages; i += 1) pages.push(i);
+            for (let index = 1; index <= totalPages; index += 1) pages.push(index);
         } else {
             pages.push(1);
             const start = Math.max(2, currentPage - 1);
             const end = Math.min(totalPages - 1, currentPage + 1);
             if (start > 2) pages.push("ellipsis-start");
-            for (let i = start; i <= end; i += 1) pages.push(i);
+            for (let index = start; index <= end; index += 1) pages.push(index);
             if (end < totalPages - 1) pages.push("ellipsis-end");
             pages.push(totalPages);
         }
         return pages;
     }, [currentPage, totalPages]);
+
+    const handleToggleAllOnPage = (checked) => {
+        setSelectedRows((previous) => {
+            const next = { ...previous };
+            rows.forEach((row) => {
+                if (checked) next[row.id] = row;
+                else delete next[row.id];
+            });
+            return next;
+        });
+    };
+
+    const handleToggleRow = (row, checked) => {
+        setSelectedRows((previous) => {
+            const next = { ...previous };
+            if (checked) next[row.id] = row;
+            else delete next[row.id];
+            return next;
+        });
+    };
 
     const handleSaveSubscription = async (payload, mode) => {
         const requestPayload = {
@@ -264,6 +322,11 @@ const DashBoard = () => {
         try {
             setDeletingId(row.id);
             await deleteSuperAdminTransaction(row.id);
+            setSelectedRows((previous) => {
+                const next = { ...previous };
+                delete next[row.id];
+                return next;
+            });
             appToast.success("Subscription deleted successfully");
             await loadSubscriptions();
         } catch (error) {
@@ -274,392 +337,358 @@ const DashBoard = () => {
         }
     };
 
-    const handleExport = (type = "csv") => {
-        if (!filtered.length) {
-            appToast.warning("No subscriptions available for export");
-            return;
+    const handleExport = async (type = "csv") => {
+        try {
+            setExporting(true);
+            const rowsToExport = selectedIds.length
+                ? Object.values(selectedRows)
+                : await fetchAllSuperAdminRows({
+                    getList: getSuperAdminSubscriptions,
+                    params: { ...queryParams, page: undefined, limit: undefined },
+                    dataKey: "subscriptions",
+                });
+
+            if (!rowsToExport.length) {
+                appToast.warning("No subscriptions available for export");
+                return;
+            }
+
+            exportSuperAdminRows({
+                rows: rowsToExport,
+                columns: subscriptionExportColumns,
+                fileName: "subscriptions",
+                title: "Subscriptions",
+                type,
+            });
+            appToast.success(`${selectedIds.length ? "Selected" : "Filtered"} subscriptions exported`);
+        } catch (error) {
+            console.error("Subscription export failed", error);
+            appToast.error(error?.message || "Failed to export subscriptions");
+        } finally {
+            setExporting(false);
         }
-
-        const headers = ["Company", "Plan", "Price", "Billing", "Status", "Payment Method", "Start Date", "Renewal Date", "Auto Renew"];
-        const values = filtered.map((item) => [
-            item.company,
-            item.subscription,
-            item.price,
-            item.billing,
-            item.status,
-            item.paymentMethod,
-            item.startDate,
-            item.renewalDate,
-            item.autoRenew,
-        ]);
-
-        if (type === "excel") {
-            const htmlRows = [headers, ...values]
-                .map((row) => `<tr>${row.map((cell) => `<td>${String(cell ?? "")}</td>`).join("")}</tr>`)
-                .join("");
-            downloadFile(`<table>${htmlRows}</table>`, `subscriptions-${new Date().toISOString().slice(0, 10)}.xls`, "application/vnd.ms-excel");
-            return;
-        }
-
-        if (type === "pdf") {
-            window.print();
-            return;
-        }
-
-        const csv = [headers.map(csvEscape).join(","), ...values.map((row) => row.map(csvEscape).join(","))].join("\n");
-        downloadFile(csv, `subscriptions-${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8");
     };
 
     const resetFilters = () => {
         setSearch("");
-        setCategory("all");
-        setBrand("all");
+        setStatusFilter("all");
+        setPlanFilter("all");
+        setCurrencyFilter("all");
+        setPaymentMethodFilter("all");
+        setDateRange([null, null]);
         setPage(1);
     };
 
+    const hasFilters = Boolean(
+        search.trim()
+        || statusFilter !== "all"
+        || planFilter !== "all"
+        || currencyFilter !== "all"
+        || paymentMethodFilter !== "all"
+        || startDate
+        || endDate
+    );
+
     return (
-        <div>
-            <div className="space-y-6">
-                <div className="w-full">
-                    <ProductsDate />
-                </div>
+        <div className="space-y-6">
+            <div className="w-full">
+                <ProductsDate
+                    startDate={startDate}
+                    endDate={endDate}
+                    onChange={(dates) => {
+                        setDateRange(dates);
+                        setPage(1);
+                    }}
+                    placeholder="Filter by purchase date"
+                />
+            </div>
 
-                <div className="flex-1">
-                    <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">
-                        Subscriptions Management
-                    </h1>
-                    <span className="text-slate-500">
-                        Monitor and control all subscription plans
-                    </span>
-                </div>
+            <div className="flex-1">
+                <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">Subscriptions Management</h1>
+                <span className="text-slate-500">Monitor and control all subscription plans</span>
+            </div>
 
-                <div className="space-y-4">
-                    <StatView summary={summary} />
-                </div>
+            <StatView summary={summary} />
+            <PreSubView tiers={tiers} />
 
-                <div className="space-y-4">
-                    <PreSubView tiers={tiers} />
-                </div>
+            <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <SubscriptionTrendsCard data={subscriptionTrends.data} plans={subscriptionTrends.plans} />
+                <RevenueGrowthCard data={revenueGrowth} currencyCode={summary.currency} />
+            </div>
 
-                <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
-                    <SubscriptionTrendsCard data={subscriptionTrends.data} plans={subscriptionTrends.plans} />
-                    <RevenueGrowthCard data={revenueGrowth} />
-                </div>
-
-                {/* Filters */}
-                <div className="rounded-md border bg-white dark:bg-slate-800 p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex min-w-[260px] flex-1 items-center gap-2">
-                            <div className="relative w-full max-w-sm">
-                                <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                                <Input
-                                    placeholder="Search companies, subscription"
-                                    className="pl-8 dark:bg-slate-900"
-                                    value={search}
-                                    onChange={(e) => {
-                                        setSearch(e.target.value);
-                                        setPage(1);
-                                    }}
-                                />
-                            </div>
-
-                            <Select
-                                value={category}
-                                onValueChange={(val) => {
-                                    setCategory(val);
+            <div className="rounded-md border bg-white p-3 dark:bg-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-[260px] flex-1 flex-wrap items-center gap-2">
+                        <div className="relative w-full max-w-sm">
+                            <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                                placeholder="Search company, plan, transaction or payment"
+                                className="pl-8 dark:bg-slate-900"
+                                value={search}
+                                onChange={(event) => {
+                                    setSearch(event.target.value);
                                     setPage(1);
                                 }}
-                            >
-                                <SelectTrigger className="w-38 dark:bg-slate-900">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Status</SelectItem>
-                                    <SelectItem value="Paid">Paid</SelectItem>
-                                    <SelectItem value="Pending">Pending</SelectItem>
-                                    <SelectItem value="Failed">Failed</SelectItem>
-                                    <SelectItem value="Refunded">Refunded</SelectItem>
-                                </SelectContent>
-                            </Select>
+                            />
+                        </div>
 
-                            <Select
-                                value={brand}
-                                onValueChange={(val) => {
-                                    setBrand(val);
-                                    setPage(1);
-                                }}
-                            >
-                                <SelectTrigger className="w-38 dark:bg-slate-900">
-                                    <SelectValue />
-                                </SelectTrigger>
+                        <Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value); setPage(1); }}>
+                            <SelectTrigger className="w-38 dark:bg-slate-900"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Status</SelectItem>
+                                {["Paid", "Pending", "Failed", "Refunded"].map((item) => (
+                                    <SelectItem key={item} value={item}>{item}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+
+                        <Select value={planFilter} onValueChange={(value) => { setPlanFilter(value); setPage(1); }}>
+                            <SelectTrigger className="w-38 dark:bg-slate-900"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Plans</SelectItem>
+                                {(filterOptions.plans || []).map((plan) => (
+                                    <SelectItem key={plan} value={plan}>{plan}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" onClick={() => setShowMoreFilters((previous) => !previous)}>
+                            <Filter className="h-4 w-4" />
+                            Filters
+                        </Button>
+
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" disabled={exporting}>
+                                    {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                                    {selectedIds.length ? `Export (${selectedIds.length})` : "Export"}
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-40">
+                                <DropdownMenuItem onClick={() => handleExport("csv")}>CSV</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleExport("excel")}>Excel</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleExport("pdf")}>PDF</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <ButtonComponent
+                            title="Add Subscription"
+                            isVisible={true}
+                            onClick={() => {
+                                setSelectedItem(null);
+                                setAddOpen(true);
+                            }}
+                            className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
+                            icon={<Plus size={16} />}
+                        />
+                    </div>
+                </div>
+
+                {showMoreFilters && (
+                    <div className="mt-3 flex flex-wrap items-end gap-3 rounded-md border border-dashed p-3">
+                        <div className="min-w-44">
+                            <label className="mb-1 block text-xs text-muted-foreground">Currency</label>
+                            <Select value={currencyFilter} onValueChange={(value) => { setCurrencyFilter(value); setPage(1); }}>
+                                <SelectTrigger className="dark:bg-slate-900"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">All Plans</SelectItem>
-                                    {Array.from(new Set(rows.map((item) => item.subscription).filter(Boolean))).map((plan) => (
-                                        <SelectItem key={plan} value={plan}>{plan}</SelectItem>
+                                    <SelectItem value="all">All Currencies</SelectItem>
+                                    {(filterOptions.currencies || []).map((item) => (
+                                        <SelectItem key={item} value={item}>{item}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                            <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" onClick={() => setShowMoreFilters((prev) => !prev)}>
-                                <Filter className="h-4 w-4" />
-                                Filters
-                            </Button>
-
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900">
-                                        <Download className="h-4 w-4" />
-                                        Export
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-40">
-                                    <DropdownMenuItem onClick={() => handleExport("csv")}>CSV</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleExport("excel")}>Excel</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleExport("pdf")}>PDF</DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-
-                            <ButtonComponent
-                                title="Add Subscription"
-                                isVisible={true}
-                                onClick={() => {
-                                    setSelectedItem(null);
-                                    setAddOpen(true);
-                                }}
-                                className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
-                                icon={<Plus size={16} />}
-                            />
+                        <div className="min-w-48">
+                            <label className="mb-1 block text-xs text-muted-foreground">Payment Method</label>
+                            <Select value={paymentMethodFilter} onValueChange={(value) => { setPaymentMethodFilter(value); setPage(1); }}>
+                                <SelectTrigger className="dark:bg-slate-900"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Payment Methods</SelectItem>
+                                    {(filterOptions.paymentMethods || []).map((item) => (
+                                        <SelectItem key={item} value={item}>{item}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
+
+                        <Button size="sm" variant="outline" className="gap-2" onClick={resetFilters} disabled={!hasFilters}>
+                            <X className="h-4 w-4" /> Clear Filters
+                        </Button>
                     </div>
+                )}
+            </div>
 
-                    {showMoreFilters && (
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-                            <span>Advanced filters are active. Use search, status and plan filters above.</span>
-                            <Button size="sm" variant="outline" onClick={resetFilters}>Clear Filters</Button>
-                        </div>
-                    )}
-                </div>
+            <div className="overflow-hidden rounded-md border">
+                <Table>
+                    <TableHeader>
+                        <TableRow className="bg-slate-200 dark:bg-slate-800">
+                            <TableHead className="w-10">
+                                <Checkbox
+                                    aria-label="Select all subscriptions on this page"
+                                    checked={allSelectedOnPage ? true : someSelectedOnPage ? "indeterminate" : false}
+                                    onCheckedChange={handleToggleAllOnPage}
+                                />
+                            </TableHead>
+                            <TableHead>Company</TableHead>
+                            <TableHead className="text-center">Plan</TableHead>
+                            <TableHead>Price</TableHead>
+                            <TableHead>Billing</TableHead>
+                            <TableHead className="text-center">Status</TableHead>
+                            <TableHead className="text-center">Payment Method</TableHead>
+                            <TableHead>Start Date</TableHead>
+                            <TableHead>Renewal Date</TableHead>
+                            <TableHead>Auto Renew</TableHead>
+                            <TableHead className="w-15 text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
 
-                {/* Table */}
-                <div className="overflow-hidden rounded-md border">
-                    <Table>
-                        <TableHeader>
-                            <TableRow className="bg-slate-200 dark:bg-slate-800">
-                                <TableHead className="w-10">
-                                    <Checkbox aria-label="Select all" />
-                                </TableHead>
-                                <TableHead>Company</TableHead>
-                                <TableHead className="text-center">Plan</TableHead>
-                                <TableHead>Price</TableHead>
-                                <TableHead>Billing</TableHead>
-                                <TableHead className="text-center">Status</TableHead>
-                                <TableHead className="text-center">Payment Method</TableHead>
-                                <TableHead>Start Date</TableHead>
-                                <TableHead>Renewal Date</TableHead>
-                                <TableHead>Auto Renew</TableHead>
-                                <TableHead className="w-15 text-right">Actions</TableHead>
+                    <TableBody>
+                        {loading ? (
+                            <TableRow>
+                                <TableCell colSpan={11} className="h-24 text-center">
+                                    <div className="inline-flex items-center gap-2 text-muted-foreground">
+                                        <Loader2 className="h-4 w-4 animate-spin" /> Loading subscriptions...
+                                    </div>
+                                </TableCell>
                             </TableRow>
-                        </TableHeader>
-
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={11} className="h-24 text-center">
-                                        <div className="inline-flex items-center gap-2 text-muted-foreground">
-                                            <Loader2 className="h-4 w-4 animate-spin" />
-                                            Loading subscriptions...
+                        ) : rows.length === 0 ? (
+                            <TableRow>
+                                <TableCell colSpan={11} className="h-24 text-center text-muted-foreground">No subscriptions found</TableCell>
+                            </TableRow>
+                        ) : (
+                            rows.map((row) => (
+                                <TableRow key={row.id}>
+                                    <TableCell>
+                                        <Checkbox
+                                            aria-label={`Select ${row.company || row.id}`}
+                                            checked={Boolean(selectedRows[row.id])}
+                                            onCheckedChange={(checked) => handleToggleRow(row, checked)}
+                                        />
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-3">
+                                            <div className="inline-flex size-10 items-center justify-center rounded-xl bg-linear-to-br from-blue-500 to-purple-600 shadow">
+                                                <Building2 className="h-5 w-5 text-white" />
+                                            </div>
+                                            <span className="font-medium">{row.company}</span>
                                         </div>
                                     </TableCell>
-                                </TableRow>
-                            ) : paginatedRows.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={11} className="h-24 text-center text-muted-foreground">
-                                        No subscriptions found
+                                    <TableCell className="text-center">
+                                        <span className="inline-flex min-w-20 justify-center rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-600">
+                                            {row.subscription}
+                                        </span>
+                                    </TableCell>
+                                    <TableCell>{currency(row.price, row.currency)}</TableCell>
+                                    <TableCell>{row.billing}</TableCell>
+                                    <TableCell className="text-center">
+                                        <span className={`inline-flex min-w-20 justify-center rounded-full px-3 py-1 text-xs font-medium ${
+                                            row.status === "Paid" || row.status === "Active"
+                                                ? "bg-emerald-100 text-emerald-600"
+                                                : row.status === "Pending"
+                                                    ? "bg-orange-100 text-orange-600"
+                                                    : "bg-red-100 text-red-600"
+                                        }`}>
+                                            {row.status}
+                                        </span>
+                                    </TableCell>
+                                    <TableCell className="text-center">{row.paymentMethod}</TableCell>
+                                    <TableCell>{row.startDate}</TableCell>
+                                    <TableCell>{row.renewalDate}</TableCell>
+                                    <TableCell>{row.autoRenew}</TableCell>
+                                    <TableCell className="text-right">
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setViewOpen(true); }}>
+                                                    <Eye className="h-4 w-4" /> View
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setEditOpen(true); }}>
+                                                    <Edit className="h-4 w-4" /> Edit
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    className="gap-2 text-destructive"
+                                                    onClick={() => handleDeleteSubscription(row)}
+                                                    disabled={deletingId === row.id}
+                                                >
+                                                    <Trash2 className="h-4 w-4" /> {deletingId === row.id ? "Deleting..." : "Delete"}
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </TableCell>
                                 </TableRow>
-                            ) : (
-                                paginatedRows.map((r) => (
-                                    <TableRow key={r.id}>
-                                        <TableCell>
-                                            <Checkbox aria-label={`Select ${r.company}`} />
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center gap-3">
-                                                <div className="size-10 bg-linear-to-br from-blue-500 to-purple-600 rounded-xl shadow inline-flex justify-center items-center">
-                                                    <Building2 className="h-5 w-5 text-white" />
-                                                </div>
-                                                <span className="font-medium">{r.company}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="text-center">
-                                            <span className="inline-flex min-w-20 justify-center rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-600">
-                                                {r.subscription}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell>${Number(r.price || 0).toLocaleString()}</TableCell>
-                                        <TableCell>{r.billing}</TableCell>
-                                        <TableCell className="text-center">
-                                            <span
-                                                className={
-                                                    "inline-flex min-w-20 justify-center rounded-full px-3 py-1 text-xs font-medium " +
-                                                    (r.status === "Paid" || r.status === "Active"
-                                                        ? "bg-emerald-100 text-emerald-600"
-                                                        : r.status === "Pending"
-                                                            ? "bg-orange-100 text-orange-600"
-                                                            : "bg-red-100 text-red-600")
-                                                }
-                                            >
-                                                {r.status}
-                                            </span>
-                                        </TableCell>
-                                        <TableCell className="text-center">{r.paymentMethod}</TableCell>
-                                        <TableCell>{r.startDate}</TableCell>
-                                        <TableCell>{r.renewalDate}</TableCell>
-                                        <TableCell>{r.autoRenew}</TableCell>
-                                        <TableCell className="text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem
-                                                        className="gap-2"
-                                                        onClick={() => {
-                                                            setSelectedItem(r);
-                                                            setViewOpen(true);
-                                                        }}
-                                                    >
-                                                        <Eye className="h-4 w-4" /> View
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className="gap-2"
-                                                        onClick={() => {
-                                                            setSelectedItem(r);
-                                                            setEditOpen(true);
-                                                        }}
-                                                    >
-                                                        <Edit className="h-4 w-4" /> Edit
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className="gap-2 text-destructive"
-                                                        onClick={() => handleDeleteSubscription(r)}
-                                                        disabled={deletingId === r.id}
-                                                    >
-                                                        <Trash2 className="h-4 w-4" /> {deletingId === r.id ? "Deleting..." : "Delete"}
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-
-                {/* Pagination */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center text-sm text-muted-foreground">
-                        <span>Row per page:</span>
-                        <Select
-                            value={String(rowsPerPage)}
-                            onValueChange={(value) => {
-                                const num = Number(value);
-                                setRowsPerPage(num);
-                                setPage(1);
-                            }}
-                        >
-                            <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="10">10</SelectItem>
-                                <SelectItem value="25">25</SelectItem>
-                                <SelectItem value="50">50</SelectItem>
-                                <SelectItem value="100">100</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={currentPage === 1}
-                            onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        >
-                            Prev
-                        </Button>
-
-                        {pageItems.map((item, idx) =>
-                            typeof item === "number" ? (
-                                <Button
-                                    key={idx}
-                                    className={
-                                        item === currentPage
-                                            ? "bg-blue-600 text-white hover:bg-blue-700"
-                                            : "bg-white dark:bg-slate-700 dark:text-white hover:bg-blue-700 hover:text-white"
-                                    }
-                                    size="sm"
-                                    onClick={() => setPage(item)}
-                                >
-                                    {item}
-                                </Button>
-                            ) : (
-                                <Button key={idx} variant="ghost" size="sm" disabled>
-                                    ...
-                                </Button>
-                            )
+                            ))
                         )}
+                    </TableBody>
+                </Table>
+            </div>
 
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={currentPage === totalPages}
-                            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        >
-                            Next
-                        </Button>
-                    </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <span>Rows per page:</span>
+                    <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
+                        <SelectTrigger className="h-8 w-[72px]"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            {[10, 25, 50, 100].map((value) => <SelectItem key={value} value={String(value)}>{value}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <span>{pagination.total || 0} total</span>
                 </div>
 
-                <Footer />
-
-                <DynamicViewModal
-                    open={viewOpen}
-                    onOpenChange={setViewOpen}
-                    title="Subscription details"
-                    description="Quick view of selected subscription."
-                    data={selectedItem}
-                    fields={subscriptionViewFields}
-                />
-
-                <DynamicFormModal
-                    open={addOpen}
-                    onOpenChange={setAddOpen}
-                    title="Add Subscription"
-                    description="Create a new subscription purchase record."
-                    initialData={emptySubscription}
-                    fields={subscriptionFields}
-                    onSubmit={(payload) => handleSaveSubscription(payload, "add")}
-                />
-
-                <DynamicFormModal
-                    open={editOpen}
-                    onOpenChange={setEditOpen}
-                    title="Edit Subscription"
-                    description="Update selected subscription information."
-                    initialData={mapSubscriptionInitialData(selectedItem)}
-                    fields={subscriptionFields}
-                    onSubmit={(payload) => handleSaveSubscription(payload, "edit")}
-                />
+                <div className="flex items-center gap-1">
+                    <Button variant="ghost" size="sm" disabled={currentPage === 1} onClick={() => setPage((previous) => Math.max(1, previous - 1))}>Prev</Button>
+                    {pageItems.map((item, index) => typeof item === "number" ? (
+                        <Button
+                            key={`${item}-${index}`}
+                            className={item === currentPage ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white dark:bg-slate-700 dark:text-white hover:bg-blue-700 hover:text-white"}
+                            size="sm"
+                            onClick={() => setPage(item)}
+                        >
+                            {item}
+                        </Button>
+                    ) : (
+                        <Button key={`${item}-${index}`} variant="ghost" size="sm" disabled>...</Button>
+                    ))}
+                    <Button variant="ghost" size="sm" disabled={currentPage === totalPages} onClick={() => setPage((previous) => Math.min(totalPages, previous + 1))}>Next</Button>
+                </div>
             </div>
+
+            <Footer />
+
+            <DynamicViewModal
+                open={viewOpen}
+                onOpenChange={setViewOpen}
+                title="Subscription details"
+                description="Quick view of selected subscription."
+                data={selectedItem}
+                fields={subscriptionViewFields}
+            />
+
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add Subscription"
+                description="Create a new subscription purchase record."
+                initialData={emptySubscription}
+                fields={subscriptionFields}
+                onSubmit={(payload) => handleSaveSubscription(payload, "add")}
+            />
+
+            <DynamicFormModal
+                open={editOpen}
+                onOpenChange={setEditOpen}
+                title="Edit Subscription"
+                description="Update selected subscription information."
+                initialData={mapSubscriptionInitialData(selectedItem)}
+                fields={subscriptionFields}
+                onSubmit={(payload) => handleSaveSubscription(payload, "edit")}
+            />
         </div>
     );
 };
 
-export default DashBoard;
+export default Subscriptions;

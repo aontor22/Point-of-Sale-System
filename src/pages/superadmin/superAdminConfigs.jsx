@@ -1,4 +1,5 @@
 import { Building2, CreditCard, Globe2, PackageCheck } from "lucide-react";
+import { formatCurrencyBreakdown, formatSuperAdminCurrency } from "@/utils/superAdminFormat";
 
 import {
   createSuperAdminDomain,
@@ -17,14 +18,7 @@ import {
   updateSuperAdminTransaction,
 } from "@/services/superAdminService";
 
-export const currency = (value, currencyCode = "USD") => {
-  if (globalThis.__zensoftFormatMoney) return globalThis.__zensoftFormatMoney(value);
-  const amount = Number(value || 0).toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  });
-  return `${currencyCode === "BDT" ? "৳" : "$"}${amount}`;
-};
+export const currency = formatSuperAdminCurrency;
 
 export const formatDate = (value) => {
   if (!value) return "-";
@@ -109,6 +103,10 @@ export const packageConfig = {
   deleteItem: deleteSuperAdminPackage,
   searchPlaceholder: "Search package name, code, features",
   statusOptions: ["Active", "Inactive", "Trial"],
+  datePlaceholder: "Filter by created date",
+  filters: [
+    { key: "billingCycle", label: "Billing Cycle", allLabel: "All Billing Cycles" },
+  ],
   columns: [
     { key: "packageName", label: "Package Name" },
     { key: "packageCode", label: "Code" },
@@ -151,6 +149,12 @@ export const domainConfig = {
   deleteItem: deleteSuperAdminDomain,
   searchPlaceholder: "Search company, domain, provider",
   statusOptions: ["Connected", "Pending", "Expired", "Inactive"],
+  datePlaceholder: "Filter by created date",
+  filters: [
+    { key: "provider", label: "Provider", allLabel: "All Providers" },
+    { key: "plan", label: "Plan", allLabel: "All Plans" },
+    { key: "sslStatus", label: "SSL Status", allLabel: "All SSL Statuses" },
+  ],
   columns: [
     { key: "companyName", label: "Company" },
     { key: "domain", label: "Domain" },
@@ -192,6 +196,12 @@ export const transactionConfig = {
   deleteItem: deleteSuperAdminTransaction,
   searchPlaceholder: "Search transaction, company, package",
   statusOptions: ["Paid", "Pending", "Failed", "Refunded"],
+  datePlaceholder: "Filter by purchase date",
+  filters: [
+    { key: "packageName", label: "Package", allLabel: "All Packages" },
+    { key: "paymentMethod", label: "Payment Method", allLabel: "All Payment Methods" },
+    { key: "currency", label: "Currency", allLabel: "All Currencies" },
+  ],
   columns: [
     { key: "transactionNo", label: "Transaction No" },
     { key: "companyName", label: "Company" },
@@ -204,7 +214,7 @@ export const transactionConfig = {
   ],
   summaryCards: (summary = {}) => [
     { title: "Transactions", amount: summary.total || 0, period: "All records", tone: "blue", icon: <CreditCard className="h-6 w-6" /> },
-    { title: "Total Amount", amount: currency(summary.totalAmount || 0), period: "Total revenue", tone: "emerald", icon: <CreditCard className="h-6 w-6" /> },
+    { title: "Total Amount", amount: formatCurrencyBreakdown(summary.amountByCurrency, summary.currency), period: "Separated by currency", tone: "emerald", icon: <CreditCard className="h-6 w-6" /> },
     { title: "Paid", amount: summary.paid || 0, period: "Paid transactions", tone: "violet", icon: <CreditCard className="h-6 w-6" /> },
     { title: "Pending", amount: summary.pending || 0, period: "Need follow-up", tone: "amber", icon: <CreditCard className="h-6 w-6" /> },
   ],
@@ -234,6 +244,10 @@ export const activityLogConfig = {
   deleteItem: deleteSuperAdminActivityLog,
   searchPlaceholder: "Search module, action, title, actor",
   statusOptions: ["Success", "Warning", "Failed"],
+  datePlaceholder: "Filter by activity date",
+  filters: [
+    { key: "module", label: "Module", optionsKey: "modules", allLabel: "All Modules" },
+  ],
   columns: [
     { key: "module", label: "Module" },
     { key: "action", label: "Action" },

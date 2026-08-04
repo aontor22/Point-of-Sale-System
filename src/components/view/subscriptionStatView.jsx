@@ -5,9 +5,9 @@ import {
     TriangleAlert,
     CircleCheckBig,
 } from "lucide-react";
+import { formatCurrencyBreakdown, formatSuperAdminCurrency } from "@/utils/superAdminFormat";
 
 const formatNumber = (value) => Number(value || 0).toLocaleString();
-const formatCurrency = (value) => `$${Number(value || 0).toLocaleString()}`;
 
 export default function StatsRow({ summary = {} }) {
     const total = Number(summary.total || 0);
@@ -22,7 +22,7 @@ export default function StatsRow({ summary = {} }) {
             badgeTone: "success",
             title: "Total Subscriptions",
             value: formatNumber(total),
-            subtitle: "from API",
+            subtitle: "all transactions",
         },
         {
             icon: <CircleCheckBig className="h-6 w-6" />,
@@ -45,19 +45,19 @@ export default function StatsRow({ summary = {} }) {
         {
             icon: <DollarSign className="h-6 w-6" />,
             iconBg: "bg-teal-500 text-white",
-            badgeText: formatCurrency(summary.revenue),
+            badgeText: formatCurrencyBreakdown(summary.revenueByCurrency, summary.currency),
             badgeTone: "success",
             title: "Monthly Revenue",
-            value: formatCurrency(summary.monthlyRevenue),
-            subtitle: "this month",
-        }
+            value: formatSuperAdminCurrency(summary.monthlyRevenue, summary.currency),
+            subtitle: `${summary.currency || "USD"} this month`,
+        },
     ];
 
     return (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {statsData.map((stat, index) => (
+            {statsData.map((stat) => (
                 <StatCard
-                    key={index}
+                    key={stat.title}
                     icon={stat.icon}
                     iconBg={stat.iconBg}
                     badgeText={stat.badgeText}

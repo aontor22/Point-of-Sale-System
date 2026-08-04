@@ -9,9 +9,9 @@ import {
     UserCheck,
     Package,
 } from "lucide-react";
+import { formatCurrencyBreakdown, formatSuperAdminCurrency } from "@/utils/superAdminFormat";
 
 const formatNumber = (value) => Number(value || 0).toLocaleString();
-const formatCurrency = (value) => `$${Number(value || 0).toLocaleString()}`;
 
 export default function StatsRow({ summary = {} }) {
     const statsData = [
@@ -22,7 +22,7 @@ export default function StatsRow({ summary = {} }) {
             badgeTone: "success",
             title: "Total Companies",
             value: formatNumber(summary.companies),
-            subtitle: "from database",
+            subtitle: "visible companies",
         },
         {
             icon: <CreditCard className="h-6 w-6" />,
@@ -30,70 +30,70 @@ export default function StatsRow({ summary = {} }) {
             badgeText: `${formatNumber(summary.subscriptions)} total`,
             badgeTone: "success",
             title: "Active Subscriptions",
-            value: formatNumber(summary.subscriptions),
-            subtitle: "purchase records",
+            value: formatNumber(summary.activeSubscriptions),
+            subtitle: "paid or active",
         },
         {
             icon: <Package className="h-6 w-6" />,
             iconBg: "bg-purple-500 text-white",
-            badgeText: "API",
+            badgeText: "Live",
             badgeTone: "success",
             title: "Total Packages",
             value: formatNumber(summary.packages),
-            subtitle: "package table",
+            subtitle: "package records",
         },
         {
             icon: <Globe className="h-6 w-6" />,
             iconBg: "bg-orange-500 text-white",
-            badgeText: "API",
+            badgeText: "Live",
             badgeTone: "success",
             title: "Registered Domains",
             value: formatNumber(summary.domains),
-            subtitle: "domain table",
+            subtitle: "tracked domains",
         },
         {
             icon: <DollarSign className="h-6 w-6" />,
             iconBg: "bg-teal-500 text-white",
-            badgeText: formatCurrency(summary.monthlyRevenue),
+            badgeText: formatSuperAdminCurrency(summary.monthlyRevenue, summary.revenueCurrency),
             badgeTone: "success",
-            title: "Total Revenue",
-            value: formatCurrency(summary.subscriptionRevenue),
-            subtitle: "this month",
+            title: "SaaS Revenue",
+            value: formatCurrencyBreakdown(summary.revenueByCurrency, summary.revenueCurrency),
+            subtitle: `${summary.revenueCurrency || "USD"} chart currency`,
         },
         {
             icon: <UserCheck className="h-6 w-6" />,
             iconBg: "bg-pink-500 text-white",
-            badgeText: "API",
+            badgeText: "Live",
             badgeTone: "success",
             title: "Active Users",
             value: formatNumber(summary.activeUsers),
-            subtitle: "system users",
+            subtitle: "visible system users",
         },
         {
             icon: <Server className="h-6 w-6" />,
             iconBg: "bg-indigo-500 text-white",
             badgeText: summary.systemUptime || "Operational",
             badgeTone: summary.systemUptime === "Warning" ? "danger" : "success",
-            title: "System Uptime",
+            title: "System Status",
             value: summary.systemUptime || "Operational",
-            subtitle: "live status",
+            subtitle: "activity-log health",
         },
         {
             icon: <AlertCircle className="h-6 w-6" />,
             iconBg: "bg-red-500 text-white",
             badgeText: `${formatNumber(summary.supportTickets)} failed`,
             badgeTone: Number(summary.supportTickets || 0) > 0 ? "danger" : "success",
-            title: "Support Tickets",
+            title: "Failed Activities",
             value: formatNumber(summary.supportTickets),
-            subtitle: "activity alerts",
+            subtitle: "activity-log alerts",
         },
     ];
 
     return (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {statsData.map((stat, index) => (
+            {statsData.map((stat) => (
                 <StatCard
-                    key={index}
+                    key={stat.title}
                     icon={stat.icon}
                     iconBg={stat.iconBg}
                     badgeText={stat.badgeText}

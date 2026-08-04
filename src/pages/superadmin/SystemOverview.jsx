@@ -3,7 +3,6 @@ import { Activity, Building2, Loader2, PackageCheck, RefreshCw } from "lucide-re
 
 import { appToast } from "@/components/ui/AppToast";
 import Footer from "@/components/ui/Footer";
-import ProductsDate from "@/components/ui/ProductsDate";
 import ProductHeader from "@/components/ui/ProductHeader";
 import StatExpenseCard from "@/components/ui/CardChange";
 import { Button } from "@/components/ui/button";
@@ -17,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { getSuperAdminOverview } from "@/services/superAdminService";
 import { currency, formatDate, statusClass } from "./superAdminConfigs";
+import { formatCurrencyBreakdown } from "@/utils/superAdminFormat";
 
 const iconMap = {
   Companies: <Building2 className="h-6 w-6" />,
@@ -25,7 +25,7 @@ const iconMap = {
 };
 
 const formatCardAmount = (card) => {
-  if (card.type === "currency") return currency(card.value || 0);
+  if (card.type === "currency") return currency(card.value || 0, card.currency);
   return Number(card.value || 0).toLocaleString();
 };
 
@@ -56,8 +56,6 @@ export default function SystemOverview() {
 
   return (
     <div className="space-y-4">
-      <ProductsDate />
-
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-[240px] flex-1">
           <ProductHeader
@@ -89,6 +87,12 @@ export default function SystemOverview() {
           />
         ))}
       </div>
+
+      {Array.isArray(summary.subscriptionRevenueByCurrency) && summary.subscriptionRevenueByCurrency.length > 1 && (
+        <p className="text-sm text-slate-500">
+          SaaS revenue by currency: {formatCurrencyBreakdown(summary.subscriptionRevenueByCurrency, summary.subscriptionRevenueCurrency)}
+        </p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-4">
         <div className="rounded-lg border bg-white p-4 shadow-sm dark:bg-slate-900">
@@ -147,7 +151,7 @@ export default function SystemOverview() {
                     <TableCell className="font-medium">{module.module}</TableCell>
                     <TableCell>{Number(module.total || 0).toLocaleString()}</TableCell>
                     <TableCell>{Number(module.active || 0).toLocaleString()}</TableCell>
-                    <TableCell>{module.amount !== undefined ? currency(module.amount) : "-"}</TableCell>
+                    <TableCell>{module.amount !== undefined ? currency(module.amount, module.currency) : "-"}</TableCell>
                     <TableCell>
                       <span className={`inline-flex min-w-20 justify-center rounded-full px-3 py-1 text-xs font-medium ${statusClass(module.status)}`}>
                         {module.status}

@@ -1,4 +1,5 @@
 import React from "react";
+import { formatSuperAdminCurrency } from "@/utils/superAdminFormat";
 import {
     Card,
     CardHeader,
@@ -28,7 +29,7 @@ import {
 
 const defaultData = [];
 
-export function RevenueOverviewCard({ data = defaultData }) {
+export function RevenueOverviewCard({ data = defaultData, currencyCode = "USD" }) {
     const [range, setRange] = React.useState("7m");
     const chartData = Array.isArray(data) ? data : [];
 
@@ -48,7 +49,7 @@ export function RevenueOverviewCard({ data = defaultData }) {
                         Revenue Overview
                     </CardTitle>
                     <CardDescription className="text-base text-slate-500 dark:text-slate-400">
-                        Monthly revenue from API
+                        Monthly revenue in {currencyCode || "USD"}
                     </CardDescription>
                 </div>
 
@@ -78,7 +79,7 @@ export function RevenueOverviewCard({ data = defaultData }) {
                                 <CartesianGrid stroke="#E5E7EB" strokeDasharray="0" vertical horizontal className="dark:stroke-slate-700" />
                                 <XAxis dataKey="month" tickLine={false} axisLine={{ stroke: "#D1D5DB" }} tick={{ fill: "#9CA3AF", fontSize: 12 }} />
                                 <YAxis tickLine={false} axisLine={{ stroke: "#D1D5DB" }} tick={{ fill: "#9CA3AF", fontSize: 12 }} />
-                                <Tooltip cursor={{ stroke: "#93C5FD", strokeWidth: 1 }} contentStyle={{ borderRadius: 12, borderColor: "#E5E7EB", boxShadow: "0 8px 20px rgba(15, 23, 42, 0.12)", backgroundColor: "rgba(255,255,255,0.98)" }} />
+                                <Tooltip formatter={(value) => [formatSuperAdminCurrency(value, currencyCode), "Revenue"]} cursor={{ stroke: "#93C5FD", strokeWidth: 1 }} contentStyle={{ borderRadius: 12, borderColor: "#E5E7EB", boxShadow: "0 8px 20px rgba(15, 23, 42, 0.12)", backgroundColor: "rgba(255,255,255,0.98)" }} />
                                 <Area type="monotone" dataKey="revenue" stroke="none" fill="url(#revenueFill)" />
                                 <Line type="monotone" dataKey="revenue" stroke="#3B82F6" strokeWidth={2.4} dot={false} activeDot={{ r: 5 }} />
                             </ComposedChart>

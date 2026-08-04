@@ -1,14 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Download,
   Edit,
   Eye,
+  Filter,
   Loader2,
   MoreHorizontal,
   Plus,
   RefreshCw,
   Search,
   Trash2,
+  X,
 } from "lucide-react";
 
 import DynamicFormModal from "@/components/common/DynamicFormModal";
@@ -43,8 +45,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  exportSuperAdminRows,
+  fetchAllSuperAdminRows,
+} from "@/utils/superAdminExport";
 
-import { formatDate, getValue, normalizeStatus, renderCell } from "./superAdminConfigs";
+import { formatDate, normalizeStatus, renderCell } from "./superAdminConfigs";
+
+const toDateParam = (date) => {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return undefined;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 
 const normalizeFormValue = (value, field) => {
   if (field?.type === "date" && value) {
@@ -56,98 +70,117 @@ const normalizeFormValue = (value, field) => {
 
 const mapInitialData = (item, fields = []) => {
   if (!item) return {};
-  return fields.reduce((acc, field) => {
-    acc[field.name] = normalizeFormValue(item[field.name], field);
-    return acc;
+  return fields.reduce((accumulator, field) => {
+    accumulator[field.name] = normalizeFormValue(item[field.name], field);
+    return accumulator;
   }, {});
 };
 
 const preparePayload = (payload, fields = []) => {
   const fieldMap = new Map(fields.map((field) => [field.name, field]));
-  return Object.entries(payload || {}).reduce((acc, [key, value]) => {
+  return Object.entries(payload || {}).reduce((accumulator, [key, value]) => {
     const field = fieldMap.get(key);
     if (field?.type === "number") {
-      acc[key] = Number(value || 0);
-      return acc;
+      accumulator[key] = Number(value || 0);
+      return accumulator;
     }
-    acc[key] = value === "" ? null : value;
-    return acc;
+    accumulator[key] = value === "" ? null : value;
+    return accumulator;
   }, {});
 };
 
-const buildCsv = (rows, columns) => {
-  const header = columns.map((column) => column.label).join(",");
-  const body = rows.map((row) =>
-    columns
-      .map((column) => {
-        const value = getValue(row, column.key);
-        const text = column.type === "date" ? formatDate(value) : value ?? "";
-        return `"${String(text).replace(/"/g, '""')}"`;
-      })
-      .join(",")
-  );
-  return [header, ...body].join("\n");
-};
+const createFilterState = (filters = []) => filters.reduce((result, filter) => {
+  result[filter.key] = "all";
+  return result;
+}, {});
 
 export default function SuperAdminTablePage({ config }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [filterValues, setFilterValues] = useState(() => createFilterState(config.filters));
+  const [filterOptions, setFilterOptions] = useState({});
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({});
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedRows, setSelectedRows] = useState({});
   const [selectedItem, setSelectedItem] = useState(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [dateRange, setDateRange] = useState([null, null]);
   const [startDate, endDate] = dateRange;
-  const searchTimer = useRef(null);
+  const requestSequence = useRef(0);
+
+  useEffect(() => {
+    setFilterValues(createFilterState(config.filters));
+    setSelectedRows({});
+    setPage(1);
+  }, [config.key, config.filters]);
 
   const params = useMemo(() => {
-    const query = {
-      page,
-      limit: rowsPerPage,
-    };
+    const query = { page, limit: rowsPerPage };
     if (search.trim()) query.search = search.trim();
     if (status !== "all") query.status = status;
-    if (startDate) query.startDate = startDate.toISOString();
-    if (endDate) query.endDate = endDate.toISOString();
+    if (startDate) query.startDate = toDateParam(startDate);
+    if (endDate) query.endDate = toDateParam(endDate);
+    Object.entries(filterValues).forEach(([key, value]) => {
+      if (value && value !== "all") query[key] = value;
+    });
     return query;
-  }, [page, rowsPerPage, search, status, startDate, endDate]);
+  }, [page, rowsPerPage, search, status, startDate, endDate, filterValues]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async (overrides = {}) => {
+    const requestId = ++requestSequence.current;
     try {
       setLoading(true);
-      const data = await config.getList(params);
+      const data = await config.getList({ ...params, ...overrides });
+      if (requestId !== requestSequence.current) return;
+
+      const nextPagination = data?.pagination || { page, limit: rowsPerPage, total: 0, totalPages: 1 };
+      const nextTotalPages = Math.max(1, Number(nextPagination.totalPages || 1));
+      if (page > nextTotalPages) {
+        setPage(nextTotalPages);
+        return;
+      }
+
       setRows(data?.[config.dataKey] || data?.items || []);
       setSummary(data?.summary || {});
-      setPagination(data?.pagination || { page, limit: rowsPerPage, total: 0, totalPages: 1 });
+      setPagination(nextPagination);
+      setFilterOptions(data?.filterOptions || {});
     } catch (error) {
+      if (requestId !== requestSequence.current) return;
       console.error(`Failed to load ${config.title}`, error);
       setRows([]);
       appToast.error(error?.response?.data?.message || `Failed to load ${config.title}`);
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
-  };
+  }, [config, params, page, rowsPerPage]);
 
   useEffect(() => {
-    clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(loadData, 250);
-    return () => clearTimeout(searchTimer.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params, config.key]);
+    const timer = window.setTimeout(() => loadData(), 300);
+    return () => {
+      window.clearTimeout(timer);
+      requestSequence.current += 1;
+    };
+  }, [loadData]);
 
-  const totalPages = Math.max(1, pagination.totalPages || 1);
+  useEffect(() => {
+    setSelectedRows({});
+  }, [search, status, filterValues, startDate, endDate]);
+
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
   const currentPage = Math.min(page, totalPages);
+  const selectedIds = Object.keys(selectedRows);
   const currentPageIds = rows.map((row) => row.id);
-  const allSelectedOnPage = currentPageIds.length > 0 && currentPageIds.every((id) => selectedIds.includes(id));
-  const someSelectedOnPage = currentPageIds.some((id) => selectedIds.includes(id)) && !allSelectedOnPage;
+  const allSelectedOnPage = currentPageIds.length > 0 && currentPageIds.every((id) => Boolean(selectedRows[id]));
+  const someSelectedOnPage = currentPageIds.some((id) => Boolean(selectedRows[id])) && !allSelectedOnPage;
 
   const pageItems = useMemo(() => {
     const items = [];
@@ -166,16 +199,23 @@ export default function SuperAdminTablePage({ config }) {
   }, [currentPage, totalPages]);
 
   const handleToggleAllOnPage = (checked) => {
-    if (checked) {
-      setSelectedIds((prev) => Array.from(new Set([...prev, ...currentPageIds])));
-    } else {
-      const pageSet = new Set(currentPageIds);
-      setSelectedIds((prev) => prev.filter((id) => !pageSet.has(id)));
-    }
+    setSelectedRows((previous) => {
+      const next = { ...previous };
+      rows.forEach((row) => {
+        if (checked) next[row.id] = row;
+        else delete next[row.id];
+      });
+      return next;
+    });
   };
 
-  const handleToggleRow = (id, checked) => {
-    setSelectedIds((prev) => (checked ? Array.from(new Set([...prev, id])) : prev.filter((item) => item !== id)));
+  const handleToggleRow = (row, checked) => {
+    setSelectedRows((previous) => {
+      const next = { ...previous };
+      if (checked) next[row.id] = row;
+      else delete next[row.id];
+      return next;
+    });
   };
 
   const handleSave = async (payload, mode) => {
@@ -198,12 +238,16 @@ export default function SuperAdminTablePage({ config }) {
   };
 
   const handleDelete = async (item) => {
-    if (!config.deleteItem) return;
-    if (!window.confirm(`Delete this ${config.singleTitle}?`)) return;
+    if (!config.deleteItem || !window.confirm(`Delete this ${config.singleTitle}?`)) return;
 
     try {
       setDeletingId(item.id);
       await config.deleteItem(item.id);
+      setSelectedRows((previous) => {
+        const next = { ...previous };
+        delete next[item.id];
+        return next;
+      });
       appToast.success(`${config.singleTitle} deleted successfully`);
       await loadData();
     } catch (error) {
@@ -214,20 +258,54 @@ export default function SuperAdminTablePage({ config }) {
     }
   };
 
-  const handleExport = () => {
-    if (!rows.length) {
-      appToast.warning("No rows available for export");
-      return;
+  const handleExport = async (type) => {
+    try {
+      setExporting(true);
+      const exportRows = selectedIds.length
+        ? Object.values(selectedRows)
+        : await fetchAllSuperAdminRows({
+          getList: config.getList,
+          params: { ...params, page: undefined, limit: undefined },
+          dataKey: config.dataKey,
+        });
+
+      if (!exportRows.length) {
+        appToast.warning("No rows available for export");
+        return;
+      }
+
+      exportSuperAdminRows({
+        rows: exportRows,
+        columns: config.exportColumns || config.columns,
+        fileName: config.key,
+        title: config.title,
+        type,
+      });
+      appToast.success(`${selectedIds.length ? "Selected" : "Filtered"} ${config.title.toLowerCase()} exported`);
+    } catch (error) {
+      console.error(`${config.title} export failed`, error);
+      appToast.error(error?.message || `Failed to export ${config.title}`);
+    } finally {
+      setExporting(false);
     }
-    const csv = buildCsv(rows, config.columns);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${config.key}-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
   };
+
+  const resetFilters = () => {
+    setSearch("");
+    setStatus("all");
+    setFilterValues(createFilterState(config.filters));
+    setDateRange([null, null]);
+    setPage(1);
+  };
+
+  const hasAdvancedFilters = Boolean((config.filters || []).length);
+  const hasFilters = Boolean(
+    search.trim()
+    || status !== "all"
+    || startDate
+    || endDate
+    || Object.values(filterValues).some((value) => value && value !== "all")
+  );
 
   const viewFields = config.columns.map((column) => ({
     key: column.key,
@@ -242,7 +320,15 @@ export default function SuperAdminTablePage({ config }) {
 
   return (
     <div className="space-y-4">
-      <ProductsDate startDate={startDate} endDate={endDate} onChange={setDateRange} />
+      <ProductsDate
+        startDate={startDate}
+        endDate={endDate}
+        onChange={(dates) => {
+          setDateRange(dates);
+          setPage(1);
+        }}
+        placeholder={config.datePlaceholder || "Filter by date"}
+      />
 
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-[240px] flex-1">
@@ -257,8 +343,8 @@ export default function SuperAdminTablePage({ config }) {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" onClick={loadData}>
-            <RefreshCw className="h-4 w-4" />
+          <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" onClick={() => loadData()} disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             Refresh
           </Button>
           {config.createItem && (
@@ -279,9 +365,7 @@ export default function SuperAdminTablePage({ config }) {
 
       {config.summaryCards && (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(230px,1fr))]">
-          {config.summaryCards(summary).map((card) => (
-            <StatExpenseCard key={card.title} {...card} />
-          ))}
+          {config.summaryCards(summary).map((card) => <StatExpenseCard key={card.title} {...card} />)}
         </div>
       )}
 
@@ -301,34 +385,74 @@ export default function SuperAdminTablePage({ config }) {
           </div>
 
           {config.statusOptions && (
-            <Select
-              value={status}
-              onValueChange={(value) => {
-                setStatus(value);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="w-42.5 dark:bg-slate-950">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
+            <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}>
+              <SelectTrigger className="w-42.5 dark:bg-slate-950"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
                 {config.statusOptions.map((item) => (
-                  <SelectItem key={item.value || item} value={item.value || item}>
-                    {item.label || item}
-                  </SelectItem>
+                  <SelectItem key={item.value || item} value={item.value || item}>{item.label || item}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           )}
 
-          <div className="ml-auto flex items-center gap-2">
-            <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-950" onClick={handleExport}>
-              <Download className="h-4 w-4" />
-              Export
+          {hasAdvancedFilters && (
+            <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-950" onClick={() => setShowFilters((previous) => !previous)}>
+              <Filter className="h-4 w-4" /> Filters
             </Button>
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            {hasFilters && (
+              <Button size="sm" variant="ghost" className="gap-2" onClick={resetFilters}>
+                <X className="h-4 w-4" /> Clear
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-950" disabled={exporting}>
+                  {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  {selectedIds.length ? `Export (${selectedIds.length})` : "Export"}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem onClick={() => handleExport("csv")}>CSV</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport("excel")}>Excel</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExport("pdf")}>PDF</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
+
+        {showFilters && hasAdvancedFilters && (
+          <div className="flex flex-wrap items-end gap-3 border-t border-dashed p-3">
+            {config.filters.map((filter) => {
+              const options = filter.options || filterOptions[filter.optionsKey || filter.key] || [];
+              return (
+                <div key={filter.key} className="min-w-44">
+                  <label className="mb-1 block text-xs text-muted-foreground">{filter.label}</label>
+                  <Select
+                    value={filterValues[filter.key] || "all"}
+                    onValueChange={(value) => {
+                      setFilterValues((previous) => ({ ...previous, [filter.key]: value }));
+                      setPage(1);
+                    }}
+                  >
+                    <SelectTrigger className="dark:bg-slate-950"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{filter.allLabel || `All ${filter.label}`}</SelectItem>
+                      {options.map((option) => {
+                        const value = option.value || option;
+                        const label = option.label || option;
+                        return <SelectItem key={value} value={value}>{label}</SelectItem>;
+                      })}
+                    </SelectContent>
+                  </Select>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         <div className="overflow-x-auto">
           <Table>
@@ -336,15 +460,13 @@ export default function SuperAdminTablePage({ config }) {
               <TableRow className="bg-slate-200 dark:bg-slate-800">
                 <TableHead className="w-10">
                   <Checkbox
-                    aria-label="Select all"
+                    aria-label="Select all rows on this page"
                     checked={allSelectedOnPage ? true : someSelectedOnPage ? "indeterminate" : false}
                     onCheckedChange={handleToggleAllOnPage}
                   />
                 </TableHead>
                 {config.columns.map((column) => (
-                  <TableHead key={column.key} className={column.align === "right" ? "text-right" : ""}>
-                    {column.label}
-                  </TableHead>
+                  <TableHead key={column.key} className={column.align === "right" ? "text-right" : ""}>{column.label}</TableHead>
                 ))}
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -355,16 +477,13 @@ export default function SuperAdminTablePage({ config }) {
                 <TableRow>
                   <TableCell colSpan={config.columns.length + 2} className="h-24 text-center">
                     <div className="inline-flex items-center gap-2 text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Loading {config.title.toLowerCase()}...
+                      <Loader2 className="h-4 w-4 animate-spin" /> Loading {config.title.toLowerCase()}...
                     </div>
                   </TableCell>
                 </TableRow>
               ) : rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={config.columns.length + 2} className="h-24 text-center text-muted-foreground">
-                    No records found
-                  </TableCell>
+                  <TableCell colSpan={config.columns.length + 2} className="h-24 text-center text-muted-foreground">No records found</TableCell>
                 </TableRow>
               ) : (
                 rows.map((row) => (
@@ -372,49 +491,29 @@ export default function SuperAdminTablePage({ config }) {
                     <TableCell>
                       <Checkbox
                         aria-label={`Select ${row.id}`}
-                        checked={selectedIds.includes(row.id)}
-                        onCheckedChange={(checked) => handleToggleRow(row.id, checked)}
+                        checked={Boolean(selectedRows[row.id])}
+                        onCheckedChange={(checked) => handleToggleRow(row, checked)}
                       />
                     </TableCell>
                     {config.columns.map((column) => (
-                      <TableCell key={column.key} className={column.align === "right" ? "text-right" : ""}>
-                        {renderCell(row, column)}
-                      </TableCell>
+                      <TableCell key={column.key} className={column.align === "right" ? "text-right" : ""}>{renderCell(row, column)}</TableCell>
                     ))}
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            className="gap-2"
-                            onClick={() => {
-                              setSelectedItem(row);
-                              setViewOpen(true);
-                            }}
-                          >
+                          <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setViewOpen(true); }}>
                             <Eye className="h-4 w-4" /> View
                           </DropdownMenuItem>
                           {config.updateItem && (
-                            <DropdownMenuItem
-                              className="gap-2"
-                              onClick={() => {
-                                setSelectedItem(row);
-                                setEditOpen(true);
-                              }}
-                            >
+                            <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setEditOpen(true); }}>
                               <Edit className="h-4 w-4" /> Edit
                             </DropdownMenuItem>
                           )}
                           {config.deleteItem && (
-                            <DropdownMenuItem
-                              className="gap-2 text-destructive"
-                              onClick={() => handleDelete(row)}
-                              disabled={deletingId === row.id}
-                            >
+                            <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(row)} disabled={deletingId === row.id}>
                               <Trash2 className="h-4 w-4" /> {deletingId === row.id ? "Deleting..." : "Delete"}
                             </DropdownMenuItem>
                           )}
@@ -429,50 +528,32 @@ export default function SuperAdminTablePage({ config }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
-          <div className="flex items-center text-sm text-muted-foreground">
-            <span className="p-4">Row per page:</span>
-            <Select
-              value={String(rowsPerPage)}
-              onValueChange={(value) => {
-                setRowsPerPage(Number(value));
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="ml-2 inline-flex h-8 w-[72px]">
-                <SelectValue />
-              </SelectTrigger>
+          <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+            <span>Rows per page:</span>
+            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
+              <SelectTrigger className="h-8 w-[72px]"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="25">25</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
+                {[10, 25, 50, 100].map((value) => <SelectItem key={value} value={String(value)}>{value}</SelectItem>)}
               </SelectContent>
             </Select>
+            <span>{pagination.total || 0} total</span>
           </div>
 
           <div className="flex items-center gap-1 pr-3">
-            <Button variant="ghost" size="sm" disabled={currentPage === 1} onClick={() => setPage((prev) => Math.max(1, prev - 1))}>
-              Prev
-            </Button>
-            {pageItems.map((item, index) =>
-              typeof item === "number" ? (
-                <Button
-                  key={index}
-                  className={item === currentPage ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white text-slate-800 hover:bg-gray-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"}
-                  size="sm"
-                  onClick={() => setPage(item)}
-                >
-                  {item}
-                </Button>
-              ) : (
-                <Button key={index} variant="ghost" size="sm" disabled>
-                  ...
-                </Button>
-              )
-            )}
-            <Button variant="ghost" size="sm" disabled={currentPage === totalPages} onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}>
-              Next
-            </Button>
+            <Button variant="ghost" size="sm" disabled={currentPage === 1} onClick={() => setPage((previous) => Math.max(1, previous - 1))}>Prev</Button>
+            {pageItems.map((item, index) => typeof item === "number" ? (
+              <Button
+                key={`${item}-${index}`}
+                className={item === currentPage ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-white text-slate-800 hover:bg-gray-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"}
+                size="sm"
+                onClick={() => setPage(item)}
+              >
+                {item}
+              </Button>
+            ) : (
+              <Button key={`${item}-${index}`} variant="ghost" size="sm" disabled>...</Button>
+            ))}
+            <Button variant="ghost" size="sm" disabled={currentPage === totalPages} onClick={() => setPage((previous) => Math.min(totalPages, previous + 1))}>Next</Button>
           </div>
         </div>
       </div>
