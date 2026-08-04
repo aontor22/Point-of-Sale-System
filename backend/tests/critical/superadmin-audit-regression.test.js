@@ -37,7 +37,7 @@ test("super-admin list pagination is capped and products filter control has an a
   const controller = read("backend/src/modules/superAdmin/superAdmin.controller.js");
   const products = read("src/pages/inventory/Product.jsx");
   const productsLogic = read("src/pages/inventory/logic/useProductsPage.js");
-  assert.match(controller, /Math\.min\(Math\.max\(requestedLimit, 1\), 100\)/);
+  assert.match(controller, /Math\.min\(Math\.max\(requestedLimit, 1\), MAX_PAGE_SIZE\)/);
   assert.match(products, /t\("Reset Filters"\)/);
   assert.match(products, /onClick=\{handleResetFilters\}/);
   assert.match(productsLogic, /const handleResetFilters = \(\) =>/);

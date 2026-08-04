@@ -16925,36 +16925,52 @@ const apiDocs = {
     "/super-admin/companies": {
       "get": {
         "summary": "Get company list for super admin",
-        "description": "Requires superadmin.manage permission. Returns registered companies plus summary card data.",
+        "description": "Requires superadmin.manage permission. Uses server-side pagination, search, status, plan and registration-date filters.",
         "tags": [
           "Super Admin"
         ],
         "parameters": [
           {
             "in": "query",
+            "name": "page",
+            "schema": { "type": "integer", "default": 1, "minimum": 1 },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 100 },
+            "description": "Rows per page; capped at 100"
+          },
+          {
+            "in": "query",
             "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search company, domain or owner"
+            "schema": { "type": "string" },
+            "description": "Server-side search keyword"
           },
           {
             "in": "query",
             "name": "status",
-            "schema": {
-              "type": "string",
-              "example": "Active"
-            },
-            "description": "Filter by status"
+            "schema": { "type": "string" },
+            "description": "Filter by status; use all to disable"
           },
           {
             "in": "query",
             "name": "plan",
-            "schema": {
-              "type": "string",
-              "example": "Enterprise"
-            },
-            "description": "Filter by subscription plan on UI side"
+            "schema": { "type": "string" },
+            "description": "Filter by latest subscription plan"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive start date"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive end date"
           }
         ],
         "responses": {
@@ -17252,7 +17268,7 @@ const apiDocs = {
     "/super-admin/domains": {
       "get": {
         "summary": "Get domain list",
-        "description": "Requires superadmin.manage permission. Supports search, status and date filters.",
+        "description": "Requires superadmin.manage permission. Supports server-side pagination, search, status, provider, plan, SSL and created-date filters.",
         "tags": [
           "Super Admin"
         ],
@@ -17260,55 +17276,56 @@ const apiDocs = {
           {
             "in": "query",
             "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            },
+            "schema": { "type": "integer", "default": 1, "minimum": 1 },
             "description": "Page number"
           },
           {
             "in": "query",
             "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 10
-            },
-            "description": "Rows per page"
+            "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 100 },
+            "description": "Rows per page; capped at 100"
           },
           {
             "in": "query",
             "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
+            "schema": { "type": "string" },
+            "description": "Server-side search keyword"
           },
           {
             "in": "query",
             "name": "status",
-            "schema": {
-              "type": "string",
-              "example": "Active"
-            },
-            "description": "Filter by status. Use all to disable status filter."
+            "schema": { "type": "string" },
+            "description": "Filter by status; use all to disable"
+          },
+          {
+            "in": "query",
+            "name": "provider",
+            "schema": { "type": "string" },
+            "description": "Filter by domain provider"
+          },
+          {
+            "in": "query",
+            "name": "plan",
+            "schema": { "type": "string" },
+            "description": "Filter by domain plan"
+          },
+          {
+            "in": "query",
+            "name": "sslStatus",
+            "schema": { "type": "string" },
+            "description": "Filter by SSL status"
           },
           {
             "in": "query",
             "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter from date"
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive start date"
           },
           {
             "in": "query",
             "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter to date"
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive end date"
           }
         ],
         "responses": {
@@ -17606,7 +17623,7 @@ const apiDocs = {
     "/super-admin/packages": {
       "get": {
         "summary": "Get package list",
-        "description": "Requires superadmin.manage permission. Supports search, status and date filters.",
+        "description": "Requires superadmin.manage permission. Supports server-side pagination, search, status, billing-cycle and created-date filters.",
         "tags": [
           "Super Admin"
         ],
@@ -17614,55 +17631,44 @@ const apiDocs = {
           {
             "in": "query",
             "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            },
+            "schema": { "type": "integer", "default": 1, "minimum": 1 },
             "description": "Page number"
           },
           {
             "in": "query",
             "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 10
-            },
-            "description": "Rows per page"
+            "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 100 },
+            "description": "Rows per page; capped at 100"
           },
           {
             "in": "query",
             "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
+            "schema": { "type": "string" },
+            "description": "Server-side search keyword"
           },
           {
             "in": "query",
             "name": "status",
-            "schema": {
-              "type": "string",
-              "example": "Active"
-            },
-            "description": "Filter by status. Use all to disable status filter."
+            "schema": { "type": "string" },
+            "description": "Filter by status; use all to disable"
+          },
+          {
+            "in": "query",
+            "name": "billingCycle",
+            "schema": { "type": "string" },
+            "description": "Filter by billing cycle"
           },
           {
             "in": "query",
             "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter from date"
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive start date"
           },
           {
             "in": "query",
             "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter to date"
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive end date"
           }
         ],
         "responses": {
@@ -17923,27 +17929,64 @@ const apiDocs = {
     "/super-admin/subscriptions": {
       "get": {
         "summary": "Get subscriptions dashboard data",
-        "description": "Requires superadmin.manage permission. Returns subscription rows, summary cards, plan distribution, subscription trends and revenue growth chart data.",
+        "description": "Requires superadmin.manage permission. Uses server-side pagination and search, status, plan, currency, payment-method and purchase-date filters.",
         "tags": [
           "Super Admin"
         ],
         "parameters": [
           {
             "in": "query",
+            "name": "page",
+            "schema": { "type": "integer", "default": 1, "minimum": 1 },
+            "description": "Page number"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 100 },
+            "description": "Rows per page; capped at 100"
+          },
+          {
+            "in": "query",
             "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search company or subscription on UI side"
+            "schema": { "type": "string" },
+            "description": "Server-side search keyword"
           },
           {
             "in": "query",
             "name": "status",
-            "schema": {
-              "type": "string",
-              "example": "Paid"
-            },
-            "description": "Filter by status on UI side"
+            "schema": { "type": "string" },
+            "description": "Filter by status; use all to disable"
+          },
+          {
+            "in": "query",
+            "name": "plan",
+            "schema": { "type": "string" },
+            "description": "Filter by package name"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": { "type": "string", "example": "USD" },
+            "description": "Filter by transaction currency"
+          },
+          {
+            "in": "query",
+            "name": "paymentMethod",
+            "schema": { "type": "string" },
+            "description": "Filter by payment method"
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive start date"
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive end date"
           }
         ],
         "responses": {
@@ -17979,7 +18022,7 @@ const apiDocs = {
     "/super-admin/transactions": {
       "get": {
         "summary": "Get purchase transaction list",
-        "description": "Requires superadmin.manage permission. Supports search, status and date filters.",
+        "description": "Requires superadmin.manage permission. Supports server-side pagination, search, status, package, payment-method, currency and purchase-date filters.",
         "tags": [
           "Super Admin"
         ],
@@ -17987,55 +18030,56 @@ const apiDocs = {
           {
             "in": "query",
             "name": "page",
-            "schema": {
-              "type": "integer",
-              "default": 1
-            },
+            "schema": { "type": "integer", "default": 1, "minimum": 1 },
             "description": "Page number"
           },
           {
             "in": "query",
             "name": "limit",
-            "schema": {
-              "type": "integer",
-              "default": 10
-            },
-            "description": "Rows per page"
+            "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 100 },
+            "description": "Rows per page; capped at 100"
           },
           {
             "in": "query",
             "name": "search",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Search keyword"
+            "schema": { "type": "string" },
+            "description": "Server-side search keyword"
           },
           {
             "in": "query",
             "name": "status",
-            "schema": {
-              "type": "string",
-              "example": "Active"
-            },
-            "description": "Filter by status. Use all to disable status filter."
+            "schema": { "type": "string" },
+            "description": "Filter by status; use all to disable"
+          },
+          {
+            "in": "query",
+            "name": "packageName",
+            "schema": { "type": "string" },
+            "description": "Filter by package name"
+          },
+          {
+            "in": "query",
+            "name": "paymentMethod",
+            "schema": { "type": "string" },
+            "description": "Filter by payment method"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": { "type": "string", "example": "USD" },
+            "description": "Filter by currency"
           },
           {
             "in": "query",
             "name": "startDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter from date"
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive start date"
           },
           {
             "in": "query",
             "name": "endDate",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Filter to date"
+            "schema": { "type": "string", "format": "date" },
+            "description": "Inclusive end date"
           }
         ],
         "responses": {
