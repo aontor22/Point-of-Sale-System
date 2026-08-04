@@ -65,12 +65,12 @@ The previous conditional returned `Operational` whether the gateway was configur
 ### F-05 — Reliability and dead-action fixes
 
 **Severity:** Medium  
-**Files:** `backend/src/modules/superAdmin/superAdmin.controller.js`, `src/pages/inventory/Product.jsx`
+**Files:** `backend/src/modules/superAdmin/superAdmin.controller.js`, `src/pages/inventory/Product.jsx`, `src/pages/inventory/logic/useProductsPage.js`
 
 - Super Admin generic list page size is now capped at 100 and invalid page/limit values fall back safely.
 - Empty company names are rejected during update.
 - Deleting a nonexistent activity-log row now returns 404 instead of a false success.
-- The Products page’s nonfunctional **Filters** button is now a working **Reset Filters** action.
+- The Products page’s nonfunctional **Filters** button is now a working **Reset Filters** action. Its state-reset handler is kept in `useProductsPage.js` to preserve the project’s UI/logic separation.
 
 ## 4. Verification evidence
 
@@ -224,6 +224,7 @@ Do not copy any `node_modules` from this audit environment. Configure production
 1. `src/utils/permissions.js`
 2. `src/lib/api.js`
 3. `src/pages/inventory/Product.jsx`
-4. `backend/src/modules/superAdmin/superAdmin.controller.js`
-5. `backend/tests/critical/superadmin-audit-regression.test.js` (new)
-6. `POS49_FULL_AUDIT_REPORT.md` (new)
+4. `src/pages/inventory/logic/useProductsPage.js`
+5. `backend/src/modules/superAdmin/superAdmin.controller.js`
+6. `backend/tests/critical/superadmin-audit-regression.test.js` (new)
+7. `POS49_FULL_AUDIT_REPORT.md` (new)

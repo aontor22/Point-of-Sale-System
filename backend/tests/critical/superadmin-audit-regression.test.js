@@ -36,8 +36,11 @@ test("unconfigured payment gateways are not reported as operational", () => {
 test("super-admin list pagination is capped and products filter control has an action", () => {
   const controller = read("backend/src/modules/superAdmin/superAdmin.controller.js");
   const products = read("src/pages/inventory/Product.jsx");
+  const productsLogic = read("src/pages/inventory/logic/useProductsPage.js");
   assert.match(controller, /Math\.min\(Math\.max\(requestedLimit, 1\), 100\)/);
   assert.match(products, /t\("Reset Filters"\)/);
-  assert.match(products, /setCategory\("all"\)/);
-  assert.match(products, /setBrand\("all"\)/);
+  assert.match(products, /onClick=\{handleResetFilters\}/);
+  assert.match(productsLogic, /const handleResetFilters = \(\) =>/);
+  assert.match(productsLogic, /setCategory\("all"\)/);
+  assert.match(productsLogic, /setBrand\("all"\)/);
 });
