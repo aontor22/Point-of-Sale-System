@@ -147,7 +147,11 @@ api.interceptors.response.use(
     ) {
       const maintenance = {
         message: error.response?.data?.message || "The system is under maintenance.",
-        endTime: error.response?.data?.endTime || "",
+        endTime:
+          error.response?.data?.data?.maintenanceEndTime ||
+          error.response?.data?.maintenanceEndTime ||
+          error.response?.data?.endTime ||
+          "",
       };
       window.sessionStorage.setItem(
         "zensoft:maintenance",
