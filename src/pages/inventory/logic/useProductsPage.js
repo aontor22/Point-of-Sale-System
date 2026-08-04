@@ -840,11 +840,15 @@ export function useProductsPage() {
         XLSX.writeFile(workbook, `products_page_${currentPage}.xlsx`);
     };
 
-    const handleRefresh = () => {
+    const handleResetFilters = () => {
         setSearch("");
         setCategory("all");
         setBrand("all");
         setPage(1);
+    };
+
+    const handleRefresh = () => {
+        handleResetFilters();
         fetchProducts();
         fetchDropdownData();
     };
@@ -901,6 +905,7 @@ export function useProductsPage() {
         handleExportCurrentCsv,
         handleExportCurrentPdf,
         handleExportCurrentXls,
+        handleResetFilters,
         handleRefresh,
 
         startDate,
