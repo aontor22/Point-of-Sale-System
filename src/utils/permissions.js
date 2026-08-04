@@ -29,6 +29,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
 
   "/stock": "stock.view",
   "/stock/manage": "stock.view",
+  "/stock/batches": "stock.batch",
   "/stock/adjustment": "stock.adjust",
   "/stock/transfer": "stock.transfer",
   "/stock/physical-count": "stock.count.view",
@@ -227,13 +228,12 @@ export const isSuperAdmin = (user = getStoredUser()) => {
     roleType === "SUPER_ADMIN" ||
     roleType === "SUPERADMIN" ||
     roleName === "super admin" ||
-    roleName.includes("super") ||
+    roleName === "superadmin" ||
     roleSlug === "super-admin" ||
     roleSlug === "super_admin" ||
+    roleSlug === "superadmin" ||
     permissions.includes("*") ||
-    permissions.includes("all") ||
-    permissions.includes("superadmin.manage") ||
-    permissions.includes("superadmin.view")
+    permissions.includes("all")
   );
 };
 
