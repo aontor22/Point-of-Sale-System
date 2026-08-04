@@ -429,8 +429,10 @@ const getResourceList = (resource) => async (req, res, next) => {
     await ensureSuperAdminTables();
     const config = RESOURCE_CONFIG[resource];
     const table = tableName(resource);
-    const page = Math.max(Number(req.query.page || 1), 1);
-    const limit = Math.max(Number(req.query.limit || 10), 1);
+    const requestedPage = Number.parseInt(req.query.page, 10);
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const page = Number.isFinite(requestedPage) ? Math.max(requestedPage, 1) : 1;
+    const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 10;
     const offset = (page - 1) * limit;
     const { values, whereSql } = buildWhere(req, config);
 
@@ -835,7 +837,7 @@ const hasAnyEnvValue = (keys = []) => keys.some((key) => String(process.env[key]
 const statusTone = (status) => {
   const normalized = String(status || "").trim().toLowerCase();
   if (["down", "failed", "offline", "inactive", "error"].includes(normalized)) return "danger";
-  if (["degraded", "warning", "pending", "no data"].includes(normalized)) return "warn";
+  if (["degraded", "warning", "pending", "no data", "not configured"].includes(normalized)) return "warn";
   return "ok";
 };
 
@@ -866,7 +868,7 @@ const getIntegrationStatus = () => {
     "RESEND_API_KEY",
   ]);
 
-  const paymentStatus = process.env.PAYMENT_GATEWAY_STATUS || (paymentConfigured ? "Operational" : "Operational");
+  const paymentStatus = process.env.PAYMENT_GATEWAY_STATUS || (paymentConfigured ? "Operational" : "Not Configured");
   const emailStatus = process.env.EMAIL_SERVICE_STATUS || (emailConfigured ? "Operational" : "Degraded");
 
   return {
@@ -1188,7 +1190,12 @@ const updateCompany = async (req, res, next) => {
     }
 
     const data = {};
-    if (body.name !== undefined || body.company !== undefined) data.name = String(body.name ?? body.company).trim();
+    if (body.name !== undefined || body.company !== undefined) {
+      data.name = String(body.name ?? body.company).trim();
+      if (!data.name) {
+        return res.status(400).json({ success: false, message: "Company name required" });
+      }
+    }
     if (body.email !== undefined) data.email = body.email ? String(body.email).trim() : null;
     if (body.phone !== undefined) data.phone = body.phone ? String(body.phone).trim() : null;
     if (body.domain !== undefined) data.domain = body.domain ? String(body.domain).trim() : null;
@@ -1512,6 +1519,15 @@ const getActivityLog = async (req, res, next) => {
 const deleteActivityLog = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
+    const existingRows = await prisma.$queryRawUnsafe(
+      `SELECT "id" FROM "SuperAdminActivityLog" WHERE "id" = $1 LIMIT 1`,
+      req.params.id
+    );
+
+    if (!existingRows.length) {
+      return res.status(404).json({ success: false, message: "Activity log not found" });
+    }
+
     await prisma.$executeRawUnsafe(`DELETE FROM "SuperAdminActivityLog" WHERE "id" = $1`, req.params.id);
     res.status(200).json({ success: true, message: "Activity log deleted successfully" });
   } catch (error) {
