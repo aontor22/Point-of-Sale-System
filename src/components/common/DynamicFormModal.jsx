@@ -28,12 +28,15 @@ export default function DynamicFormModal({
     initialData = {},
     fields = [],
     onSubmit,
+    submitLabel = "Save",
 }) {
     const { t } = useLanguage();
     const [formData, setFormData] = React.useState(initialData);
+    const [submitting, setSubmitting] = React.useState(false);
 
     React.useEffect(() => {
         setFormData(initialData || {});
+        if (!open) setSubmitting(false);
     }, [initialData, open]);
 
     const handleChange = (e) => {
@@ -69,13 +72,22 @@ export default function DynamicFormModal({
     };
 
     const handleSubmit = async () => {
-        if (onSubmit) {
+        if (!onSubmit || submitting) return;
+        try {
+            setSubmitting(true);
             await onSubmit(formData);
+        } finally {
+            setSubmitting(false);
         }
     };
 
+    const handleOpenChange = (nextOpen) => {
+        if (submitting) return;
+        onOpenChange(nextOpen);
+    };
+
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-lg max-h-[90vh] dark:bg-slate-900 no-scrollbar overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>{t(title)}</DialogTitle>
@@ -183,8 +195,15 @@ export default function DynamicFormModal({
                                         maxLength={field.maxLength}
                                         step={field.step}
                                         placeholder={field.placeholder ? t(field.placeholder) : ""}
+                                        autoComplete={field.autoComplete}
                                         onChange={handleChange}
                                     />
+                                )}
+
+                                {field.helperText && (
+                                    <p className="text-xs text-muted-foreground">
+                                        {t(field.helperText)}
+                                    </p>
                                 )}
                             </div>
                         );
@@ -192,11 +211,13 @@ export default function DynamicFormModal({
                 </div>
 
                 <div className="mt-4 flex justify-end gap-2">
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                    <Button variant="outline" disabled={submitting} onClick={() => handleOpenChange(false)}>
                         {t("Cancel")}
                     </Button>
 
-                    <Button onClick={handleSubmit}>{t("Save")}</Button>
+                    <Button disabled={submitting} onClick={handleSubmit}>
+                        {submitting ? t("Saving...") : t(submitLabel)}
+                    </Button>
                 </div>
             </DialogContent>
         </Dialog>

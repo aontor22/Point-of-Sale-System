@@ -13,12 +13,12 @@ export const getSuperAdminCompanies = async (params = {}) => {
 
 export const createSuperAdminCompany = async (payload) => {
   const response = await api.post("/super-admin/companies", payload);
-  return response.data.data.item;
+  return response.data.data;
 };
 
 export const updateSuperAdminCompany = async (id, payload) => {
   const response = await api.put(`/super-admin/companies/${id}`, payload);
-  return response.data.data.item;
+  return response.data.data;
 };
 
 export const deleteSuperAdminCompany = async (id) => {

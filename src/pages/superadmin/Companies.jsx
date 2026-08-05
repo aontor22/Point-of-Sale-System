@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
+import CompanyProvisioningModal from "@/components/ui/superAdmin/Company/CompanyProvisioningModal";
 import Footer from "@/components/ui/Footer";
 import ProductsDate from "@/components/ui/ProductsDate";
 import StatView from "@/components/view/companyStatView";
@@ -67,12 +68,12 @@ const toDateParam = (date) => {
   return `${year}-${month}-${day}`;
 };
 
-const companyFormFields = [
+const companyBaseFields = [
     { name: "name", label: "Company Name", required: true },
-    { name: "email", label: "Email" },
-    { name: "phone", label: "Phone" },
-    { name: "domain", label: "Domain" },
-    { name: "address", label: "Address" },
+    { name: "email", label: "Company Email", type: "email", autoComplete: "organization-email" },
+    { name: "phone", label: "Company Phone", type: "tel", autoComplete: "tel" },
+    { name: "domain", label: "Domain", placeholder: "example.com" },
+    { name: "address", label: "Address", autoComplete: "street-address" },
     {
         name: "status",
         label: "Status",
@@ -84,11 +85,44 @@ const companyFormFields = [
     },
 ];
 
+const companyOwnerFields = [
+    { name: "ownerName", label: "Owner / Admin Full Name", required: true, autoComplete: "name" },
+    { name: "ownerEmail", label: "Owner Login Email", type: "email", required: true, autoComplete: "username" },
+    { name: "ownerPhone", label: "Owner Phone", type: "tel", autoComplete: "tel" },
+];
+
+const companyCreateFields = [
+    ...companyBaseFields,
+    ...companyOwnerFields,
+    {
+        name: "ownerPassword",
+        label: "Temporary Password",
+        type: "password",
+        autoComplete: "new-password",
+        helperText: "Leave blank to generate a secure temporary password.",
+    },
+];
+
+const companyEditFields = [
+    ...companyBaseFields,
+    ...companyOwnerFields,
+    {
+        name: "ownerPassword",
+        label: "Reset Owner Password",
+        type: "password",
+        autoComplete: "new-password",
+        helperText: "Leave blank to keep the current password. A password is generated when provisioning a missing owner.",
+    },
+];
+
 const companyViewFields = [
     { key: "company", label: "Company" },
     { key: "email", label: "Email" },
     { key: "phone", label: "Phone" },
     { key: "owner", label: "Owner" },
+    { key: "ownerEmail", label: "Owner Login Email" },
+    { key: "ownerUserNo", label: "Owner User No" },
+    { key: "ownerStatus", label: "Owner Status" },
     { key: "domain", label: "Domain" },
     { key: "subscription", label: "Subscription" },
     { key: "status", label: "Status" },
@@ -103,6 +137,9 @@ const companyExportColumns = [
     { key: "company", label: "Company" },
     { key: "email", label: "Email" },
     { key: "owner", label: "Owner" },
+    { key: "ownerEmail", label: "Owner Login Email" },
+    { key: "ownerUserNo", label: "Owner User No" },
+    { key: "ownerStatus", label: "Owner Status" },
     { key: "domain", label: "Domain" },
     { key: "subscription", label: "Subscription" },
     { key: "status", label: "Status" },
@@ -119,16 +156,26 @@ const emptyCompany = {
     domain: "",
     address: "",
     status: "Active",
+    ownerName: "",
+    ownerEmail: "",
+    ownerPhone: "",
+    ownerPassword: "",
 };
 
 const mapCompanyInitialData = (row) => ({
     name: row?.name || row?.company || "",
-    email: row?.email === "-" ? "" : row?.email || "",
+    email: row?.companyEmail || "",
     phone: row?.phone || "",
     domain: row?.domain === "-" ? "" : row?.domain || "",
     address: row?.address || "",
     status: row?.status || "Active",
+    ownerName: row?.ownerProvisioned ? row?.owner || "" : "",
+    ownerEmail: row?.ownerEmail || "",
+    ownerPhone: row?.ownerPhone || "",
+    ownerPassword: "",
 });
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Companies = () => {
     const [search, setSearch] = useState("");
@@ -151,6 +198,7 @@ const Companies = () => {
     const [editOpen, setEditOpen] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
     const [showMoreFilters, setShowMoreFilters] = useState(false);
+    const [provisioningDetails, setProvisioningDetails] = useState(null);
     const requestSequence = useRef(0);
 
     const queryParams = useMemo(() => {
@@ -247,22 +295,81 @@ const Companies = () => {
     };
 
     const handleSaveCompany = async (payload, mode) => {
-        const requestPayload = { ...payload, name: String(payload?.name || "").trim() };
+        const requestPayload = {
+            ...payload,
+            name: String(payload?.name || "").trim(),
+            email: String(payload?.email || "").trim(),
+            phone: String(payload?.phone || "").trim(),
+            domain: String(payload?.domain || "").trim(),
+            address: String(payload?.address || "").trim(),
+            ownerName: String(payload?.ownerName || "").trim(),
+            ownerEmail: String(payload?.ownerEmail || "").trim().toLowerCase(),
+            ownerPhone: String(payload?.ownerPhone || "").trim(),
+            ownerPassword: String(payload?.ownerPassword || ""),
+        };
+
         if (!requestPayload.name) {
             appToast.error("Company name is required");
             return;
         }
+        if (!requestPayload.ownerName) {
+            appToast.error("Owner full name is required");
+            return;
+        }
+        if (!EMAIL_PATTERN.test(requestPayload.ownerEmail)) {
+            appToast.error("A valid owner login email is required");
+            return;
+        }
+        if (requestPayload.email && !EMAIL_PATTERN.test(requestPayload.email)) {
+            appToast.error("Company email must be valid");
+            return;
+        }
+
+        if (mode === "edit" && selectedItem?.ownerProvisioned) {
+            const initialOwner = mapCompanyInitialData(selectedItem);
+            const ownerChanged =
+                requestPayload.ownerName !== initialOwner.ownerName ||
+                requestPayload.ownerEmail !== initialOwner.ownerEmail ||
+                requestPayload.ownerPhone !== initialOwner.ownerPhone ||
+                Boolean(requestPayload.ownerPassword);
+
+            if (!ownerChanged) {
+                delete requestPayload.ownerName;
+                delete requestPayload.ownerEmail;
+                delete requestPayload.ownerPhone;
+                delete requestPayload.ownerPassword;
+            }
+        }
 
         try {
+            const result = mode === "add"
+                ? await createSuperAdminCompany(requestPayload)
+                : await updateSuperAdminCompany(selectedItem.id, requestPayload);
+            const provisioning = result?.provisioning;
+
             if (mode === "add") {
-                await createSuperAdminCompany(requestPayload);
                 setAddOpen(false);
-                appToast.success("Company created successfully");
+                appToast.success("Company and owner admin created successfully");
             } else {
-                await updateSuperAdminCompany(selectedItem.id, requestPayload);
                 setEditOpen(false);
-                appToast.success("Company updated successfully");
+                appToast.success(
+                    provisioning
+                        ? "Company and owner admin updated successfully"
+                        : "Company updated successfully"
+                );
             }
+
+
+            const temporaryPassword = provisioning?.temporaryPassword || requestPayload.ownerPassword || "";
+            if (provisioning?.owner && temporaryPassword) {
+                setProvisioningDetails({
+                    companyName: result?.item?.company || requestPayload.name,
+                    owner: provisioning.owner,
+                    temporaryPassword,
+                    passwordGenerated: Boolean(provisioning.passwordGenerated),
+                });
+            }
+
             await loadCompanies();
         } catch (error) {
             console.error("Company save failed", error);
@@ -473,7 +580,12 @@ const Companies = () => {
                                             <div className="flex flex-col"><span className="font-medium">{row.company}</span><span className="text-xs text-muted-foreground">{row.email}</span></div>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="font-medium">{row.owner}</TableCell>
+                                    <TableCell>
+                                        <div className="flex flex-col">
+                                            <span className="font-medium">{row.owner}</span>
+                                            <span className="text-xs text-muted-foreground">{row.ownerEmail || "No owner login"}</span>
+                                        </div>
+                                    </TableCell>
                                     <TableCell className="font-semibold text-blue-500">{row.domain}</TableCell>
                                     <TableCell><span className="inline-flex min-w-20 justify-center rounded-full bg-slate-200 px-3 py-1 text-xs font-medium text-slate-700">{row.subscription}</span></TableCell>
                                     <TableCell className="text-center"><span className={`inline-flex min-w-20 justify-center rounded-full px-3 py-1 text-xs font-medium ${row.status === "Active" ? "bg-emerald-100 text-emerald-600" : "bg-red-100 text-red-600"}`}>{row.status}</span></TableCell>
@@ -520,8 +632,31 @@ const Companies = () => {
             <Footer />
 
             <DynamicViewModal open={viewOpen} onOpenChange={setViewOpen} title="Company details" description="Quick view of selected company." data={selectedItem} fields={companyViewFields} />
-            <DynamicFormModal open={addOpen} onOpenChange={setAddOpen} title="Add Company" description="Create a new company record." initialData={emptyCompany} fields={companyFormFields} onSubmit={(payload) => handleSaveCompany(payload, "add")} />
-            <DynamicFormModal open={editOpen} onOpenChange={setEditOpen} title="Edit Company" description="Update selected company information." initialData={mapCompanyInitialData(selectedItem)} fields={companyFormFields} onSubmit={(payload) => handleSaveCompany(payload, "edit")} />
+            <DynamicFormModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                title="Add Company"
+                description="Create the tenant company and its login-ready Admin account in one transaction."
+                initialData={emptyCompany}
+                fields={companyCreateFields}
+                submitLabel="Create Company"
+                onSubmit={(payload) => handleSaveCompany(payload, "add")}
+            />
+            <DynamicFormModal
+                open={editOpen}
+                onOpenChange={setEditOpen}
+                title="Edit Company"
+                description="Update company details, owner login information or reset the owner password."
+                initialData={mapCompanyInitialData(selectedItem)}
+                fields={companyEditFields}
+                submitLabel="Update Company"
+                onSubmit={(payload) => handleSaveCompany(payload, "edit")}
+            />
+            <CompanyProvisioningModal
+                open={Boolean(provisioningDetails)}
+                onOpenChange={(open) => { if (!open) setProvisioningDetails(null); }}
+                data={provisioningDetails}
+            />
         </div>
     );
 };
