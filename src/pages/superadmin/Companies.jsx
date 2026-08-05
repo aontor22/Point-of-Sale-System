@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import CompanyProvisioningModal from "@/components/ui/superAdmin/Company/CompanyProvisioningModal";
+import CompanyLifecycleModal from "@/components/ui/superAdmin/Company/CompanyLifecycleModal";
 import Footer from "@/components/ui/Footer";
 import ProductsDate from "@/components/ui/ProductsDate";
 import StatView from "@/components/view/companyStatView";
@@ -11,7 +12,10 @@ import {
     createSuperAdminCompany,
     deleteSuperAdminCompany,
     getSuperAdminCompanies,
+    resetSuperAdminCompanyOwnerPassword,
+    transferSuperAdminCompanyOwnership,
     updateSuperAdminCompany,
+    updateSuperAdminCompanyLifecycle,
 } from "@/services/superAdminService";
 import {
     exportSuperAdminRows,
@@ -26,12 +30,16 @@ import {
     Loader2,
     Edit,
     Eye,
-    Trash2,
     Plus,
     Building2,
     Users,
     DollarSign,
     X,
+    Archive,
+    KeyRound,
+    PauseCircle,
+    PlayCircle,
+    UserRoundCog,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -68,22 +76,23 @@ const toDateParam = (date) => {
   return `${year}-${month}-${day}`;
 };
 
-const companyBaseFields = [
+const companyDetailsFields = [
     { name: "name", label: "Company Name", required: true },
     { name: "email", label: "Company Email", type: "email", autoComplete: "organization-email" },
     { name: "phone", label: "Company Phone", type: "tel", autoComplete: "tel" },
     { name: "domain", label: "Domain", placeholder: "example.com" },
     { name: "address", label: "Address", autoComplete: "street-address" },
-    {
-        name: "status",
-        label: "Status",
-        type: "select",
-        options: [
-            { label: "Active", value: "Active" },
-            { label: "Suspended", value: "Suspended" },
-        ],
-    },
 ];
+
+const companyStatusField = {
+    name: "status",
+    label: "Initial Status",
+    type: "select",
+    options: [
+        { label: "Active", value: "Active" },
+        { label: "Suspended", value: "Suspended" },
+    ],
+};
 
 const companyOwnerFields = [
     { name: "ownerName", label: "Owner / Admin Full Name", required: true, autoComplete: "name" },
@@ -92,7 +101,8 @@ const companyOwnerFields = [
 ];
 
 const companyCreateFields = [
-    ...companyBaseFields,
+    ...companyDetailsFields,
+    companyStatusField,
     ...companyOwnerFields,
     {
         name: "ownerPassword",
@@ -104,14 +114,44 @@ const companyCreateFields = [
 ];
 
 const companyEditFields = [
-    ...companyBaseFields,
+    ...companyDetailsFields,
     ...companyOwnerFields,
     {
         name: "ownerPassword",
         label: "Reset Owner Password",
         type: "password",
         autoComplete: "new-password",
-        helperText: "Leave blank to keep the current password. A password is generated when provisioning a missing owner.",
+        helperText: "Leave blank to keep the current password. Lifecycle actions are managed separately so session revocation is always enforced.",
+    },
+];
+
+const ownerPasswordResetFields = [
+    {
+        name: "ownerPassword",
+        label: "New Temporary Password",
+        type: "password",
+        autoComplete: "new-password",
+        helperText: "Leave blank to generate a secure temporary password. All current owner sessions will be revoked.",
+    },
+];
+
+const ownershipTransferFields = [
+    {
+        name: "newOwnerEmail",
+        label: "New Owner Login Email",
+        type: "email",
+        required: true,
+        autoComplete: "username",
+        helperText: "An existing active user in this company will be promoted. For a new user, also provide the full name.",
+    },
+    { name: "newOwnerName", label: "New Owner Full Name", autoComplete: "name" },
+    { name: "newOwnerPhone", label: "New Owner Phone", type: "tel", autoComplete: "tel" },
+    {
+        name: "newOwnerPassword",
+        label: "Temporary Password",
+        type: "password",
+        autoComplete: "new-password",
+        helperText: "Optional for an existing user. Leave blank to generate one when creating a new owner account.",
     },
 ];
 
@@ -196,9 +236,12 @@ const Companies = () => {
     const [viewOpen, setViewOpen] = useState(false);
     const [addOpen, setAddOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
-    const [deletingId, setDeletingId] = useState(null);
     const [showMoreFilters, setShowMoreFilters] = useState(false);
     const [provisioningDetails, setProvisioningDetails] = useState(null);
+    const [lifecycleDialog, setLifecycleDialog] = useState({ open: false, action: "suspend", company: null });
+    const [lifecycleLoading, setLifecycleLoading] = useState(false);
+    const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
+    const [transferOwnerOpen, setTransferOwnerOpen] = useState(false);
     const requestSequence = useRef(0);
 
     const queryParams = useMemo(() => {
@@ -308,6 +351,10 @@ const Companies = () => {
             ownerPassword: String(payload?.ownerPassword || ""),
         };
 
+        if (mode === "edit") {
+            delete requestPayload.status;
+        }
+
         if (!requestPayload.name) {
             appToast.error("Company name is required");
             return;
@@ -363,10 +410,12 @@ const Companies = () => {
             const temporaryPassword = provisioning?.temporaryPassword || requestPayload.ownerPassword || "";
             if (provisioning?.owner && temporaryPassword) {
                 setProvisioningDetails({
+                    operation: "provisioning",
                     companyName: result?.item?.company || requestPayload.name,
                     owner: provisioning.owner,
                     temporaryPassword,
                     passwordGenerated: Boolean(provisioning.passwordGenerated),
+                    sessionRevoked: Boolean(provisioning.sessionRevoked),
                 });
             }
 
@@ -377,23 +426,107 @@ const Companies = () => {
         }
     };
 
-    const handleDeleteCompany = async (row) => {
-        if (!window.confirm("Delete this company?")) return;
+    const openLifecycleDialog = (row, action) => {
+        setLifecycleDialog({ open: true, action, company: row });
+    };
+
+    const handleLifecycleConfirm = async () => {
+        const company = lifecycleDialog.company;
+        const action = lifecycleDialog.action;
+        if (!company?.id || lifecycleLoading) return;
+
         try {
-            setDeletingId(row.id);
-            await deleteSuperAdminCompany(row.id);
-            setSelectedRows((previous) => {
-                const next = { ...previous };
-                delete next[row.id];
-                return next;
-            });
-            appToast.success("Company deleted successfully");
+            setLifecycleLoading(true);
+            if (action === "archive") {
+                await deleteSuperAdminCompany(company.id);
+                setSelectedRows((previous) => {
+                    const next = { ...previous };
+                    delete next[company.id];
+                    return next;
+                });
+                appToast.success("Company archived successfully");
+            } else {
+                await updateSuperAdminCompanyLifecycle(company.id, action);
+                appToast.success(
+                    action === "reactivate"
+                        ? "Company reactivated successfully"
+                        : "Company suspended successfully"
+                );
+            }
+
+            setLifecycleDialog({ open: false, action: "suspend", company: null });
             await loadCompanies();
         } catch (error) {
-            console.error("Company delete failed", error);
-            appToast.error(error?.response?.data?.message || "Failed to delete company");
+            console.error("Company lifecycle action failed", error);
+            appToast.error(error?.response?.data?.message || "Failed to update company lifecycle");
         } finally {
-            setDeletingId(null);
+            setLifecycleLoading(false);
+        }
+    };
+
+    const handleResetOwnerPassword = async (payload) => {
+        if (!selectedItem?.id) return;
+        try {
+            const result = await resetSuperAdminCompanyOwnerPassword(selectedItem.id, {
+                ownerPassword: String(payload?.ownerPassword || ""),
+            });
+            setResetPasswordOpen(false);
+            const provisioning = result?.provisioning;
+            if (provisioning?.owner) {
+                setProvisioningDetails({
+                    operation: "password-reset",
+                    companyName: selectedItem.company,
+                    owner: provisioning.owner,
+                    temporaryPassword: provisioning.temporaryPassword || "",
+                    passwordGenerated: Boolean(provisioning.passwordGenerated),
+                    sessionRevoked: true,
+                });
+            }
+            appToast.success("Owner password reset and sessions revoked");
+            await loadCompanies();
+        } catch (error) {
+            console.error("Owner password reset failed", error);
+            appToast.error(error?.response?.data?.message || "Failed to reset owner password");
+        }
+    };
+
+    const handleTransferOwnership = async (payload) => {
+        if (!selectedItem?.id) return;
+        const requestPayload = {
+            newOwnerEmail: String(payload?.newOwnerEmail || "").trim().toLowerCase(),
+            newOwnerName: String(payload?.newOwnerName || "").trim(),
+            newOwnerPhone: String(payload?.newOwnerPhone || "").trim(),
+            newOwnerPassword: String(payload?.newOwnerPassword || ""),
+        };
+
+        if (!EMAIL_PATTERN.test(requestPayload.newOwnerEmail)) {
+            appToast.error("A valid new owner login email is required");
+            return;
+        }
+        if (requestPayload.newOwnerEmail === String(selectedItem.ownerEmail || "").toLowerCase()) {
+            appToast.error("This user is already the company owner");
+            return;
+        }
+
+        try {
+            const result = await transferSuperAdminCompanyOwnership(selectedItem.id, requestPayload);
+            setTransferOwnerOpen(false);
+            const provisioning = result?.provisioning;
+            if (provisioning?.owner) {
+                setProvisioningDetails({
+                    operation: "ownership-transfer",
+                    companyName: selectedItem.company,
+                    owner: provisioning.owner,
+                    temporaryPassword: provisioning.temporaryPassword || "",
+                    passwordGenerated: Boolean(provisioning.passwordGenerated),
+                    sessionRevoked: true,
+                });
+            }
+            appToast.success("Company ownership transferred successfully");
+            await loadCompanies();
+        } catch (error) {
+            console.error("Ownership transfer failed", error);
+            appToast.error(error?.response?.data?.message || "Failed to transfer company ownership");
         }
     };
 
@@ -598,8 +731,15 @@ const Companies = () => {
                                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setViewOpen(true); }}><Eye className="h-4 w-4" /> View</DropdownMenuItem>
-                                                <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setEditOpen(true); }}><Edit className="h-4 w-4" /> Edit</DropdownMenuItem>
-                                                <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDeleteCompany(row)} disabled={deletingId === row.id}><Trash2 className="h-4 w-4" />{deletingId === row.id ? "Deleting..." : "Delete"}</DropdownMenuItem>
+                                                <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setEditOpen(true); }}><Edit className="h-4 w-4" /> Edit Details</DropdownMenuItem>
+                                                <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setResetPasswordOpen(true); }} disabled={!row.ownerProvisioned}><KeyRound className="h-4 w-4" /> Reset Owner Password</DropdownMenuItem>
+                                                <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setTransferOwnerOpen(true); }}><UserRoundCog className="h-4 w-4" /> Transfer Ownership</DropdownMenuItem>
+                                                {row.status === "Active" ? (
+                                                    <DropdownMenuItem className="gap-2 text-amber-700 focus:text-amber-700" onClick={() => openLifecycleDialog(row, "suspend")}><PauseCircle className="h-4 w-4" /> Suspend Company</DropdownMenuItem>
+                                                ) : (
+                                                    <DropdownMenuItem className="gap-2 text-emerald-700 focus:text-emerald-700" onClick={() => openLifecycleDialog(row, "reactivate")}><PlayCircle className="h-4 w-4" /> Reactivate Company</DropdownMenuItem>
+                                                )}
+                                                <DropdownMenuItem className="gap-2 text-destructive" onClick={() => openLifecycleDialog(row, "archive")}><Archive className="h-4 w-4" /> Archive Company</DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -646,11 +786,41 @@ const Companies = () => {
                 open={editOpen}
                 onOpenChange={setEditOpen}
                 title="Edit Company"
-                description="Update company details, owner login information or reset the owner password."
+                description="Update company and designated owner details. Use the separate lifecycle actions for suspension or reactivation."
                 initialData={mapCompanyInitialData(selectedItem)}
                 fields={companyEditFields}
                 submitLabel="Update Company"
                 onSubmit={(payload) => handleSaveCompany(payload, "edit")}
+            />
+            <DynamicFormModal
+                open={resetPasswordOpen}
+                onOpenChange={setResetPasswordOpen}
+                title="Reset Owner Password"
+                description={`Reset the designated owner password for ${selectedItem?.company || "this company"}. Existing owner sessions will be revoked immediately.`}
+                initialData={{ ownerPassword: "" }}
+                fields={ownerPasswordResetFields}
+                submitLabel="Reset Password"
+                onSubmit={handleResetOwnerPassword}
+            />
+            <DynamicFormModal
+                open={transferOwnerOpen}
+                onOpenChange={setTransferOwnerOpen}
+                title="Transfer Company Ownership"
+                description={`Assign a different active company user—or create a new Admin account—as the designated owner of ${selectedItem?.company || "this company"}.`}
+                initialData={{ newOwnerEmail: "", newOwnerName: "", newOwnerPhone: "", newOwnerPassword: "" }}
+                fields={ownershipTransferFields}
+                submitLabel="Transfer Ownership"
+                onSubmit={handleTransferOwnership}
+            />
+            <CompanyLifecycleModal
+                open={lifecycleDialog.open}
+                onOpenChange={(open) => {
+                    if (!open) setLifecycleDialog({ open: false, action: "suspend", company: null });
+                }}
+                action={lifecycleDialog.action}
+                company={lifecycleDialog.company}
+                loading={lifecycleLoading}
+                onConfirm={handleLifecycleConfirm}
             />
             <CompanyProvisioningModal
                 open={Boolean(provisioningDetails)}

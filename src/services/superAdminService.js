@@ -21,6 +21,21 @@ export const updateSuperAdminCompany = async (id, payload) => {
   return response.data.data;
 };
 
+export const updateSuperAdminCompanyLifecycle = async (id, action) => {
+  const response = await api.patch(`/super-admin/companies/${id}/lifecycle`, { action });
+  return response.data.data;
+};
+
+export const resetSuperAdminCompanyOwnerPassword = async (id, payload = {}) => {
+  const response = await api.post(`/super-admin/companies/${id}/owner/reset-password`, payload);
+  return response.data.data;
+};
+
+export const transferSuperAdminCompanyOwnership = async (id, payload) => {
+  const response = await api.put(`/super-admin/companies/${id}/owner`, payload);
+  return response.data.data;
+};
+
 export const deleteSuperAdminCompany = async (id) => {
   const response = await api.delete(`/super-admin/companies/${id}`);
   return response.data;

@@ -90,6 +90,17 @@ const CompanyProvisioningModal = ({ open, onOpenChange, data }) => {
   if (!data) return null;
 
   const owner = data.owner || {};
+  const operation = data.operation || "provisioning";
+  const heading = operation === "password-reset"
+    ? "Owner password reset"
+    : operation === "ownership-transfer"
+      ? "Ownership transferred"
+      : "Tenant admin ready";
+  const description = operation === "password-reset"
+    ? "The designated owner password was changed and all previous owner sessions were revoked."
+    : operation === "ownership-transfer"
+      ? "The designated company owner was updated successfully. Previous ownership sessions were revoked."
+      : "The company and its login-ready Admin account were provisioned successfully.";
   const credentialsText = [
     `Company: ${data.companyName || "-"}`,
     `Owner: ${owner.fullName || "-"}`,
@@ -116,21 +127,25 @@ const CompanyProvisioningModal = ({ open, onOpenChange, data }) => {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-            Tenant admin ready
+            {heading}
           </DialogTitle>
-          <DialogDescription>
-            The company and its login-ready Admin account were provisioned successfully.
-          </DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-100">
-          <div className="flex items-start gap-2">
-            <KeyRound className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              Save the temporary password now. It is returned only during this successful provisioning response and is never stored as plain text.
-            </p>
+        {data.temporaryPassword ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-100">
+            <div className="flex items-start gap-2">
+              <KeyRound className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>
+                Save the temporary password now. It is returned only in this successful response and is never stored as plain text.
+              </p>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-900/70 dark:bg-blue-950/40 dark:text-blue-100">
+            No new password was issued. The selected existing account keeps its current password.
+          </div>
+        )}
 
         <div className="space-y-3">
           <ValueRow label="Company" value={data.companyName} />
@@ -144,7 +159,7 @@ const CompanyProvisioningModal = ({ open, onOpenChange, data }) => {
 
         <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
           <ShieldCheck className="h-4 w-4 shrink-0" />
-          The account has the company Admin role and cannot access Super Admin permissions.
+          The account has the company Admin role and cannot access Super Admin permissions.{data.sessionRevoked ? " Previous affected sessions were revoked." : ""}
         </div>
 
         <div className="flex justify-end gap-2">
