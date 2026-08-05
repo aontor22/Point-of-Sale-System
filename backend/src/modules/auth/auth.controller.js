@@ -21,6 +21,7 @@ const createToken = (user) => {
       companyId: user.companyId,
       roleId: user.roleId,
       roleType: user.roleType,
+      authVersion: Number(user.authVersion || 0),
     },
     process.env.JWT_SECRET,
     {

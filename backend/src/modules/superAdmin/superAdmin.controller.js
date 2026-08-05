@@ -5,6 +5,7 @@ const {
   getSecurityPolicy,
   validatePasswordAgainstPolicy,
 } = require("../../utils/settingsPolicy");
+const { createAuditLog } = require("../../utils/auditLog");
 
 let tablesReady = false;
 
@@ -196,6 +197,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const COMPANY_OWNER_SELECT = {
   id: true,
+  companyId: true,
   userNo: true,
   fullName: true,
   email: true,
@@ -207,6 +209,7 @@ const COMPANY_OWNER_SELECT = {
 };
 
 const COMPANY_WITH_OWNER_INCLUDE = {
+  owner: { select: COMPANY_OWNER_SELECT },
   users: {
     where: { roleType: "ADMIN" },
     orderBy: { createdAt: "asc" },
@@ -357,6 +360,31 @@ const generateCompanyUserNo = async (tx, companyId) => {
   return `USR-${String(highestSequence + 1).padStart(4, "0")}`;
 };
 
+const findCompanyOwner = async (tx, companyId, ownerUserId = null) => {
+  if (ownerUserId) {
+    const designatedOwner = await tx.user.findFirst({
+      where: { id: ownerUserId, companyId },
+      select: COMPANY_OWNER_SELECT,
+    });
+    if (designatedOwner) return designatedOwner;
+  }
+
+  const fallbackOwner = await tx.user.findFirst({
+    where: { companyId, roleType: "ADMIN" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: COMPANY_OWNER_SELECT,
+  });
+
+  if (fallbackOwner) {
+    await tx.company.update({
+      where: { id: companyId },
+      data: { ownerUserId: fallbackOwner.id },
+    });
+  }
+
+  return fallbackOwner;
+};
+
 const provisionCompanyOwner = async ({
   tx,
   companyId,
@@ -398,6 +426,15 @@ const provisionCompanyOwner = async ({
     throw createHttpError(400, "Owner password is required");
   }
 
+  const sessionContextChanged = Boolean(
+    existingOwner && (
+      hashedPassword
+      || email !== existingOwner.email
+      || existingOwner.roleId !== role.id
+      || existingOwner.roleType !== "ADMIN"
+    )
+  );
+
   const owner = existingOwner
     ? await tx.user.update({
         where: { id: existingOwner.id },
@@ -409,6 +446,7 @@ const provisionCompanyOwner = async ({
           roleType: "ADMIN",
           status: existingOwner.status,
           ...(hashedPassword ? { password: hashedPassword } : {}),
+          ...(sessionContextChanged ? { authVersion: { increment: 1 } } : {}),
         },
         select: COMPANY_OWNER_SELECT,
       })
@@ -428,11 +466,17 @@ const provisionCompanyOwner = async ({
         select: COMPANY_OWNER_SELECT,
       });
 
+  await tx.company.update({
+    where: { id: companyId },
+    data: { ownerUserId: owner.id },
+  });
+
   return {
     owner,
     temporaryPassword: passwordGenerated ? plainPassword : null,
     passwordGenerated,
     passwordChanged: Boolean(hashedPassword),
+    sessionRevoked: sessionContextChanged,
   };
 };
 
@@ -499,10 +543,14 @@ const ensureSuperAdminTables = async () => {
         t."companyId",
         t."packageId",
         t."billingCycle",
-        t."autoRenew"
+        t."autoRenew",
+        c."ownerUserId",
+        u."authVersion"
       FROM "SuperAdminPackage" p
       CROSS JOIN "SuperAdminDomain" d
       CROSS JOIN "SuperAdminPurchaseTransaction" t
+      CROSS JOIN "Company" c
+      CROSS JOIN "User" u
       LIMIT 0
     `);
     tablesReady = true;
@@ -1579,7 +1627,7 @@ const buildCompanyListWhere = (query = {}) => {
 
 const formatCompanyForSuperAdmin = (company, latestTransactions = new Map(), revenueByCompany = new Map()) => {
   const users = company.users || [];
-  const owner = users[0] || null;
+  const owner = company.owner || users[0] || null;
   const latest = latestTransactions.get(company.id);
 
   return {
@@ -1810,13 +1858,19 @@ const createCompany = async (req, res, next) => {
       passwordChanged: result.provisioning.passwordChanged,
     };
 
-    await createActivityLog(
+    await writeCompanySecurityAudit({
       req,
-      "Super Admin Company",
-      "Create",
-      "Company and owner created",
-      `Company ${item.company} and tenant admin ${provisioning.owner.email} created successfully`
-    );
+      companyId: item.id,
+      action: "Create",
+      title: "Company and owner created",
+      description: `Company ${item.company} and tenant admin ${provisioning.owner.email} created successfully`,
+      statusCode: 201,
+      metadata: {
+        ownerId: provisioning.owner.id,
+        ownerEmail: provisioning.owner.email,
+        companyStatus: item.status,
+      },
+    });
 
     res.status(201).json({
       success: true,
@@ -1828,16 +1882,84 @@ const createCompany = async (req, res, next) => {
   }
 };
 
+const getManagedCompany = async (client, companyId) => {
+  const company = await client.company.findUnique({ where: { id: companyId } });
+  const deletedRows = await client.$queryRawUnsafe(
+    `SELECT "companyId" FROM "SuperAdminDeletedCompany" WHERE "companyId" = $1 LIMIT 1`,
+    companyId
+  );
+
+  if (!company || deletedRows.length) {
+    throw createHttpError(404, "Company not found");
+  }
+
+  return company;
+};
+
+const revokeCompanySessions = async (tx, companyId) => {
+  return tx.user.updateMany({
+    where: { companyId },
+    data: { authVersion: { increment: 1 } },
+  });
+};
+
+const writeCompanySecurityAudit = async ({
+  req,
+  companyId,
+  action,
+  title,
+  description,
+  metadata = {},
+  statusCode = 200,
+}) => {
+  await Promise.all([
+    createActivityLog(
+      req,
+      "Super Admin Company",
+      action,
+      title,
+      description
+    ),
+    createAuditLog({
+      req,
+      companyId,
+      module: "Super Admin Company",
+      action,
+      status: "SUCCESS",
+      statusCode,
+      entityType: "company",
+      entityId: companyId,
+      description,
+      metadata,
+      trackingKind: "data",
+      requiredForSecurity: true,
+    }),
+  ]);
+};
+
+const formatOwnerProvisioning = (provisioning) => provisioning
+  ? {
+      owner: {
+        id: provisioning.owner.id,
+        fullName: provisioning.owner.fullName,
+        email: provisioning.owner.email,
+        phone: provisioning.owner.phone,
+        userNo: provisioning.owner.userNo,
+        roleType: provisioning.owner.roleType,
+        status: provisioning.owner.status,
+      },
+      temporaryPassword: provisioning.temporaryPassword,
+      passwordGenerated: provisioning.passwordGenerated,
+      passwordChanged: provisioning.passwordChanged,
+      sessionRevoked: Boolean(provisioning.sessionRevoked),
+    }
+  : null;
+
 const updateCompany = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
     const body = req.body || {};
-    const existing = await prisma.company.findUnique({ where: { id: req.params.id } });
-    const deletedIds = await getDeletedCompanyIds();
-
-    if (!existing || deletedIds.has(req.params.id)) {
-      throw createHttpError(404, "Company not found");
-    }
+    const existing = await getManagedCompany(prisma, req.params.id);
 
     const data = {};
     if (body.name !== undefined || body.company !== undefined) {
@@ -1856,11 +1978,11 @@ const updateCompany = async (req, res, next) => {
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      let existingOwner = await tx.user.findFirst({
-        where: { companyId: req.params.id, roleType: "ADMIN" },
-        orderBy: { createdAt: "asc" },
-        select: COMPANY_OWNER_SELECT,
-      });
+      let existingOwner = await findCompanyOwner(
+        tx,
+        req.params.id,
+        existing.ownerUserId
+      );
 
       let provisioning = null;
       if (ownerInput.hasInput) {
@@ -1880,11 +2002,18 @@ const updateCompany = async (req, res, next) => {
         existingOwner = provisioning.owner;
       }
 
+      const lifecycleChanged =
+        data.status !== undefined && data.status !== existing.status;
+
       if (Object.keys(data).length) {
         await tx.company.update({
           where: { id: req.params.id },
           data,
         });
+      }
+
+      if (lifecycleChanged) {
+        await revokeCompanySessions(tx, req.params.id);
       }
 
       if (data.name && data.name !== existing.name) {
@@ -1899,7 +2028,7 @@ const updateCompany = async (req, res, next) => {
         where: { id: req.params.id },
         include: COMPANY_WITH_OWNER_INCLUDE,
       });
-      return { company, provisioning };
+      return { company, provisioning, lifecycleChanged };
     }, { timeout: 15_000 });
 
     const [latestTransactions, revenueByCompany] = await Promise.all([
@@ -1907,30 +2036,44 @@ const updateCompany = async (req, res, next) => {
       getCompanyRevenueMap([result.company.id]),
     ]);
     const item = formatCompanyForSuperAdmin(result.company, latestTransactions, revenueByCompany);
-    const provisioning = result.provisioning
-      ? {
-          owner: {
-            id: result.provisioning.owner.id,
-            fullName: result.provisioning.owner.fullName,
-            email: result.provisioning.owner.email,
-            phone: result.provisioning.owner.phone,
-            userNo: result.provisioning.owner.userNo,
-            roleType: result.provisioning.owner.roleType,
-            status: result.provisioning.owner.status,
-          },
-          temporaryPassword: result.provisioning.temporaryPassword,
-          passwordGenerated: result.provisioning.passwordGenerated,
-          passwordChanged: result.provisioning.passwordChanged,
-        }
-      : null;
+    const provisioning = formatOwnerProvisioning(result.provisioning);
 
-    await createActivityLog(
-      req,
-      "Super Admin Company",
-      "Update",
-      "Company updated",
-      `Company ${item.company}${provisioning ? ` and tenant admin ${provisioning.owner.email}` : ""} updated successfully`
-    );
+    if (result.lifecycleChanged) {
+      await writeCompanySecurityAudit({
+        req,
+        companyId: item.id,
+        action: item.status === "Active" ? "Reactivate" : "Suspend",
+        title: `Company ${item.status.toLowerCase()}`,
+        description: `Company ${item.company} was ${item.status.toLowerCase()} and all existing tenant sessions were revoked`,
+        metadata: { status: item.status, sessionsRevoked: true },
+      });
+    }
+
+    if (provisioning) {
+      await writeCompanySecurityAudit({
+        req,
+        companyId: item.id,
+        action: "Owner Update",
+        title: "Company owner updated",
+        description: `Designated owner details for ${item.company} were updated`,
+        metadata: {
+          ownerId: provisioning.owner.id,
+          ownerEmail: provisioning.owner.email,
+          passwordChanged: Boolean(provisioning.passwordChanged),
+          sessionsRevoked: Boolean(provisioning.sessionRevoked),
+        },
+      });
+    }
+
+    if (!result.lifecycleChanged && !provisioning) {
+      await createActivityLog(
+        req,
+        "Super Admin Company",
+        "Update",
+        "Company updated",
+        `Company ${item.company} updated successfully`
+      );
+    }
 
     res.status(200).json({
       success: true,
@@ -1944,25 +2087,275 @@ const updateCompany = async (req, res, next) => {
   }
 };
 
+const updateCompanyLifecycle = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const action = String(req.body?.action || req.body?.status || "")
+      .trim()
+      .toLowerCase();
+    if (!["suspend", "suspended", "inactive", "reactivate", "active"].includes(action)) {
+      throw createHttpError(400, "action must be suspend or reactivate");
+    }
+    const desiredStatus = ["reactivate", "active"].includes(action);
+
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await getManagedCompany(tx, req.params.id);
+      if (existing.status === desiredStatus) {
+        const company = await tx.company.findUnique({
+          where: { id: req.params.id },
+          include: COMPANY_WITH_OWNER_INCLUDE,
+        });
+        return { company, changed: false };
+      }
+
+      await tx.company.update({
+        where: { id: req.params.id },
+        data: { status: desiredStatus },
+      });
+      await revokeCompanySessions(tx, req.params.id);
+
+      const company = await tx.company.findUnique({
+        where: { id: req.params.id },
+        include: COMPANY_WITH_OWNER_INCLUDE,
+      });
+      return { company, changed: true };
+    }, { timeout: 15_000 });
+
+    const [latestTransactions, revenueByCompany] = await Promise.all([
+      getLatestTransactionMap([result.company]),
+      getCompanyRevenueMap([result.company.id]),
+    ]);
+    const item = formatCompanyForSuperAdmin(result.company, latestTransactions, revenueByCompany);
+
+    if (result.changed) {
+      await writeCompanySecurityAudit({
+        req,
+        companyId: item.id,
+        action: desiredStatus ? "Reactivate" : "Suspend",
+        title: desiredStatus ? "Company reactivated" : "Company suspended",
+        description: `Company ${item.company} was ${desiredStatus ? "reactivated" : "suspended"}; all previous tenant sessions were revoked`,
+        metadata: { status: item.status, sessionsRevoked: true },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: result.changed
+        ? `Company ${desiredStatus ? "reactivated" : "suspended"} successfully`
+        : `Company is already ${desiredStatus ? "active" : "suspended"}`,
+      data: { item, company: item, changed: result.changed },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const resetCompanyOwnerPassword = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const requestedPassword = String(
+      req.body?.password ?? req.body?.ownerPassword ?? ""
+    );
+
+    const result = await prisma.$transaction(async (tx) => {
+      const company = await getManagedCompany(tx, req.params.id);
+      const owner = await findCompanyOwner(
+        tx,
+        req.params.id,
+        company.ownerUserId
+      );
+      if (!owner) throw createHttpError(404, "Company owner account not found");
+
+      const policy = await getSecurityPolicy(req.params.id, tx);
+      const plainPassword = requestedPassword || generateTemporaryPassword(policy.minimumPasswordLength);
+      const passwordError = validatePasswordAgainstPolicy(plainPassword, policy);
+      if (passwordError) throw createHttpError(400, passwordError);
+      const hashedPassword = await bcrypt.hash(plainPassword, 10);
+
+      const updatedOwner = await tx.user.update({
+        where: { id: owner.id },
+        data: {
+          password: hashedPassword,
+          authVersion: { increment: 1 },
+        },
+        select: COMPANY_OWNER_SELECT,
+      });
+
+      return {
+        company,
+        owner: updatedOwner,
+        temporaryPassword: plainPassword,
+        passwordGenerated: !requestedPassword,
+      };
+    }, { timeout: 15_000 });
+
+    await writeCompanySecurityAudit({
+      req,
+      companyId: result.company.id,
+      action: "Owner Password Reset",
+      title: "Owner password reset",
+      description: `Owner password for ${result.company.name} was reset and all owner sessions were revoked`,
+      metadata: { ownerId: result.owner.id, ownerEmail: result.owner.email, sessionsRevoked: true },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Owner password reset successfully",
+      data: {
+        provisioning: {
+          owner: result.owner,
+          temporaryPassword: result.temporaryPassword,
+          passwordGenerated: result.passwordGenerated,
+          passwordChanged: true,
+          sessionRevoked: true,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const transferCompanyOwnership = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const body = req.body || {};
+    const targetUserId = normalizeOptionalText(body.targetUserId);
+    const requestedEmail = normalizeEmail(
+      body.newOwnerEmail ?? body.ownerEmail ?? "",
+      "New owner email",
+      !targetUserId
+    );
+
+    const result = await prisma.$transaction(async (tx) => {
+      const company = await getManagedCompany(tx, req.params.id);
+      const currentOwner = await findCompanyOwner(
+        tx,
+        req.params.id,
+        company.ownerUserId
+      );
+
+      let targetUser = null;
+      if (targetUserId) {
+        targetUser = await tx.user.findUnique({
+          where: { id: targetUserId },
+          select: COMPANY_OWNER_SELECT,
+        });
+        if (!targetUser || targetUser.companyId !== req.params.id) {
+          throw createHttpError(404, "Target user was not found in this company");
+        }
+      } else if (requestedEmail) {
+        targetUser = await tx.user.findUnique({
+          where: { email: requestedEmail },
+          select: COMPANY_OWNER_SELECT,
+        });
+        if (targetUser && targetUser.companyId !== req.params.id) {
+          throw createHttpError(409, "New owner email belongs to another company");
+        }
+      }
+
+      if (targetUser?.id === currentOwner?.id) {
+        throw createHttpError(400, "This user is already the company owner");
+      }
+      if (targetUser && targetUser.status !== "ACTIVE") {
+        throw createHttpError(409, "The new owner account must be active");
+      }
+
+      const transferBody = {
+        ownerEmail: targetUser?.email || requestedEmail,
+      };
+      const transferName = normalizeOptionalText(body.newOwnerName ?? body.ownerName);
+      const transferPhone = normalizeOptionalText(body.newOwnerPhone ?? body.ownerPhone);
+      const transferPassword = String(body.newOwnerPassword ?? body.ownerPassword ?? "");
+      if (transferName) transferBody.ownerName = transferName;
+      if (transferPhone) transferBody.ownerPhone = transferPhone;
+      if (transferPassword) transferBody.ownerPassword = transferPassword;
+
+      const transferInput = getCompanyOwnerInput(transferBody, { required: !targetUser });
+
+      const provisioning = await provisionCompanyOwner({
+        tx,
+        companyId: req.params.id,
+        ownerInput: transferInput,
+        existingOwner: targetUser,
+        generatePasswordWhenMissing: !targetUser,
+      });
+
+      const sessionIds = [currentOwner?.id, provisioning.owner.id].filter(Boolean);
+      if (sessionIds.length) {
+        await tx.user.updateMany({
+          where: { id: { in: sessionIds } },
+          data: { authVersion: { increment: 1 } },
+        });
+      }
+
+      return {
+        company,
+        previousOwner: currentOwner,
+        provisioning: {
+          ...provisioning,
+          sessionRevoked: true,
+        },
+      };
+    }, { timeout: 15_000 });
+
+    const provisioning = formatOwnerProvisioning(result.provisioning);
+    await writeCompanySecurityAudit({
+      req,
+      companyId: result.company.id,
+      action: "Transfer Ownership",
+      title: "Company ownership transferred",
+      description: `Ownership of ${result.company.name} was transferred from ${result.previousOwner?.email || "unassigned"} to ${provisioning.owner.email}`,
+      metadata: {
+        previousOwnerId: result.previousOwner?.id || null,
+        newOwnerId: provisioning.owner.id,
+        sessionsRevoked: true,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Company ownership transferred successfully",
+      data: { provisioning },
+    });
+  } catch (error) {
+    next(mapCompanyProvisioningError(error));
+  }
+};
+
 const deleteCompany = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
-    const existing = await prisma.company.findUnique({ where: { id: req.params.id } });
 
-    if (!existing) {
-      return res.status(404).json({ success: false, message: "Company not found" });
-    }
+    const existing = await prisma.$transaction(async (tx) => {
+      const company = await getManagedCompany(tx, req.params.id);
+      await tx.company.update({
+        where: { id: req.params.id },
+        data: { status: false },
+      });
+      await revokeCompanySessions(tx, req.params.id);
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "SuperAdminDeletedCompany" ("companyId", "deletedById") VALUES ($1, $2)
+         ON CONFLICT ("companyId") DO UPDATE SET "deletedById" = EXCLUDED."deletedById", "deletedAt" = CURRENT_TIMESTAMP`,
+        req.params.id,
+        req.user?.id || null
+      );
+      return company;
+    }, { timeout: 15_000 });
 
-    await prisma.company.update({ where: { id: req.params.id }, data: { status: false } });
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO "SuperAdminDeletedCompany" ("companyId", "deletedById") VALUES ($1, $2)
-       ON CONFLICT ("companyId") DO UPDATE SET "deletedById" = EXCLUDED."deletedById", "deletedAt" = CURRENT_TIMESTAMP`,
-      req.params.id,
-      req.user?.id || null
-    );
-    await createActivityLog(req, "Super Admin Company", "Delete", "Company deleted", `Company ${existing.name} deleted successfully`);
+    await writeCompanySecurityAudit({
+      req,
+      companyId: existing.id,
+      action: "Archive",
+      title: "Company archived",
+      description: `Company ${existing.name} was archived; tenant data was preserved and all sessions were revoked`,
+      metadata: { archived: true, sessionsRevoked: true, dataPreserved: true },
+    });
 
-    res.status(200).json({ success: true, message: "Company deleted successfully" });
+    res.status(200).json({
+      success: true,
+      message: "Company archived successfully",
+    });
   } catch (error) {
     next(error);
   }
@@ -2465,6 +2858,9 @@ module.exports = {
   getCompanyById,
   createCompany,
   updateCompany,
+  updateCompanyLifecycle,
+  resetCompanyOwnerPassword,
+  transferCompanyOwnership,
   deleteCompany,
   getSubscriptions,
   getPackages: getResourceList("packages"),

@@ -62,7 +62,8 @@ test("company update can maintain, provision or reset the owner account transact
   const source = controller();
   const block = source.slice(source.indexOf("const updateCompany = async"), source.indexOf("const deleteCompany = async"));
   assert.match(block, /getCompanyOwnerInput\(body\)/);
-  assert.match(block, /roleType: "ADMIN"/);
+  assert.match(block, /findCompanyOwner/);
+  assert.match(block, /existing\.ownerUserId/);
   assert.match(block, /generatePasswordWhenMissing: !existingOwner/);
   assert.match(block, /Owner full name and email are required because this company has no admin account/);
   assert.match(block, /prisma\.\$transaction/);

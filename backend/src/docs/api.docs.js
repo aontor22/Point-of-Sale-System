@@ -2593,6 +2593,64 @@ const apiDocs = {
           }
         }
       },
+      "SuperAdminCompanyLifecyclePayload": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "suspend",
+              "reactivate"
+            ],
+            "description": "Changes tenant access state and revokes all existing tenant sessions."
+          }
+        }
+      },
+      "SuperAdminOwnerPasswordResetPayload": {
+        "type": "object",
+        "properties": {
+          "ownerPassword": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true,
+            "description": "Optional policy-compliant password. A secure temporary password is generated when omitted."
+          }
+        }
+      },
+      "SuperAdminOwnershipTransferPayload": {
+        "type": "object",
+        "required": [
+          "newOwnerEmail"
+        ],
+        "properties": {
+          "targetUserId": {
+            "type": "string",
+            "description": "Optional existing user ID from the same company."
+          },
+          "newOwnerEmail": {
+            "type": "string",
+            "format": "email",
+            "description": "Existing active company-user email or a new globally unique login email."
+          },
+          "newOwnerName": {
+            "type": "string",
+            "description": "Required when the email does not belong to an existing company user."
+          },
+          "newOwnerPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "newOwnerPassword": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true,
+            "description": "Optional for an existing user. Generated securely for a new user when omitted."
+          }
+        }
+      },
       "SuperAdminDomainPayload": {
         "type": "object",
         "required": [
@@ -17245,8 +17303,8 @@ const apiDocs = {
         }
       },
       "delete": {
-        "summary": "Delete company",
-        "description": "Requires superadmin.manage permission. Soft-hides the company for super admin list and marks it inactive.",
+        "summary": "Archive company",
+        "description": "Requires superadmin.manage permission. Soft-archives the company, preserves tenant data and related subscription records, blocks access and revokes every tenant session.",
         "tags": [
           "Super Admin"
         ],
@@ -17334,6 +17392,182 @@ const apiDocs = {
           },
           "403": {
             "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/super-admin/companies/{id}/lifecycle": {
+      "patch": {
+        "summary": "Suspend or reactivate a company",
+        "description": "Requires superadmin.manage permission. Changes tenant access state transactionally and increments every company user's authentication version so all existing sessions remain revoked after reactivation.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Company ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminCompanyLifecyclePayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Company lifecycle updated successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid lifecycle action",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "404": {
+            "description": "Company not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/super-admin/companies/{id}/owner/reset-password": {
+      "post": {
+        "summary": "Reset designated company owner password",
+        "description": "Requires superadmin.manage permission. Applies the company password policy, stores only a bcrypt hash and revokes every existing owner session. Generates and returns a secure one-time temporary password when omitted.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Company ID"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminOwnerPasswordResetPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Owner password reset successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Password policy validation failed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "404": {
+            "description": "Company or owner not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/super-admin/companies/{id}/owner": {
+      "put": {
+        "summary": "Transfer designated company ownership",
+        "description": "Requires superadmin.manage permission. Assigns one explicit owner, promotes an existing active same-company user or creates a login-ready Admin, prevents cross-company transfers and revokes previous and new owner sessions.",
+        "tags": [
+          "Super Admin"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Company ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminOwnershipTransferPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ownership transferred successfully",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unchanged owner",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "404": {
+            "description": "Company or target user not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Target email belongs to another company or target account is inactive",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
           }
         }
       }
