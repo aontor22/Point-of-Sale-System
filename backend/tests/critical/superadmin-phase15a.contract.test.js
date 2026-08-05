@@ -27,11 +27,12 @@ test("company and subscription filters are handled by backend queries", () => {
   assert.match(source, /pagination: \{ total, page, limit, totalPages \}/);
 });
 
-test("subscription billing and auto-renew are not inferred from plan names or payment state", () => {
+test("subscription billing and auto-renew come from persisted subscription fields", () => {
   const source = controller();
-  assert.match(source, /package_config\."billingCycle" AS "billingCycle"/);
-  assert.match(source, /billing: row\.billingCycle \|\| "Not Configured"/);
-  assert.match(source, /autoRenew: "Not Tracked"/);
+  assert.match(source, /t\."billingCycle"/);
+  assert.match(source, /billing: row\.resolvedBillingCycle \|\| row\.billingCycle \|\| "Monthly"/);
+  assert.match(source, /autoRenew: row\.autoRenew \? "Yes" : "No"/);
+  assert.match(source, /autoRenewEnabled: Boolean\(row\.autoRenew\)/);
   const subscriptionBlock = source.slice(source.indexOf("const getSubscriptions"), source.indexOf("const getSystemOverview"));
   assert.doesNotMatch(subscriptionBlock, /Enterprise.*Yearly/);
   assert.doesNotMatch(subscriptionBlock, /status.*Paid.*Yes/);

@@ -400,6 +400,7 @@ model Company {
   depreciationEntries   DepreciationEntry[]
   budgets               Budget[]
   budgetLines           BudgetLine[]
+  superAdminTransactions SuperAdminPurchaseTransaction[] @relation("SuperAdminTransactionCompany")
 }
 
 model User {
@@ -2729,7 +2730,7 @@ model PosScanSession {
 model SuperAdminPackage {
   id           String   @id
   packageName  String
-  packageCode  String?
+  packageCode  String?  @unique
   price        Decimal  @default(0) @db.Decimal(12, 2)
   billingCycle String   @default("Monthly")
   maxUsers     Int      @default(1)
@@ -2741,16 +2742,17 @@ model SuperAdminPackage {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  updatedBy User? @relation("SuperAdminPackageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedBy    User?                           @relation("SuperAdminPackageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  transactions SuperAdminPurchaseTransaction[] @relation("SuperAdminTransactionPackage")
 
   @@index([status])
-  @@index([packageCode])
 }
 
 model SuperAdminDomain {
   id          String    @id
   companyName String
-  domain      String
+  domain           String
+  normalizedDomain String?   @unique
   provider    String?
   plan        String?
   sslStatus   String    @default("Active")
@@ -2764,15 +2766,18 @@ model SuperAdminDomain {
   updatedBy User? @relation("SuperAdminDomainUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([status])
-  @@index([domain])
   @@index([renewalDate])
 }
 
 model SuperAdminPurchaseTransaction {
   id            String    @id
-  transactionNo String
+  transactionNo String    @unique
+  companyId     String?
+  packageId     String?
   companyName   String
   packageName   String
+  billingCycle  String    @default("Monthly")
+  autoRenew     Boolean   @default(false)
   paymentMethod String?
   amount        Decimal   @default(0) @db.Decimal(12, 2)
   currency      String    @default("USD")
@@ -2784,10 +2789,13 @@ model SuperAdminPurchaseTransaction {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  updatedBy User? @relation("SuperAdminTransactionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  company   Company?           @relation("SuperAdminTransactionCompany", fields: [companyId], references: [id], onDelete: SetNull)
+  package   SuperAdminPackage? @relation("SuperAdminTransactionPackage", fields: [packageId], references: [id], onDelete: SetNull)
+  updatedBy User?              @relation("SuperAdminTransactionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
+  @@index([companyId])
+  @@index([packageId])
   @@index([status])
-  @@index([transactionNo])
   @@index([purchaseDate])
 }
 
