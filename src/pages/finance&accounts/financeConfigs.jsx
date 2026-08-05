@@ -33,6 +33,7 @@ import {
   updateIncome,
   updateMoneyTransfer,
 } from "@/services/financeService";
+import { syncAccounting } from "@/services/accountingService";
 
 const currency = (value) => globalThis.__zensoftFormatMoney ? globalThis.__zensoftFormatMoney(value) : `$${Number(value || 0).toLocaleString()}`;
 
@@ -181,7 +182,9 @@ export const financeConfigs = {
     updateItem: updateMoneyTransfer,
     deleteItem: deleteMoneyTransfer,
     getOptions: getFinanceOptions,
-    statusOptions: [{ label: "Completed", value: "COMPLETED" }, { label: "Pending", value: "PENDING" }, { label: "Failed", value: "FAILED" }],
+    statusOptions: [{ label: "Completed", value: "COMPLETED" }, { label: "Pending", value: "PENDING" }],
+    canEdit: (item) => item.status === "PENDING",
+    canDelete: (item) => item.status === "PENDING",
     searchPlaceholder: "Search transfer, from account, to account",
     columns: [
       { key: "transferNo", label: "Transfer No" },
@@ -198,7 +201,7 @@ export const financeConfigs = {
       { name: "fromAccountId", label: "From Account", type: "select" },
       { name: "toAccountId", label: "To Account", type: "select" },
       { name: "amount", label: "Amount", type: "number", required: true },
-      { name: "status", label: "Status", type: "select", options: [{ label: "Completed", value: "COMPLETED" }, { label: "Pending", value: "PENDING" }, { label: "Failed", value: "FAILED" }] },
+      { name: "status", label: "Status", type: "select", options: [{ label: "Completed", value: "COMPLETED" }, { label: "Pending", value: "PENDING" }] },
       { name: "note", label: "Note" },
     ],
     initialData: { status: "COMPLETED" },
@@ -213,6 +216,8 @@ export const financeConfigs = {
     singleTitle: "Balance Sheet",
     dataKey: "items",
     getList: getBalanceSheet,
+    readOnly: true,
+    syncItem: () => syncAccounting(250),
     showStatusFilter: false,
     columns: [
       { key: "section", label: "Section" },
@@ -231,6 +236,8 @@ export const financeConfigs = {
     singleTitle: "Trial Balance",
     dataKey: "items",
     getList: getTrialBalance,
+    readOnly: true,
+    syncItem: () => syncAccounting(250),
     showStatusFilter: false,
     columns: [
       { key: "accountCode", label: "Code" },
@@ -250,6 +257,8 @@ export const financeConfigs = {
     singleTitle: "Cash Flow",
     dataKey: "items",
     getList: getCashFlow,
+    readOnly: true,
+    syncItem: () => syncAccounting(250),
     showStatusFilter: false,
     columns: [
       { key: "type", label: "Type" },
@@ -268,6 +277,8 @@ export const financeConfigs = {
     singleTitle: "Account Statement",
     dataKey: "items",
     getList: getAccountStatement,
+    readOnly: true,
+    syncItem: () => syncAccounting(250),
     showStatusFilter: false,
     searchPlaceholder: "Search statement, type, description",
     columns: [

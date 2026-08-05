@@ -1,6 +1,8 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { isAuthenticated } from "@/services/authService";
-import { getLanguagePreference, saveLanguagePreference } from "@/services/languageService";
+import { getLocalizationSettings, saveLanguagePreference } from "@/services/languageService";
+import { setLocaleSettings } from "@/utils/dateTime";
 
 const STORAGE_KEY = "zensoft_pos_language";
 
@@ -1520,14 +1522,15 @@ export function LanguageProvider({ children }) {
       try {
         setLoading(true);
         const storedCode = getStoredLanguageCode();
-        let backendLanguage = "";
+        let localization = {};
 
         if (isAuthenticated()) {
-          backendLanguage = await getLanguagePreference();
+          localization = await getLocalizationSettings();
+          setLocaleSettings(localization);
         }
 
-        if (isActive) applyLanguage(storedCode || backendLanguage || "en-BD");
-      } catch (_error) {
+        if (isActive) applyLanguage(storedCode || localization.language || "en-BD");
+      } catch {
         if (isActive) applyLanguage(getStoredLanguageCode() || selectedLanguageCode || "en-BD");
       } finally {
         if (isActive) setLoading(false);
@@ -1549,7 +1552,7 @@ export function LanguageProvider({ children }) {
       if (isAuthenticated()) {
         await saveLanguagePreference(language.settingsLabel);
       }
-    } catch (_error) {
+    } catch {
       // Keep the local selection even if the backend preference save is unavailable.
     }
 

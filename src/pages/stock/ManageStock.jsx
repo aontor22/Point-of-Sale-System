@@ -77,6 +77,12 @@ const ProductImage = ({ src, name }) => {
 };
 
 export default function ManageStock() {
+  const [options, setOptions] = useState({
+    warehouses: [],
+    stores: [],
+    categories: [],
+  });
+
   const {
     search,
     setSearch,
@@ -123,12 +129,7 @@ export default function ManageStock() {
     handleFileChange,
     handleDelete,
     deletingId,
-  } = useManageStock();
-
-  const [options, setOptions] = useState({
-    warehouses: [],
-    stores: [],
-  });
+  } = useManageStock(options);
 
   useEffect(() => {
     const loadOptions = async () => {
@@ -138,6 +139,7 @@ export default function ManageStock() {
         setOptions({
           warehouses: data.warehouses || [],
           stores: data.stores || [],
+          categories: data.categories || [],
         });
       } catch (error) {
         console.error("Failed to load manage stock filters", error);
@@ -180,8 +182,7 @@ export default function ManageStock() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".csv,.xls,.xlsx,.pdf"
-        multiple
+        accept=".csv,.xls,.xlsx"
         className="hidden"
         onChange={handleFileChange}
       />

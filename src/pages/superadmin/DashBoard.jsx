@@ -1,16 +1,17 @@
-import AdminHeader from '@/components/ui/AdminHeader'
-import Footer from '@/components/ui/Footer'
-import ProductsDate from '@/components/ui/ProductsDate'
-import { RevenueOverviewCard } from '@/components/ui/superAdmin/Dashboard/RevenueOverviewCard'
-import { SubscriptionPlansCard } from '@/components/ui/superAdmin/Dashboard/SubscriptionPlansCard'
-import { GrowthMetricsCard } from '@/components/ui/superAdmin/Dashboard/GrowthMetricsCard'
-import { RecentActivityCard } from '@/components/ui/superAdmin/Dashboard/RecentActivityCard'
-import { SystemStatusCard } from '@/components/ui/superAdmin/Dashboard/SystemStatusCard'
-import { TransactionTrendsCard } from '@/components/ui/superAdmin/Dashboard/TransactionTrendsCard'
-import StatView from '@/components/view/superStatView'
-import React, { useEffect, useState } from 'react'
-import { getSuperAdminDashboard } from '@/services/superAdminService'
-import { appToast } from '@/components/ui/AppToast'
+import AdminHeader from "@/components/ui/AdminHeader";
+import Footer from "@/components/ui/Footer";
+import { RevenueOverviewCard } from "@/components/ui/superAdmin/Dashboard/RevenueOverviewCard";
+import { SubscriptionPlansCard } from "@/components/ui/superAdmin/Dashboard/SubscriptionPlansCard";
+import { GrowthMetricsCard } from "@/components/ui/superAdmin/Dashboard/GrowthMetricsCard";
+import { RecentActivityCard } from "@/components/ui/superAdmin/Dashboard/RecentActivityCard";
+import { SystemStatusCard } from "@/components/ui/superAdmin/Dashboard/SystemStatusCard";
+import { TransactionTrendsCard } from "@/components/ui/superAdmin/Dashboard/TransactionTrendsCard";
+import StatView from "@/components/view/superStatView";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { getSuperAdminDashboard } from "@/services/superAdminService";
+import { appToast } from "@/components/ui/AppToast";
+import { Button } from "@/components/ui/button";
+import { Loader2, RefreshCw } from "lucide-react";
 
 const emptyDashboard = {
     summary: {},
@@ -20,37 +21,50 @@ const emptyDashboard = {
     growthMetrics: [],
     recentActivity: [],
     systemStatus: [],
-}
+    revenueCurrency: "USD",
+};
 
 const DashBoard = () => {
-    const [dashboardData, setDashboardData] = useState(emptyDashboard)
+    const [dashboardData, setDashboardData] = useState(emptyDashboard);
+    const [loading, setLoading] = useState(false);
+    const requestSequence = useRef(0);
+
+    const loadDashboard = useCallback(async () => {
+        const requestId = ++requestSequence.current;
+        try {
+            setLoading(true);
+            const data = await getSuperAdminDashboard();
+            if (requestId === requestSequence.current) {
+                setDashboardData({ ...emptyDashboard, ...(data || {}) });
+            }
+        } catch (error) {
+            if (requestId !== requestSequence.current) return;
+            console.error("Failed to load super admin dashboard", error);
+            appToast.error(error?.response?.data?.message || "Failed to load super admin dashboard");
+        } finally {
+            if (requestId === requestSequence.current) setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
-        let isMounted = true
-
-        const loadDashboard = async () => {
-            try {
-                const data = await getSuperAdminDashboard()
-                if (isMounted) setDashboardData({ ...emptyDashboard, ...(data || {}) })
-            } catch (error) {
-                console.error("Failed to load super admin dashboard", error)
-                appToast.error(error?.response?.data?.message || "Failed to load super admin dashboard")
-            }
-        }
-
-        loadDashboard()
-
+        loadDashboard();
         return () => {
-            isMounted = false
-        }
-    }, [])
+            requestSequence.current += 1;
+        };
+    }, [loadDashboard]);
 
-    const summary = dashboardData.summary || {}
+    const summary = dashboardData.summary || {};
+    const revenueCurrency = dashboardData.revenueCurrency || summary.revenueCurrency || "USD";
 
     return (
         <div className="space-y-6">
             <div className="w-full">
-                <ProductsDate />
+                <div className="flex justify-end">
+                    <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" onClick={loadDashboard} disabled={loading}>
+                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                        Refresh
+                    </Button>
+                </div>
                 <AdminHeader name="Super Admin" order={summary.salesToday ?? 0} />
             </div>
 
@@ -59,12 +73,10 @@ const DashBoard = () => {
                 <span className="text-slate-500">Monitor and control all system operations</span>
             </div>
 
-            <div className="space-y-4">
-                <StatView summary={summary} />
-            </div>
+            <StatView summary={summary} />
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                <RevenueOverviewCard data={dashboardData.revenueOverview} />
+                <RevenueOverviewCard data={dashboardData.revenueOverview} currencyCode={revenueCurrency} />
                 <SubscriptionPlansCard data={dashboardData.subscriptionPlans} />
             </div>
 
@@ -80,7 +92,7 @@ const DashBoard = () => {
 
             <Footer />
         </div>
-    )
-}
+    );
+};
 
-export default DashBoard
+export default DashBoard;

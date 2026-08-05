@@ -29,8 +29,10 @@ export const ROUTE_PERMISSION_BY_PATH = {
 
   "/stock": "stock.view",
   "/stock/manage": "stock.view",
+  "/stock/batches": "stock.batch",
   "/stock/adjustment": "stock.adjust",
   "/stock/transfer": "stock.transfer",
+  "/stock/physical-count": "stock.count.view",
   "/stock/alert-settings": "stock.update",
   "/reports/stock-valuation": "reports.view",
 
@@ -85,6 +87,9 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/purchases/purchases": "purchases.view",
   "/purchases/purchases-return": "purchases.view",
   "/purchases/purchases-order": "purchases.view",
+  "/purchases/landed-costs": "purchases.landed-cost.view",
+
+  "/manufacturing": "manufacturing.view",
 
   "/promo": "promo.view",
   "/promo/coupons": "promo.view",
@@ -223,13 +228,12 @@ export const isSuperAdmin = (user = getStoredUser()) => {
     roleType === "SUPER_ADMIN" ||
     roleType === "SUPERADMIN" ||
     roleName === "super admin" ||
-    roleName.includes("super") ||
+    roleName === "superadmin" ||
     roleSlug === "super-admin" ||
     roleSlug === "super_admin" ||
+    roleSlug === "superadmin" ||
     permissions.includes("*") ||
-    permissions.includes("all") ||
-    permissions.includes("superadmin.manage") ||
-    permissions.includes("superadmin.view")
+    permissions.includes("all")
   );
 };
 
@@ -382,6 +386,7 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/peoples/stores")) return "stores";
   if (value.startsWith("/peoples/warehouses")) return "warehouses";
 
+  if (value.startsWith("/manufacturing")) return "manufacturing";
   if (value.startsWith("/purchases")) return "purchases";
   if (value.startsWith("/sales/pos/pos")) return "pos";
   if (value.startsWith("/sales/pos")) return "pos";
@@ -443,6 +448,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "reports") return action === "view" ? "reports.view" : "reports.export";
   if (moduleName === "settings") return action === "view" ? "settings.view" : "settings.update";
   if (moduleName === "roles") return action === "view" ? "roles.view" : "roles.manage";
+  if (moduleName === "manufacturing") return action === "view" ? "manufacturing.view" : "manufacturing.order.manage";
 
   if (moduleName === "finance.bank") return action === "view" ? "finance.view" : "finance.bank.manage";
   if (moduleName === "finance.transfer") return action === "view" ? "finance.view" : "finance.transfer.manage";

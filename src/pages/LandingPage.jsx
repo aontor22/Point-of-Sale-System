@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BarChart3,
@@ -24,8 +24,225 @@ import {
 
 import { Button } from "@/components/ui/button";
 import zensoftLogo from '@/assets/image.png';
+import { getPublicWebsiteSettings } from "@/services/settingsService";
+import {
+  mergeRuntimeSettings,
+  toSettingBoolean,
+} from "@/utils/runtimeSettings";
+
+const DEFAULT_WEBSITE_SETTINGS = Object.freeze({
+  company: null,
+  seo: {
+    metaTitle: "Zensoft POS",
+    metaDescription: "Smart POS and inventory management system.",
+    metaKeywords: "POS, inventory, sales, purchase",
+    allowIndexing: true,
+  },
+  theme: {
+    websitePrimaryColor: "#2563eb",
+    websiteAccentColor: "#f97316",
+    homepageLayout: "Modern",
+    darkHeader: false,
+  },
+  homepage: {
+    heroTitle: "Manage your complete business operation from one secure POS platform",
+    heroSubtitle:
+      "Zensoft POS helps businesses manage sales, purchases, inventory, stores, warehouses, suppliers, customers, finance, HRM, user access, and reports through a clean enterprise-ready dashboard.",
+    primaryButtonText: "Login to Continue",
+    showDemoButton: true,
+  },
+  social: {
+    facebook: "",
+    linkedin: "",
+    youtube: "",
+    whatsapp: "",
+  },
+  footer: {
+    footerText: "2014-2025 © ZensoftPOS. All Rights Reserved",
+    footerEmail: "support@zensoftlab.com",
+    footerPhone: "+8801000000000",
+    showPoweredBy: true,
+  },
+  integrations: {
+    googleAnalytics: "",
+    facebookPixel: "",
+  },
+});
+
+const safeExternalUrl = (value) => {
+  try {
+    const url = new URL(String(value || "").trim());
+    return ["http:", "https:"].includes(url.protocol) ? url.toString() : "";
+  } catch {
+    return "";
+  }
+};
+
+const applyMetaTag = (name, content) => {
+  let tag = document.head.querySelector(`meta[name="${name}"]`);
+  const created = !tag;
+  const previousContent = tag?.getAttribute("content");
+
+  if (!tag) {
+    tag = document.createElement("meta");
+    tag.name = name;
+    tag.dataset.zensoftWebsiteSetting = "true";
+    document.head.appendChild(tag);
+  }
+  tag.content = String(content || "");
+
+  return () => {
+    if (created) {
+      tag.remove();
+    } else if (previousContent === null) {
+      tag.removeAttribute("content");
+    } else {
+      tag.setAttribute("content", previousContent);
+    }
+  };
+};
+
+const installGoogleAnalytics = (measurementId) => {
+  const id = String(measurementId || "").trim().toUpperCase();
+  if (!/^G-[A-Z0-9]+$/.test(id)) return null;
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+  script.dataset.zensoftAnalytics = "google";
+  document.head.appendChild(script);
+
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function gtag() {
+    window.dataLayer.push(arguments);
+  };
+  window.gtag("js", new Date());
+  window.gtag("config", id);
+  return script;
+};
+
+const installFacebookPixel = (pixelId) => {
+  const id = String(pixelId || "").trim();
+  if (!/^\d{5,32}$/.test(id)) return null;
+
+  window.fbq =
+    window.fbq ||
+    function fbq() {
+      window.fbq.callMethod
+        ? window.fbq.callMethod.apply(window.fbq, arguments)
+        : window.fbq.queue.push(arguments);
+    };
+  window.fbq.queue = window.fbq.queue || [];
+  window.fbq.loaded = true;
+  window.fbq.version = "2.0";
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://connect.facebook.net/en_US/fbevents.js";
+  script.dataset.zensoftAnalytics = "facebook";
+  document.head.appendChild(script);
+  window.fbq("init", id);
+  window.fbq("track", "PageView");
+  return script;
+};
 
 export default function LandingPage() {
+  const [website, setWebsite] = useState(DEFAULT_WEBSITE_SETTINGS);
+
+  useEffect(() => {
+    let active = true;
+
+    getPublicWebsiteSettings()
+      .then((data) => {
+        if (!active) return;
+        const pages = data?.pages || {};
+        setWebsite({
+          company: data?.company || null,
+          seo: mergeRuntimeSettings(
+            pages.seo || {},
+            DEFAULT_WEBSITE_SETTINGS.seo
+          ),
+          theme: mergeRuntimeSettings(
+            pages.theme || {},
+            DEFAULT_WEBSITE_SETTINGS.theme
+          ),
+          homepage: mergeRuntimeSettings(
+            pages.homepage || {},
+            DEFAULT_WEBSITE_SETTINGS.homepage
+          ),
+          social: mergeRuntimeSettings(
+            pages["social-links"] || {},
+            DEFAULT_WEBSITE_SETTINGS.social
+          ),
+          footer: mergeRuntimeSettings(
+            pages.footer || {},
+            DEFAULT_WEBSITE_SETTINGS.footer
+          ),
+          integrations: mergeRuntimeSettings(
+            data?.integrations || {},
+            DEFAULT_WEBSITE_SETTINGS.integrations
+          ),
+        });
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const originalTitle = document.title;
+    document.title = String(website.seo.metaTitle || "Zensoft POS");
+    const metaCleanups = [
+      applyMetaTag("description", website.seo.metaDescription),
+      applyMetaTag("keywords", website.seo.metaKeywords),
+      applyMetaTag(
+        "robots",
+        toSettingBoolean(website.seo.allowIndexing, true)
+          ? "index, follow"
+          : "noindex, nofollow"
+      ),
+    ];
+
+    document
+      .querySelectorAll("script[data-zensoft-analytics]")
+      .forEach((script) => script.remove());
+    const analyticsScripts = [
+      installGoogleAnalytics(
+        website.integrations.googleAnalytics
+      ),
+      installFacebookPixel(
+        website.integrations.facebookPixel
+      ),
+    ].filter(Boolean);
+
+    return () => {
+      analyticsScripts.forEach((script) => script.remove());
+      metaCleanups.forEach((cleanup) => cleanup());
+      document.title = originalTitle;
+    };
+  }, [website.integrations, website.seo]);
+
+  const socialLinks = useMemo(() => {
+    const links = [
+      ["Facebook", safeExternalUrl(website.social.facebook)],
+      ["LinkedIn", safeExternalUrl(website.social.linkedin)],
+      ["YouTube", safeExternalUrl(website.social.youtube)],
+    ].filter(([, url]) => Boolean(url));
+    const whatsapp = String(website.social.whatsapp || "").replace(/\D/g, "");
+    if (whatsapp) links.push(["WhatsApp", `https://wa.me/${whatsapp}`]);
+    return links;
+  }, [website.social]);
+
+  const companyName = website.company?.name || "Zensoft POS";
+  const primaryColor = /^#[0-9a-f]{6}$/i.test(website.theme.websitePrimaryColor)
+    ? website.theme.websitePrimaryColor
+    : "#2563eb";
+  const accentColor = /^#[0-9a-f]{6}$/i.test(website.theme.websiteAccentColor)
+    ? website.theme.websiteAccentColor
+    : "#f97316";
+  const minimalLayout = website.theme.homepageLayout === "Minimal";
   const modules = [
     "Inventory",
     "Sales",
@@ -126,9 +343,26 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,#eef6ff_0%,#f7faff_38%,#ffffff_100%)] text-slate-950">
+    <div
+      className={`min-h-screen overflow-hidden text-slate-950 ${
+        minimalLayout
+          ? "bg-white"
+          : "bg-[radial-gradient(circle_at_top_left,#eef6ff_0%,#f7faff_38%,#ffffff_100%)]"
+      }`}
+      data-homepage-layout={website.theme.homepageLayout}
+      style={{
+        "--website-primary": primaryColor,
+        "--website-accent": accentColor,
+      }}
+    >
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur-2xl">
+      <header
+        className={`sticky top-0 z-50 border-b border-slate-200/70 backdrop-blur-2xl ${
+          toSettingBoolean(website.theme.darkHeader, false)
+            ? "bg-slate-950/95 text-white"
+            : "bg-white/90"
+        }`}
+      >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-6">
           <div className="flex items-center gap-3">
             <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-xl shadow-blue-100 ring-1 ring-slate-100">
@@ -138,7 +372,7 @@ export default function LandingPage() {
 
             <div>
               <h1 className="text-lg font-black leading-none tracking-tight">
-                Zensoft POS
+                {companyName}
               </h1>
               <p className="mt-1 text-xs font-medium text-slate-500">
                 Enterprise business management system
@@ -172,7 +406,10 @@ export default function LandingPage() {
             </Link>
 
             <Link to="/login">
-              <Button className="rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700">
+              <Button
+                className="rounded-xl px-5 font-semibold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-90"
+                style={{ backgroundColor: primaryColor }}
+              >
                 Access System
                 <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
@@ -196,31 +433,34 @@ export default function LandingPage() {
             </div>
 
             <h2 className="max-w-3xl text-4xl font-black tracking-tight text-slate-950 md:text-6xl md:leading-[1.05]">
-              Manage your complete business operation from one secure POS platform
+              {website.homepage.heroTitle}
             </h2>
 
             <p className="mt-6 max-w-2xl text-base leading-8 text-slate-600 md:text-lg">
-              Zensoft POS helps businesses manage sales, purchases, inventory,
-              stores, warehouses, suppliers, customers, finance, HRM, user access,
-              and reports through a clean enterprise-ready dashboard.
+              {website.homepage.heroSubtitle}
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/login">
-                <Button className="h-12 rounded-xl bg-orange-500 px-7 text-base font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 hover:bg-orange-600">
-                  Login to Continue
+                <Button
+                  className="h-12 rounded-xl px-7 text-base font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-90"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  {website.homepage.primaryButtonText}
                   <ChevronRight className="ml-1 h-5 w-5" />
                 </Button>
               </Link>
 
-              <a href="#features">
-                <Button
-                  variant="outline"
-                  className="h-12 rounded-xl border-slate-300 bg-white px-7 text-base font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50"
-                >
-                  Explore Features
-                </Button>
-              </a>
+              {toSettingBoolean(website.homepage.showDemoButton, true) ? (
+                <a href="#features">
+                  <Button
+                    variant="outline"
+                    className="h-12 rounded-xl border-slate-300 bg-white px-7 text-base font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50"
+                  >
+                    Explore Features
+                  </Button>
+                </a>
+              ) : null}
             </div>
 
             <div className="mt-8 grid max-w-xl gap-3 text-sm font-medium text-slate-600 sm:grid-cols-3">
@@ -240,7 +480,7 @@ export default function LandingPage() {
           </div>
 
           {/* Dashboard Preview */}
-          <div className="relative">
+          <div className={minimalLayout ? "hidden" : "relative"}>
             <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-blue-200 via-white to-orange-100 blur-2xl" />
             <div className="absolute -right-4 -top-5 hidden rounded-2xl border border-white/80 bg-white/85 px-4 py-3 text-sm font-bold text-slate-700 shadow-xl shadow-blue-100 backdrop-blur md:block">
               <div className="flex items-center gap-2">
@@ -573,17 +813,32 @@ export default function LandingPage() {
               <img src={zensoftLogo} alt="Zensoft Logo" className="h-full w-full object-contain rounded-2xl" />
             </div>
 
-            <p>
-              2014-2025 ©{" "}
-              <span className="font-bold text-slate-800">Zensoft POS</span>. All
-              rights reserved.
-            </p>
+            <p>{website.footer.footerText}</p>
           </div>
 
-          <p>
-            Designed & Developed By{" "}
-            <span className="font-bold text-blue-600">Zensoft</span>
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            {website.footer.footerEmail ? (
+              <a href={`mailto:${website.footer.footerEmail}`}>
+                {website.footer.footerEmail}
+              </a>
+            ) : null}
+            {website.footer.footerPhone ? (
+              <a href={`tel:${website.footer.footerPhone}`}>
+                {website.footer.footerPhone}
+              </a>
+            ) : null}
+            {socialLinks.map(([label, url]) => (
+              <a key={label} href={url} target="_blank" rel="noreferrer">
+                {label}
+              </a>
+            ))}
+            {toSettingBoolean(website.footer.showPoweredBy, true) ? (
+              <p>
+                Designed & Developed By{" "}
+                <span className="font-bold text-blue-600">Zensoft</span>
+              </p>
+            ) : null}
+          </div>
         </div>
       </footer>
     </div>

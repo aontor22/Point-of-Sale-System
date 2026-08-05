@@ -31,12 +31,10 @@ import {
     Loader2,
     Edit,
     Eye,
-    Trash2,
 } from "lucide-react";
 
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
-import AddImport from "@/components/ui/AddImport";
 import InventoryCard from "@/components/ui/stockValuationHeader";
 
 import DynamicViewModal from "@/components/common/DynamicViewModal";
@@ -54,6 +52,10 @@ import { useCurrency } from "@/context/CurrencyContext";
 export { STOCK_VALUATION_VIEW_FIELDS, STOCK_VALUATION_FORM_FIELDS };
 
 export default function ProductsPage() {
+    const [options, setOptions] = useState({
+        categories: [],
+    });
+
     const {
         search,
         setSearch,
@@ -68,7 +70,6 @@ export default function ProductsPage() {
 
         rowsPerPage,
         setRowsPerPage,
-        page,
         setPage,
         totalPages,
         currentPage,
@@ -87,21 +88,10 @@ export default function ProductsPage() {
         setViewOpen,
         editOpen,
         setEditOpen,
-        addOpen,
-        setAddOpen,
-
-        deletingId,
-        handleDelete,
-
         viewFields,
         formFields,
         handleEditSave,
-        handleAddSave,
-
-        fileInputRef,
-        handleImportClick,
-        handleFileChange,
-    } = useStockValuation();
+    } = useStockValuation(options);
 
     const { formatMoney } = useCurrency();
     const moneyViewFields = useMemo(
@@ -112,10 +102,6 @@ export default function ProductsPage() {
         ),
         [viewFields, formatMoney]
     );
-
-    const [options, setOptions] = useState({
-        categories: [],
-    });
 
     useEffect(() => {
         const loadOptions = async () => {
@@ -137,15 +123,6 @@ export default function ProductsPage() {
         <div className="space-y-4">
             <ProductsDate />
             <InventoryCard inventoryValue={inventoryValue} date={currentDate} />
-
-            <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv,.xls,.xlsx,.pdf"
-                multiple
-                className="hidden"
-                onChange={handleFileChange}
-            />
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-800 p-3">
                 <div className="flex w-full flex-1 items-center gap-2">
@@ -191,7 +168,7 @@ export default function ProductsPage() {
                             }}
                         >
                             <SelectTrigger className="w-42.5 dark:bg-slate-900">
-                                <SelectValue placeholder="Store" />
+                                <SelectValue placeholder="Status" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
@@ -201,14 +178,8 @@ export default function ProductsPage() {
                         </Select>
                     </div>
 
-                    <div className="flex gap-2">
-                        <AddImport
-                            onAddClick={() => {
-                                setSelectedItem(null);
-                                setAddOpen(true);
-                            }}
-                            onImportClick={handleImportClick}
-                        />
+                    <div className="text-sm text-muted-foreground">
+                        Quantity is read-only. Cost changes are posted through audited revaluation.
                     </div>
                 </div>
             </div>
@@ -309,16 +280,7 @@ export default function ProductsPage() {
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    className="gap-2 text-destructive"
-                                                    onClick={() => handleDelete(r)}
-                                                    disabled={deletingId === r.sku}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                    {deletingId === r.sku
-                                                        ? "Deleting..."
-                                                        : "Delete"}
-                                                </DropdownMenuItem>
+
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -406,21 +368,11 @@ export default function ProductsPage() {
             />
 
             <DynamicFormModal
-                open={addOpen}
-                onOpenChange={setAddOpen}
-                title="Add stock valuation item"
-                description="Create a new stock valuation entry."
-                initialData={{}}
-                fields={formFields}
-                onSubmit={handleAddSave}
-            />
-
-            <DynamicFormModal
                 open={editOpen}
                 onOpenChange={setEditOpen}
-                title="Edit stock valuation item"
-                description="Update the stock valuation information."
-                initialData={selectedItem || {}}
+                title="Revalue inventory cost"
+                description="Quantity cannot be changed here. Enter a new cost and an audit reason."
+                initialData={selectedItem ? { ...selectedItem, reason: "" } : {}}
                 fields={formFields}
                 onSubmit={handleEditSave}
             />

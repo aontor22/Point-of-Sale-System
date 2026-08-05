@@ -27,6 +27,18 @@ import {
   getBarcodeQrOptions,
   getBarcodeQrProducts,
 } from "@/services/productService";
+import { getSettingsPage } from "@/services/settingsService";
+import {
+  mergeRuntimeSettings,
+  toSettingBoolean,
+} from "@/utils/runtimeSettings";
+
+const DEFAULT_BARCODE_SETTINGS = {
+  barcodeType: "CODE128",
+  barcodePrefix: "SKU",
+  showSkuOnBarcode: true,
+  qrCodeEnabled: true,
+};
 
 function Req({ children }) {
   return (
@@ -67,6 +79,7 @@ export default function BarcodeGeneratorCard({
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [productsLoading, setProductsLoading] = useState(false);
   const [generated, setGenerated] = useState(false);
+  const [barcodeSettings, setBarcodeSettings] = useState(DEFAULT_BARCODE_SETTINGS);
 
   const isQrMode = mode === "qr";
 
@@ -93,6 +106,42 @@ export default function BarcodeGeneratorCard({
     };
 
     loadOptions();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadBarcodeSettings = async () => {
+      try {
+        const data = await getSettingsPage("other", "barcode");
+        if (!active) return;
+        const merged = mergeRuntimeSettings(
+          data?.settings || {},
+          DEFAULT_BARCODE_SETTINGS
+        );
+        setBarcodeSettings({
+          ...merged,
+          showSkuOnBarcode: toSettingBoolean(merged.showSkuOnBarcode, true),
+          qrCodeEnabled: toSettingBoolean(merged.qrCodeEnabled, true),
+        });
+      } catch (error) {
+        console.error("Failed to load barcode settings", error);
+      }
+    };
+    const handleRefresh = (event) => {
+      if (
+        event.detail?.section === "other" &&
+        event.detail?.page === "barcode"
+      ) {
+        loadBarcodeSettings();
+      }
+    };
+
+    loadBarcodeSettings();
+    window.addEventListener("zensoft:settings-refresh", handleRefresh);
+    return () => {
+      active = false;
+      window.removeEventListener("zensoft:settings-refresh", handleRefresh);
+    };
   }, []);
 
   useEffect(() => {
@@ -193,7 +242,18 @@ export default function BarcodeGeneratorCard({
   }, [selectedProducts]);
 
   const generateCodeValue = (product) => {
-    return product.itemCode || product.sku || product.id || "N/A";
+    const raw = String(product.itemCode || product.sku || product.id || "0");
+    const format = String(barcodeSettings.barcodeType || "CODE128").toUpperCase();
+
+    if (format === "EAN13") {
+      return raw.replace(/\D/g, "").slice(-12).padStart(12, "0");
+    }
+    if (format === "UPC") {
+      return raw.replace(/\D/g, "").slice(-11).padStart(11, "0");
+    }
+
+    const prefix = String(barcodeSettings.barcodePrefix || "").trim();
+    return prefix ? `${prefix}-${raw}` : raw;
   };
 
   const generateQrValue = (product) => {
@@ -233,6 +293,11 @@ export default function BarcodeGeneratorCard({
 
       {!collapsed && (
         <div className="space-y-4 p-4">
+          {isQrMode && !barcodeSettings.qrCodeEnabled && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              QR code generation is disabled in Barcode Settings.
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="warehouse">
@@ -491,6 +556,7 @@ export default function BarcodeGeneratorCard({
                         ) : (
                           <Barcode
                             value={codeValue}
+                            format={String(barcodeSettings.barcodeType || "CODE128").toUpperCase()}
                             width={1}
                             height={42}
                             displayValue={false}
@@ -499,7 +565,7 @@ export default function BarcodeGeneratorCard({
                         )}
                       </div>
 
-                      {!isQrMode && (
+                      {!isQrMode && barcodeSettings.showSkuOnBarcode && (
                         <div className="code-value">{codeValue}</div>
                       )}
 
@@ -518,7 +584,10 @@ export default function BarcodeGeneratorCard({
               type="button"
               variant="outline"
               onClick={handleGenerate}
-              disabled={selectedProducts.length === 0}
+              disabled={
+                selectedProducts.length === 0 ||
+                (isQrMode && !barcodeSettings.qrCodeEnabled)
+              }
               className="flex cursor-pointer items-center gap-2"
             >
               <QrCode className="h-4 w-4" />
@@ -538,7 +607,10 @@ export default function BarcodeGeneratorCard({
             <Button
               type="button"
               onClick={handlePrint}
-              disabled={selectedProducts.length === 0}
+              disabled={
+                selectedProducts.length === 0 ||
+                (isQrMode && !barcodeSettings.qrCodeEnabled)
+              }
               className="flex cursor-pointer items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
             >
               <Printer className="h-4 w-4" />

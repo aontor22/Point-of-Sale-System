@@ -6,7 +6,6 @@ import {
   Pause,
   Plus,
   Printer,
-  RotateCcw,
   Scissors,
   Trash2,
   X,
@@ -33,16 +32,6 @@ import {
 import { useCurrency } from "@/context/CurrencyContext";
 import PosPromotionPanel from "@/components/ui/pos/PosPromotionPanel";
 
-
-const PAYMENT_METHODS = [
-  { value: "CASH", label: "Cash" },
-  { value: "CARD", label: "Card" },
-  { value: "BKASH", label: "bKash" },
-  { value: "NAGAD", label: "Nagad" },
-  { value: "ROCKET", label: "Rocket" },
-  { value: "BANK", label: "Bank" },
-];
-
 const makeSplitRow = (method = "CASH", amount = "") => ({
   id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
   method,
@@ -66,6 +55,24 @@ export default function Pos2CheckoutPanel({
   clearPromotions,
   paymentMethod,
   setPaymentMethod,
+  paymentMethods = [{ value: "CASH", label: "Cash" }],
+  posSettings = {
+    allowHoldBill: true,
+    allowDiscountAtPos: true,
+  },
+  taxSettings = {
+    enableTax: true,
+    defaultTaxRate: 5,
+    taxName: "VAT",
+    taxInclusive: false,
+  },
+  mobileSettings = { mobileReceipt: true },
+  customFieldSettings = {
+    enableCustomFields: false,
+    invoiceCustomField: "",
+  },
+  invoiceCustomFieldValue = "",
+  setInvoiceCustomFieldValue,
   saving = false,
   incrementQty,
   decrementQty,
@@ -76,6 +83,10 @@ export default function Pos2CheckoutPanel({
   const { formatMoney } = useCurrency();
   const [splitOpen, setSplitOpen] = useState(false);
   const [splitRows, setSplitRows] = useState([makeSplitRow("CASH", "")]);
+  const splitPaymentMethods = useMemo(
+    () => paymentMethods.filter((item) => item.value !== "MULTIPLE"),
+    [paymentMethods]
+  );
 
   const splitPaidTotal = useMemo(
     () => splitRows.reduce((sum, row) => sum + Number(row.amount || 0), 0),
@@ -93,9 +104,14 @@ export default function Pos2CheckoutPanel({
 
     const total = Number(remainingPayable || 0).toFixed(2);
     setSplitRows([
-      makeSplitRow(paymentMethod && paymentMethod !== "MULTIPLE" ? paymentMethod : "CASH", total),
+      makeSplitRow(
+        paymentMethod && paymentMethod !== "MULTIPLE"
+          ? paymentMethod
+          : splitPaymentMethods[0]?.value || "CASH",
+        total
+      ),
     ]);
-  }, [remainingPayable, paymentMethod, splitOpen]);
+  }, [remainingPayable, paymentMethod, splitOpen, splitPaymentMethods]);
 
   const updateSplitRow = (id, key, value) => {
     setSplitRows((prev) =>
@@ -104,7 +120,10 @@ export default function Pos2CheckoutPanel({
   };
 
   const addSplitRow = () => {
-    setSplitRows((prev) => [...prev, makeSplitRow("CASH", "")]);
+    setSplitRows((prev) => [
+      ...prev,
+      makeSplitRow(splitPaymentMethods[0]?.value || "CASH", ""),
+    ]);
   };
 
   const removeSplitRow = (id) => {
@@ -227,14 +246,33 @@ export default function Pos2CheckoutPanel({
         )}
       </div>
 
-      <PosPromotionPanel
-        discounts={availableDiscounts}
-        cartEmpty={cartArray.length === 0}
-        applying={applyingPromotion}
-        appliedPromotion={appliedPromotion}
-        applyPromotions={applyPromotions}
-        clearPromotions={clearPromotions}
-      />
+      {customFieldSettings.enableCustomFields &&
+      customFieldSettings.invoiceCustomField ? (
+        <div className="mt-4 rounded-xl border p-3 dark:border-slate-700">
+          <label className="mb-1.5 block text-xs font-semibold text-slate-500">
+            {customFieldSettings.invoiceCustomField}
+          </label>
+          <Input
+            value={invoiceCustomFieldValue}
+            maxLength={1000}
+            onChange={(event) =>
+              setInvoiceCustomFieldValue?.(event.target.value)
+            }
+            placeholder={`Enter ${customFieldSettings.invoiceCustomField}`}
+          />
+        </div>
+      ) : null}
+
+      {posSettings.allowDiscountAtPos ? (
+        <PosPromotionPanel
+          discounts={availableDiscounts}
+          cartEmpty={cartArray.length === 0}
+          applying={applyingPromotion}
+          appliedPromotion={appliedPromotion}
+          applyPromotions={applyPromotions}
+          clearPromotions={clearPromotions}
+        />
+      ) : null}
 
       <div className="mt-4 space-y-2 rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-900/40">
         <div className="flex justify-between text-slate-600 dark:text-slate-300">
@@ -250,7 +288,14 @@ export default function Pos2CheckoutPanel({
           </span>
         </div>
         <div className="flex justify-between text-slate-600 dark:text-slate-300">
-          <span>Tax (VAT 7.5%)</span>
+          <span>
+            {taxSettings.taxName || "Tax"}
+            {taxSettings.enableTax
+              ? ` (${Number(taxSettings.defaultTaxRate || 0)}%${
+                  taxSettings.taxInclusive ? ", included" : ""
+                })`
+              : " (disabled)"}
+          </span>
           <span className="font-semibold text-slate-900 dark:text-white">
             {formatMoney(tax)}
           </span>
@@ -290,12 +335,11 @@ export default function Pos2CheckoutPanel({
             <SelectValue placeholder="Payment Method" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="CASH">Cash</SelectItem>
-            <SelectItem value="CARD">Card</SelectItem>
-            <SelectItem value="BKASH">bKash</SelectItem>
-            <SelectItem value="NAGAD">Nagad</SelectItem>
-            <SelectItem value="BANK">Bank</SelectItem>
-            <SelectItem value="MULTIPLE">Multiple</SelectItem>
+            {paymentMethods.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 
@@ -315,7 +359,9 @@ export default function Pos2CheckoutPanel({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Button
             type="button"
-            className="h-11 bg-blue-600 font-semibold text-white hover:bg-blue-700"
+            className={`h-11 bg-blue-600 font-semibold text-white hover:bg-blue-700 ${
+              mobileSettings.mobileReceipt ? "" : "sm:col-span-2"
+            }`}
             disabled={saving || cartArray.length === 0}
             onClick={() => submitOrder("COMPLETED")}
           >
@@ -323,49 +369,45 @@ export default function Pos2CheckoutPanel({
             {saving ? "Processing..." : "Pay Now"}
           </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 font-semibold"
-            disabled={saving || cartArray.length === 0}
-            onClick={() => submitOrder("COMPLETED", { printFormat: "receipt" })}
-          >
-            <Printer className="mr-2 h-4 w-4" />
-            {saving ? "Processing..." : "Pay & Print"}
-          </Button>
+          {mobileSettings.mobileReceipt ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 font-semibold"
+              disabled={saving || cartArray.length === 0}
+              onClick={() => submitOrder("COMPLETED", { printFormat: "receipt" })}
+            >
+              <Printer className="mr-2 h-4 w-4" />
+              {saving ? "Processing..." : "Pay & Print"}
+            </Button>
+          ) : null}
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="border-orange-200 bg-orange-50 text-orange-600 hover:bg-orange-100"
-            disabled={saving || cartArray.length === 0}
-            onClick={() => submitOrder("HOLD")}
-          >
-            <Pause className="mr-1 h-4 w-4" />
-            Hold
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100"
-            disabled={saving || cartArray.length === 0}
-            onClick={() => setSplitOpen(true)}
-          >
-            <Scissors className="mr-1 h-4 w-4" />
-            Split
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
-            disabled={saving || cartArray.length === 0}
-            onClick={() => submitOrder("RETURNED")}
-          >
-            <RotateCcw className="mr-1 h-4 w-4" />
-            Return
-          </Button>
+        <div className={`grid gap-2 ${posSettings.allowHoldBill ? "grid-cols-2" : "grid-cols-1"}`}>
+          {posSettings.allowHoldBill ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="border-orange-200 bg-orange-50 text-orange-600 hover:bg-orange-100"
+              disabled={saving || cartArray.length === 0}
+              onClick={() => submitOrder("HOLD")}
+            >
+              <Pause className="mr-1 h-4 w-4" />
+              Hold
+            </Button>
+          ) : null}
+          {paymentMethods.some((item) => item.value === "MULTIPLE") ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100"
+              disabled={saving || cartArray.length === 0}
+              onClick={() => setSplitOpen(true)}
+            >
+              <Scissors className="mr-1 h-4 w-4" />
+              Split
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -414,7 +456,7 @@ export default function Pos2CheckoutPanel({
                         <SelectValue placeholder="Method" />
                       </SelectTrigger>
                       <SelectContent>
-                        {PAYMENT_METHODS.map((item) => (
+                        {splitPaymentMethods.map((item) => (
                           <SelectItem key={item.value} value={item.value}>
                             {item.label}
                           </SelectItem>

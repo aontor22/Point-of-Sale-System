@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { validateSession } from "@/services/authService";
+import { getSettingsPage } from "@/services/settingsService";
+import { getDefaultLandingPath } from "@/utils/runtimeSettings";
 import AuthLoader from "@/components/ui/AuthLoader";
 
 export default function PublicOnlyRoute() {
@@ -8,8 +10,9 @@ export default function PublicOnlyRoute() {
 
   const [checking, setChecking] = useState(true);
   const [loggedIn, setLoggedIn] = useState(false);
-
-  const redirectTo = location.state?.from?.pathname || "/dashboard/admin";
+  const [redirectTo, setRedirectTo] = useState(
+    location.state?.from?.pathname || "/dashboard/admin"
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -21,14 +24,28 @@ export default function PublicOnlyRoute() {
         if (!mounted) return;
 
         setLoggedIn(Boolean(valid));
-      } catch (error) {
-        if (!mounted) return;
-
-        setLoggedIn(false);
+        if (valid && !location.state?.from?.pathname) {
+          try {
+            const [basic, pos] = await Promise.all([
+              getSettingsPage("app", "basic"),
+              getSettingsPage("app", "pos-settings"),
+            ]);
+            if (mounted) {
+              setRedirectTo(
+                getDefaultLandingPath(
+                  basic?.settings || {},
+                  pos?.settings || {}
+                )
+              );
+            }
+          } catch {
+            // Keep the dashboard fallback if settings are temporarily unavailable.
+          }
+        }
+      } catch {
+        if (mounted) setLoggedIn(false);
       } finally {
-        if (!mounted) return;
-
-        setChecking(false);
+        if (mounted) setChecking(false);
       }
     };
 
@@ -37,7 +54,7 @@ export default function PublicOnlyRoute() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [location.state]);
 
   if (checking) {
     return (

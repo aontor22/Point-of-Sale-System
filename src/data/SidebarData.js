@@ -48,7 +48,10 @@ import {
     Smartphone,
     Bolt,
     BookOpenCheck,
-    WalletCards
+    WalletCards,
+    ClipboardCheck,
+    CircleDollarSign,
+    Factory
 } from 'lucide-react';
 
 import { MdOutlineOtherHouses } from "react-icons/md";
@@ -109,8 +112,15 @@ export const sidebarData = [
             { name: "Stock Batches", icon: Package, path: "/stock/batches" },
             { name: "Stock Adjustment", icon: Settings, path: "/stock/adjustment" },
             { name: "Stock Transfer", icon: Shuffle, path: "/stock/transfer" },
+            { name: "Physical Stock Count", icon: ClipboardCheck, path: "/stock/physical-count" },
             { name: "Stock Alert Settings", icon: FileSignal, path: "/stock/alert-settings" },
             { name: "Stock Valuation Report", icon: FileChartPie, path: "/reports/stock-valuation" }
+        ]
+    },
+    {
+        title: "Manufacturing",
+        items: [
+            { name: "BOM & Manufacturing", icon: Factory, path: "/manufacturing", permission: "manufacturing.view" }
         ]
     }, {
         title: "Sales",
@@ -173,6 +183,7 @@ export const sidebarData = [
             { name: "Purchases", icon: ShoppingCart, path: "/purchases/purchases" },
             { name: "Purchases Order", icon: FileQuestion, path: "/purchases/purchases-order" },
             { name: "Purchases Return", icon: FileUp, path: "/purchases/purchases-return" },
+            { name: "Landed Cost Allocation", icon: CircleDollarSign, path: "/purchases/landed-costs" },
         ]
     },
     {

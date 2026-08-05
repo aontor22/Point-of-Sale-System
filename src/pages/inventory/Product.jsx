@@ -149,6 +149,7 @@ export default function ProductsPage() {
         handleExportCurrentCsv,
         handleExportCurrentPdf,
         handleExportCurrentXls,
+        handleResetFilters,
         handleRefresh,
 
         startDate,
@@ -286,9 +287,15 @@ export default function ProductsPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900">
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-2 dark:bg-slate-900"
+                        disabled={!search && category === "all" && brand === "all"}
+                        onClick={handleResetFilters}
+                    >
                         <Filter className="h-4 w-4" />
-                        {t("Filters")}
+                        {t("Reset Filters")}
                     </Button>
 
                     {canExportReports && (

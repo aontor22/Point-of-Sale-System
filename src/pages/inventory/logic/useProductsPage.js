@@ -14,10 +14,15 @@ import {
 import { getCategories } from "@/services/categoryService";
 import { getBrands } from "@/services/brandService";
 import { getUnits } from "@/services/unitService";
+import { getSettingsPage } from "@/services/settingsService";
 
 import { appToast } from "@/components/ui/AppToast";
 import { hasPermission } from "@/utils/permissions";
 import { useCurrency } from "@/context/CurrencyContext";
+import {
+    mergeRuntimeSettings,
+    toSettingBoolean,
+} from "@/utils/runtimeSettings";
 
 export const PRODUCT_VIEW_FIELDS = [
     { key: "sku", label: "SKU" },
@@ -45,6 +50,10 @@ export function useProductsPage() {
     const [categories, setCategories] = useState([]);
     const [brands, setBrands] = useState([]);
     const [units, setUnits] = useState([]);
+    const [customFieldSettings, setCustomFieldSettings] = useState({
+        enableCustomFields: false,
+        productCustomField: "",
+    });
 
     const [loading, setLoading] = useState(false);
     const [rows, setRows] = useState([]);
@@ -126,7 +135,7 @@ export function useProductsPage() {
 
         try {
             return new URL(apiBase, window.location.origin).origin;
-        } catch (_error) {
+        } catch {
             return "";
         }
     };
@@ -219,6 +228,7 @@ export function useProductsPage() {
         const categoryValue = item.category || item.category_id || item.categoryId;
         const brandValue = item.brand || item.brand_id || item.brandId;
         const unitValue = item.unit || item.unit_id || item.unitId;
+        const customFieldLabel = customFieldSettings.productCustomField;
 
         return {
             id: item.id || item._id || item.sku || item.SKU,
@@ -248,6 +258,11 @@ export function useProductsPage() {
                 0,
 
             qty: item.qty || item.quantity || item.stock || 0,
+            customFields: item.customFields || {},
+            productCustomFieldValue:
+                customFieldLabel && item.customFields
+                    ? item.customFields[customFieldLabel] ?? ""
+                    : "",
 
             image: normalizeImageUrl(item.image || item.imageUrl || item.photo || ""),
             user: normalizeUser(item),
@@ -299,6 +314,17 @@ export function useProductsPage() {
         },
 
         { name: "qty", label: "Quantity", type: "number" },
+        ...(customFieldSettings.enableCustomFields &&
+        customFieldSettings.productCustomField
+            ? [
+                  {
+                      name: "productCustomFieldValue",
+                      label: customFieldSettings.productCustomField,
+                      type: "text",
+                      maxLength: 1000,
+                  },
+              ]
+            : []),
 
         {
             name: "image",
@@ -308,7 +334,18 @@ export function useProductsPage() {
         },
     ];
 
-    const viewFields = PRODUCT_VIEW_FIELDS;
+    const viewFields = [
+        ...PRODUCT_VIEW_FIELDS,
+        ...(customFieldSettings.enableCustomFields &&
+        customFieldSettings.productCustomField
+            ? [
+                  {
+                      key: "productCustomFieldValue",
+                      label: customFieldSettings.productCustomField,
+                  },
+              ]
+            : []),
+    ];
 
     const fetchProducts = async () => {
         try {
@@ -331,10 +368,11 @@ export function useProductsPage() {
 
     const fetchDropdownData = async () => {
         try {
-            const [categoryData, brandData, unitData] = await Promise.all([
+            const [categoryData, brandData, unitData, customFieldResponse] = await Promise.all([
                 getCategories({ limit: 1000 }),
                 getBrands({ limit: 1000 }),
                 getUnits({ limit: 1000 }),
+                getSettingsPage("other", "custom-fields").catch(() => null),
             ]);
 
             const categoryList = Array.isArray(categoryData)
@@ -352,6 +390,22 @@ export function useProductsPage() {
             setCategories(categoryList);
             setBrands(brandList);
             setUnits(unitList);
+            const customFields = mergeRuntimeSettings(
+                customFieldResponse?.settings || {},
+                {
+                    enableCustomFields: false,
+                    productCustomField: "",
+                }
+            );
+            setCustomFieldSettings({
+                enableCustomFields: toSettingBoolean(
+                    customFields.enableCustomFields,
+                    false
+                ),
+                productCustomField: String(
+                    customFields.productCustomField || ""
+                ).trim(),
+            });
         } catch (err) {
             console.log("Dropdown load error:", err.response?.data || err);
         }
@@ -360,7 +414,22 @@ export function useProductsPage() {
     useEffect(() => {
         fetchProducts();
         fetchDropdownData();
+        // Initial catalog/settings hydration should run once on page mount.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    useEffect(() => {
+        const label = customFieldSettings.productCustomField;
+        setRows((currentRows) =>
+            currentRows.map((row) => ({
+                ...row,
+                productCustomFieldValue:
+                    label && row.customFields
+                        ? row.customFields[label] ?? ""
+                        : "",
+            }))
+        );
+    }, [customFieldSettings.productCustomField]);
 
     const makeProductPayload = (data) => {
         const nameValue = data.name?.trim() || "";
@@ -370,6 +439,16 @@ export function useProductsPage() {
         const unitValue = data.unit || "";
         const priceValue = Number(data.price || data.sellingPrice || 0);
         const qtyValue = Number(data.qty || data.quantity || data.stock || 0);
+        const customFieldLabel = customFieldSettings.productCustomField;
+        const customFields =
+            customFieldSettings.enableCustomFields && customFieldLabel
+                ? data.productCustomFieldValue?.trim()
+                    ? {
+                          [customFieldLabel]:
+                              data.productCustomFieldValue.trim(),
+                      }
+                    : null
+                : undefined;
 
         const hasImageFile = data.image instanceof File;
 
@@ -406,6 +485,9 @@ export function useProductsPage() {
             formData.append("stock", String(qtyValue));
 
             formData.append("image", data.image);
+            if (customFields !== undefined) {
+                formData.append("customFields", JSON.stringify(customFields));
+            }
 
             return formData;
         }
@@ -439,6 +521,7 @@ export function useProductsPage() {
             qty: qtyValue,
             quantity: qtyValue,
             stock: qtyValue,
+            ...(customFields !== undefined && { customFields }),
         };
     };
 
@@ -757,11 +840,15 @@ export function useProductsPage() {
         XLSX.writeFile(workbook, `products_page_${currentPage}.xlsx`);
     };
 
-    const handleRefresh = () => {
+    const handleResetFilters = () => {
         setSearch("");
         setCategory("all");
         setBrand("all");
         setPage(1);
+    };
+
+    const handleRefresh = () => {
+        handleResetFilters();
         fetchProducts();
         fetchDropdownData();
     };
@@ -818,6 +905,7 @@ export function useProductsPage() {
         handleExportCurrentCsv,
         handleExportCurrentPdf,
         handleExportCurrentXls,
+        handleResetFilters,
         handleRefresh,
 
         startDate,

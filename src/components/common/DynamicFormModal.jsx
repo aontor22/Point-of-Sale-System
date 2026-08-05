@@ -180,6 +180,7 @@ export default function DynamicFormModal({
                                                 ? field.max(formData)
                                                 : field.max
                                         }
+                                        maxLength={field.maxLength}
                                         step={field.step}
                                         placeholder={field.placeholder ? t(field.placeholder) : ""}
                                         onChange={handleChange}

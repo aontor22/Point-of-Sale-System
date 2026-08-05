@@ -1,13 +1,23 @@
 import api from "@/lib/api";
 
+export const getStockIntegrityReport = async () => {
+  const response = await api.get("/stock/integrity");
+  return response.data.data;
+};
+
 export const getManageStock = async (params = {}) => {
   const response = await api.get("/stock/manage", { params });
   return response.data.data;
 };
 
+export const createManageStock = async (payload) => {
+  const response = await api.post("/stock/manage", payload);
+  return response.data.data.product;
+};
+
 export const updateManageStock = async (id, payload) => {
   const response = await api.put(`/stock/manage/${id}`, payload);
-  return response.data.data.stock;
+  return response.data.data.product;
 };
 
 export const deleteManageStock = async (id) => {
@@ -64,6 +74,37 @@ export const getStockValuation = async (params = {}) => {
   const response = await api.get("/stock/valuation", { params });
   return response.data.data;
 };
+
+export const createStockValuation = async (payload) => {
+  const response = await api.post("/stock/valuation", payload);
+  return response.data.data.product;
+};
+
+export const updateStockValuation = async (id, payload) => {
+  const response = await api.put(`/stock/valuation/${id}`, payload);
+  return response.data.data.product;
+};
+
+export const revalueStockValuation = async (id, payload) => {
+  const response = await api.post(`/stock/valuation/${id}/revalue`, payload);
+  return response.data.data;
+};
+
+export const deleteStockValuation = async (id) => {
+  const response = await api.delete(`/stock/valuation/${id}`);
+  return response.data;
+};
+
+const importStockProducts = async (formData) => {
+  const response = await api.post("/products/import", formData, {
+    timeout: 60000,
+  });
+  return response.data;
+};
+
+export const importManageStock = importStockProducts;
+export const importStockValuation = importStockProducts;
+
 export const getStockBatches = async (params = {}) => {
   const response = await api.get("/stock/batches", { params });
   return response.data.data;

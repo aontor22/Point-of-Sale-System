@@ -3,6 +3,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { Minus, Plus, Printer, Trash2, UserPlus2, WalletCards } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import PosPromotionPanel from "@/components/ui/pos/PosPromotionPanel";
 import {
   Select,
@@ -25,6 +26,24 @@ export default function PosOrderSidebar({
   setWarehouseId,
   paymentMethod,
   setPaymentMethod,
+  paymentMethods = [{ value: "CASH", label: "Cash" }],
+  posSettings = {
+    allowHoldBill: true,
+    allowDiscountAtPos: true,
+  },
+  taxSettings = {
+    enableTax: true,
+    defaultTaxRate: 5,
+    taxName: "VAT",
+    taxInclusive: false,
+  },
+  mobileSettings = { mobileReceipt: true },
+  customFieldSettings = {
+    enableCustomFields: false,
+    invoiceCustomField: "",
+  },
+  invoiceCustomFieldValue = "",
+  setInvoiceCustomFieldValue,
   cartArray = [],
   productCount = 0,
   subTotal = 0,
@@ -208,14 +227,33 @@ export default function PosOrderSidebar({
         </div>
       </div>
 
-      <PosPromotionPanel
-        discounts={availableDiscounts}
-        cartEmpty={cartArray.length === 0}
-        applying={applyingPromotion}
-        appliedPromotion={appliedPromotion}
-        applyPromotions={applyPromotions}
-        clearPromotions={clearPromotions}
-      />
+      {customFieldSettings.enableCustomFields &&
+      customFieldSettings.invoiceCustomField ? (
+        <div className="mt-4">
+          <label className="mb-1.5 block text-xs font-semibold text-slate-500">
+            {customFieldSettings.invoiceCustomField}
+          </label>
+          <Input
+            value={invoiceCustomFieldValue}
+            maxLength={1000}
+            onChange={(event) =>
+              setInvoiceCustomFieldValue?.(event.target.value)
+            }
+            placeholder={`Enter ${customFieldSettings.invoiceCustomField}`}
+          />
+        </div>
+      ) : null}
+
+      {posSettings.allowDiscountAtPos ? (
+        <PosPromotionPanel
+          discounts={availableDiscounts}
+          cartEmpty={cartArray.length === 0}
+          applying={applyingPromotion}
+          appliedPromotion={appliedPromotion}
+          applyPromotions={applyPromotions}
+          clearPromotions={clearPromotions}
+        />
+      ) : null}
 
       <div className="mt-4 overflow-hidden rounded-md border text-sm">
         <div className="flex justify-between bg-slate-100 p-2 dark:bg-slate-700">
@@ -227,7 +265,14 @@ export default function PosOrderSidebar({
           <span>{formatMoney(shipping)}</span>
         </div>
         <div className="flex justify-between bg-slate-100 p-2 dark:bg-slate-700">
-          <span>Tax</span>
+          <span>
+            {taxSettings.taxName || "Tax"}
+            {taxSettings.enableTax
+              ? ` (${Number(taxSettings.defaultTaxRate || 0)}%${
+                  taxSettings.taxInclusive ? ", included" : ""
+                })`
+              : " (disabled)"}
+          </span>
           <span>{formatMoney(tax)}</span>
         </div>
         <div className="flex justify-between p-2">
@@ -258,33 +303,31 @@ export default function PosOrderSidebar({
             <SelectValue placeholder="Payment Method" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="CASH">Cash</SelectItem>
-            <SelectItem value="CARD">Card</SelectItem>
-            <SelectItem value="SCAN">Scan</SelectItem>
-            <SelectItem value="POINTS">Points</SelectItem>
-            <SelectItem value="DEPOSIT">Deposit</SelectItem>
-            <SelectItem value="CHEQUE">Cheque</SelectItem>
-            <SelectItem value="BANK">Bank</SelectItem>
-            <SelectItem value="BKASH">bKash</SelectItem>
-            <SelectItem value="NAGAD">Nagad</SelectItem>
-            <SelectItem value="MULTIPLE">Multiple</SelectItem>
+            {paymentMethods.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={saving || cartArray.length === 0}
-          onClick={() => submitOrder("HOLD")}
-        >
-          Hold
-        </Button>
+        {posSettings.allowHoldBill ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saving || cartArray.length === 0}
+            onClick={() => submitOrder("HOLD")}
+          >
+            Hold
+          </Button>
+        ) : null}
 
         <Button
           type="button"
           variant="outline"
+          className={posSettings.allowHoldBill ? "" : "col-span-2"}
           disabled={saving || cartArray.length === 0}
           onClick={() => submitOrder("DRAFT")}
         >
@@ -301,16 +344,18 @@ export default function PosOrderSidebar({
           {saving ? "Processing..." : "Pay Now"}
         </Button>
 
-        <Button
-          type="button"
-          variant="outline"
-          className="col-span-2"
-          disabled={saving || cartArray.length === 0}
-          onClick={() => submitOrder("COMPLETED", { printFormat: "receipt" })}
-        >
-          <Printer className="mr-2 h-4 w-4" />
-          {saving ? "Processing..." : "Pay & Print Receipt"}
-        </Button>
+        {mobileSettings.mobileReceipt ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="col-span-2"
+            disabled={saving || cartArray.length === 0}
+            onClick={() => submitOrder("COMPLETED", { printFormat: "receipt" })}
+          >
+            <Printer className="mr-2 h-4 w-4" />
+            {saving ? "Processing..." : "Pay & Print Receipt"}
+          </Button>
+        ) : null}
       </div>
     </aside>
   );

@@ -1,4 +1,5 @@
 import { getSettingsPage, updateSettingsPage } from "@/services/settingsService";
+import { readSetting } from "@/utils/runtimeSettings";
 
 const LANGUAGE_FIELD = {
   key: "language",
@@ -10,8 +11,13 @@ const LANGUAGE_FIELD = {
 };
 
 export const getLanguagePreference = async () => {
+  const settings = await getLocalizationSettings();
+  return readSetting(settings, "language", "");
+};
+
+export const getLocalizationSettings = async () => {
   const response = await getSettingsPage("general", "localization");
-  return response?.settings?.language || "";
+  return response?.settings || {};
 };
 
 export const saveLanguagePreference = async (languageLabel) => {
@@ -20,5 +26,5 @@ export const saveLanguagePreference = async (languageLabel) => {
     fields: [LANGUAGE_FIELD],
   });
 
-  return response?.settings?.language || languageLabel;
+  return readSetting(response?.settings || {}, "language", languageLabel);
 };

@@ -21,6 +21,94 @@ import {
   syncQueuedPosOrders,
 } from "@/lib/offlinePosQueue";
 
+const DEFAULT_RUNTIME_SETTINGS = Object.freeze({
+  tax: {
+    enableTax: true,
+    defaultTaxRate: 5,
+    taxName: "VAT",
+    taxInclusive: false,
+  },
+  paymentMethods: {
+    cashPayment: true,
+    cardPayment: true,
+    mobileBanking: true,
+    bankTransfer: true,
+  },
+  pos: {
+    defaultPosMode: "POS 1",
+    allowHoldBill: true,
+    allowDiscountAtPos: true,
+    requireCustomerForSale: false,
+  },
+  mobile: {
+    mobileLogin: true,
+    cameraScanner: true,
+    mobileReceipt: true,
+    mobileAppVersion: "1.0.0",
+  },
+  invoiceReceipt: {
+    invoicePrefix: "INV",
+    receiptPrefix: "RCPT",
+    showTaxOnInvoice: true,
+    receiptNote: "",
+  },
+  customFields: {
+    enableCustomFields: false,
+    invoiceCustomField: "",
+  },
+  printer: {
+    paperSize: "80mm",
+    defaultPrintTemplate: "Thermal Receipt",
+    printCopies: 1,
+    showQrOnPrint: true,
+    autoPrintReceipt: false,
+    printLogo: true,
+  },
+});
+
+const PAYMENT_METHOD_OPTIONS = Object.freeze([
+  { value: "CASH", label: "Cash", setting: "cashPayment" },
+  { value: "CARD", label: "Card", setting: "cardPayment" },
+  { value: "SCAN", label: "Scan", setting: "mobileBanking" },
+  { value: "BKASH", label: "bKash", setting: "mobileBanking" },
+  { value: "NAGAD", label: "Nagad", setting: "mobileBanking" },
+  { value: "ROCKET", label: "Rocket", setting: "mobileBanking" },
+  { value: "BANK", label: "Bank", setting: "bankTransfer" },
+  { value: "CHEQUE", label: "Cheque", setting: "bankTransfer" },
+  { value: "POINTS", label: "Points" },
+  { value: "DEPOSIT", label: "Deposit" },
+]);
+
+const mergeRuntimePolicy = (settings = {}) => ({
+  ...DEFAULT_RUNTIME_SETTINGS,
+  ...settings,
+  tax: { ...DEFAULT_RUNTIME_SETTINGS.tax, ...(settings.tax || {}) },
+  paymentMethods: {
+    ...DEFAULT_RUNTIME_SETTINGS.paymentMethods,
+    ...(settings.paymentMethods || {}),
+  },
+  pos: { ...DEFAULT_RUNTIME_SETTINGS.pos, ...(settings.pos || {}) },
+  mobile: { ...DEFAULT_RUNTIME_SETTINGS.mobile, ...(settings.mobile || {}) },
+  invoiceReceipt: {
+    ...DEFAULT_RUNTIME_SETTINGS.invoiceReceipt,
+    ...(settings.invoiceReceipt || {}),
+  },
+  customFields: {
+    ...DEFAULT_RUNTIME_SETTINGS.customFields,
+    ...(settings.customFields || {}),
+  },
+  printer: {
+    ...DEFAULT_RUNTIME_SETTINGS.printer,
+    ...(settings.printer || {}),
+  },
+});
+
+const isMobileDevice = () =>
+  typeof navigator !== "undefined" &&
+  /android|iphone|ipad|ipod|mobile|opera mini|iemobile/i.test(
+    navigator.userAgent || ""
+  );
+
 const makeFallbackImage = (name = "Product") => {
   const label = encodeURIComponent(name.slice(0, 2).toUpperCase());
 
@@ -134,6 +222,7 @@ export function usePosRegister() {
   const [stores, setStores] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
   const [availableDiscounts, setAvailableDiscounts] = useState([]);
+  const [runtimeSettings, setRuntimeSettings] = useState(DEFAULT_RUNTIME_SETTINGS);
   const [appliedPromotion, setAppliedPromotion] = useState(null);
   const [summary, setSummary] = useState({
     todaySales: 0,
@@ -147,6 +236,7 @@ export function usePosRegister() {
   const [warehouseId, setWarehouseId] = useState("all");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [orderType, setOrderType] = useState("SALE");
+  const [invoiceCustomFieldValue, setInvoiceCustomFieldValue] = useState("");
 
   const [cart, setCart] = useState(() => getPosCartDraft());
 
@@ -194,6 +284,7 @@ export function usePosRegister() {
       setStores(data.stores || []);
       setWarehouses(data.warehouses || []);
       setAvailableDiscounts(data.discounts || []);
+      setRuntimeSettings(mergeRuntimePolicy(data.runtimeSettings));
       setSummary(data.summary || {});
 
     } catch (error) {
@@ -311,6 +402,27 @@ export function usePosRegister() {
   }, [refreshOfflineQueueCount, syncPendingOrders]);
 
   const cartArray = useMemo(() => getCartArray(cart), [cart]);
+  const paymentMethods = useMemo(() => {
+    const configured = PAYMENT_METHOD_OPTIONS.filter(
+      (item) =>
+        !item.setting || runtimeSettings.paymentMethods?.[item.setting] !== false
+    ).map(({ value, label }) => ({ value, label }));
+
+    if (configured.length > 1) {
+      configured.push({ value: "MULTIPLE", label: "Multiple" });
+    }
+
+    return configured;
+  }, [runtimeSettings.paymentMethods]);
+
+  useEffect(() => {
+    if (
+      paymentMethods.length > 0 &&
+      !paymentMethods.some((item) => item.value === paymentMethod)
+    ) {
+      setPaymentMethod(paymentMethods[0].value);
+    }
+  }, [paymentMethod, paymentMethods]);
 
   useEffect(() => {
     setAppliedPromotion(null);
@@ -327,10 +439,32 @@ export function usePosRegister() {
   );
 
   const subTotal = appliedPromotion?.pricing?.subtotal ?? cartSubTotal;
-  const tax = appliedPromotion?.pricing?.tax ?? Number((subTotal * 0.075).toFixed(2));
+  const configuredTaxRate = Math.min(
+    Math.max(Number(runtimeSettings.tax.defaultTaxRate || 0), 0),
+    100
+  );
+  const taxRate = runtimeSettings.tax.enableTax ? configuredTaxRate / 100 : 0;
+  const tax =
+    appliedPromotion?.pricing?.tax ??
+    Number(
+      (
+        runtimeSettings.tax.taxInclusive && taxRate > 0
+          ? subTotal - subTotal / (1 + taxRate)
+          : subTotal * taxRate
+      ).toFixed(2)
+    );
   const discount = appliedPromotion?.pricing?.discount ?? 0;
   const shipping = appliedPromotion?.pricing?.shipping ?? 0;
-  const grandTotal = appliedPromotion?.pricing?.grandTotal ?? subTotal + tax + shipping;
+  const grandTotal =
+    appliedPromotion?.pricing?.grandTotal ??
+    Number(
+      (
+        subTotal +
+        (runtimeSettings.tax.taxInclusive ? 0 : tax) +
+        shipping -
+        discount
+      ).toFixed(2)
+    );
   const giftCardApplied = appliedPromotion?.pricing?.giftCardAmount ?? 0;
   const remainingPayable = appliedPromotion?.pricing?.remainingPayable ?? grandTotal;
 
@@ -344,6 +478,15 @@ export function usePosRegister() {
     giftCardNo = "",
     giftCardAmount = "",
   } = {}) => {
+    if (
+      !runtimeSettings.pos.allowDiscountAtPos &&
+      (String(couponCode || "").trim() ||
+        (discountId && discountId !== "none"))
+    ) {
+      appToast.warning("Discounts are disabled in POS settings");
+      return null;
+    }
+
     if (cartArray.length === 0) {
       appToast.warning("Add at least one product before applying a promotion");
       return null;
@@ -376,7 +519,7 @@ export function usePosRegister() {
     } finally {
       setApplyingPromotion(false);
     }
-  }, [cartArray, clearPromotions]);
+  }, [cartArray, clearPromotions, runtimeSettings.pos.allowDiscountAtPos]);
 
   const addToCart = (product) => {
     setCart((prev) => {
@@ -405,6 +548,11 @@ export function usePosRegister() {
   };
 
   const handleScanResult = async (scanCode) => {
+    if (!runtimeSettings.mobile.cameraScanner) {
+      appToast.warning("Camera scanner is disabled in mobile settings");
+      return;
+    }
+
     const code = String(scanCode || "").trim();
 
     if (!code) {
@@ -499,6 +647,7 @@ export function usePosRegister() {
 
   const clearCart = () => {
     setCart({});
+    setInvoiceCustomFieldValue("");
     clearPromotions();
   };
 
@@ -508,7 +657,39 @@ export function usePosRegister() {
       return null;
     }
 
-    const printWindow = options.printFormat
+    if (status === "HOLD" && !runtimeSettings.pos.allowHoldBill) {
+      appToast.warning("Hold bill is disabled in POS settings");
+      return null;
+    }
+
+    if (
+      status === "COMPLETED" &&
+      runtimeSettings.pos.requireCustomerForSale &&
+      customerId === "walk-in"
+    ) {
+      appToast.warning("Select a customer before completing this sale");
+      return null;
+    }
+
+    const automaticPrintFormat =
+      status === "COMPLETED" && runtimeSettings.printer.autoPrintReceipt
+        ? runtimeSettings.printer.defaultPrintTemplate === "A4 Invoice"
+          ? "invoice"
+          : "receipt"
+        : null;
+    const selectedPrintFormat = options.printFormat || automaticPrintFormat;
+    const requestedPrintFormat =
+      selectedPrintFormat === "receipt" &&
+      isMobileDevice() &&
+      !runtimeSettings.mobile.mobileReceipt
+        ? null
+        : selectedPrintFormat;
+
+    if (selectedPrintFormat === "receipt" && !requestedPrintFormat) {
+      appToast.warning("Mobile receipt printing is disabled in settings");
+    }
+
+    const printWindow = requestedPrintFormat
       ? createPrintPreviewWindow("Preparing POS receipt")
       : null;
 
@@ -532,6 +713,15 @@ export function usePosRegister() {
         productId: item.id,
         quantity: item.qty,
       })),
+      customFields:
+        runtimeSettings.customFields.enableCustomFields &&
+        runtimeSettings.customFields.invoiceCustomField &&
+        invoiceCustomFieldValue.trim()
+          ? {
+              [runtimeSettings.customFields.invoiceCustomField]:
+                invoiceCustomFieldValue.trim(),
+            }
+          : undefined,
     };
 
     const saveOfflineOrder = (reason = "Offline") => {
@@ -552,15 +742,16 @@ export function usePosRegister() {
 
       const sale = await createPosOrder(payload);
 
-      if (options.printFormat) {
+      if (requestedPrintFormat) {
         await printSaleDocument(sale, {
-          format: options.printFormat,
+          format: requestedPrintFormat,
           formatMoney,
           printWindow,
         });
       }
 
       clearCart();
+      setInvoiceCustomFieldValue("");
       await loadOptions();
       await loadProducts();
       refreshOfflineQueueCount();
@@ -604,7 +795,18 @@ export function usePosRegister() {
     customers,
     stores,
     warehouses,
-    availableDiscounts,
+    availableDiscounts: runtimeSettings.pos.allowDiscountAtPos
+      ? availableDiscounts
+      : [],
+    runtimeSettings,
+    taxSettings: runtimeSettings.tax,
+    paymentMethods,
+    posSettings: runtimeSettings.pos,
+    mobileSettings: runtimeSettings.mobile,
+    customFieldSettings: runtimeSettings.customFields,
+    printerSettings: runtimeSettings.printer,
+    invoiceCustomFieldValue,
+    setInvoiceCustomFieldValue,
     summary,
     customerId,
     setCustomerId,

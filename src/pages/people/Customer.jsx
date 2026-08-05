@@ -56,6 +56,11 @@ import {
     updateCustomer,
     deleteCustomer,
 } from "@/services/customerService";
+import { getSettingsPage } from "@/services/settingsService";
+import {
+    mergeRuntimeSettings,
+    toSettingBoolean,
+} from "@/utils/runtimeSettings";
 
 export default function CustomerPage() {
     const [customers, setCustomers] = useState([]);
@@ -77,6 +82,55 @@ export default function CustomerPage() {
     const [editOpen, setEditOpen] = useState(false);
     const [addOpen, setAddOpen] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
+    const [customFieldSettings, setCustomFieldSettings] = useState({
+        enableCustomFields: false,
+        customerCustomField: "",
+    });
+
+    useEffect(() => {
+        let active = true;
+
+        const loadCustomFieldSettings = async () => {
+            try {
+                const response = await getSettingsPage("other", "custom-fields");
+                if (!active) return;
+                const customFields = mergeRuntimeSettings(
+                    response?.settings || {},
+                    {
+                        enableCustomFields: false,
+                        customerCustomField: "",
+                    }
+                );
+                setCustomFieldSettings({
+                    enableCustomFields: toSettingBoolean(
+                        customFields.enableCustomFields,
+                        false
+                    ),
+                    customerCustomField: String(customFields.customerCustomField || "").trim(),
+                });
+            } catch {
+                if (active) {
+                    setCustomFieldSettings({
+                        enableCustomFields: false,
+                        customerCustomField: "",
+                    });
+                }
+            }
+        };
+
+        loadCustomFieldSettings();
+        window.addEventListener(
+            "zensoft:settings-refresh",
+            loadCustomFieldSettings
+        );
+        return () => {
+            active = false;
+            window.removeEventListener(
+                "zensoft:settings-refresh",
+                loadCustomFieldSettings
+            );
+        };
+    }, []);
 
     const getCustomerCode = (customer) => {
         return customer?.customerNo || customer?.code || customer?.customerCode || "-";
@@ -186,6 +240,17 @@ export default function CustomerPage() {
         { key: "openingBalance", label: "Opening Balance", render: (value) => Number(value || 0).toFixed(2) },
         { key: "creditLimit", label: "Credit Limit", render: (value) => value === null || value === undefined || value === "" ? "Unlimited" : Number(value).toFixed(2) },
         { key: "paymentTermsDays", label: "Payment Terms", render: (value) => `${Number(value || 0)} day(s)` },
+        ...(customFieldSettings.enableCustomFields &&
+        customFieldSettings.customerCustomField
+            ? [
+                  {
+                      key: "customFields",
+                      label: customFieldSettings.customerCustomField,
+                      render: (value) =>
+                          value?.[customFieldSettings.customerCustomField] || "-",
+                  },
+              ]
+            : []),
         {
             key: "status",
             label: "Status",
@@ -252,6 +317,16 @@ export default function CustomerPage() {
             label: "Image URL (Optional)",
             placeholder: "Paste image URL or upload an image",
         },
+        ...(customFieldSettings.enableCustomFields &&
+        customFieldSettings.customerCustomField
+            ? [
+                  {
+                      name: "customerCustomFieldValue",
+                      label: customFieldSettings.customerCustomField,
+                      maxLength: 1000,
+                  },
+              ]
+            : []),
         {
             name: "status",
             label: "Status",
@@ -283,6 +358,17 @@ export default function CustomerPage() {
             openingBalance: Number(data.openingBalance || 0),
             creditLimit: data.creditLimit === "" || data.creditLimit === null || data.creditLimit === undefined ? null : Number(data.creditLimit),
             paymentTermsDays: Number(data.paymentTermsDays || 0),
+            ...(customFieldSettings.enableCustomFields &&
+            customFieldSettings.customerCustomField
+                ? {
+                      customFields: data.customerCustomFieldValue?.trim()
+                          ? JSON.stringify({
+                                [customFieldSettings.customerCustomField]:
+                                    data.customerCustomFieldValue.trim(),
+                            })
+                          : null,
+                  }
+                : {}),
             status: Boolean(data.status),
         });
 
@@ -765,7 +851,17 @@ export default function CustomerPage() {
                 onOpenChange={setEditOpen}
                 title="Edit customer"
                 description="Update the customer information."
-                initialData={selectedCustomer || {}}
+                initialData={
+                    selectedCustomer
+                        ? {
+                              ...selectedCustomer,
+                              customerCustomFieldValue:
+                                  selectedCustomer.customFields?.[
+                                      customFieldSettings.customerCustomField
+                                  ] || "",
+                          }
+                        : {}
+                }
                 fields={formFields}
                 onSubmit={handleEditSave}
             />
@@ -785,6 +881,7 @@ export default function CustomerPage() {
                     creditLimit: "",
                     paymentTermsDays: 0,
                     imageUrl: "",
+                    customerCustomFieldValue: "",
                     status: true,
                 }}
                 fields={formFields}

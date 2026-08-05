@@ -1,6 +1,6 @@
 import AdminHeader from "@/components/ui/AdminHeader";
 import WelcomeBanner from "../components/ui/WelcomeBanner";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Footer from "@/components/ui/Footer";
 import StatsRow from "@/components/ui/StatsRow";
@@ -11,6 +11,7 @@ import {
   getAdminDashboard2,
   sendAdminDashboardReminder,
 } from "@/services/dashboardService";
+import { useDashboardAutoRefresh } from "@/hooks/useDashboardAutoRefresh";
 
 export default function Dashboard2() {
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ export default function Dashboard2() {
     },
   });
 
-  const loadDashboard = async () => {
+  const loadDashboard = useCallback(async () => {
     try {
       setLoading(true);
       const data = await getAdminDashboard2({ tab });
@@ -51,11 +52,13 @@ export default function Dashboard2() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [tab]);
+
+  useDashboardAutoRefresh(loadDashboard);
 
   useEffect(() => {
     loadDashboard();
-  }, [tab]);
+  }, [loadDashboard]);
 
   const handleTabChange = (value) => {
     setTab(value);

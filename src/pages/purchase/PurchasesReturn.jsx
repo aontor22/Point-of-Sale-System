@@ -352,8 +352,225 @@ export default function PurchasesReturn() {
         [options.purchases, options.suppliers, options.products]
     );
 
+    const getEligibleBatches = ({
+        purchase,
+        purchaseItem,
+        productId,
+        requiredQuantity,
+        linkedProductBatch,
+    }) => {
+        const resolvedProductId = purchaseItem?.productId || productId;
+        const required = Math.max(1, Number(requiredQuantity || 1));
+
+        if (!resolvedProductId) return [];
+
+        const candidates = new Map();
+        (options.productBatches || []).forEach((batch) => {
+            if (batch?.id) candidates.set(batch.id, batch);
+        });
+
+        [
+            linkedProductBatch,
+            purchaseItem?.productBatch,
+            selectedReturn?.raw?.productBatch,
+            selectedReturn?.raw?.purchaseItem?.productBatch,
+        ].forEach((batch) => {
+            if (batch?.id) candidates.set(batch.id, batch);
+        });
+
+        return Array.from(candidates.values()).filter((batch) => {
+            if (batch.productId !== resolvedProductId) return false;
+            if (Number(batch.quantity || 0) < required) return false;
+
+            const isExplicitlyLinked = Boolean(
+                linkedProductBatch?.id === batch.id ||
+                purchaseItem?.productBatchId === batch.id ||
+                purchaseItem?.productBatch?.id === batch.id ||
+                selectedReturn?.productBatchId === batch.id ||
+                selectedReturn?.raw?.productBatch?.id === batch.id ||
+                selectedReturn?.raw?.purchaseItem?.productBatchId === batch.id
+            );
+
+            if (isExplicitlyLinked) return true;
+
+            if (
+                purchase?.warehouseId &&
+                batch.warehouseId !== purchase.warehouseId
+            ) {
+                return false;
+            }
+            if (purchase?.storeId && batch.storeId !== purchase.storeId) {
+                return false;
+            }
+            return true;
+        });
+    };
+
+    const resolveBatchLink = ({
+        purchase,
+        purchaseItem,
+        existingProductBatchId,
+        linkedProductBatch,
+        productId,
+        requiredQuantity,
+    }) => {
+        const resolvedOriginalBatchId =
+            existingProductBatchId ||
+            linkedProductBatch?.id ||
+            purchaseItem?.productBatchId ||
+            purchaseItem?.productBatch?.id ||
+            selectedReturn?.raw?.productBatch?.id ||
+            selectedReturn?.raw?.purchaseItem?.productBatchId ||
+            selectedReturn?.raw?.purchaseItem?.productBatch?.id ||
+            "";
+
+        if (resolvedOriginalBatchId) {
+            return {
+                needsBatchLink: false,
+                productBatchId: resolvedOriginalBatchId,
+                linkedProductBatch:
+                    linkedProductBatch ||
+                    purchaseItem?.productBatch ||
+                    selectedReturn?.raw?.productBatch ||
+                    selectedReturn?.raw?.purchaseItem?.productBatch ||
+                    null,
+            };
+        }
+
+        const eligible = getEligibleBatches({
+            purchase,
+            purchaseItem,
+            productId,
+            requiredQuantity,
+            linkedProductBatch,
+        });
+
+        return {
+            needsBatchLink: Boolean(purchaseItem),
+            productBatchId: eligible.length === 1 ? eligible[0].id : "",
+            linkedProductBatch: linkedProductBatch || null,
+        };
+    };
+
     const completeFields = useMemo(
         () => [
+            {
+                name: "purchaseId",
+                label: "Link Received Purchase",
+                type: "select",
+                required: true,
+                showWhen: (formData) => Boolean(formData.needsPurchaseLink),
+                options: options.purchases
+                    .filter((purchase) =>
+                        purchase.items?.some(
+                            (item) => Number(item.returnableQuantity || 0) > 0
+                        )
+                    )
+                    .map((purchase) => ({
+                        label: `${purchase.referenceNo} — ${purchase.supplier?.name || "Supplier"}`,
+                        value: purchase.id,
+                    })),
+                onChangeValue: (value, previous) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === value
+                    );
+                    const matchingItems = (purchase?.items || []).filter(
+                        (item) =>
+                            Number(item.returnableQuantity || 0) > 0 &&
+                            (!previous.legacyProductId ||
+                                item.productId === previous.legacyProductId)
+                    );
+                    const purchaseItem =
+                        matchingItems.length === 1 ? matchingItems[0] : null;
+                    const batchLink = resolveBatchLink({
+                        purchase,
+                        purchaseItem,
+                        existingProductBatchId: "",
+                        linkedProductBatch: purchaseItem?.productBatch || null,
+                        productId: previous.legacyProductId,
+                        requiredQuantity: previous.legacyQuantity,
+                    });
+
+                    return {
+                        ...previous,
+                        purchaseId: value,
+                        purchaseItemId: purchaseItem?.id || "",
+                        ...batchLink,
+                    };
+                },
+            },
+            {
+                name: "purchaseItemId",
+                label: "Link Purchase Product Line",
+                type: "select",
+                required: true,
+                showWhen: (formData) => Boolean(formData.needsPurchaseLink),
+                options: (formData) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === formData.purchaseId
+                    );
+
+                    return (purchase?.items || [])
+                        .filter(
+                            (item) =>
+                                Number(item.returnableQuantity || 0) > 0 &&
+                                (!formData.legacyProductId ||
+                                    item.productId === formData.legacyProductId)
+                        )
+                        .map((item) => ({
+                            label: `${item.product?.name || "Product"} — ${item.batchNo || item.productBatch?.batchNo || "No original batch"} (${Number(item.returnableQuantity || 0)} returnable)`,
+                            value: item.id,
+                        }));
+                },
+                onChangeValue: (value, previous) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === previous.purchaseId
+                    );
+                    const purchaseItem = (purchase?.items || []).find(
+                        (item) => item.id === value
+                    );
+                    const batchLink = resolveBatchLink({
+                        purchase,
+                        purchaseItem,
+                        existingProductBatchId: "",
+                        linkedProductBatch: purchaseItem?.productBatch || null,
+                        productId: previous.legacyProductId,
+                        requiredQuantity: previous.legacyQuantity,
+                    });
+
+                    return {
+                        ...previous,
+                        purchaseItemId: value,
+                        ...batchLink,
+                    };
+                },
+            },
+            {
+                name: "productBatchId",
+                label: "Inventory Batch for Return",
+                type: "select",
+                required: true,
+                showWhen: (formData) => Boolean(formData.needsBatchLink),
+                options: (formData) => {
+                    const purchase = options.purchases.find(
+                        (item) => item.id === formData.purchaseId
+                    );
+                    const purchaseItem = (purchase?.items || []).find(
+                        (item) => item.id === formData.purchaseItemId
+                    );
+
+                    return getEligibleBatches({
+                        purchase,
+                        purchaseItem,
+                        productId: formData.legacyProductId,
+                        requiredQuantity: formData.legacyQuantity,
+                        linkedProductBatch: formData.linkedProductBatch,
+                    }).map((batch) => ({
+                        label: `${batch.batchNo} — ${Number(batch.quantity || 0)} available`,
+                        value: batch.id,
+                    }));
+                },
+            },
             {
                 name: "requestId",
                 label: "Idempotency Request ID",
@@ -381,8 +598,88 @@ export default function PurchasesReturn() {
                 ].map((method) => ({ label: method, value: method })),
             },
         ],
-        []
+        [options.productBatches, options.purchases, selectedReturn]
     );
+
+    const completionDefaults = useMemo(() => {
+        const needsPurchaseLink = Boolean(
+            selectedReturn &&
+            (!selectedReturn.purchaseId || !selectedReturn.purchaseItemId)
+        );
+        const requiredQuantity = Number(selectedReturn?.qtyReturned || 1);
+
+        let matchedPurchase = options.purchases.find(
+            (purchase) => purchase.id === selectedReturn?.purchaseId
+        );
+        let matchedItem = (matchedPurchase?.items || []).find(
+            (item) => item.id === selectedReturn?.purchaseItemId
+        );
+
+        if (needsPurchaseLink) {
+            const candidates = options.purchases.filter((purchase) => {
+                const supplierMatches =
+                    !selectedReturn?.supplierId ||
+                    purchase.supplierId === selectedReturn.supplierId;
+                const referenceMatches =
+                    selectedReturn?.purchaseOrderCode &&
+                    purchase.referenceNo === selectedReturn.purchaseOrderCode;
+                const matchingItems = (purchase.items || []).filter(
+                    (item) =>
+                        Number(item.returnableQuantity || 0) >= requiredQuantity &&
+                        (!selectedReturn?.productId ||
+                            item.productId === selectedReturn.productId)
+                );
+
+                return supplierMatches && matchingItems.length > 0 &&
+                    (referenceMatches || !selectedReturn?.purchaseOrderCode);
+            });
+
+            matchedPurchase = candidates.length === 1 ? candidates[0] : null;
+            const matchedItems = (matchedPurchase?.items || []).filter(
+                (item) =>
+                    Number(item.returnableQuantity || 0) >= requiredQuantity &&
+                    (!selectedReturn?.productId ||
+                        item.productId === selectedReturn.productId)
+            );
+            matchedItem = matchedItems.length === 1 ? matchedItems[0] : null;
+        }
+
+        const linkedProductBatch =
+            selectedReturn?.raw?.productBatch ||
+            selectedReturn?.raw?.purchaseItem?.productBatch ||
+            matchedItem?.productBatch ||
+            null;
+        const linkedProductBatchId =
+            selectedReturn?.productBatchId ||
+            selectedReturn?.raw?.productBatchId ||
+            selectedReturn?.raw?.productBatch?.id ||
+            selectedReturn?.raw?.purchaseItem?.productBatchId ||
+            selectedReturn?.raw?.purchaseItem?.productBatch?.id ||
+            matchedItem?.productBatchId ||
+            matchedItem?.productBatch?.id ||
+            "";
+
+        const batchLink = resolveBatchLink({
+            purchase: matchedPurchase,
+            purchaseItem: matchedItem,
+            existingProductBatchId: linkedProductBatchId,
+            linkedProductBatch,
+            productId: selectedReturn?.productId || "",
+            requiredQuantity,
+        });
+
+        return {
+            requestId: selectedReturn?.completionRequestId || "",
+            refundMethod: "CASH",
+            needsPurchaseLink,
+            purchaseId: matchedPurchase?.id || selectedReturn?.purchaseId || "",
+            purchaseItemId:
+                matchedItem?.id || selectedReturn?.purchaseItemId || "",
+            legacyProductId: selectedReturn?.productId || "",
+            legacyQuantity: requiredQuantity,
+            ...batchLink,
+        };
+    }, [options.productBatches, options.purchases, selectedReturn]);
 
     return (
         <div className="space-y-4">
@@ -753,11 +1050,8 @@ export default function PurchasesReturn() {
                 open={completeOpen}
                 onOpenChange={setCompleteOpen}
                 title="Complete & reconcile purchase return"
-                description="This atomic operation reduces the original batch and product stock, reduces purchase due first, records any remaining supplier refund, and writes audit history."
-                initialData={{
-                    requestId: selectedReturn?.completionRequestId || "",
-                    refundMethod: "CASH",
-                }}
+                description="Legacy returns must first be linked to the exact received purchase line. The atomic operation then reduces stock and purchase due, records any supplier refund, and writes audit history."
+                initialData={completionDefaults}
                 fields={completeFields}
                 onSubmit={handleComplete}
             />
