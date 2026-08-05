@@ -61,6 +61,7 @@ const toDateParam = (date) => {
 };
 
 const normalizeFormValue = (value, field) => {
+  if (field?.type === "select" && typeof value === "boolean") return String(value);
   if (field?.type === "date" && value) {
     const date = new Date(value);
     if (!Number.isNaN(date.getTime())) return date.toISOString().slice(0, 10);
@@ -99,6 +100,7 @@ export default function SuperAdminTablePage({ config }) {
   const [status, setStatus] = useState("all");
   const [filterValues, setFilterValues] = useState(() => createFilterState(config.filters));
   const [filterOptions, setFilterOptions] = useState({});
+  const [referenceOptions, setReferenceOptions] = useState({});
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({});
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
@@ -119,6 +121,7 @@ export default function SuperAdminTablePage({ config }) {
 
   useEffect(() => {
     setFilterValues(createFilterState(config.filters));
+    setReferenceOptions({});
     setSelectedRows({});
     setPage(1);
   }, [config.key, config.filters]);
@@ -153,6 +156,7 @@ export default function SuperAdminTablePage({ config }) {
       setSummary(data?.summary || {});
       setPagination(nextPagination);
       setFilterOptions(data?.filterOptions || {});
+      setReferenceOptions(data?.referenceOptions || {});
     } catch (error) {
       if (requestId !== requestSequence.current) return;
       console.error(`Failed to load ${config.title}`, error);
@@ -218,8 +222,13 @@ export default function SuperAdminTablePage({ config }) {
     });
   };
 
+  const resolvedFormFields = useMemo(
+    () => (config.getFormFields ? config.getFormFields(referenceOptions) : config.formFields || []),
+    [config, referenceOptions]
+  );
+
   const handleSave = async (payload, mode) => {
-    const requestPayload = preparePayload(payload, config.formFields || []);
+    const requestPayload = preparePayload(payload, resolvedFormFields);
     try {
       if (mode === "add") {
         await config.createItem(requestPayload);
@@ -353,9 +362,14 @@ export default function SuperAdminTablePage({ config }) {
               className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
               icon={<Plus size={16} />}
               onClick={() => {
+                if (config.requiresReferenceOptions && (!referenceOptions.companies?.length || !referenceOptions.packages?.length)) {
+                  appToast.error("Create at least one company and package before adding a purchase transaction");
+                  return;
+                }
                 setSelectedItem(null);
                 setAddOpen(true);
               }}
+              disabled={loading || (config.requiresReferenceOptions && (!referenceOptions.companies?.length || !referenceOptions.packages?.length))}
             />
           )}
         </div>
@@ -574,7 +588,7 @@ export default function SuperAdminTablePage({ config }) {
           title={`Add ${config.singleTitle}`}
           description={`Create a new ${config.singleTitle.toLowerCase()} record.`}
           initialData={config.initialData || {}}
-          fields={config.formFields || []}
+          fields={resolvedFormFields}
           onSubmit={(payload) => handleSave(payload, "add")}
         />
       )}
@@ -585,8 +599,8 @@ export default function SuperAdminTablePage({ config }) {
           onOpenChange={setEditOpen}
           title={`Edit ${config.singleTitle}`}
           description={`Update selected ${config.singleTitle.toLowerCase()} record.`}
-          initialData={mapInitialData(selectedItem, config.formFields || [])}
-          fields={config.formFields || []}
+          initialData={mapInitialData(selectedItem, resolvedFormFields)}
+          fields={resolvedFormFields}
           onSubmit={(payload) => handleSave(payload, "edit")}
         />
       )}

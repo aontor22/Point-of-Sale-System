@@ -90,6 +90,54 @@ const statusOptions = [
   { label: "Refunded", value: "Refunded" },
 ];
 
+
+const getTransactionFormFields = (referenceOptions = {}) => {
+  const companies = Array.isArray(referenceOptions.companies) ? referenceOptions.companies : [];
+  const packages = Array.isArray(referenceOptions.packages) ? referenceOptions.packages : [];
+
+  return [
+    { name: "transactionNo", label: "Transaction No", placeholder: "Auto-generated when blank" },
+    {
+      name: "companyId",
+      label: "Company",
+      type: "select",
+      required: true,
+      options: companies.map((company) => ({
+        label: `${company.name}${company.email ? ` (${company.email})` : ""}${company.status ? "" : " - Inactive"}`,
+        value: company.id,
+      })),
+    },
+    {
+      name: "packageId",
+      label: "Package",
+      type: "select",
+      required: true,
+      options: packages.map((item) => ({
+        label: `${item.name}${item.code ? ` (${item.code})` : ""}${String(item.status || "").toLowerCase() === "active" ? "" : ` - ${item.status}`}`,
+        value: item.id,
+      })),
+      onChangeValue: (value, previous) => {
+        const selected = packages.find((item) => item.id === value);
+        return {
+          ...previous,
+          packageId: value,
+          amount: selected?.price ?? previous.amount ?? 0,
+          billingCycle: selected?.billingCycle || previous.billingCycle || "Monthly",
+        };
+      },
+    },
+    { name: "paymentMethod", label: "Payment Method", type: "select", options: ["Card", "Bank", "Cash", "Bkash", "Nagad", "Stripe", "Paypal"].map((item) => ({ label: item, value: item })) },
+    { name: "amount", label: "Amount", type: "number", required: true, min: 0, step: "0.01" },
+    { name: "currency", label: "Currency", type: "select", options: ["USD", "BDT"].map((item) => ({ label: item, value: item })) },
+    { name: "status", label: "Status", type: "select", options: ["Paid", "Pending", "Failed", "Refunded"].map((item) => ({ label: item, value: item })) },
+    { name: "billingCycle", label: "Billing Cycle", type: "select", options: ["Monthly", "Yearly", "Lifetime"].map((item) => ({ label: item, value: item })) },
+    { name: "autoRenew", label: "Auto Renew", type: "select", options: [{ label: "Yes", value: "true" }, { label: "No", value: "false" }] },
+    { name: "purchaseDate", label: "Purchase Date", type: "date" },
+    { name: "expiryDate", label: "Expiry Date", type: "date" },
+    { name: "note", label: "Note" },
+  ];
+};
+
 export const packageConfig = {
   key: "packages",
   title: "Packages",
@@ -208,6 +256,8 @@ export const transactionConfig = {
     { key: "packageName", label: "Package" },
     { key: "paymentMethod", label: "Payment" },
     { key: "amount", label: "Amount", type: "currency" },
+    { key: "billingCycle", label: "Billing Cycle" },
+    { key: "autoRenew", label: "Auto Renew", render: (value) => value ? "Yes" : "No" },
     { key: "status", label: "Status", type: "status" },
     { key: "purchaseDate", label: "Purchase Date", type: "date" },
     { key: "expiryDate", label: "Expiry", type: "date" },
@@ -218,19 +268,9 @@ export const transactionConfig = {
     { title: "Paid", amount: summary.paid || 0, period: "Paid transactions", tone: "violet", icon: <CreditCard className="h-6 w-6" /> },
     { title: "Pending", amount: summary.pending || 0, period: "Need follow-up", tone: "amber", icon: <CreditCard className="h-6 w-6" /> },
   ],
-  formFields: [
-    { name: "transactionNo", label: "Transaction No" },
-    { name: "companyName", label: "Company Name", required: true },
-    { name: "packageName", label: "Package Name", required: true },
-    { name: "paymentMethod", label: "Payment Method", type: "select", options: ["Card", "Bank", "Cash", "Bkash", "Nagad", "Stripe", "Paypal"].map((item) => ({ label: item, value: item })) },
-    { name: "amount", label: "Amount", type: "number", required: true },
-    { name: "currency", label: "Currency", type: "select", options: ["USD", "BDT"].map((item) => ({ label: item, value: item })) },
-    { name: "status", label: "Status", type: "select", options: ["Paid", "Pending", "Failed", "Refunded"].map((item) => ({ label: item, value: item })) },
-    { name: "purchaseDate", label: "Purchase Date", type: "date" },
-    { name: "expiryDate", label: "Expiry Date", type: "date" },
-    { name: "note", label: "Note" },
-  ],
-  initialData: { transactionNo: "", companyName: "", packageName: "", paymentMethod: "Card", amount: 0, currency: "USD", status: "Paid", purchaseDate: new Date().toISOString().slice(0, 10), expiryDate: "", note: "" },
+  getFormFields: getTransactionFormFields,
+  requiresReferenceOptions: true,
+  initialData: { transactionNo: "", companyId: "", packageId: "", paymentMethod: "Card", amount: 0, currency: "USD", status: "Paid", billingCycle: "Monthly", autoRenew: "false", purchaseDate: new Date().toISOString().slice(0, 10), expiryDate: "", note: "" },
 };
 
 export const activityLogConfig = {

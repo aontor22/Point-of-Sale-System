@@ -77,32 +77,77 @@ const dateInputValue = (value) => {
     return date.toISOString().slice(0, 10);
 };
 
-const subscriptionFields = [
-    { name: "companyName", label: "Company Name", required: true },
-    { name: "packageName", label: "Package Name", required: true },
-    {
-        name: "paymentMethod",
-        label: "Payment Method",
-        type: "select",
-        options: ["Card", "Bank", "Cash", "Bkash", "Nagad", "Stripe", "Paypal"].map((item) => ({ label: item, value: item })),
-    },
-    { name: "amount", label: "Amount", type: "number", required: true },
-    {
-        name: "currency",
-        label: "Currency",
-        type: "select",
-        options: ["USD", "BDT"].map((item) => ({ label: item, value: item })),
-    },
-    {
-        name: "status",
-        label: "Status",
-        type: "select",
-        options: ["Paid", "Pending", "Failed", "Refunded"].map((item) => ({ label: item, value: item })),
-    },
-    { name: "purchaseDate", label: "Start Date", type: "date" },
-    { name: "expiryDate", label: "Renewal Date", type: "date" },
-    { name: "note", label: "Note" },
-];
+const getSubscriptionFields = (referenceOptions = {}) => {
+    const companies = Array.isArray(referenceOptions.companies) ? referenceOptions.companies : [];
+    const packages = Array.isArray(referenceOptions.packages) ? referenceOptions.packages : [];
+
+    return [
+        { name: "transactionNo", label: "Transaction No", placeholder: "Auto-generated when blank" },
+        {
+            name: "companyId",
+            label: "Company",
+            type: "select",
+            required: true,
+            options: companies.map((company) => ({
+                label: `${company.name}${company.email ? ` (${company.email})` : ""}${company.status ? "" : " - Inactive"}`,
+                value: company.id,
+            })),
+        },
+        {
+            name: "packageId",
+            label: "Package",
+            type: "select",
+            required: true,
+            options: packages.map((item) => ({
+                label: `${item.name}${item.code ? ` (${item.code})` : ""}${String(item.status || "").toLowerCase() === "active" ? "" : ` - ${item.status}`}`,
+                value: item.id,
+            })),
+            onChangeValue: (value, previous) => {
+                const selected = packages.find((item) => item.id === value);
+                return {
+                    ...previous,
+                    packageId: value,
+                    amount: selected?.price ?? previous.amount ?? 0,
+                    billingCycle: selected?.billingCycle || previous.billingCycle || "Monthly",
+                };
+            },
+        },
+        {
+            name: "paymentMethod",
+            label: "Payment Method",
+            type: "select",
+            options: ["Card", "Bank", "Cash", "Bkash", "Nagad", "Stripe", "Paypal"].map((item) => ({ label: item, value: item })),
+        },
+        { name: "amount", label: "Amount", type: "number", required: true, min: 0, step: "0.01" },
+        {
+            name: "currency",
+            label: "Currency",
+            type: "select",
+            options: ["USD", "BDT"].map((item) => ({ label: item, value: item })),
+        },
+        {
+            name: "status",
+            label: "Status",
+            type: "select",
+            options: ["Paid", "Pending", "Failed", "Refunded"].map((item) => ({ label: item, value: item })),
+        },
+        {
+            name: "billingCycle",
+            label: "Billing Cycle",
+            type: "select",
+            options: ["Monthly", "Yearly", "Lifetime"].map((item) => ({ label: item, value: item })),
+        },
+        {
+            name: "autoRenew",
+            label: "Auto Renew",
+            type: "select",
+            options: [{ label: "Yes", value: "true" }, { label: "No", value: "false" }],
+        },
+        { name: "purchaseDate", label: "Start Date", type: "date" },
+        { name: "expiryDate", label: "Renewal Date", type: "date" },
+        { name: "note", label: "Note" },
+    ];
+};
 
 const subscriptionViewFields = [
     { key: "company", label: "Company" },
@@ -131,12 +176,15 @@ const subscriptionExportColumns = [
 ];
 
 const emptySubscription = {
-    companyName: "",
-    packageName: "",
+    transactionNo: "",
+    companyId: "",
+    packageId: "",
     paymentMethod: "Card",
     amount: 0,
     currency: "USD",
     status: "Paid",
+    billingCycle: "Monthly",
+    autoRenew: "false",
     purchaseDate: new Date().toISOString().slice(0, 10),
     expiryDate: "",
     note: "",
@@ -144,12 +192,14 @@ const emptySubscription = {
 
 const mapSubscriptionInitialData = (row) => ({
     transactionNo: row?.transactionNo || "",
-    companyName: row?.company || row?.companyName || "",
-    packageName: row?.subscription || row?.packageName || "",
+    companyId: row?.companyId || "",
+    packageId: row?.packageId || "",
     paymentMethod: row?.paymentMethod === "-" ? "Card" : row?.paymentMethod || "Card",
     amount: row?.price || row?.amount || 0,
     currency: row?.currency || "USD",
     status: row?.status || "Paid",
+    billingCycle: row?.billingCycle || row?.billing || "Monthly",
+    autoRenew: row?.autoRenewEnabled ? "true" : "false",
     purchaseDate: dateInputValue(row?.purchaseDate || row?.startDate),
     expiryDate: dateInputValue(row?.expiryDate || row?.renewalDate),
     note: row?.note || "",
@@ -172,6 +222,7 @@ const Subscriptions = () => {
     const [revenueGrowth, setRevenueGrowth] = useState([]);
     const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 10, totalPages: 1 });
     const [filterOptions, setFilterOptions] = useState({ plans: [], currencies: [], paymentMethods: [] });
+    const [referenceOptions, setReferenceOptions] = useState({ companies: [], packages: [] });
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
     const [selectedRows, setSelectedRows] = useState({});
@@ -216,6 +267,7 @@ const Subscriptions = () => {
             setRevenueGrowth(data?.revenueGrowth || []);
             setPagination(nextPagination);
             setFilterOptions(data?.filterOptions || { plans: [], currencies: [], paymentMethods: [] });
+            setReferenceOptions(data?.referenceOptions || { companies: [], packages: [] });
         } catch (error) {
             if (requestId !== requestSequence.current) return;
             console.error("Failed to load super admin subscriptions", error);
@@ -281,22 +333,29 @@ const Subscriptions = () => {
         });
     };
 
+    const subscriptionFields = useMemo(
+        () => getSubscriptionFields(referenceOptions),
+        [referenceOptions]
+    );
+
     const handleSaveSubscription = async (payload, mode) => {
         const requestPayload = {
             transactionNo: payload?.transactionNo || "",
-            companyName: String(payload?.companyName || "").trim(),
-            packageName: String(payload?.packageName || "").trim(),
+            companyId: String(payload?.companyId || "").trim(),
+            packageId: String(payload?.packageId || "").trim(),
             paymentMethod: payload?.paymentMethod || "Card",
             amount: Number(payload?.amount || 0),
             currency: payload?.currency || "USD",
             status: payload?.status || "Paid",
+            billingCycle: payload?.billingCycle || "Monthly",
+            autoRenew: payload?.autoRenew === true || payload?.autoRenew === "true",
             purchaseDate: payload?.purchaseDate || null,
             expiryDate: payload?.expiryDate || null,
             note: payload?.note || "",
         };
 
-        if (!requestPayload.companyName || !requestPayload.packageName) {
-            appToast.error("Company name and package name are required");
+        if (!requestPayload.companyId || !requestPayload.packageId) {
+            appToast.error("Company and package are required");
             return;
         }
 
@@ -477,9 +536,14 @@ const Subscriptions = () => {
                             title="Add Subscription"
                             isVisible={true}
                             onClick={() => {
+                                if (!referenceOptions.companies.length || !referenceOptions.packages.length) {
+                                    appToast.error("Create at least one company and package before adding a subscription");
+                                    return;
+                                }
                                 setSelectedItem(null);
                                 setAddOpen(true);
                             }}
+                            disabled={loading || !referenceOptions.companies.length || !referenceOptions.packages.length}
                             className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
                             icon={<Plus size={16} />}
                         />
