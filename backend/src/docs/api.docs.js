@@ -2584,6 +2584,7 @@ const apiDocs = {
           },
           "domain": {
             "type": "string",
+            "description": "Canonical hostname. Protocol, www prefix, path, query, fragment, port and trailing dot are removed before uniqueness validation.",
             "example": "zensoftlab.com"
           },
           "provider": {
@@ -2625,6 +2626,7 @@ const apiDocs = {
           },
           "packageCode": {
             "type": "string",
+            "description": "Unique normalized package code. Derived from packageName when omitted.",
             "example": "BUSINESS"
           },
           "price": {
@@ -2671,6 +2673,11 @@ const apiDocs = {
             "type": "object",
             "additionalProperties": true
           },
+          "referenceOptions": {
+            "type": "object",
+            "description": "Reference data used by relation-aware transaction and subscription forms.",
+            "additionalProperties": true
+          },
           "pagination": {
             "type": "object",
             "properties": {
@@ -2697,22 +2704,45 @@ const apiDocs = {
       "SuperAdminTransactionPayload": {
         "type": "object",
         "required": [
-          "companyName",
-          "packageName",
+          "companyId",
+          "packageId",
           "amount"
         ],
         "properties": {
           "transactionNo": {
             "type": "string",
-            "example": "TXN-12345678"
+            "description": "Unique transaction identifier. Generated when omitted during creation.",
+            "example": "TXN-M2ABC123-A1B2C3D4"
+          },
+          "companyId": {
+            "type": "string",
+            "description": "Existing non-deleted company ID.",
+            "example": "9d8a4c19-7c22-4f16-a765-90b9921c144f"
+          },
+          "packageId": {
+            "type": "string",
+            "description": "Existing Super Admin package ID.",
+            "example": "ad83e11d-3f8b-4ad4-b451-a52f41b41fd2"
           },
           "companyName": {
             "type": "string",
+            "description": "Backward-compatible lookup value; the server stores the selected company name snapshot.",
             "example": "Zensoft Lab"
           },
           "packageName": {
             "type": "string",
+            "description": "Backward-compatible lookup value; the server stores the selected package name snapshot.",
             "example": "Business"
+          },
+          "billingCycle": {
+            "type": "string",
+            "enum": ["Monthly", "Yearly", "Lifetime"],
+            "example": "Monthly"
+          },
+          "autoRenew": {
+            "type": "boolean",
+            "default": false,
+            "example": true
           },
           "paymentMethod": {
             "type": "string",
@@ -2720,6 +2750,7 @@ const apiDocs = {
           },
           "amount": {
             "type": "number",
+            "minimum": 0,
             "example": 79
           },
           "currency": {
@@ -17359,7 +17390,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create domain",
-        "description": "Requires superadmin.manage permission.",
+        "description": "Requires superadmin.manage permission. Domains are canonicalized and must be unique.",
         "tags": [
           "Super Admin"
         ],
@@ -17399,6 +17430,16 @@ const apiDocs = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "Domain already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -17462,7 +17503,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update domain",
-        "description": "Requires superadmin.manage permission.",
+        "description": "Requires superadmin.manage permission. Canonical domain uniqueness is enforced.",
         "tags": [
           "Super Admin"
         ],
@@ -17513,6 +17554,16 @@ const apiDocs = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "Domain already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "404": {
             "description": "Record not found",
@@ -17702,7 +17753,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create package",
-        "description": "Requires superadmin.manage permission.",
+        "description": "Requires superadmin.manage permission. Package codes are normalized, derived from the package name when omitted, and must be unique.",
         "tags": [
           "Super Admin"
         ],
@@ -17742,6 +17793,16 @@ const apiDocs = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "Package code already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -17805,7 +17866,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update package",
-        "description": "Requires superadmin.manage permission.",
+        "description": "Requires superadmin.manage permission. Package-code uniqueness is enforced and linked transaction package-name snapshots are synchronized.",
         "tags": [
           "Super Admin"
         ],
@@ -17856,6 +17917,16 @@ const apiDocs = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "Package code already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "404": {
             "description": "Record not found",
@@ -18113,7 +18184,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create purchase transaction",
-        "description": "Requires superadmin.manage permission.",
+        "description": "Requires superadmin.manage permission. Company and package references are validated by ID; transaction numbers are unique.",
         "tags": [
           "Super Admin"
         ],
@@ -18153,6 +18224,16 @@ const apiDocs = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "Transaction number already exists or a company/package reference is ambiguous",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -18216,7 +18297,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update purchase transaction",
-        "description": "Requires superadmin.manage permission.",
+        "description": "Requires superadmin.manage permission. Relation IDs, billing cycle, auto-renew and unique transaction number are validated.",
         "tags": [
           "Super Admin"
         ],
@@ -18267,6 +18348,16 @@ const apiDocs = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "Transaction number already exists or a company/package reference is ambiguous",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "404": {
             "description": "Record not found",
