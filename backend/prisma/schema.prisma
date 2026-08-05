@@ -318,11 +318,13 @@ model Company {
   phone     String?
   domain    String?
   address   String?
-  status    Boolean  @default(true)
-  createdAt DateTime @default(now())
+  status      Boolean  @default(true)
+  ownerUserId String?  @unique
+  createdAt   DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   users                 User[]
+  owner                 User?                          @relation("CompanyOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
   roles                 Role[]
   stores                Store[]
   warehouses            Warehouse[]
@@ -417,13 +419,15 @@ model User {
   roleType     RoleType   @default(CASHIER)
   departmentId String?
   status       UserStatus @default(ACTIVE)
+  authVersion  Int        @default(0)
   lastLoginAt  DateTime?
   joinedAt     DateTime   @default(now())
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  company    Company?    @relation(fields: [companyId], references: [id])
-  role       Role?       @relation(fields: [roleId], references: [id])
+  company      Company?    @relation(fields: [companyId], references: [id])
+  ownedCompany Company?    @relation("CompanyOwner")
+  role         Role?       @relation(fields: [roleId], references: [id])
   department Department? @relation(fields: [departmentId], references: [id])
   employee   Employee?   @relation(fields: [employeeId], references: [id])
 

@@ -6,6 +6,9 @@ const {
   getCompanyById,
   createCompany,
   updateCompany,
+  updateCompanyLifecycle,
+  resetCompanyOwnerPassword,
+  transferCompanyOwnership,
   deleteCompany,
   getSubscriptions,
   getPackages,
@@ -38,6 +41,9 @@ router.get("/companies", auth, permission("superadmin.manage"), getCompanies);
 router.get("/companies/:id", auth, permission("superadmin.manage"), getCompanyById);
 router.post("/companies", auth, permission("superadmin.manage"), createCompany);
 router.put("/companies/:id", auth, permission("superadmin.manage"), updateCompany);
+router.patch("/companies/:id/lifecycle", auth, permission("superadmin.manage"), updateCompanyLifecycle);
+router.post("/companies/:id/owner/reset-password", auth, permission("superadmin.manage"), resetCompanyOwnerPassword);
+router.put("/companies/:id/owner", auth, permission("superadmin.manage"), transferCompanyOwnership);
 router.delete("/companies/:id", auth, permission("superadmin.manage"), deleteCompany);
 router.get("/subscriptions", auth, permission("superadmin.manage"), getSubscriptions);
 router.get("/overview", auth, permission("superadmin.view"), getSystemOverview);

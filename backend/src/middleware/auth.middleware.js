@@ -108,6 +108,52 @@ const auth = async (req, res, next) => {
       });
     }
 
+    const tokenAuthVersion = Number.isInteger(decoded.authVersion)
+      ? decoded.authVersion
+      : 0;
+    const userAuthVersion = Number(user.authVersion || 0);
+    const tokenCompanyId = decoded.companyId || null;
+    const currentCompanyId = user.companyId || null;
+
+    if (tokenAuthVersion !== userAuthVersion) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_REVOKED",
+        message: "Your session has been revoked. Please sign in again.",
+      });
+    }
+
+    if (tokenCompanyId !== currentCompanyId) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_CONTEXT_CHANGED",
+        message: "Your account context changed. Please sign in again.",
+      });
+    }
+
+    if (decoded.roleId !== undefined && (decoded.roleId || null) !== (user.roleId || null)) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_CONTEXT_CHANGED",
+        message: "Your account role changed. Please sign in again.",
+      });
+    }
+
+    if (decoded.roleType && String(decoded.roleType) !== String(user.roleType)) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_CONTEXT_CHANGED",
+        message: "Your account role changed. Please sign in again.",
+      });
+    }
+
+    if (user.companyId && !user.company) {
+      return res.status(403).json({
+        success: false,
+        message: "Your company account is unavailable",
+      });
+    }
+
     if (user.status !== "ACTIVE") {
       return res.status(403).json({
         success: false,
