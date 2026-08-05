@@ -2568,6 +2568,28 @@ const apiDocs = {
               }
             ],
             "example": "Active"
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "Required when creating a company or provisioning a missing tenant admin.",
+            "example": "Tenant Owner"
+          },
+          "ownerEmail": {
+            "type": "string",
+            "format": "email",
+            "description": "Globally unique login email for the tenant Admin account.",
+            "example": "owner@example.com"
+          },
+          "ownerPhone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+8801712345678"
+          },
+          "ownerPassword": {
+            "type": "string",
+            "format": "password",
+            "writeOnly": true,
+            "description": "Optional temporary password. If omitted while creating a company or provisioning a missing owner, a strong password is generated and returned once in data.provisioning."
           }
         }
       },
@@ -17035,7 +17057,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create company",
-        "description": "Requires superadmin.manage permission. Creates a company record and writes super admin activity log.",
+        "description": "Requires superadmin.manage permission. Atomically creates the tenant company, its system Admin role, non-Super-Admin permissions and a login-ready owner account. ownerName and ownerEmail are required; ownerPassword is optional and is generated securely when omitted.",
         "tags": [
           "Super Admin"
         ],
@@ -17062,6 +17084,16 @@ const apiDocs = {
           },
           "400": {
             "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Owner email or provisioning record already exists",
             "content": {
               "application/json": {
                 "schema": {
@@ -17138,7 +17170,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update company",
-        "description": "Requires superadmin.manage permission. Updates company information and writes activity log.",
+        "description": "Requires superadmin.manage permission. Updates company information and can update/provision the tenant owner Admin account or reset its password. Owner email uniqueness and password policy are enforced transactionally.",
         "tags": [
           "Super Admin"
         ],
@@ -17176,6 +17208,16 @@ const apiDocs = {
           },
           "400": {
             "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Owner email or provisioning record already exists",
             "content": {
               "application/json": {
                 "schema": {

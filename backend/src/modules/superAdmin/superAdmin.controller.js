@@ -1,5 +1,10 @@
-const { randomUUID } = require("crypto");
+const { randomBytes, randomUUID } = require("crypto");
+const bcrypt = require("bcryptjs");
 const prisma = require("../../config/prisma");
+const {
+  getSecurityPolicy,
+  validatePasswordAgainstPolicy,
+} = require("../../utils/settingsPolicy");
 
 let tablesReady = false;
 
@@ -184,6 +189,261 @@ const normalizeDomainValue = (value) => {
     throw createHttpError(400, "Domain must be valid");
   }
   return normalized;
+};
+
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const COMPANY_OWNER_SELECT = {
+  id: true,
+  userNo: true,
+  fullName: true,
+  email: true,
+  phone: true,
+  roleId: true,
+  roleType: true,
+  status: true,
+  createdAt: true,
+};
+
+const COMPANY_WITH_OWNER_INCLUDE = {
+  users: {
+    where: { roleType: "ADMIN" },
+    orderBy: { createdAt: "asc" },
+    take: 1,
+    select: COMPANY_OWNER_SELECT,
+  },
+  _count: { select: { users: true } },
+};
+
+const normalizeOptionalText = (value) => {
+  const normalized = String(value ?? "").trim();
+  return normalized || null;
+};
+
+const normalizeEmail = (value, label = "Email", required = false) => {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  if (!normalized) {
+    if (required) throw createHttpError(400, `${label} is required`);
+    return null;
+  }
+  if (!EMAIL_PATTERN.test(normalized) || normalized.length > 254) {
+    throw createHttpError(400, `${label} must be valid`);
+  }
+  return normalized;
+};
+
+const normalizeCompanyDomain = (value) => {
+  const normalized = String(value ?? "").trim();
+  return normalized ? normalizeDomainValue(normalized) : null;
+};
+
+const getCompanyOwnerInput = (body = {}, { required = false } = {}) => {
+  const fullNameProvided = body.ownerName !== undefined || body.ownerFullName !== undefined;
+  const emailProvided = body.ownerEmail !== undefined;
+  const phoneProvided = body.ownerPhone !== undefined;
+  const passwordProvided = body.ownerPassword !== undefined || body.temporaryPassword !== undefined;
+  const fullName = String(body.ownerName ?? body.ownerFullName ?? "").trim();
+  const email = normalizeEmail(
+    body.ownerEmail ?? "",
+    "Owner email",
+    required || emailProvided
+  );
+  const phone = normalizeOptionalText(body.ownerPhone);
+  const password = String(body.ownerPassword ?? body.temporaryPassword ?? "");
+  const hasInput = fullNameProvided || emailProvided || phoneProvided || passwordProvided;
+
+  if ((required || fullNameProvided) && !fullName) {
+    throw createHttpError(400, "Owner full name is required");
+  }
+
+  return {
+    fullName,
+    email,
+    phone,
+    password,
+    hasInput,
+    fullNameProvided,
+    emailProvided,
+    phoneProvided,
+    passwordProvided,
+  };
+};
+
+const generateTemporaryPassword = (minimumLength = 12) => {
+  const length = Math.min(Math.max(Number(minimumLength) || 12, 12), 128);
+  const characterSets = [
+    "ABCDEFGHJKLMNPQRSTUVWXYZ",
+    "abcdefghijkmnopqrstuvwxyz",
+    "23456789",
+    "!@#$%^&*_-+=",
+  ];
+  const required = characterSets.map((set) => set[randomBytes(1)[0] % set.length]);
+  const all = characterSets.join("");
+  while (required.length < length) required.push(all[randomBytes(1)[0] % all.length]);
+  for (let index = required.length - 1; index > 0; index -= 1) {
+    const swapIndex = randomBytes(1)[0] % (index + 1);
+    [required[index], required[swapIndex]] = [required[swapIndex], required[index]];
+  }
+  return required.join("");
+};
+
+const ensureCompanyAdminRole = async (tx, companyId) => {
+  const role = await tx.role.upsert({
+    where: { companyId_slug: { companyId, slug: "admin" } },
+    update: {
+      name: "Admin",
+      description: "Company admin with full company access",
+      isSystem: true,
+      status: true,
+    },
+    create: {
+      companyId,
+      name: "Admin",
+      slug: "admin",
+      description: "Company admin with full company access",
+      isSystem: true,
+      status: true,
+    },
+  });
+
+  await tx.rolePermission.deleteMany({
+    where: {
+      roleId: role.id,
+      permission: {
+        OR: [{ key: { startsWith: "superadmin." } }, { key: "*" }],
+      },
+    },
+  });
+
+  const permissions = await tx.permission.findMany({
+    where: {
+      NOT: [{ key: { startsWith: "superadmin." } }, { key: "*" }],
+    },
+    select: { id: true },
+  });
+
+  if (!permissions.length) {
+    throw createHttpError(503, "Permission catalog is not initialized");
+  }
+
+  await tx.rolePermission.createMany({
+    data: permissions.map((permission) => ({
+      roleId: role.id,
+      permissionId: permission.id,
+    })),
+    skipDuplicates: true,
+  });
+
+  return role;
+};
+
+const ensureOwnerEmailAvailable = async (tx, email, excludeUserId = null) => {
+  const existing = await tx.user.findUnique({ where: { email } });
+  if (existing && existing.id !== excludeUserId) {
+    throw createHttpError(409, "Owner email already belongs to an existing user");
+  }
+};
+
+const generateCompanyUserNo = async (tx, companyId) => {
+  const users = await tx.user.findMany({
+    where: { companyId },
+    select: { userNo: true },
+  });
+  const highestSequence = users.reduce((highest, user) => {
+    const match = /^USR-(\d+)$/.exec(String(user.userNo || "").trim().toUpperCase());
+    return match ? Math.max(highest, Number(match[1]) || 0) : highest;
+  }, 0);
+  return `USR-${String(highestSequence + 1).padStart(4, "0")}`;
+};
+
+const provisionCompanyOwner = async ({
+  tx,
+  companyId,
+  ownerInput,
+  existingOwner = null,
+  generatePasswordWhenMissing = false,
+}) => {
+  const role = await ensureCompanyAdminRole(tx, companyId);
+  const fullName = ownerInput.fullNameProvided || !existingOwner
+    ? ownerInput.fullName
+    : existingOwner.fullName;
+  const email = ownerInput.emailProvided || !existingOwner
+    ? ownerInput.email
+    : existingOwner.email;
+
+  if (!fullName || !email) {
+    throw createHttpError(400, "Owner full name and email are required to provision an admin account");
+  }
+
+  await ensureOwnerEmailAvailable(tx, email, existingOwner?.id || null);
+
+  let plainPassword = ownerInput.password;
+  let passwordGenerated = false;
+  if (!plainPassword && !existingOwner && generatePasswordWhenMissing) {
+    const policy = await getSecurityPolicy(companyId, tx);
+    plainPassword = generateTemporaryPassword(policy.minimumPasswordLength);
+    passwordGenerated = true;
+  }
+
+  let hashedPassword;
+  if (plainPassword) {
+    const policy = await getSecurityPolicy(companyId, tx);
+    const passwordError = validatePasswordAgainstPolicy(plainPassword, policy);
+    if (passwordError) throw createHttpError(400, passwordError);
+    hashedPassword = await bcrypt.hash(plainPassword, 10);
+  }
+
+  if (!existingOwner && !hashedPassword) {
+    throw createHttpError(400, "Owner password is required");
+  }
+
+  const owner = existingOwner
+    ? await tx.user.update({
+        where: { id: existingOwner.id },
+        data: {
+          fullName,
+          email,
+          phone: ownerInput.phoneProvided ? ownerInput.phone : existingOwner.phone,
+          roleId: role.id,
+          roleType: "ADMIN",
+          status: existingOwner.status,
+          ...(hashedPassword ? { password: hashedPassword } : {}),
+        },
+        select: COMPANY_OWNER_SELECT,
+      })
+    : await tx.user.create({
+        data: {
+          companyId,
+          userNo: await generateCompanyUserNo(tx, companyId),
+          fullName,
+          email,
+          phone: ownerInput.phone,
+          password: hashedPassword,
+          roleId: role.id,
+          roleType: "ADMIN",
+          status: "ACTIVE",
+          joinedAt: new Date(),
+        },
+        select: COMPANY_OWNER_SELECT,
+      });
+
+  return {
+    owner,
+    temporaryPassword: passwordGenerated ? plainPassword : null,
+    passwordGenerated,
+    passwordChanged: Boolean(hashedPassword),
+  };
+};
+
+const mapCompanyProvisioningError = (error) => {
+  if (error?.statusCode) return error;
+  if (error?.code !== "P2002") return error;
+  const target = Array.isArray(error?.meta?.target)
+    ? error.meta.target.join(",")
+    : String(error?.meta?.target || "");
+  if (target.includes("email")) return createHttpError(409, "Owner email already belongs to an existing user");
+  return createHttpError(409, "Company provisioning conflicts with an existing record");
 };
 
 const parseBoolean = (value) => {
@@ -1319,17 +1579,26 @@ const buildCompanyListWhere = (query = {}) => {
 
 const formatCompanyForSuperAdmin = (company, latestTransactions = new Map(), revenueByCompany = new Map()) => {
   const users = company.users || [];
+  const owner = users[0] || null;
   const latest = latestTransactions.get(company.id);
 
   return {
     id: company.id,
     company: company.name,
     name: company.name,
-    email: company.email || users?.[0]?.email || "-",
+    email: company.email || owner?.email || "-",
+    companyEmail: company.email || "",
     phone: company.phone || "",
     domain: company.domain || "-",
     address: company.address || "",
-    owner: users?.[0]?.fullName || "Admin User",
+    owner: owner?.fullName || "Not provisioned",
+    ownerId: owner?.id || null,
+    ownerEmail: owner?.email || "",
+    ownerPhone: owner?.phone || "",
+    ownerUserNo: owner?.userNo || "",
+    ownerRoleType: owner?.roleType || "",
+    ownerStatus: owner?.status || "",
+    ownerProvisioned: Boolean(owner?.id),
     subscription: latest?.packageName || "-",
     status: company.status ? "Active" : "Suspended",
     users: company._count?.users || users.length || 0,
@@ -1430,14 +1699,7 @@ const getCompanies = async (req, res, next) => {
     if (companyIds.length) {
       const foundCompanies = await prisma.company.findMany({
         where: { id: { in: companyIds } },
-        include: {
-          users: {
-            orderBy: { createdAt: "asc" },
-            take: 1,
-            select: { fullName: true, email: true },
-          },
-          _count: { select: { users: true } },
-        },
+        include: COMPANY_WITH_OWNER_INCLUDE,
       });
       const companyMap = new Map(foundCompanies.map((company) => [company.id, company]));
       companies = companyIds.map((id) => companyMap.get(id)).filter(Boolean);
@@ -1470,13 +1732,7 @@ const getCompanyById = async (req, res, next) => {
     await ensureSuperAdminTables();
     const company = await prisma.company.findUnique({
       where: { id: req.params.id },
-      include: {
-        users: {
-          orderBy: { createdAt: "asc" },
-          select: { fullName: true, email: true },
-        },
-        _count: { select: { users: true } },
-      },
+      include: COMPANY_WITH_OWNER_INCLUDE,
     });
 
     const deletedIds = await getDeletedCompanyIds();
@@ -1501,40 +1757,74 @@ const createCompany = async (req, res, next) => {
     await ensureSuperAdminTables();
     const body = req.body || {};
     const name = String(body.name || body.company || "").trim();
+    if (!name) throw createHttpError(400, "Company name required");
 
-    if (!name) {
-      return res.status(400).json({ success: false, message: "Company name required" });
-    }
+    const ownerInput = getCompanyOwnerInput(body, { required: true });
+    const companyEmail = normalizeEmail(body.email, "Company email");
+    const companyDomain = normalizeCompanyDomain(body.domain);
 
-    const company = await prisma.company.create({
-      data: {
-        name,
-        email: body.email ? String(body.email).trim() : null,
-        phone: body.phone ? String(body.phone).trim() : null,
-        domain: body.domain ? String(body.domain).trim() : null,
-        address: body.address ? String(body.address).trim() : null,
-        status: normalizeCompanyStatus(body.status),
-      },
-      include: {
-        users: {
-          orderBy: { createdAt: "asc" },
-          select: { fullName: true, email: true },
+    const result = await prisma.$transaction(async (tx) => {
+      const company = await tx.company.create({
+        data: {
+          name,
+          email: companyEmail,
+          phone: normalizeOptionalText(body.phone),
+          domain: companyDomain,
+          address: normalizeOptionalText(body.address),
+          status: normalizeCompanyStatus(body.status),
         },
-        _count: { select: { users: true } },
-      },
-    });
+      });
+
+      const provisioning = await provisionCompanyOwner({
+        tx,
+        companyId: company.id,
+        ownerInput,
+        generatePasswordWhenMissing: true,
+      });
+
+      const companyWithOwner = await tx.company.findUnique({
+        where: { id: company.id },
+        include: COMPANY_WITH_OWNER_INCLUDE,
+      });
+
+      return { company: companyWithOwner, provisioning };
+    }, { timeout: 15_000 });
 
     const [latestTransactions, revenueByCompany] = await Promise.all([
-      getLatestTransactionMap([company]),
-      getCompanyRevenueMap([company.id]),
+      getLatestTransactionMap([result.company]),
+      getCompanyRevenueMap([result.company.id]),
     ]);
-    const item = formatCompanyForSuperAdmin(company, latestTransactions, revenueByCompany);
+    const item = formatCompanyForSuperAdmin(result.company, latestTransactions, revenueByCompany);
+    const provisioning = {
+      owner: {
+        id: result.provisioning.owner.id,
+        fullName: result.provisioning.owner.fullName,
+        email: result.provisioning.owner.email,
+        phone: result.provisioning.owner.phone,
+        userNo: result.provisioning.owner.userNo,
+        roleType: result.provisioning.owner.roleType,
+        status: result.provisioning.owner.status,
+      },
+      temporaryPassword: result.provisioning.temporaryPassword,
+      passwordGenerated: result.provisioning.passwordGenerated,
+      passwordChanged: result.provisioning.passwordChanged,
+    };
 
-    await createActivityLog(req, "Super Admin Company", "Create", "Company created", `Company ${item.company} created successfully`);
+    await createActivityLog(
+      req,
+      "Super Admin Company",
+      "Create",
+      "Company and owner created",
+      `Company ${item.company} and tenant admin ${provisioning.owner.email} created successfully`
+    );
 
-    res.status(201).json({ success: true, message: "Company created successfully", data: { item, company: item } });
+    res.status(201).json({
+      success: true,
+      message: "Company and owner admin created successfully",
+      data: { item, company: item, provisioning },
+    });
   } catch (error) {
-    next(error);
+    next(mapCompanyProvisioningError(error));
   }
 };
 
@@ -1543,40 +1833,60 @@ const updateCompany = async (req, res, next) => {
     await ensureSuperAdminTables();
     const body = req.body || {};
     const existing = await prisma.company.findUnique({ where: { id: req.params.id } });
+    const deletedIds = await getDeletedCompanyIds();
 
-    if (!existing) {
-      return res.status(404).json({ success: false, message: "Company not found" });
+    if (!existing || deletedIds.has(req.params.id)) {
+      throw createHttpError(404, "Company not found");
     }
 
     const data = {};
     if (body.name !== undefined || body.company !== undefined) {
       data.name = String(body.name ?? body.company).trim();
-      if (!data.name) {
-        return res.status(400).json({ success: false, message: "Company name required" });
-      }
+      if (!data.name) throw createHttpError(400, "Company name required");
     }
-    if (body.email !== undefined) data.email = body.email ? String(body.email).trim() : null;
-    if (body.phone !== undefined) data.phone = body.phone ? String(body.phone).trim() : null;
-    if (body.domain !== undefined) data.domain = body.domain ? String(body.domain).trim() : null;
-    if (body.address !== undefined) data.address = body.address ? String(body.address).trim() : null;
+    if (body.email !== undefined) data.email = normalizeEmail(body.email, "Company email");
+    if (body.phone !== undefined) data.phone = normalizeOptionalText(body.phone);
+    if (body.domain !== undefined) data.domain = normalizeCompanyDomain(body.domain);
+    if (body.address !== undefined) data.address = normalizeOptionalText(body.address);
     if (body.status !== undefined) data.status = normalizeCompanyStatus(body.status);
 
-    if (Object.keys(data).length === 0) {
-      return res.status(400).json({ success: false, message: "No update data provided" });
+    const ownerInput = getCompanyOwnerInput(body);
+    if (Object.keys(data).length === 0 && !ownerInput.hasInput) {
+      throw createHttpError(400, "No update data provided");
     }
 
-    const company = await prisma.$transaction(async (tx) => {
-      const updatedCompany = await tx.company.update({
-        where: { id: req.params.id },
-        data,
-        include: {
-          users: {
-            orderBy: { createdAt: "asc" },
-            select: { fullName: true, email: true },
-          },
-          _count: { select: { users: true } },
-        },
+    const result = await prisma.$transaction(async (tx) => {
+      let existingOwner = await tx.user.findFirst({
+        where: { companyId: req.params.id, roleType: "ADMIN" },
+        orderBy: { createdAt: "asc" },
+        select: COMPANY_OWNER_SELECT,
       });
+
+      let provisioning = null;
+      if (ownerInput.hasInput) {
+        if (!existingOwner && (!ownerInput.fullName || !ownerInput.email)) {
+          throw createHttpError(
+            400,
+            "Owner full name and email are required because this company has no admin account"
+          );
+        }
+        provisioning = await provisionCompanyOwner({
+          tx,
+          companyId: req.params.id,
+          ownerInput,
+          existingOwner,
+          generatePasswordWhenMissing: !existingOwner,
+        });
+        existingOwner = provisioning.owner;
+      }
+
+      if (Object.keys(data).length) {
+        await tx.company.update({
+          where: { id: req.params.id },
+          data,
+        });
+      }
+
       if (data.name && data.name !== existing.name) {
         await tx.$executeRawUnsafe(
           `UPDATE "SuperAdminPurchaseTransaction" SET "companyName" = $1, "updatedAt" = CURRENT_TIMESTAMP WHERE "companyId" = $2`,
@@ -1584,20 +1894,53 @@ const updateCompany = async (req, res, next) => {
           req.params.id
         );
       }
-      return updatedCompany;
-    });
+
+      const company = await tx.company.findUnique({
+        where: { id: req.params.id },
+        include: COMPANY_WITH_OWNER_INCLUDE,
+      });
+      return { company, provisioning };
+    }, { timeout: 15_000 });
 
     const [latestTransactions, revenueByCompany] = await Promise.all([
-      getLatestTransactionMap([company]),
-      getCompanyRevenueMap([company.id]),
+      getLatestTransactionMap([result.company]),
+      getCompanyRevenueMap([result.company.id]),
     ]);
-    const item = formatCompanyForSuperAdmin(company, latestTransactions, revenueByCompany);
+    const item = formatCompanyForSuperAdmin(result.company, latestTransactions, revenueByCompany);
+    const provisioning = result.provisioning
+      ? {
+          owner: {
+            id: result.provisioning.owner.id,
+            fullName: result.provisioning.owner.fullName,
+            email: result.provisioning.owner.email,
+            phone: result.provisioning.owner.phone,
+            userNo: result.provisioning.owner.userNo,
+            roleType: result.provisioning.owner.roleType,
+            status: result.provisioning.owner.status,
+          },
+          temporaryPassword: result.provisioning.temporaryPassword,
+          passwordGenerated: result.provisioning.passwordGenerated,
+          passwordChanged: result.provisioning.passwordChanged,
+        }
+      : null;
 
-    await createActivityLog(req, "Super Admin Company", "Update", "Company updated", `Company ${item.company} updated successfully`);
+    await createActivityLog(
+      req,
+      "Super Admin Company",
+      "Update",
+      "Company updated",
+      `Company ${item.company}${provisioning ? ` and tenant admin ${provisioning.owner.email}` : ""} updated successfully`
+    );
 
-    res.status(200).json({ success: true, message: "Company updated successfully", data: { item, company: item } });
+    res.status(200).json({
+      success: true,
+      message: provisioning
+        ? "Company and owner admin updated successfully"
+        : "Company updated successfully",
+      data: { item, company: item, provisioning },
+    });
   } catch (error) {
-    next(error);
+    next(mapCompanyProvisioningError(error));
   }
 };
 
