@@ -274,9 +274,16 @@ const Companies = () => {
             setFilterOptions(data?.filterOptions || { plans: [] });
         } catch (error) {
             if (requestId !== requestSequence.current) return;
-            console.error("Failed to load super admin companies", error);
+            const responseData = error?.response?.data || {};
+            const errorMessage = responseData.message || "Failed to load companies";
+            const errorCode = responseData.code ? ` (${responseData.code})` : "";
+            console.error("Failed to load super admin companies", {
+                error,
+                code: responseData.code || null,
+                diagnostics: responseData.data || null,
+            });
             setRows([]);
-            appToast.error(error?.response?.data?.message || "Failed to load companies");
+            appToast.error(`${errorMessage}${errorCode}`);
         } finally {
             if (requestId === requestSequence.current) setLoading(false);
         }
