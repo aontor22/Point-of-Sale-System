@@ -11,9 +11,13 @@ import { RevenueGrowthCard } from "@/components/ui/superAdmin/Subscription/Reven
 
 import { appToast } from "@/components/ui/AppToast";
 import {
+    activateSuperAdminSubscription,
+    cancelSuperAdminSubscription,
     createSuperAdminTransaction,
     deleteSuperAdminTransaction,
     getSuperAdminSubscriptions,
+    reconcileSuperAdminSubscriptions,
+    renewSuperAdminSubscription,
     updateSuperAdminTransaction,
 } from "@/services/superAdminService";
 import {
@@ -33,6 +37,9 @@ import {
     Plus,
     Building2,
     Loader2,
+    RefreshCw,
+    RotateCcw,
+    Ban,
     X,
 } from "lucide-react";
 
@@ -155,7 +162,9 @@ const subscriptionViewFields = [
     { key: "price", label: "Price", render: (value, row) => currency(value, row?.currency) },
     { key: "currency", label: "Currency" },
     { key: "billing", label: "Billing" },
-    { key: "status", label: "Status" },
+    { key: "status", label: "Payment Status" },
+    { key: "lifecycleStatus", label: "Lifecycle" },
+    { key: "isCurrent", label: "Current", render: (value) => value ? "Yes" : "No" },
     { key: "paymentMethod", label: "Payment Method" },
     { key: "startDate", label: "Start Date" },
     { key: "renewalDate", label: "Renewal Date" },
@@ -168,7 +177,9 @@ const subscriptionExportColumns = [
     { key: "subscription", label: "Plan" },
     { key: "price", label: "Price", type: "currency" },
     { key: "billing", label: "Billing" },
-    { key: "status", label: "Status" },
+    { key: "status", label: "Payment Status" },
+    { key: "lifecycleStatus", label: "Lifecycle" },
+    { key: "isCurrent", label: "Current", render: (value) => value ? "Yes" : "No" },
     { key: "paymentMethod", label: "Payment Method" },
     { key: "purchaseDate", label: "Start Date", type: "date" },
     { key: "expiryDate", label: "Renewal Date", type: "date" },
@@ -205,9 +216,43 @@ const mapSubscriptionInitialData = (row) => ({
     note: row?.note || "",
 });
 
+
+const renewalFields = [
+    { name: "transactionNo", label: "New Transaction No", placeholder: "Auto-generated when blank" },
+    { name: "paymentMethod", label: "Payment Method", type: "select", options: ["Card", "Bank", "Cash", "Bkash", "Nagad", "Stripe", "Paypal"].map((item) => ({ label: item, value: item })) },
+    { name: "amount", label: "Amount", type: "number", required: true, min: 0, step: "0.01" },
+    { name: "currency", label: "Currency", type: "select", options: ["USD", "BDT"].map((item) => ({ label: item, value: item })) },
+    { name: "billingCycle", label: "Billing Cycle", type: "select", options: ["Monthly", "Yearly", "Lifetime"].map((item) => ({ label: item, value: item })) },
+    { name: "autoRenew", label: "Auto Renew", type: "select", options: [{ label: "Yes", value: "true" }, { label: "No", value: "false" }] },
+    { name: "expiryDate", label: "Custom Expiry Date", type: "date" },
+    { name: "note", label: "Note" },
+];
+
+const cancellationFields = [
+    {
+        name: "immediate",
+        label: "Cancellation Mode",
+        type: "select",
+        required: true,
+        options: [
+            { label: "At end of current period", value: "false" },
+            { label: "Immediately revoke access", value: "true" },
+        ],
+    },
+];
+
+const lifecycleClass = (value) => {
+    const state = String(value || "Pending").toLowerCase();
+    if (["active", "trial"].includes(state)) return "bg-emerald-100 text-emerald-700";
+    if (["grace", "renewal due", "pending"].includes(state)) return "bg-amber-100 text-amber-700";
+    if (["expired", "cancelled", "failed", "refunded"].includes(state)) return "bg-red-100 text-red-700";
+    return "bg-slate-100 text-slate-700";
+};
+
 const Subscriptions = () => {
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
+    const [lifecycleFilter, setLifecycleFilter] = useState("all");
     const [planFilter, setPlanFilter] = useState("all");
     const [currencyFilter, setCurrencyFilter] = useState("all");
     const [paymentMethodFilter, setPaymentMethodFilter] = useState("all");
@@ -221,7 +266,7 @@ const Subscriptions = () => {
     const [subscriptionTrends, setSubscriptionTrends] = useState({ data: [], plans: [] });
     const [revenueGrowth, setRevenueGrowth] = useState([]);
     const [pagination, setPagination] = useState({ total: 0, page: 1, limit: 10, totalPages: 1 });
-    const [filterOptions, setFilterOptions] = useState({ plans: [], currencies: [], paymentMethods: [] });
+    const [filterOptions, setFilterOptions] = useState({ plans: [], currencies: [], paymentMethods: [], lifecycleStatuses: [] });
     const [referenceOptions, setReferenceOptions] = useState({ companies: [], packages: [] });
     const [loading, setLoading] = useState(false);
     const [exporting, setExporting] = useState(false);
@@ -231,6 +276,9 @@ const Subscriptions = () => {
     const [addOpen, setAddOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
+    const [actionLoading, setActionLoading] = useState("");
+    const [renewOpen, setRenewOpen] = useState(false);
+    const [cancelOpen, setCancelOpen] = useState(false);
     const [showMoreFilters, setShowMoreFilters] = useState(false);
     const requestSequence = useRef(0);
 
@@ -238,13 +286,14 @@ const Subscriptions = () => {
         const params = { page, limit: rowsPerPage };
         if (search.trim()) params.search = search.trim();
         if (statusFilter !== "all") params.status = statusFilter;
+        if (lifecycleFilter !== "all") params.lifecycleStatus = lifecycleFilter;
         if (planFilter !== "all") params.plan = planFilter;
         if (currencyFilter !== "all") params.currency = currencyFilter;
         if (paymentMethodFilter !== "all") params.paymentMethod = paymentMethodFilter;
         if (startDate) params.startDate = toDateParam(startDate);
         if (endDate) params.endDate = toDateParam(endDate);
         return params;
-    }, [page, rowsPerPage, search, statusFilter, planFilter, currencyFilter, paymentMethodFilter, startDate, endDate]);
+    }, [page, rowsPerPage, search, statusFilter, lifecycleFilter, planFilter, currencyFilter, paymentMethodFilter, startDate, endDate]);
 
     const loadSubscriptions = useCallback(async (overrides = {}) => {
         const requestId = ++requestSequence.current;
@@ -266,7 +315,7 @@ const Subscriptions = () => {
             setSubscriptionTrends(data?.subscriptionTrends || { data: [], plans: [] });
             setRevenueGrowth(data?.revenueGrowth || []);
             setPagination(nextPagination);
-            setFilterOptions(data?.filterOptions || { plans: [], currencies: [], paymentMethods: [] });
+            setFilterOptions(data?.filterOptions || { plans: [], currencies: [], paymentMethods: [], lifecycleStatuses: [] });
             setReferenceOptions(data?.referenceOptions || { companies: [], packages: [] });
         } catch (error) {
             if (requestId !== requestSequence.current) return;
@@ -288,7 +337,7 @@ const Subscriptions = () => {
 
     useEffect(() => {
         setSelectedRows({});
-    }, [search, statusFilter, planFilter, currencyFilter, paymentMethodFilter, startDate, endDate]);
+    }, [search, statusFilter, lifecycleFilter, planFilter, currencyFilter, paymentMethodFilter, startDate, endDate]);
 
     const totalPages = Math.max(1, Number(pagination.totalPages || 1));
     const currentPage = Math.min(page, totalPages);
@@ -337,6 +386,17 @@ const Subscriptions = () => {
         () => getSubscriptionFields(referenceOptions),
         [referenceOptions]
     );
+    const editSubscriptionFields = useMemo(() => {
+        const lockedCurrentFields = new Set(["companyId", "packageId", "status", "billingCycle", "purchaseDate"]);
+        return subscriptionFields.map((field) => {
+            if (!selectedItem?.isCurrent || !lockedCurrentFields.has(field.name)) return field;
+            return {
+                ...field,
+                disabled: true,
+                helperText: "Use Renew or create a new subscription to change current plan terms.",
+            };
+        });
+    }, [selectedItem, subscriptionFields]);
 
     const handleSaveSubscription = async (payload, mode) => {
         const requestPayload = {
@@ -352,6 +412,7 @@ const Subscriptions = () => {
             purchaseDate: payload?.purchaseDate || null,
             expiryDate: payload?.expiryDate || null,
             note: payload?.note || "",
+            activateNow: mode === "add" && String(payload?.status || "Paid").toLowerCase() === "paid",
         };
 
         if (!requestPayload.companyId || !requestPayload.packageId) {
@@ -373,6 +434,83 @@ const Subscriptions = () => {
         } catch (error) {
             console.error("Subscription save failed", error);
             appToast.error(error?.response?.data?.message || "Failed to save subscription");
+        }
+    };
+
+    const handleActivateSubscription = async (row) => {
+        if (!window.confirm(`Activate ${row.subscription} for ${row.company}?`)) return;
+        try {
+            setActionLoading(`activate:${row.id}`);
+            await activateSuperAdminSubscription(row.id);
+            appToast.success("Subscription activated successfully");
+            await loadSubscriptions();
+        } catch (error) {
+            console.error("Subscription activation failed", error);
+            appToast.error(error?.response?.data?.message || "Failed to activate subscription");
+        } finally {
+            setActionLoading("");
+        }
+    };
+
+    const handleRenewSubscription = async (payload) => {
+        if (!selectedItem?.id) return;
+        try {
+            setActionLoading(`renew:${selectedItem.id}`);
+            await renewSuperAdminSubscription(selectedItem.id, {
+                transactionNo: payload?.transactionNo || "",
+                paymentMethod: payload?.paymentMethod || selectedItem.paymentMethod || "Card",
+                amount: Number(payload?.amount ?? selectedItem.price ?? 0),
+                currency: payload?.currency || selectedItem.currency || "USD",
+                status: "Paid",
+                billingCycle: payload?.billingCycle || selectedItem.billingCycle || selectedItem.billing || "Monthly",
+                autoRenew: payload?.autoRenew === true || payload?.autoRenew === "true",
+                expiryDate: payload?.expiryDate || null,
+                note: payload?.note || "",
+            });
+            setRenewOpen(false);
+            appToast.success("Subscription renewed successfully");
+            await loadSubscriptions();
+        } catch (error) {
+            console.error("Subscription renewal failed", error);
+            appToast.error(error?.response?.data?.message || "Failed to renew subscription");
+        } finally {
+            setActionLoading("");
+        }
+    };
+
+    const handleCancelSubscription = async (payload) => {
+        if (!selectedItem?.id) return;
+        const immediate = payload?.immediate === true || payload?.immediate === "true";
+        const confirmation = immediate
+            ? "Immediately cancel this subscription and revoke all tenant sessions?"
+            : "Cancel this subscription at the end of its current period?";
+        if (!window.confirm(confirmation)) return;
+        try {
+            setActionLoading(`cancel:${selectedItem.id}`);
+            await cancelSuperAdminSubscription(selectedItem.id, { immediate });
+            setCancelOpen(false);
+            appToast.success(immediate ? "Subscription cancelled immediately" : "Cancellation scheduled");
+            await loadSubscriptions();
+        } catch (error) {
+            console.error("Subscription cancellation failed", error);
+            appToast.error(error?.response?.data?.message || "Failed to cancel subscription");
+        } finally {
+            setActionLoading("");
+        }
+    };
+
+    const handleReconcileSubscriptions = async () => {
+        try {
+            setActionLoading("reconcile");
+            const result = await reconcileSuperAdminSubscriptions();
+            const reconciliation = result?.summary || {};
+            appToast.success(`${reconciliation.reviewed || 0} subscription(s) reconciled`);
+            await loadSubscriptions();
+        } catch (error) {
+            console.error("Subscription reconciliation failed", error);
+            appToast.error(error?.response?.data?.message || "Failed to reconcile subscriptions");
+        } finally {
+            setActionLoading("");
         }
     };
 
@@ -431,6 +569,7 @@ const Subscriptions = () => {
     const resetFilters = () => {
         setSearch("");
         setStatusFilter("all");
+        setLifecycleFilter("all");
         setPlanFilter("all");
         setCurrencyFilter("all");
         setPaymentMethodFilter("all");
@@ -441,6 +580,7 @@ const Subscriptions = () => {
     const hasFilters = Boolean(
         search.trim()
         || statusFilter !== "all"
+        || lifecycleFilter !== "all"
         || planFilter !== "all"
         || currencyFilter !== "all"
         || paymentMethodFilter !== "all"
@@ -501,6 +641,16 @@ const Subscriptions = () => {
                             </SelectContent>
                         </Select>
 
+                        <Select value={lifecycleFilter} onValueChange={(value) => { setLifecycleFilter(value); setPage(1); }}>
+                            <SelectTrigger className="w-40 dark:bg-slate-900"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Lifecycle</SelectItem>
+                                {(filterOptions.lifecycleStatuses || ["Active", "Grace", "Expired", "Renewal Due", "Pending", "Cancelled"]).map((item) => (
+                                    <SelectItem key={item} value={item}>{item}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+
                         <Select value={planFilter} onValueChange={(value) => { setPlanFilter(value); setPage(1); }}>
                             <SelectTrigger className="w-38 dark:bg-slate-900"><SelectValue /></SelectTrigger>
                             <SelectContent>
@@ -513,6 +663,17 @@ const Subscriptions = () => {
                     </div>
 
                     <div className="flex items-center gap-2">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="gap-2 dark:bg-slate-900"
+                            onClick={handleReconcileSubscriptions}
+                            disabled={actionLoading === "reconcile"}
+                        >
+                            {actionLoading === "reconcile" ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                            Reconcile
+                        </Button>
+
                         <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900" onClick={() => setShowMoreFilters((previous) => !previous)}>
                             <Filter className="h-4 w-4" />
                             Filters
@@ -600,7 +761,8 @@ const Subscriptions = () => {
                             <TableHead className="text-center">Plan</TableHead>
                             <TableHead>Price</TableHead>
                             <TableHead>Billing</TableHead>
-                            <TableHead className="text-center">Status</TableHead>
+                            <TableHead className="text-center">Payment</TableHead>
+                            <TableHead className="text-center">Lifecycle</TableHead>
                             <TableHead className="text-center">Payment Method</TableHead>
                             <TableHead>Start Date</TableHead>
                             <TableHead>Renewal Date</TableHead>
@@ -612,7 +774,7 @@ const Subscriptions = () => {
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={11} className="h-24 text-center">
+                                <TableCell colSpan={12} className="h-24 text-center">
                                     <div className="inline-flex items-center gap-2 text-muted-foreground">
                                         <Loader2 className="h-4 w-4 animate-spin" /> Loading subscriptions...
                                     </div>
@@ -620,7 +782,7 @@ const Subscriptions = () => {
                             </TableRow>
                         ) : rows.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={11} className="h-24 text-center text-muted-foreground">No subscriptions found</TableCell>
+                                <TableCell colSpan={12} className="h-24 text-center text-muted-foreground">No subscriptions found</TableCell>
                             </TableRow>
                         ) : (
                             rows.map((row) => (
@@ -658,6 +820,11 @@ const Subscriptions = () => {
                                             {row.status}
                                         </span>
                                     </TableCell>
+                                    <TableCell className="text-center">
+                                        <span className={`inline-flex min-w-24 justify-center rounded-full px-3 py-1 text-xs font-medium ${lifecycleClass(row.lifecycleStatus)}`}>
+                                            {row.lifecycleStatus || "Pending"}{row.isCurrent ? " • Current" : ""}
+                                        </span>
+                                    </TableCell>
                                     <TableCell className="text-center">{row.paymentMethod}</TableCell>
                                     <TableCell>{row.startDate}</TableCell>
                                     <TableCell>{row.renewalDate}</TableCell>
@@ -671,15 +838,30 @@ const Subscriptions = () => {
                                                 <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setViewOpen(true); }}>
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
+                                                {row.canActivate && (
+                                                    <DropdownMenuItem className="gap-2" onClick={() => handleActivateSubscription(row)} disabled={Boolean(actionLoading)}>
+                                                        <RotateCcw className="h-4 w-4" /> Activate
+                                                    </DropdownMenuItem>
+                                                )}
+                                                {row.canRenew && (
+                                                    <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setRenewOpen(true); }} disabled={Boolean(actionLoading)}>
+                                                        <RefreshCw className="h-4 w-4" /> Renew
+                                                    </DropdownMenuItem>
+                                                )}
+                                                {row.isCurrent && ["Active", "Grace"].includes(row.lifecycleStatus) && (
+                                                    <DropdownMenuItem className="gap-2 text-orange-700" onClick={() => { setSelectedItem(row); setCancelOpen(true); }} disabled={Boolean(actionLoading)}>
+                                                        <Ban className="h-4 w-4" /> Cancel
+                                                    </DropdownMenuItem>
+                                                )}
                                                 <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setEditOpen(true); }}>
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
                                                     className="gap-2 text-destructive"
                                                     onClick={() => handleDeleteSubscription(row)}
-                                                    disabled={deletingId === row.id}
+                                                    disabled={deletingId === row.id || row.isCurrent}
                                                 >
-                                                    <Trash2 className="h-4 w-4" /> {deletingId === row.id ? "Deleting..." : "Delete"}
+                                                    <Trash2 className="h-4 w-4" /> {row.isCurrent ? "Current plan" : deletingId === row.id ? "Deleting..." : "Delete"}
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
@@ -748,8 +930,37 @@ const Subscriptions = () => {
                 title="Edit Subscription"
                 description="Update selected subscription information."
                 initialData={mapSubscriptionInitialData(selectedItem)}
-                fields={subscriptionFields}
+                fields={editSubscriptionFields}
                 onSubmit={(payload) => handleSaveSubscription(payload, "edit")}
+            />
+
+            <DynamicFormModal
+                open={renewOpen}
+                onOpenChange={setRenewOpen}
+                title="Renew Subscription"
+                description="Record a paid renewal and activate the next subscription period."
+                initialData={{
+                    transactionNo: "",
+                    paymentMethod: selectedItem?.paymentMethod === "-" ? "Card" : selectedItem?.paymentMethod || "Card",
+                    amount: selectedItem?.price || 0,
+                    currency: selectedItem?.currency || "USD",
+                    billingCycle: selectedItem?.billingCycle || selectedItem?.billing || "Monthly",
+                    autoRenew: selectedItem?.autoRenewEnabled ? "true" : "false",
+                    expiryDate: "",
+                    note: "",
+                }}
+                fields={renewalFields}
+                onSubmit={handleRenewSubscription}
+            />
+
+            <DynamicFormModal
+                open={cancelOpen}
+                onOpenChange={setCancelOpen}
+                title="Cancel Subscription"
+                description="Schedule cancellation or immediately revoke company subscription access."
+                initialData={{ immediate: "false" }}
+                fields={cancellationFields}
+                onSubmit={handleCancelSubscription}
             />
         </div>
     );

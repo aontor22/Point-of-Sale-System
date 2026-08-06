@@ -32,6 +32,14 @@ export const saveAuth = ({ user }) => {
   // server-issued HttpOnly cookie and cannot be read by frontend JavaScript.
   localStorage.removeItem(TOKEN_KEY);
 
+  if (typeof window !== "undefined") {
+    window.sessionStorage.removeItem("zensoft:subscription-block");
+    window.__zensoftSubscriptionRedirecting = false;
+    window.dispatchEvent(new CustomEvent("zensoft:subscription-updated", {
+      detail: normalizedUser?.subscription || null,
+    }));
+  }
+
   return normalizedUser;
 };
 
@@ -80,6 +88,11 @@ export const getCurrentUserPermissions = () => {
 export const clearAuth = () => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  if (typeof window !== "undefined") {
+    window.sessionStorage.removeItem("zensoft:subscription-block");
+    window.__zensoftSubscriptionRedirecting = false;
+    window.dispatchEvent(new CustomEvent("zensoft:subscription-updated", { detail: null }));
+  }
   delete api.defaults.headers.common.Authorization;
 };
 
@@ -102,6 +115,10 @@ export const validateSession = async () => {
 
     if (status === 401) {
       clearAuth();
+      return false;
+    }
+
+    if (status === 402) {
       return false;
     }
 

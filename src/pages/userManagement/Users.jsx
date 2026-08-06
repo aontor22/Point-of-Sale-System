@@ -56,7 +56,7 @@ import {
 import { getRoles } from "@/services/roleService";
 import { getDepartments } from "@/services/hrmService";
 import { createUser, deleteUser, getUsers, updateUser } from "@/services/userService";
-import { can } from "@/utils/permissions";
+import { can, getSubscriptionCapacity } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import { resolveAssetUrl } from "@/lib/api";
 
@@ -592,7 +592,13 @@ export default function Users() {
     return { total, active, inactive, suspended };
   }, [users, pagination.total, summary]);
 
+  const userCapacity = getSubscriptionCapacity("users", stats.active);
+
   const openCreate = () => {
+    if (userCapacity.reached) {
+      appToast.error(`Your current plan allows up to ${userCapacity.limit} active users.`);
+      return;
+    }
     setEditingUser(null);
     setDialogOpen(true);
   };
@@ -643,9 +649,21 @@ export default function Users() {
           <p className="text-sm text-slate-500">Manage login users, status and assigned roles.</p>
         </div>
         {canCreate && (
-          <Button onClick={openCreate} className="bg-blue-600 text-white hover:bg-blue-700">
-            <Plus className="mr-2 h-4 w-4" /> Add User
-          </Button>
+          <div className="flex flex-col items-end gap-1">
+            <Button
+              onClick={openCreate}
+              disabled={userCapacity.reached}
+              title={userCapacity.reached ? `Plan limit reached (${userCapacity.limit} active users)` : "Add User"}
+              className="bg-blue-600 text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Plus className="mr-2 h-4 w-4" /> Add User
+            </Button>
+            {userCapacity.limit && (
+              <span className="text-xs text-slate-500">
+                {stats.active}/{userCapacity.limit} active users
+              </span>
+            )}
+          </div>
         )}
       </div>
 

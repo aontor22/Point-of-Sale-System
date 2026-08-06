@@ -46,6 +46,26 @@ export const getSuperAdminSubscriptions = async (params = {}) => {
   return response.data.data;
 };
 
+export const activateSuperAdminSubscription = async (id, payload = {}) => {
+  const response = await api.post(`/super-admin/subscriptions/${id}/activate`, payload);
+  return response.data.data;
+};
+
+export const renewSuperAdminSubscription = async (id, payload = {}) => {
+  const response = await api.post(`/super-admin/subscriptions/${id}/renew`, payload);
+  return response.data.data;
+};
+
+export const cancelSuperAdminSubscription = async (id, payload = {}) => {
+  const response = await api.patch(`/super-admin/subscriptions/${id}/cancel`, payload);
+  return response.data.data;
+};
+
+export const reconcileSuperAdminSubscriptions = async () => {
+  const response = await api.post("/super-admin/subscriptions/reconcile");
+  return response.data.data;
+};
+
 export const getSuperAdminPackages = async (params = {}) => {
   const response = await api.get("/super-admin/packages", { params });
   return response.data.data;

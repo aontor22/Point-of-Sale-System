@@ -163,6 +163,27 @@ api.interceptors.response.use(
       }
     }
 
+    if (error.response?.status === 402 && typeof window !== "undefined") {
+      const payload = {
+        code: error.response?.data?.code || "SUBSCRIPTION_REQUIRED",
+        message: error.response?.data?.message || "An active subscription is required.",
+        subscription: error.response?.data?.data?.subscription || null,
+      };
+      window.sessionStorage.setItem("zensoft:subscription-block", JSON.stringify(payload));
+      if (window.location.pathname !== "/subscription-required" && !window.__zensoftSubscriptionRedirecting) {
+        window.__zensoftSubscriptionRedirecting = true;
+        window.location.replace("/subscription-required");
+      }
+    }
+
+    if (error.response?.status === 403 && ["PLAN_FEATURE_UNAVAILABLE", "PLAN_LIMIT_REACHED"].includes(error.response?.data?.code)) {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("zensoft:plan-access-denied", {
+          detail: error.response.data,
+        }));
+      }
+    }
+
     if (error.response?.status === 401) {
       localStorage.removeItem("zensoft_pos_token");
       localStorage.removeItem("zensoft_pos_user");

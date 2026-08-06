@@ -18,11 +18,11 @@ export default function StatsRow({ summary = {} }) {
         {
             icon: <CreditCard className="h-6 w-6" />,
             iconBg: "bg-blue-500 text-white",
-            badgeText: `${formatNumber(total)} total`,
+            badgeText: `${formatNumber(summary.transactionTotal)} payments`,
             badgeTone: "success",
-            title: "Total Subscriptions",
+            title: "Current Subscriptions",
             value: formatNumber(total),
-            subtitle: "all transactions",
+            subtitle: "active tenant entitlements",
         },
         {
             icon: <CircleCheckBig className="h-6 w-6" />,
@@ -31,7 +31,7 @@ export default function StatsRow({ summary = {} }) {
             badgeTone: "success",
             title: "Active Subscriptions",
             value: formatNumber(active),
-            subtitle: "of total",
+            subtitle: summary.grace ? `${formatNumber(summary.grace)} in grace period` : "fully active",
         },
         {
             icon: <TriangleAlert className="h-6 w-6" />,

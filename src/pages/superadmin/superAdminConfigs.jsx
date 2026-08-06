@@ -162,6 +162,7 @@ export const packageConfig = {
     { key: "billingCycle", label: "Billing Cycle" },
     { key: "maxUsers", label: "Users" },
     { key: "maxStores", label: "Stores" },
+    { key: "gracePeriodDays", label: "Grace Days" },
     { key: "status", label: "Status", type: "status" },
   ],
   summaryCards: (summary = {}) => [
@@ -176,12 +177,13 @@ export const packageConfig = {
     { name: "price", label: "Price", type: "number", required: true },
     { name: "billingCycle", label: "Billing Cycle", type: "select", options: ["Monthly", "Yearly", "Lifetime"].map((item) => ({ label: item, value: item })) },
     { name: "maxUsers", label: "Max Users", type: "number" },
-    { name: "maxStores", label: "Max Stores", type: "number" },
-    { name: "features", label: "Features" },
+    { name: "maxStores", label: "Max Stores", type: "number", min: 1 },
+    { name: "gracePeriodDays", label: "Grace Period (Days)", type: "number", min: 0, max: 90 },
+    { name: "features", label: "Features", placeholder: "POS, Inventory, Reports" },
     { name: "description", label: "Description" },
     { name: "status", label: "Status", type: "select", options: ["Active", "Inactive", "Trial"].map((item) => ({ label: item, value: item })) },
   ],
-  initialData: { packageName: "", packageCode: "", price: 0, billingCycle: "Monthly", maxUsers: 1, maxStores: 1, features: "", description: "", status: "Active" },
+  initialData: { packageName: "", packageCode: "", price: 0, billingCycle: "Monthly", maxUsers: 1, maxStores: 1, gracePeriodDays: 7, features: "", description: "", status: "Active" },
 };
 
 export const domainConfig = {

@@ -46,7 +46,11 @@ export default function ProtectedRoute() {
   }
 
   if (!allowed) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    const subscriptionBlocked = typeof window !== "undefined"
+      && Boolean(window.sessionStorage.getItem("zensoft:subscription-block"));
+    return subscriptionBlocked
+      ? <Navigate to="/subscription-required" replace />
+      : <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   return <Outlet />;

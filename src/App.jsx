@@ -30,6 +30,7 @@ import { setLocaleSettings } from "@/utils/dateTime";
 
 import { Toaster } from "sonner";
 import AppErrorBoundary from "@/components/common/AppErrorBoundary";
+import SubscriptionBanner from "@/components/common/SubscriptionBanner";
 
 const lazyPage = (loader) => React.lazy(loader);
 
@@ -126,6 +127,7 @@ const POS2 = lazyPage(() => import("./pages/sales/POS2"));
 const POS3 = lazyPage(() => import("./pages/sales/POS3"));
 const RemoteScanner = lazyPage(() => import("./pages/sales/RemoteScanner"));
 const UserLogin = lazyPage(() => import("./pages/UserLogin"));
+const SubscriptionRequired = lazyPage(() => import("./pages/SubscriptionRequired"));
 const ComingSoon = lazyPage(() => import("./pages/ComingSoon"));
 const MaintenancePage = lazyPage(() => import("./pages/Maintenance"));
 const Messages = lazyPage(() => import("./pages/topbar/Messages"));
@@ -364,6 +366,8 @@ function AppLayout() {
             onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
           />
 
+          {!isPosPage && <SubscriptionBanner />}
+
           <main className="flex-1 overflow-y-auto no-scrollbar relative z-0">
             <div className="p-6">
               <Outlet />
@@ -406,6 +410,7 @@ function App() {
         <Route element={<SimpleLayout />}>
           <Route path="/coming-soon" element={<ComingSoon />} />
           <Route path="/maintenance" element={<MaintenancePage />} />
+          <Route path="/subscription-required" element={<SubscriptionRequired />} />
         </Route>
 
         {/* Protected dashboard/app pages */}

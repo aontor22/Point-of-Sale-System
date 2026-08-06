@@ -121,6 +121,30 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/settings/other": "settings.view",
 };
 
+export const SUBSCRIPTION_FEATURE_BY_PATH = {
+  "/products": "inventory",
+  "/categories": "inventory",
+  "/sub-categories": "inventory",
+  "/brands": "inventory",
+  "/units": "inventory",
+  "/warranties": "inventory",
+  "/print": "inventory",
+  "/bulk-upload": "inventory",
+  "/stock": "inventory",
+  "/peoples/warehouses": "inventory",
+  "/peoples/stores": "inventory",
+  "/purchases": "purchases",
+  "/peoples/suppliers": "purchases",
+  "/sales": "pos",
+  "/peoples/customers": "pos",
+  "/peoples/billers": "pos",
+  "/reports": "reports",
+  "/finance": "finance",
+  "/hrm": "hrm",
+  "/manufacturing": "manufacturing",
+  "/promo": "promo",
+};
+
 const STORAGE_KEYS = [
   "zensoft_pos_user",
   "zensoft_pos_permissions",
@@ -271,6 +295,57 @@ export const canAll = (permissions = []) => {
   return permissions.every((permission) => hasPermission(permission, user));
 };
 
+const normalizeSubscriptionFeatures = (user = getStoredUser()) => {
+  const raw = user?.subscription?.entitlements?.features;
+  const values = Array.isArray(raw) ? raw : String(raw || "").split(/[,;|\n]+/);
+  return [...new Set(values.map((item) => String(item || "").trim().toLowerCase()).filter(Boolean))];
+};
+
+export const getRequiredSubscriptionFeature = (path = "") => {
+  const currentPath = normalizePath(path).toLowerCase();
+  if (!currentPath) return null;
+
+  const matchedPath = Object.keys(SUBSCRIPTION_FEATURE_BY_PATH)
+    .filter((routePath) => currentPath === routePath || currentPath.startsWith(`${routePath}/`))
+    .sort((a, b) => b.length - a.length)[0];
+
+  return matchedPath ? SUBSCRIPTION_FEATURE_BY_PATH[matchedPath] : null;
+};
+
+export const hasSubscriptionFeature = (feature, user = getStoredUser()) => {
+  if (!feature || !user || isSuperAdmin(user)) return true;
+  const subscription = user.subscription;
+  if (!subscription) return true;
+  if (subscription.allowed === false) return false;
+  if (String(subscription.state || "").toLowerCase() === "trial") return true;
+  const features = normalizeSubscriptionFeatures(user);
+  return features.includes("all") || features.includes(feature);
+};
+
+export const canAccessSubscriptionPath = (path, user = getStoredUser()) =>
+  hasSubscriptionFeature(getRequiredSubscriptionFeature(path), user);
+
+export const getSubscriptionResourceLimit = (resource, user = getStoredUser()) => {
+  if (!user || isSuperAdmin(user)) return null;
+  const entitlements = user.subscription?.entitlements || {};
+  const field = resource === "users" ? "maxUsers" : resource === "stores" ? "maxStores" : null;
+  if (!field) return null;
+  const value = Number.parseInt(entitlements[field], 10);
+  return Number.isFinite(value) && value > 0 ? value : null;
+};
+
+export const getSubscriptionCapacity = (resource, currentCount = 0, user = getStoredUser()) => {
+  const limit = getSubscriptionResourceLimit(resource, user);
+  const count = Math.max(0, Number(currentCount || 0));
+  return {
+    resource,
+    currentCount: count,
+    limit,
+    reached: Number.isFinite(limit) ? count >= limit : false,
+    remaining: Number.isFinite(limit) ? Math.max(0, limit - count) : null,
+  };
+};
+
 export const getPermissionForPath = (path = "") => {
   const currentPath = normalizePath(path);
   if (!currentPath) return null;
@@ -296,7 +371,7 @@ export const canAccessPath = (path, user = getStoredUser()) => {
 
   if (!requiredPermission) return false;
 
-  return hasPermission(requiredPermission, user);
+  return hasPermission(requiredPermission, user) && canAccessSubscriptionPath(currentPath, user);
 };
 
 export const canAccessSidebarItem = (item, user = getStoredUser()) => {
@@ -305,7 +380,8 @@ export const canAccessSidebarItem = (item, user = getStoredUser()) => {
   if (item.isLogout) return true;
 
   if (item.permission) {
-    return hasPermission(item.permission, user);
+    return hasPermission(item.permission, user)
+      && (!item.path || canAccessSubscriptionPath(item.path, user));
   }
 
   if (item.path && canAccessPath(item.path, user)) {
@@ -337,6 +413,10 @@ export const filterSidebarSections = (sections = [], user = getStoredUser()) => 
             : item.path
               ? canAccessPath(item.path, user)
               : false;
+
+          if (subItems.length === 0 && !item.path) {
+            return null;
+          }
 
           if (!parentAllowed && subItems.length === 0) {
             return null;

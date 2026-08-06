@@ -46,6 +46,7 @@ import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
 import { appToast } from "@/components/ui/AppToast";
+import { getSubscriptionCapacity } from "@/utils/permissions";
 import {
     getStores,
     createStore,
@@ -64,6 +65,7 @@ export default function StorePage() {
     const [page, setPage] = useState(1);
     const [refreshVersion, setRefreshVersion] = useState(0);
     const [pagination, setPagination] = useState(null);
+    const [summary, setSummary] = useState({ totalStores: 0, activeStores: 0 });
 
     const [isInventoryReportVisible] = useState(true);
     const [selectedIds, setSelectedIds] = useState([]);
@@ -175,6 +177,7 @@ export default function StorePage() {
             const data = await getStores(params);
 
             setStores(data.stores || []);
+            setSummary(data.summary || { totalStores: 0, activeStores: 0 });
             setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch stores:", error);
@@ -197,6 +200,17 @@ export default function StorePage() {
         fetchStores({ searchText: debouncedSearch });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [page, rowsPerPage, status, debouncedSearch, refreshVersion]);
+
+    const storeCapacity = getSubscriptionCapacity("stores", summary.activeStores);
+
+    const openAddStore = () => {
+        if (storeCapacity.reached) {
+            appToast.error(`Your current plan allows up to ${storeCapacity.limit} active stores.`);
+            return;
+        }
+        setSelectedStore(null);
+        setAddOpen(true);
+    };
 
     const totalPages = pagination?.totalPages || 1;
     const currentPage = pagination?.page || page;
@@ -268,7 +282,7 @@ export default function StorePage() {
             await createStore(normalizeStorePayload(formData));
             setPage(1);
             setRefreshVersion((version) => version + 1);
-            appToast.error("Store created successfully");
+            appToast.success("Store created successfully");
         } catch (error) {
             console.error("Failed to create store:", error);
             appToast.error(error.response?.data?.message || "Failed to create store");
@@ -286,7 +300,7 @@ export default function StorePage() {
         try {
             await updateStore(selectedStore.id, normalizeStorePayload(formData));
             setRefreshVersion((version) => version + 1);
-            appToast.error("Store updated successfully");
+            appToast.success("Store updated successfully");
         } catch (error) {
             console.error("Failed to update store:", error);
             appToast.error(error.response?.data?.message || "Failed to update store");
@@ -304,7 +318,7 @@ export default function StorePage() {
             setDeletingId(id);
             await deleteStore(id);
             setRefreshVersion((version) => version + 1);
-            appToast.error("Store deleted successfully");
+            appToast.success("Store deleted successfully");
         } catch (error) {
             console.error("Failed to delete store:", error);
             appToast.error(error.response?.data?.message || "Failed to delete store");
@@ -334,13 +348,17 @@ export default function StorePage() {
                         isVisible={isInventoryReportVisible}
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
-                        onClick={() => {
-                            setSelectedStore(null);
-                            setAddOpen(true);
-                        }}
+                        onClick={openAddStore}
+                        disabled={storeCapacity.reached}
+                        aria-label={storeCapacity.reached ? `Plan limit reached (${storeCapacity.limit} active stores)` : "Add Store"}
                     >
                         <PlusCircle size={20} />
                     </ButtonComponent>
+                    {storeCapacity.limit && (
+                        <span className="self-center text-xs text-muted-foreground">
+                            {summary.activeStores}/{storeCapacity.limit} active stores
+                        </span>
+                    )}
                 </div>
             </div>
 
