@@ -127,10 +127,13 @@ export default function UserLogin() {
 
       navigate(redirectTo || "/dashboard/admin", { replace: true });
     } catch (err) {
+      const requestTimedOut = ["ECONNABORTED", "ETIMEDOUT"].includes(err.code);
       setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Login failed. Please try again."
+        requestTimedOut
+          ? "The server is taking too long to respond. Please try again shortly."
+          : err.response?.data?.message ||
+              err.message ||
+              "Login failed. Please try again."
       );
     } finally {
       setLoading(false);

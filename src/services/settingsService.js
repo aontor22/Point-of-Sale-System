@@ -5,8 +5,8 @@ export const getAllSettings = async (params = {}) => {
   return response.data.data;
 };
 
-export const getSettingsPage = async (section, page) => {
-  const response = await api.get(`/settings/${section}/${page}`);
+export const getSettingsPage = async (section, page, requestConfig = {}) => {
+  const response = await api.get(`/settings/${section}/${page}`, requestConfig);
   return response.data.data;
 };
 

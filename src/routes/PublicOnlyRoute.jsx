@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { validateSession } from "@/services/authService";
+import { clearAuth, getCurrentUser, validateSession } from "@/services/authService";
 import { getSettingsPage } from "@/services/settingsService";
 import { getDefaultLandingPath } from "@/utils/runtimeSettings";
 import AuthLoader from "@/components/ui/AuthLoader";
@@ -8,7 +8,7 @@ import AuthLoader from "@/components/ui/AuthLoader";
 export default function PublicOnlyRoute() {
   const location = useLocation();
 
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(() => Boolean(getCurrentUser()));
   const [loggedIn, setLoggedIn] = useState(false);
   const [redirectTo, setRedirectTo] = useState(
     location.state?.from?.pathname || "/dashboard/admin"
@@ -16,20 +16,44 @@ export default function PublicOnlyRoute() {
 
   useEffect(() => {
     let mounted = true;
+    const controller = new AbortController();
+    const requestedPath = location.state?.from?.pathname || "";
+
+    if (!getCurrentUser()) {
+      setLoggedIn(false);
+      setChecking(false);
+      return () => controller.abort();
+    }
+
+    setChecking(true);
 
     const checkAuth = async () => {
       try {
-        const valid = await validateSession();
+        const valid = await validateSession({
+          allowCachedOnNetworkError: false,
+          timeoutMs: 7000,
+          signal: controller.signal,
+        });
 
         if (!mounted) return;
 
         setLoggedIn(Boolean(valid));
-        if (valid && !location.state?.from?.pathname) {
+        if (!valid) {
+          clearAuth();
+          return;
+        }
+
+        if (!requestedPath) {
           try {
+            const requestConfig = {
+              timeout: 5000,
+              signal: controller.signal,
+            };
             const [basic, pos] = await Promise.all([
-              getSettingsPage("app", "basic"),
-              getSettingsPage("app", "pos-settings"),
+              getSettingsPage("app", "basic", requestConfig),
+              getSettingsPage("app", "pos-settings", requestConfig),
             ]);
+
             if (mounted) {
               setRedirectTo(
                 getDefaultLandingPath(
@@ -43,7 +67,10 @@ export default function PublicOnlyRoute() {
           }
         }
       } catch {
-        if (mounted) setLoggedIn(false);
+        if (mounted) {
+          clearAuth();
+          setLoggedIn(false);
+        }
       } finally {
         if (mounted) setChecking(false);
       }
@@ -53,6 +80,7 @@ export default function PublicOnlyRoute() {
 
     return () => {
       mounted = false;
+      controller.abort();
     };
   }, [location.state]);
 

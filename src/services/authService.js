@@ -3,6 +3,15 @@ import api, { resolveAssetUrl } from "../lib/api";
 export const TOKEN_KEY = "zensoft_pos_token";
 export const USER_KEY = "zensoft_pos_user";
 
+const SESSION_VALIDATION_TIMEOUT_MS = 7000;
+const LOGIN_PREVIEW_TIMEOUT_MS = 5000;
+const LOGIN_REQUEST_TIMEOUT_MS = 20000;
+
+const normalizeTimeout = (value, fallback) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
 const normalizeUser = (user = null) => {
   if (!user) return null;
 
@@ -46,16 +55,18 @@ export const saveAuth = ({ user }) => {
 export const getLoginUserPreview = async (email) => {
   const response = await api.get("/auth/login-preview", {
     params: { email },
+    timeout: LOGIN_PREVIEW_TIMEOUT_MS,
   });
 
   return normalizeUser(response.data?.data?.user || response.data?.user || null);
 };
 
 export const loginUser = async (email, password) => {
-  const response = await api.post("/auth/login", {
-    email,
-    password,
-  });
+  const response = await api.post(
+    "/auth/login",
+    { email, password },
+    { timeout: LOGIN_REQUEST_TIMEOUT_MS }
+  );
 
   const user = response.data?.data?.user || response.data?.user || null;
 
@@ -100,9 +111,16 @@ export const isAuthenticated = () => {
   return Boolean(getCurrentUser());
 };
 
-export const validateSession = async () => {
+export const validateSession = async ({
+  allowCachedOnNetworkError = true,
+  timeoutMs = SESSION_VALIDATION_TIMEOUT_MS,
+  signal,
+} = {}) => {
   try {
-    const response = await api.get("/auth/me");
+    const response = await api.get("/auth/me", {
+      timeout: normalizeTimeout(timeoutMs, SESSION_VALIDATION_TIMEOUT_MS),
+      ...(signal ? { signal } : {}),
+    });
     const user = response.data?.data?.user || response.data?.user || null;
 
     if (user) {
@@ -113,18 +131,23 @@ export const validateSession = async () => {
   } catch (error) {
     const status = error.response?.status;
 
-    if (status === 401) {
+    if (signal?.aborted || error.code === "ERR_CANCELED") {
+      return false;
+    }
+
+    if (status === 401 || status === 403 || status === 404) {
       clearAuth();
       return false;
     }
 
-    if (status === 402) {
+    if (status === 402 || (status && status < 500)) {
       return false;
     }
 
-    // Keep the existing offline-friendly behavior: a temporary network error
-    // does not destroy the cached user profile or block the offline POS UI.
-    return Boolean(getCurrentUser());
+    // Protected routes may keep the existing offline-friendly behavior, but
+    // public routes can opt out so a slow or unavailable API never blocks the
+    // login form behind the session loader.
+    return allowCachedOnNetworkError ? Boolean(getCurrentUser()) : false;
   }
 };
 
