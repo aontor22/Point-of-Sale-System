@@ -31,3 +31,20 @@ test("production error middleware exposes only explicitly operational server err
   assert.match(middleware, /payload\.code/);
   assert.match(middleware, /payload\.data/);
 });
+
+test("companies list falls back to a legacy-safe compatibility query", () => {
+  const controller = read("src/modules/superAdmin/superAdmin.controller.js");
+  assert.match(controller, /getCompaniesReadCapabilities/);
+  assert.match(controller, /information_schema\.columns/);
+  assert.match(controller, /getCompaniesCompatibilityData/);
+  assert.match(controller, /X-Zensoft-Data-Mode/);
+  assert.match(controller, /compatibilityMode: true/);
+});
+
+test("companies list exposes a safe diagnostic when both read modes fail", () => {
+  const controller = read("src/modules/superAdmin/superAdmin.controller.js");
+  assert.match(controller, /COMPANIES_QUERY_FAILED/);
+  assert.match(controller, /diagnosticError\.expose = true/);
+  assert.match(controller, /primaryCode/);
+  assert.match(controller, /fallbackCode/);
+});

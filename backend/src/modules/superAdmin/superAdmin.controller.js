@@ -2108,64 +2108,479 @@ const getCompanyPlanOptions = async () => {
   return rows.map((row) => row.plan).filter(Boolean);
 };
 
+const getCompaniesReadCapabilities = async () => {
+  const rows = await prisma.$queryRawUnsafe(`
+    SELECT
+      EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = current_schema() AND table_name = 'SuperAdminDeletedCompany'
+      ) AS "hasDeletedCompanyTable",
+      EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = current_schema() AND table_name = 'SuperAdminPurchaseTransaction'
+      ) AS "hasTransactionTable",
+      EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = current_schema() AND table_name = 'Sale'
+      ) AS "hasSaleTable",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'Company' AND column_name = 'ownerUserId'
+      ) AS "hasOwnerUserId",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'Company' AND column_name = 'currentSubscriptionId'
+      ) AS "hasCurrentSubscriptionId",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'Company' AND column_name = 'subscriptionTrialEndsAt'
+      ) AS "hasSubscriptionTrialEndsAt",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'SuperAdminPurchaseTransaction' AND column_name = 'companyId'
+      ) AS "hasTransactionCompanyId",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'SuperAdminPurchaseTransaction' AND column_name = 'subscriptionStatus'
+      ) AS "hasSubscriptionStatus",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'SuperAdminPurchaseTransaction' AND column_name = 'autoRenew'
+      ) AS "hasAutoRenew",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'SuperAdminPurchaseTransaction' AND column_name = 'graceEndsAt'
+      ) AS "hasGraceEndsAt",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'SuperAdminPurchaseTransaction' AND column_name = 'cancelAtPeriodEnd'
+      ) AS "hasCancelAtPeriodEnd",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'SuperAdminPurchaseTransaction' AND column_name = 'maxUsersSnapshot'
+      ) AS "hasMaxUsersSnapshot",
+      EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'SuperAdminPurchaseTransaction' AND column_name = 'maxStoresSnapshot'
+      ) AS "hasMaxStoresSnapshot"
+  `);
+  return rows[0] || {};
+};
+
+const buildCompatibilityCompanyJoin = (capabilities = {}) => {
+  if (!capabilities.hasTransactionTable) {
+    return `LEFT JOIN LATERAL (
+      SELECT
+        NULL::text AS "id",
+        NULL::text AS "packageName",
+        NULL::text AS "status",
+        NULL::text AS "subscriptionStatus",
+        NULL::timestamp AS "expiryDate",
+        NULL::timestamp AS "graceEndsAt",
+        FALSE AS "cancelAtPeriodEnd",
+        FALSE AS "autoRenew",
+        NULL::int AS "maxUsersSnapshot",
+        NULL::int AS "maxStoresSnapshot"
+    ) latest_tx ON TRUE`;
+  }
+
+  const companyMatch = capabilities.hasTransactionCompanyId
+    ? `(transaction_row."companyId" = c."id" OR (
+        transaction_row."companyId" IS NULL
+        AND LOWER(TRIM(transaction_row."companyName")) = LOWER(TRIM(c."name"))
+        AND 1 = (
+          SELECT COUNT(*) FROM "Company" company_name_match
+          WHERE LOWER(TRIM(company_name_match."name")) = LOWER(TRIM(c."name"))
+        )
+      ))`
+    : `(LOWER(TRIM(transaction_row."companyName")) = LOWER(TRIM(c."name"))
+      AND 1 = (
+        SELECT COUNT(*) FROM "Company" company_name_match
+        WHERE LOWER(TRIM(company_name_match."name")) = LOWER(TRIM(c."name"))
+      ))`;
+
+  const currentSubscriptionOrder = capabilities.hasCurrentSubscriptionId
+    ? `CASE WHEN transaction_row."id" = c."currentSubscriptionId" THEN 0 ELSE 1 END,`
+    : "";
+
+  return `LEFT JOIN LATERAL (
+    SELECT
+      transaction_row."id",
+      transaction_row."packageName",
+      transaction_row."status",
+      ${capabilities.hasSubscriptionStatus ? 'transaction_row."subscriptionStatus"' : 'NULL::text AS "subscriptionStatus"'},
+      transaction_row."expiryDate",
+      ${capabilities.hasGraceEndsAt ? 'transaction_row."graceEndsAt"' : 'NULL::timestamp AS "graceEndsAt"'},
+      ${capabilities.hasCancelAtPeriodEnd ? 'transaction_row."cancelAtPeriodEnd"' : 'FALSE AS "cancelAtPeriodEnd"'},
+      ${capabilities.hasAutoRenew ? 'transaction_row."autoRenew"' : 'FALSE AS "autoRenew"'},
+      ${capabilities.hasMaxUsersSnapshot ? 'transaction_row."maxUsersSnapshot"' : 'NULL::int AS "maxUsersSnapshot"'},
+      ${capabilities.hasMaxStoresSnapshot ? 'transaction_row."maxStoresSnapshot"' : 'NULL::int AS "maxStoresSnapshot"'}
+    FROM "SuperAdminPurchaseTransaction" transaction_row
+    WHERE ${companyMatch}
+    ORDER BY
+      ${currentSubscriptionOrder}
+      transaction_row."purchaseDate" DESC,
+      transaction_row."createdAt" DESC,
+      transaction_row."id" ASC
+    LIMIT 1
+  ) latest_tx ON TRUE`;
+};
+
+const buildCompatibilityCompanyWhere = (query = {}, capabilities = {}) => {
+  const values = [];
+  const clauses = [];
+  const { search, status, plan, startDate, endDate } = query;
+
+  if (capabilities.hasDeletedCompanyTable) {
+    clauses.push(`NOT EXISTS (
+      SELECT 1 FROM "SuperAdminDeletedCompany" deleted
+      WHERE deleted."companyId" = c."id"
+    )`);
+  }
+
+  if (String(search || "").trim()) {
+    values.push(`%${String(search).trim()}%`);
+    const ref = `$${values.length}`;
+    clauses.push(`(
+      c."name" ILIKE ${ref}
+      OR COALESCE(c."email", '') ILIKE ${ref}
+      OR COALESCE(c."phone", '') ILIKE ${ref}
+      OR COALESCE(c."domain", '') ILIKE ${ref}
+      OR COALESCE(c."address", '') ILIKE ${ref}
+      OR COALESCE(owner_user."fullName", '') ILIKE ${ref}
+      OR COALESCE(owner_user."email", '') ILIKE ${ref}
+      OR COALESCE(latest_tx."packageName", '') ILIKE ${ref}
+    )`);
+  }
+
+  if (status && status !== "all") {
+    const normalized = String(status).trim().toLowerCase();
+    if (!["active", "suspended", "inactive"].includes(normalized)) {
+      throw createHttpError(400, "status must be Active or Suspended");
+    }
+    values.push(normalized === "active");
+    clauses.push(`c."status" = $${values.length}`);
+  }
+
+  if (plan && plan !== "all") {
+    values.push(String(plan).trim());
+    clauses.push(`LOWER(COALESCE(latest_tx."packageName", '')) = LOWER($${values.length})`);
+  }
+
+  if (startDate) {
+    values.push(parseDateFilter(startDate, "startDate"));
+    clauses.push(`c."createdAt" >= $${values.length}`);
+  }
+
+  if (endDate) {
+    values.push(parseDateFilter(endDate, "endDate", true));
+    clauses.push(`c."createdAt" <= $${values.length}`);
+  }
+
+  return {
+    values,
+    whereSql: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "",
+  };
+};
+
+const formatCompatibilityCompany = (row = {}) => {
+  const latest = row.latestTransactionId
+    ? {
+        id: row.latestTransactionId,
+        packageName: row.packageName,
+        status: row.transactionStatus,
+        subscriptionStatus: row.subscriptionStatus,
+        expiryDate: row.expiryDate,
+        graceEndsAt: row.graceEndsAt,
+        cancelAtPeriodEnd: row.cancelAtPeriodEnd,
+        autoRenew: row.autoRenew,
+        maxUsersSnapshot: row.maxUsersSnapshot,
+        maxStoresSnapshot: row.maxStoresSnapshot,
+      }
+    : null;
+  const lifecycleStatus = latest
+    ? getSubscriptionLifecycleState(latest)
+    : (row.subscriptionTrialEndsAt && new Date(row.subscriptionTrialEndsAt) >= new Date() ? "Trial" : "Required");
+
+  return {
+    id: row.id,
+    company: row.name,
+    name: row.name,
+    email: row.companyEmail || row.ownerEmail || "-",
+    companyEmail: row.companyEmail || "",
+    phone: row.phone || "",
+    domain: row.domain || "-",
+    address: row.address || "",
+    owner: row.ownerName || "Not provisioned",
+    ownerId: row.ownerId || null,
+    ownerEmail: row.ownerEmail || "",
+    ownerPhone: row.ownerPhone || "",
+    ownerUserNo: row.ownerUserNo || "",
+    ownerRoleType: row.ownerRoleType || "",
+    ownerStatus: row.ownerStatus || "",
+    ownerProvisioned: Boolean(row.ownerId),
+    subscription: row.packageName || (lifecycleStatus === "Trial" ? "Trial" : "-"),
+    subscriptionId: row.currentSubscriptionId || row.latestTransactionId || null,
+    subscriptionStatus: lifecycleStatus,
+    subscriptionTrialEndsAt: row.subscriptionTrialEndsAt || null,
+    subscriptionAutoRenew: Boolean(row.autoRenew),
+    subscriptionMaxUsers: Number(row.maxUsersSnapshot || 0) || null,
+    subscriptionMaxStores: Number(row.maxStoresSnapshot || 0) || null,
+    status: row.status ? "Active" : "Suspended",
+    users: Number(row.users || 0),
+    revenue: Number(row.revenue || 0),
+    registered: shortDate(row.createdAt),
+    expiry: shortDate(row.expiryDate),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+};
+
+const getCompaniesCompatibilityData = async (req) => {
+  const capabilities = await getCompaniesReadCapabilities();
+  const { page, limit, offset } = parsePagination(req.query);
+  const ownerOrder = capabilities.hasOwnerUserId
+    ? `CASE WHEN owner_candidate."id" = c."ownerUserId" THEN 0 ELSE 1 END,`
+    : "";
+  const ownerJoin = `LEFT JOIN LATERAL (
+    SELECT
+      owner_candidate."id",
+      owner_candidate."fullName",
+      owner_candidate."email",
+      owner_candidate."phone",
+      owner_candidate."userNo",
+      owner_candidate."roleType",
+      owner_candidate."status"
+    FROM "User" owner_candidate
+    WHERE owner_candidate."companyId" = c."id"
+    ORDER BY
+      ${ownerOrder}
+      CASE WHEN owner_candidate."roleType" = 'ADMIN' THEN 0 ELSE 1 END,
+      owner_candidate."createdAt" ASC,
+      owner_candidate."id" ASC
+    LIMIT 1
+  ) owner_user ON TRUE`;
+  const transactionJoin = buildCompatibilityCompanyJoin(capabilities);
+  const deletedFilter = capabilities.hasDeletedCompanyTable
+    ? `WHERE NOT EXISTS (
+        SELECT 1 FROM "SuperAdminDeletedCompany" deleted
+        WHERE deleted."companyId" = c."id"
+      )`
+    : "";
+  const saleJoin = capabilities.hasSaleTable
+    ? `LEFT JOIN (
+        SELECT "companyId", COALESCE(SUM("grandTotal"), 0)::float AS "revenue"
+        FROM "Sale"
+        GROUP BY "companyId"
+      ) sales ON sales."companyId" = c."id"`
+    : `LEFT JOIN LATERAL (SELECT 0::float AS "revenue") sales ON TRUE`;
+  const { values, whereSql } = buildCompatibilityCompanyWhere(req.query, capabilities);
+
+  const [countRows, companyRows, summaryRows] = await Promise.all([
+    prisma.$queryRawUnsafe(`
+      SELECT COUNT(*)::int AS "total"
+      FROM "Company" c
+      ${ownerJoin}
+      ${transactionJoin}
+      ${whereSql}
+    `, ...values),
+    prisma.$queryRawUnsafe(`
+      SELECT
+        c."id",
+        c."name",
+        c."email" AS "companyEmail",
+        c."phone",
+        c."domain",
+        c."address",
+        c."status",
+        c."createdAt",
+        c."updatedAt",
+        ${capabilities.hasCurrentSubscriptionId ? 'c."currentSubscriptionId"' : 'NULL::text AS "currentSubscriptionId"'},
+        ${capabilities.hasSubscriptionTrialEndsAt ? 'c."subscriptionTrialEndsAt"' : 'NULL::timestamp AS "subscriptionTrialEndsAt"'},
+        owner_user."id" AS "ownerId",
+        owner_user."fullName" AS "ownerName",
+        owner_user."email" AS "ownerEmail",
+        owner_user."phone" AS "ownerPhone",
+        owner_user."userNo" AS "ownerUserNo",
+        owner_user."roleType"::text AS "ownerRoleType",
+        owner_user."status"::text AS "ownerStatus",
+        (SELECT COUNT(*)::int FROM "User" count_user WHERE count_user."companyId" = c."id") AS "users",
+        COALESCE(sales."revenue", 0)::float AS "revenue",
+        latest_tx."id" AS "latestTransactionId",
+        latest_tx."packageName",
+        latest_tx."status" AS "transactionStatus",
+        latest_tx."subscriptionStatus",
+        latest_tx."expiryDate",
+        latest_tx."graceEndsAt",
+        latest_tx."cancelAtPeriodEnd",
+        latest_tx."autoRenew",
+        latest_tx."maxUsersSnapshot",
+        latest_tx."maxStoresSnapshot"
+      FROM "Company" c
+      ${ownerJoin}
+      ${transactionJoin}
+      ${saleJoin}
+      ${whereSql}
+      ORDER BY c."createdAt" DESC, c."id" ASC
+      LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+    `, ...values, limit, offset),
+    prisma.$queryRawUnsafe(`
+      SELECT
+        COUNT(*)::int AS "total",
+        SUM(CASE WHEN c."status" = TRUE THEN 1 ELSE 0 END)::int AS "active",
+        SUM(CASE WHEN c."status" = FALSE THEN 1 ELSE 0 END)::int AS "suspended",
+        SUM(CASE WHEN DATE_TRUNC('month', c."createdAt") = DATE_TRUNC('month', CURRENT_TIMESTAMP) THEN 1 ELSE 0 END)::int AS "newThisMonth",
+        COALESCE(SUM(COALESCE(sales."revenue", 0)), 0)::float AS "totalRevenue"
+      FROM "Company" c
+      ${saleJoin}
+      ${deletedFilter}
+    `),
+  ]);
+
+  let planOptions = [];
+  if (capabilities.hasTransactionTable) {
+    try {
+      const optionRows = await prisma.$queryRawUnsafe(`
+        SELECT DISTINCT "packageName" AS "plan"
+        FROM "SuperAdminPurchaseTransaction"
+        WHERE "packageName" IS NOT NULL AND TRIM("packageName") <> ''
+        ORDER BY "packageName" ASC
+      `);
+      planOptions = optionRows.map((row) => row.plan).filter(Boolean);
+    } catch (error) {
+      console.error("[super-admin/companies] Compatibility plan options failed", {
+        code: getDatabaseErrorCode(error) || null,
+      });
+    }
+  }
+
+  const total = Number(countRows?.[0]?.total || 0);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const summaryRow = summaryRows?.[0] || {};
+  const active = Number(summaryRow.active || 0);
+  const summaryTotal = Number(summaryRow.total || 0);
+  const rows = companyRows.map(formatCompatibilityCompany);
+
+  return {
+    companies: rows,
+    items: rows,
+    summary: {
+      total: summaryTotal,
+      active,
+      pending: 0,
+      suspended: Number(summaryRow.suspended || 0),
+      newThisMonth: Number(summaryRow.newThisMonth || 0),
+      activeRate: summaryTotal ? Math.round((active / summaryTotal) * 1000) / 10 : 0,
+      totalRevenue: Number(summaryRow.totalRevenue || 0),
+    },
+    filterOptions: { plans: planOptions },
+    pagination: { total, page, limit, totalPages },
+    compatibilityMode: true,
+    warning: "Advanced company analytics are temporarily running in compatibility mode.",
+  };
+};
+
+const getCompaniesEnhancedData = async (req) => {
+  await ensureSuperAdminTables();
+  const { page, limit, offset } = parsePagination(req.query);
+  const { values, whereSql } = buildCompanyListWhere(req.query);
+
+  const [countRows, idRows, summary, planOptions] = await Promise.all([
+    prisma.$queryRawUnsafe(`
+      SELECT COUNT(*)::int AS "total"
+      FROM "Company" c
+      ${COMPANY_LATEST_TRANSACTION_JOIN}
+      ${whereSql}
+    `, ...values),
+    prisma.$queryRawUnsafe(`
+      SELECT c."id"
+      FROM "Company" c
+      ${COMPANY_LATEST_TRANSACTION_JOIN}
+      ${whereSql}
+      ORDER BY c."createdAt" DESC, c."id" ASC
+      LIMIT $${values.length + 1} OFFSET $${values.length + 2}
+    `, ...values, limit, offset),
+    getCompanySummary(),
+    getCompanyPlanOptions(),
+  ]);
+
+  const total = Number(countRows?.[0]?.total || 0);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const companyIds = idRows.map((row) => row.id);
+  let companies = [];
+
+  if (companyIds.length) {
+    const foundCompanies = await prisma.company.findMany({
+      where: { id: { in: companyIds } },
+      include: COMPANY_WITH_OWNER_INCLUDE,
+    });
+    const companyMap = new Map(foundCompanies.map((company) => [company.id, company]));
+    companies = companyIds.map((id) => companyMap.get(id)).filter(Boolean);
+  }
+
+  const [latestTransactions, revenueByCompany] = await Promise.all([
+    getLatestTransactionMap(companies),
+    getCompanyRevenueMap(companyIds),
+  ]);
+  const rows = companies.map((company) => formatCompanyForSuperAdmin(company, latestTransactions, revenueByCompany));
+
+  return {
+    companies: rows,
+    items: rows,
+    summary,
+    filterOptions: { plans: planOptions },
+    pagination: { total, page, limit, totalPages },
+    compatibilityMode: false,
+  };
+};
+
 const getCompanies = async (req, res, next) => {
   try {
-    await ensureSuperAdminTables();
-    const { page, limit, offset } = parsePagination(req.query);
-    const { values, whereSql } = buildCompanyListWhere(req.query);
-
-    const [countRows, idRows, summary, planOptions] = await Promise.all([
-      prisma.$queryRawUnsafe(`
-        SELECT COUNT(*)::int AS "total"
-        FROM "Company" c
-        ${COMPANY_LATEST_TRANSACTION_JOIN}
-        ${whereSql}
-      `, ...values),
-      prisma.$queryRawUnsafe(`
-        SELECT c."id"
-        FROM "Company" c
-        ${COMPANY_LATEST_TRANSACTION_JOIN}
-        ${whereSql}
-        ORDER BY c."createdAt" DESC, c."id" ASC
-        LIMIT $${values.length + 1} OFFSET $${values.length + 2}
-      `, ...values, limit, offset),
-      getCompanySummary(),
-      getCompanyPlanOptions(),
-    ]);
-
-    const total = Number(countRows?.[0]?.total || 0);
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-    const companyIds = idRows.map((row) => row.id);
-    let companies = [];
-
-    if (companyIds.length) {
-      const foundCompanies = await prisma.company.findMany({
-        where: { id: { in: companyIds } },
-        include: COMPANY_WITH_OWNER_INCLUDE,
-      });
-      const companyMap = new Map(foundCompanies.map((company) => [company.id, company]));
-      companies = companyIds.map((id) => companyMap.get(id)).filter(Boolean);
-    }
-
-    const [latestTransactions, revenueByCompany] = await Promise.all([
-      getLatestTransactionMap(companies),
-      getCompanyRevenueMap(companyIds),
-    ]);
-    const rows = companies.map((company) => formatCompanyForSuperAdmin(company, latestTransactions, revenueByCompany));
-
-    res.status(200).json({
+    const data = await getCompaniesEnhancedData(req);
+    return res.status(200).json({
       success: true,
       message: "Companies fetched successfully",
-      data: {
-        companies: rows,
-        items: rows,
-        summary,
-        filterOptions: { plans: planOptions },
-        pagination: { total, page, limit, totalPages },
-      },
+      data,
     });
-  } catch (error) {
-    next(error);
+  } catch (primaryError) {
+    if (primaryError?.statusCode && primaryError.statusCode < 500) {
+      return next(primaryError);
+    }
+
+    console.error("[super-admin/companies] Enhanced read failed; trying compatibility mode", {
+      code: getDatabaseErrorCode(primaryError) || null,
+      name: primaryError?.name || null,
+    });
+
+    try {
+      const data = await getCompaniesCompatibilityData(req);
+      res.setHeader("X-Zensoft-Data-Mode", "compatibility");
+      return res.status(200).json({
+        success: true,
+        message: "Companies fetched successfully in compatibility mode",
+        data,
+      });
+    } catch (fallbackError) {
+      console.error("[super-admin/companies] Compatibility read failed", {
+        primaryCode: getDatabaseErrorCode(primaryError) || null,
+        fallbackCode: getDatabaseErrorCode(fallbackError) || null,
+        fallbackName: fallbackError?.name || null,
+      });
+
+      const diagnosticError = createHttpError(
+        503,
+        "Companies data is temporarily unavailable. Verify the production database migrations and restart the backend service."
+      );
+      diagnosticError.code = "COMPANIES_QUERY_FAILED";
+      diagnosticError.expose = true;
+      diagnosticError.data = {
+        primaryCode: getDatabaseErrorCode(primaryError) || "UNKNOWN",
+        fallbackCode: getDatabaseErrorCode(fallbackError) || "UNKNOWN",
+        action: "Run npm run migrate:deploy, npm run prisma:generate, npm run verify:migrations, then restart the backend.",
+      };
+      diagnosticError.cause = fallbackError;
+      return next(diagnosticError);
+    }
   }
 };
 
