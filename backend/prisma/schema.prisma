@@ -318,13 +318,16 @@ model Company {
   phone     String?
   domain    String?
   address   String?
-  status      Boolean  @default(true)
-  ownerUserId String?  @unique
-  createdAt   DateTime @default(now())
+  status                    Boolean  @default(true)
+  ownerUserId               String?  @unique
+  currentSubscriptionId     String?  @unique
+  subscriptionTrialEndsAt   DateTime?
+  createdAt                 DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   users                 User[]
   owner                 User?                          @relation("CompanyOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  currentSubscription   SuperAdminPurchaseTransaction? @relation("CompanyCurrentSubscription", fields: [currentSubscriptionId], references: [id], onDelete: SetNull)
   roles                 Role[]
   stores                Store[]
   warehouses            Warehouse[]
@@ -2738,8 +2741,9 @@ model SuperAdminPackage {
   price        Decimal  @default(0) @db.Decimal(12, 2)
   billingCycle String   @default("Monthly")
   maxUsers     Int      @default(1)
-  maxStores    Int      @default(1)
-  features     String?
+  maxStores       Int      @default(1)
+  gracePeriodDays Int      @default(7)
+  features        String?
   description  String?
   status       String   @default("Active")
   updatedById  String?
@@ -2780,9 +2784,18 @@ model SuperAdminPurchaseTransaction {
   packageId     String?
   companyName   String
   packageName   String
-  billingCycle  String    @default("Monthly")
-  autoRenew     Boolean   @default(false)
-  paymentMethod String?
+  billingCycle       String    @default("Monthly")
+  autoRenew          Boolean   @default(false)
+  subscriptionStatus String    @default("Pending")
+  activatedAt        DateTime?
+  cancelAtPeriodEnd  Boolean   @default(false)
+  cancelledAt        DateTime?
+  graceEndsAt        DateTime?
+  maxUsersSnapshot   Int       @default(1)
+  maxStoresSnapshot  Int       @default(1)
+  featuresSnapshot   String?
+  renewedFromId      String?
+  paymentMethod      String?
   amount        Decimal   @default(0) @db.Decimal(12, 2)
   currency      String    @default("USD")
   status        String    @default("Paid")
@@ -2793,13 +2806,19 @@ model SuperAdminPurchaseTransaction {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  company   Company?           @relation("SuperAdminTransactionCompany", fields: [companyId], references: [id], onDelete: SetNull)
-  package   SuperAdminPackage? @relation("SuperAdminTransactionPackage", fields: [packageId], references: [id], onDelete: SetNull)
-  updatedBy User?              @relation("SuperAdminTransactionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  company          Company?                           @relation("SuperAdminTransactionCompany", fields: [companyId], references: [id], onDelete: SetNull)
+  activeForCompany Company?                           @relation("CompanyCurrentSubscription")
+  package          SuperAdminPackage?                 @relation("SuperAdminTransactionPackage", fields: [packageId], references: [id], onDelete: SetNull)
+  updatedBy        User?                              @relation("SuperAdminTransactionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  renewedFrom      SuperAdminPurchaseTransaction?     @relation("SubscriptionRenewals", fields: [renewedFromId], references: [id], onDelete: SetNull)
+  renewals         SuperAdminPurchaseTransaction[]    @relation("SubscriptionRenewals")
 
   @@index([companyId])
   @@index([packageId])
+  @@index([renewedFromId])
   @@index([status])
+  @@index([subscriptionStatus])
+  @@index([expiryDate])
   @@index([purchaseDate])
 }
 

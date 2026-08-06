@@ -185,11 +185,13 @@ const Module = require("node:module");
 const middlewarePath = path.join(root, "backend/src/middleware/auth.middleware.js");
 const prismaPath = path.join(root, "backend/src/config/prisma.js");
 const settingsPath = path.join(root, "backend/src/utils/settingsPolicy.js");
+const subscriptionPolicyPath = path.join(root, "backend/src/utils/subscriptionPolicy.js");
 
-const loadAuthMiddleware = ({ decoded, user }) => {
+const loadAuthMiddleware = ({ decoded, user, subscription = null }) => {
   delete require.cache[middlewarePath];
   const previousPrisma = require.cache[prismaPath];
   const previousSettings = require.cache[settingsPath];
+  const previousSubscriptionPolicy = require.cache[subscriptionPolicyPath];
 
   require.cache[prismaPath] = {
     id: prismaPath,
@@ -213,6 +215,27 @@ const loadAuthMiddleware = ({ decoded, user }) => {
     children: [],
     paths: [],
   };
+  require.cache[subscriptionPolicyPath] = {
+    id: subscriptionPolicyPath,
+    filename: subscriptionPolicyPath,
+    loaded: true,
+    exports: {
+      getCompanySubscriptionAccess: async () => subscription || ({
+        allowed: true,
+        state: "Active",
+        code: null,
+        message: "Subscription is active",
+        features: ["all"],
+        maxUsers: 100,
+        maxStores: 100,
+      }),
+      getRequiredFeatureForRequest: () => null,
+      isFeatureAllowed: () => true,
+      getLimitCheck: () => null,
+    },
+    children: [],
+    paths: [],
+  };
 
   const originalLoad = Module._load;
   Module._load = function mockLoad(request, parent, isMain) {
@@ -230,6 +253,8 @@ const loadAuthMiddleware = ({ decoded, user }) => {
     else delete require.cache[prismaPath];
     if (previousSettings) require.cache[settingsPath] = previousSettings;
     else delete require.cache[settingsPath];
+    if (previousSubscriptionPolicy) require.cache[subscriptionPolicyPath] = previousSubscriptionPolicy;
+    else delete require.cache[subscriptionPolicyPath];
   }
 };
 

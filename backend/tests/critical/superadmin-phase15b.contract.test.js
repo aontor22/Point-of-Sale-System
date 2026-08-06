@@ -71,7 +71,8 @@ test("new transactions resolve real company and package records and reject delet
   assert.match(block, /A valid package is required/);
   assert.match(block, /companyId: company\.id/);
   assert.match(block, /packageId: packageItem\.id/);
-  assert.match(block, /billingCycle: normalizeBillingCycle/);
+  assert.match(block, /const billingCycle = normalizeBillingCycle/);
+  assert.match(block, /billingCycle,/);
   assert.match(block, /autoRenew:/);
 });
 
@@ -191,8 +192,10 @@ test("subscription revenue counts only paid or active records and active counts 
   const source = controller();
   const summaryBlock = source.slice(source.indexOf("const getSubscriptionCurrencySummary"), source.indexOf("const getSubscriptionFilterOptions"));
   assert.match(summaryBlock, /LOWER\("status"\) IN \('paid', 'active'\)[\s\S]*?SUM/);
-  assert.match(summaryBlock, /"expiryDate" IS NULL OR "expiryDate" >= NOW\(\)/);
-  assert.match(summaryBlock, /"expiryDate" <= NOW\(\) \+ INTERVAL '30 days'/);
+  assert.match(summaryBlock, /lifecycle\."state" = 'Active'/);
+  assert.match(summaryBlock, /lifecycle\."state" = 'Grace'/);
+  assert.match(summaryBlock, /company_row\."currentSubscriptionId"/);
+  assert.match(summaryBlock, /lifecycle\."expiryDate" <= NOW\(\) \+ INTERVAL '30 days'/);
   assert.match(source, /Referenced company or package no longer exists/);
 });
 

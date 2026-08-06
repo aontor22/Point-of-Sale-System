@@ -6,6 +6,15 @@ const {
   validatePasswordAgainstPolicy,
 } = require("../../utils/settingsPolicy");
 const { createAuditLog } = require("../../utils/auditLog");
+const {
+  addBillingPeriod,
+  addDays,
+  getCompanySubscriptionAccess,
+} = require("../../utils/subscriptionPolicy");
+const {
+  getSubscriptionLifecycleState,
+  reconcileSubscriptionLifecycle,
+} = require("../../utils/subscriptionLifecycle");
 
 let tablesReady = false;
 
@@ -19,7 +28,7 @@ const RESOURCE_CONFIG = {
     searchFields: ["packageName", "packageCode", "billingCycle", "features", "status"],
     filterFields: { billingCycle: "billingCycle" },
     numericFields: ["price"],
-    integerFields: ["maxUsers", "maxStores"],
+    integerFields: ["maxUsers", "maxStores", "gracePeriodDays"],
     booleanFields: [],
     dateFields: [],
     fields: [
@@ -29,6 +38,7 @@ const RESOURCE_CONFIG = {
       "billingCycle",
       "maxUsers",
       "maxStores",
+      "gracePeriodDays",
       "features",
       "description",
       "status",
@@ -40,6 +50,7 @@ const RESOURCE_CONFIG = {
       billingCycle: "Monthly",
       maxUsers: 1,
       maxStores: 1,
+      gracePeriodDays: 7,
       features: "POS, Inventory, Reports",
       description: "",
       status: "Active",
@@ -544,7 +555,13 @@ const ensureSuperAdminTables = async () => {
         t."packageId",
         t."billingCycle",
         t."autoRenew",
+        t."subscriptionStatus",
+        t."maxUsersSnapshot",
+        t."maxStoresSnapshot",
+        p."gracePeriodDays",
         c."ownerUserId",
+        c."currentSubscriptionId",
+        c."subscriptionTrialEndsAt",
         u."authVersion"
       FROM "SuperAdminPackage" p
       CROSS JOIN "SuperAdminDomain" d
@@ -722,7 +739,7 @@ const getTransactionReferenceOptions = async () => {
       ORDER BY c."name" ASC, c."id" ASC
     `),
     prisma.$queryRawUnsafe(`
-      SELECT "id", "packageName", "packageCode", "price", "billingCycle", "status"
+      SELECT "id", "packageName", "packageCode", "price", "billingCycle", "maxUsers", "maxStores", "gracePeriodDays", "features", "status"
       FROM "SuperAdminPackage"
       ORDER BY CASE WHEN LOWER("status") = 'active' THEN 0 ELSE 1 END, "packageName" ASC, "id" ASC
     `),
@@ -741,6 +758,10 @@ const getTransactionReferenceOptions = async () => {
       code: item.packageCode,
       price: Number(item.price || 0),
       billingCycle: item.billingCycle || "Monthly",
+      maxUsers: Number(item.maxUsers || 1),
+      maxStores: Number(item.maxStores || 1),
+      gracePeriodDays: Number(item.gracePeriodDays || 0),
+      features: item.features || "",
       status: item.status,
     })),
   };
@@ -872,6 +893,9 @@ const normalizePayload = (resource, payload = {}, isCreate = true) => {
     if (result.price !== undefined && result.price < 0) throw createHttpError(400, "price cannot be negative");
     if (result.maxUsers !== undefined && result.maxUsers < 1) throw createHttpError(400, "maxUsers must be at least 1");
     if (result.maxStores !== undefined && result.maxStores < 1) throw createHttpError(400, "maxStores must be at least 1");
+    if (result.gracePeriodDays !== undefined && (result.gracePeriodDays < 0 || result.gracePeriodDays > 90)) {
+      throw createHttpError(400, "gracePeriodDays must be between 0 and 90");
+    }
   }
   if (resource === "transactions" && result.amount !== undefined && result.amount < 0) {
     throw createHttpError(400, "amount cannot be negative");
@@ -909,13 +933,13 @@ const resolveTransactionReferences = async (payload, existing = {}) => {
   let packageItem = null;
   if (packageId) {
     const rows = await prisma.$queryRawUnsafe(
-      `SELECT "id", "packageName", "packageCode", "price", "billingCycle", "status" FROM "SuperAdminPackage" WHERE "id" = $1 LIMIT 1`,
+      `SELECT "id", "packageName", "packageCode", "price", "billingCycle", "maxUsers", "maxStores", "gracePeriodDays", "features", "status" FROM "SuperAdminPackage" WHERE "id" = $1 LIMIT 1`,
       packageId
     );
     packageItem = rows[0] || null;
   } else if (packageName) {
     const rows = await prisma.$queryRawUnsafe(
-      `SELECT "id", "packageName", "packageCode", "price", "billingCycle", "status"
+      `SELECT "id", "packageName", "packageCode", "price", "billingCycle", "maxUsers", "maxStores", "gracePeriodDays", "features", "status"
        FROM "SuperAdminPackage"
        WHERE LOWER("packageName") = LOWER($1) OR UPPER("packageCode") = UPPER($1)
        ORDER BY "updatedAt" DESC, "id" ASC
@@ -927,21 +951,296 @@ const resolveTransactionReferences = async (payload, existing = {}) => {
   }
   if (!packageItem) throw createHttpError(400, "A valid package is required");
 
+  if (String(packageItem.status || "Active").trim().toLowerCase() !== "active" && packageItem.id !== existing.packageId) {
+    throw createHttpError(400, "Only an active package can be assigned to a subscription");
+  }
+
+  const billingCycle = normalizeBillingCycle(payload.billingCycle, existing.billingCycle || packageItem.billingCycle);
+  const purchaseDate = payload.purchaseDate || existing.purchaseDate || new Date();
+  const expiryDate = payload.expiryDate !== undefined
+    ? payload.expiryDate
+    : existing.expiryDate || addBillingPeriod(purchaseDate, billingCycle);
+  const gracePeriodDays = Math.max(0, Math.min(90, Number(packageItem.gracePeriodDays || 0)));
+  const packageChanged = Boolean(existing.id && existing.packageId && packageItem.id !== existing.packageId);
+  const sameInstant = (left, right) => {
+    if (!left && !right) return true;
+    const leftDate = left ? new Date(left) : null;
+    const rightDate = right ? new Date(right) : null;
+    return Boolean(leftDate && rightDate)
+      && !Number.isNaN(leftDate.getTime())
+      && !Number.isNaN(rightDate.getTime())
+      && leftDate.getTime() === rightDate.getTime();
+  };
+  const lifecycleTermsChanged = !existing.id
+    || packageChanged
+    || normalizeBillingCycle(existing.billingCycle, packageItem.billingCycle) !== billingCycle
+    || !sameInstant(existing.expiryDate, expiryDate);
+
   return {
     ...payload,
     companyId: company.id,
     companyName: company.name,
     packageId: packageItem.id,
     packageName: packageItem.packageName,
-    billingCycle: normalizeBillingCycle(payload.billingCycle, packageItem.billingCycle),
+    billingCycle,
     autoRenew: payload.autoRenew === undefined ? Boolean(existing.autoRenew) : parseBoolean(payload.autoRenew),
+    purchaseDate,
+    expiryDate,
+    subscriptionStatus: existing.subscriptionStatus || "Pending",
+    maxUsersSnapshot: packageChanged || !existing.id
+      ? Math.max(1, Number(packageItem.maxUsers || 1))
+      : Math.max(1, Number(existing.maxUsersSnapshot || packageItem.maxUsers || 1)),
+    maxStoresSnapshot: packageChanged || !existing.id
+      ? Math.max(1, Number(packageItem.maxStores || 1))
+      : Math.max(1, Number(existing.maxStoresSnapshot || packageItem.maxStores || 1)),
+    featuresSnapshot: packageChanged || !existing.id
+      ? packageItem.features || null
+      : existing.featuresSnapshot ?? packageItem.features ?? null,
+    graceEndsAt: lifecycleTermsChanged
+      ? (expiryDate ? addDays(expiryDate, gracePeriodDays) : null)
+      : existing.graceEndsAt || null,
   };
+};
+
+const assertTransactionUpdateIntegrity = async (requestBody, existing) => {
+  if (!existing?.companyId) return;
+  const company = await prisma.company.findUnique({
+    where: { id: existing.companyId },
+    select: { currentSubscriptionId: true },
+  });
+  const linkedRows = await prisma.$queryRawUnsafe(`
+    SELECT "id"
+    FROM "SuperAdminPurchaseTransaction"
+    WHERE "renewedFromId" = $1
+    LIMIT 1
+  `, existing.id);
+  const isCurrent = company?.currentSubscriptionId === existing.id;
+  const isLinkedHistory = Boolean(existing.renewedFromId || linkedRows.length);
+
+  const changed = (field, normalizer = (value) => String(value ?? "")) =>
+    Object.prototype.hasOwnProperty.call(requestBody, field)
+    && normalizer(requestBody[field]) !== normalizer(existing[field]);
+  const dateValue = (value) => {
+    if (!value) return "";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : String(date.getTime());
+  };
+
+  if ((isCurrent || isLinkedHistory) && changed("companyId")) {
+    throw createHttpError(409, "A current or renewal-linked subscription cannot be moved to another company");
+  }
+  if ((isCurrent || isLinkedHistory) && changed("packageId")) {
+    throw createHttpError(409, "Create and activate a new subscription to change a linked plan");
+  }
+  if (isCurrent && changed("status", (value) => String(value || "").trim().toLowerCase())) {
+    throw createHttpError(409, "The payment status of the current subscription cannot be edited");
+  }
+  if (isCurrent && changed("billingCycle", (value) => normalizeBillingCycle(value).toLowerCase())) {
+    throw createHttpError(409, "Renew or create a new subscription to change the billing cycle");
+  }
+  if (isCurrent && changed("purchaseDate", dateValue)) {
+    throw createHttpError(409, "The activation date of the current subscription cannot be edited");
+  }
 };
 
 const validatePayload = (resource, payload) => {
   const config = RESOURCE_CONFIG[resource];
   const missing = config.required.filter((field) => payload[field] === undefined || payload[field] === null || payload[field] === "");
   return missing;
+};
+
+const fetchSubscriptionRecord = async (client, subscriptionId) => {
+  const rows = await client.$queryRawUnsafe(`
+    SELECT
+      transaction_row.*,
+      company_row."status" AS "companyStatus",
+      company_row."currentSubscriptionId",
+      EXISTS (
+        SELECT 1 FROM "SuperAdminDeletedCompany" deleted
+        WHERE deleted."companyId" = transaction_row."companyId"
+      ) AS "companyArchived",
+      package_row."packageName" AS "resolvedPackageName",
+      package_row."status" AS "packageStatus",
+      package_row."billingCycle" AS "packageBillingCycle",
+      package_row."maxUsers" AS "packageMaxUsers",
+      package_row."maxStores" AS "packageMaxStores",
+      package_row."features" AS "packageFeatures",
+      package_row."gracePeriodDays" AS "packageGracePeriodDays"
+    FROM "SuperAdminPurchaseTransaction" transaction_row
+    LEFT JOIN "Company" company_row ON company_row."id" = transaction_row."companyId"
+    LEFT JOIN "SuperAdminPackage" package_row ON package_row."id" = transaction_row."packageId"
+    WHERE transaction_row."id" = $1
+    LIMIT 1
+  `, subscriptionId);
+  return rows[0] || null;
+};
+
+const isLatestExpiredSubscription = async (client, source) => {
+  if (!source?.companyId || getSubscriptionLifecycleState(source) !== "Expired") return false;
+  const rows = await client.$queryRawUnsafe(`
+    SELECT latest."id"
+    FROM "SuperAdminPurchaseTransaction" latest
+    WHERE latest."companyId" = $1
+      AND ${subscriptionLifecycleSql("latest")} = 'Expired'
+      AND NOT EXISTS (
+        SELECT 1 FROM "SuperAdminDeletedCompany" deleted
+        WHERE deleted."companyId" = latest."companyId"
+      )
+    ORDER BY COALESCE(latest."expiryDate", latest."purchaseDate", latest."createdAt") DESC,
+             latest."createdAt" DESC,
+             latest."id" ASC
+    LIMIT 1
+  `, source.companyId);
+  return rows[0]?.id === source.id;
+};
+
+const activateSubscriptionRecord = async (tx, subscriptionId, options = {}) => {
+  const referenceRows = await tx.$queryRawUnsafe(`
+    SELECT "companyId"
+    FROM "SuperAdminPurchaseTransaction"
+    WHERE "id" = $1
+    LIMIT 1
+  `, subscriptionId);
+  if (!referenceRows.length) throw createHttpError(404, "Subscription not found");
+
+  await tx.$queryRawUnsafe(`
+    SELECT "id"
+    FROM "Company"
+    WHERE "id" = $1
+    LIMIT 1
+    FOR UPDATE
+  `, referenceRows[0].companyId);
+  await tx.$queryRawUnsafe(`
+    SELECT "id"
+    FROM "SuperAdminPurchaseTransaction"
+    WHERE "id" = $1
+    LIMIT 1
+    FOR UPDATE
+  `, subscriptionId);
+
+  const row = await fetchSubscriptionRecord(tx, subscriptionId);
+  if (!row) throw createHttpError(404, "Subscription not found");
+  if (!row.companyId || row.companyStatus === null || row.companyStatus === undefined) {
+    throw createHttpError(400, "Subscription company is unavailable");
+  }
+  if (row.companyArchived) {
+    throw createHttpError(409, "Archived companies cannot activate subscriptions");
+  }
+  if (!row.packageId || !row.resolvedPackageName) {
+    throw createHttpError(400, "Subscription package is unavailable");
+  }
+  if (String(row.packageStatus || "").toLowerCase() !== "active") {
+    throw createHttpError(400, "Only an active package can be activated");
+  }
+  if (!["paid", "active"].includes(String(row.status || "").trim().toLowerCase())) {
+    throw createHttpError(400, "Subscription payment must be Paid before activation");
+  }
+
+  const lifecycleStatus = getSubscriptionLifecycleState(row);
+  if (!["Pending", "Renewal Due", "Expired"].includes(lifecycleStatus)) {
+    throw createHttpError(409, `A ${lifecycleStatus} subscription cannot be activated`);
+  }
+  if (lifecycleStatus === "Expired") {
+    if (row.currentSubscriptionId && row.currentSubscriptionId !== row.id) {
+      throw createHttpError(409, "A historical expired subscription cannot replace the current company plan");
+    }
+    if (!row.currentSubscriptionId && !(await isLatestExpiredSubscription(tx, row))) {
+      throw createHttpError(409, "Only the latest expired company subscription can be activated");
+    }
+  }
+
+  const periodStart = options.periodStart ? new Date(options.periodStart) : new Date();
+  if (Number.isNaN(periodStart.getTime())) throw createHttpError(400, "periodStart must be a valid date");
+  const billingCycle = normalizeBillingCycle(row.billingCycle, row.packageBillingCycle);
+  let expiryDate = options.expiryDate ? new Date(options.expiryDate) : row.expiryDate ? new Date(row.expiryDate) : null;
+  if (expiryDate && Number.isNaN(expiryDate.getTime())) throw createHttpError(400, "expiryDate must be a valid date");
+  if (billingCycle === "Lifetime") {
+    expiryDate = null;
+  } else if (!expiryDate || expiryDate <= periodStart) {
+    expiryDate = addBillingPeriod(periodStart, billingCycle);
+  }
+  const gracePeriodDays = Math.max(0, Math.min(90, Number(row.packageGracePeriodDays || 0)));
+  const graceEndsAt = expiryDate ? addDays(expiryDate, gracePeriodDays) : null;
+
+  if (row.currentSubscriptionId && row.currentSubscriptionId !== row.id) {
+    await tx.$executeRawUnsafe(
+      `UPDATE "SuperAdminPurchaseTransaction"
+       SET "subscriptionStatus" = CASE
+         WHEN LOWER("subscriptionStatus") IN ('cancelled', 'expired') THEN "subscriptionStatus"
+         ELSE 'Superseded'
+       END,
+       "updatedAt" = CURRENT_TIMESTAMP
+       WHERE "id" = $1`,
+      row.currentSubscriptionId
+    );
+  }
+
+  await tx.$executeRawUnsafe(`
+    UPDATE "SuperAdminPurchaseTransaction"
+    SET
+      "subscriptionStatus" = 'Active',
+      "activatedAt" = $1,
+      "expiryDate" = $2,
+      "graceEndsAt" = $3,
+      "cancelAtPeriodEnd" = FALSE,
+      "cancelledAt" = NULL,
+      "maxUsersSnapshot" = $4,
+      "maxStoresSnapshot" = $5,
+      "featuresSnapshot" = $6,
+      "packageName" = $7,
+      "billingCycle" = $8,
+      "updatedAt" = CURRENT_TIMESTAMP
+    WHERE "id" = $9
+  `,
+    periodStart,
+    expiryDate,
+    graceEndsAt,
+    Math.max(1, Number(row.packageMaxUsers || 1)),
+    Math.max(1, Number(row.packageMaxStores || 1)),
+    row.packageFeatures || null,
+    row.resolvedPackageName,
+    billingCycle,
+    row.id
+  );
+
+  await tx.company.update({
+    where: { id: row.companyId },
+    data: {
+      currentSubscriptionId: row.id,
+      subscriptionTrialEndsAt: null,
+    },
+  });
+
+  return fetchSubscriptionRecord(tx, row.id);
+};
+
+const writeSubscriptionSecurityAudit = async ({
+  req,
+  companyId,
+  subscriptionId,
+  action,
+  title,
+  description,
+  metadata = {},
+  statusCode = 200,
+}) => {
+  await Promise.all([
+    createActivityLog(req, "Super Admin Subscription", action, title, description),
+    createAuditLog({
+      req,
+      companyId,
+      module: "Super Admin Subscription",
+      action,
+      status: "SUCCESS",
+      statusCode,
+      entityType: "subscription",
+      entityId: subscriptionId,
+      description,
+      metadata,
+      trackingKind: "data",
+      requiredForSecurity: true,
+    }),
+  ]);
 };
 
 const createResource = (resource) => async (req, res, next) => {
@@ -963,15 +1262,34 @@ const createResource = (resource) => async (req, res, next) => {
     const placeholders = fields.map((_, index) => `$${index + 2}`).join(", ");
     const values = fields.map((field) => payload[field]);
 
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO "${table}" ("id", ${columns}, "updatedById") VALUES ($1, ${placeholders}, $${fields.length + 2})`,
-      id,
-      ...values,
-      req.user?.id || null
-    );
+    const shouldActivate = resource === "transactions"
+      && ["paid", "active"].includes(String(payload.status || "").trim().toLowerCase())
+      && (req.body?.activateNow === undefined || parseBoolean(req.body.activateNow));
+
+    const runInsert = async (client) => {
+      await client.$executeRawUnsafe(
+        `INSERT INTO "${table}" ("id", ${columns}, "updatedById") VALUES ($1, ${placeholders}, $${fields.length + 2})`,
+        id,
+        ...values,
+        req.user?.id || null
+      );
+      if (shouldActivate) {
+        await activateSubscriptionRecord(client, id, {
+          periodStart: payload.purchaseDate || new Date(),
+          expiryDate: payload.expiryDate || null,
+        });
+      }
+    };
+
+    if (shouldActivate) {
+      await prisma.$transaction(async (tx) => runInsert(tx));
+    } else {
+      await runInsert(prisma);
+    }
 
     const rows = await prisma.$queryRawUnsafe(`SELECT * FROM "${table}" WHERE "id" = $1`, id);
     const item = formatRow(rows[0]);
+    if (resource === "transactions") item.lifecycleStatus = getSubscriptionLifecycleState(item);
 
     await createActivityLog(
       req,
@@ -980,6 +1298,24 @@ const createResource = (resource) => async (req, res, next) => {
       `${config.label} created`,
       `${config.label} ${item.packageName || item.companyName || item.transactionNo || item.domain || item.id} created successfully`
     );
+
+    if (resource === "transactions" && shouldActivate) {
+      await writeSubscriptionSecurityAudit({
+        req,
+        companyId: item.companyId,
+        subscriptionId: item.id,
+        action: "Activate",
+        title: "Subscription activated",
+        description: `Subscription ${item.transactionNo} for ${item.companyName} was activated`,
+        statusCode: 201,
+        metadata: {
+          packageId: item.packageId,
+          packageName: item.packageName,
+          expiryDate: item.expiryDate,
+          autoRenew: Boolean(item.autoRenew),
+        },
+      });
+    }
 
     res.status(201).json({
       success: true,
@@ -1020,6 +1356,10 @@ const updateResource = (resource) => async (req, res, next) => {
       delete requestBody.domain;
     }
 
+    if (resource === "transactions") {
+      await assertTransactionUpdateIntegrity(requestBody, existingRows[0]);
+    }
+
     let payload = normalizePayload(resource, requestBody, false);
     if (resource === "packages" && Object.prototype.hasOwnProperty.call(requestBody, "packageCode")) {
       payload.packageCode = normalizePackageCode(requestBody.packageCode, payload.packageName || existingRows[0].packageName);
@@ -1050,14 +1390,29 @@ const updateResource = (resource) => async (req, res, next) => {
       }
     };
 
-    if (resource === "packages" && payload.packageName && payload.packageName !== existingRows[0].packageName) {
-      await prisma.$transaction(async (tx) => runUpdate(tx));
+    const shouldActivate = resource === "transactions"
+      && req.body?.activateNow !== undefined
+      && parseBoolean(req.body.activateNow);
+    const needsTransaction = shouldActivate
+      || (resource === "packages" && payload.packageName && payload.packageName !== existingRows[0].packageName);
+
+    if (needsTransaction) {
+      await prisma.$transaction(async (tx) => {
+        await runUpdate(tx);
+        if (shouldActivate) {
+          await activateSubscriptionRecord(tx, req.params.id, {
+            periodStart: payload.purchaseDate || existingRows[0].purchaseDate || new Date(),
+            expiryDate: payload.expiryDate ?? existingRows[0].expiryDate ?? null,
+          });
+        }
+      });
     } else {
       await runUpdate(prisma);
     }
 
     const rows = await prisma.$queryRawUnsafe(`SELECT * FROM "${table}" WHERE "id" = $1`, req.params.id);
     const item = formatRow(rows[0]);
+    if (resource === "transactions") item.lifecycleStatus = getSubscriptionLifecycleState(item);
 
     await createActivityLog(
       req,
@@ -1092,6 +1447,16 @@ const deleteResource = (resource) => async (req, res, next) => {
 
     if (!existingRows.length) {
       return res.status(404).json({ success: false, message: `${config.label} not found` });
+    }
+
+    if (resource === "transactions" && existingRows[0].companyId) {
+      const company = await prisma.company.findUnique({
+        where: { id: existingRows[0].companyId },
+        select: { currentSubscriptionId: true },
+      });
+      if (company?.currentSubscriptionId === req.params.id) {
+        throw createHttpError(409, "Active subscription cannot be deleted. Cancel it first to preserve billing history.");
+      }
     }
 
     await prisma.$executeRawUnsafe(`DELETE FROM "${table}" WHERE "id" = $1`, req.params.id);
@@ -1135,13 +1500,13 @@ const getLatestTransactionMap = async (companies = []) => {
   const values = [];
   const requestedRows = companyRows.map((company) => {
     const normalizedName = String(company.name || "").trim().toLowerCase();
-    values.push(company.id, normalizedName, nameCounts.get(normalizedName) === 1);
-    const offset = values.length - 2;
-    return `($${offset}, $${offset + 1}, $${offset + 2})`;
+    values.push(company.id, normalizedName, nameCounts.get(normalizedName) === 1, company.currentSubscriptionId || null);
+    const offset = values.length - 3;
+    return `($${offset}, $${offset + 1}, $${offset + 2}, $${offset + 3})`;
   });
 
   const rows = await prisma.$queryRawUnsafe(`
-    WITH requested("companyId", "normalizedName", "allowLegacy") AS (
+    WITH requested("companyId", "normalizedName", "allowLegacy", "currentSubscriptionId") AS (
       VALUES ${requestedRows.join(", ")}
     )
     SELECT DISTINCT ON (requested."companyId")
@@ -1155,7 +1520,10 @@ const getLatestTransactionMap = async (companies = []) => {
         AND transaction_row."companyId" IS NULL
         AND LOWER(TRIM(transaction_row."companyName")) = requested."normalizedName"
       )
-    ORDER BY requested."companyId", transaction_row."purchaseDate" DESC, transaction_row."createdAt" DESC
+    ORDER BY requested."companyId",
+      CASE WHEN transaction_row."id" = requested."currentSubscriptionId" THEN 0 ELSE 1 END,
+      transaction_row."purchaseDate" DESC,
+      transaction_row."createdAt" DESC
   `, ...values);
 
   return new Map(rows.map((row) => [row.resolvedCompanyId, row]));
@@ -1496,7 +1864,7 @@ const getSuperAdminDashboard = async (req, res, next) => {
       getRecentActivityRows(5),
     ]);
 
-    const transactionCount = Number(subscriptionSummary.total || 0);
+    const transactionCount = Number(subscriptionSummary.transactionTotal || 0);
     const failedLogs = Number(failedLogRows?.[0]?.failed || 0);
     const growthMetrics = months7.map((item, index) => ({
       month: item.month,
@@ -1557,7 +1925,8 @@ const COMPANY_LATEST_TRANSACTION_JOIN = `
       transaction_row."createdAt"
     FROM "SuperAdminPurchaseTransaction" transaction_row
     LEFT JOIN "SuperAdminPackage" package_ref ON package_ref."id" = transaction_row."packageId"
-    WHERE transaction_row."companyId" = c."id"
+    WHERE transaction_row."id" = c."currentSubscriptionId"
+       OR transaction_row."companyId" = c."id"
        OR (
          transaction_row."companyId" IS NULL
          AND LOWER(TRIM(transaction_row."companyName")) = LOWER(TRIM(c."name"))
@@ -1567,7 +1936,10 @@ const COMPANY_LATEST_TRANSACTION_JOIN = `
            WHERE LOWER(TRIM(company_name_match."name")) = LOWER(TRIM(c."name"))
          )
        )
-    ORDER BY transaction_row."purchaseDate" DESC, transaction_row."createdAt" DESC
+    ORDER BY
+      CASE WHEN transaction_row."id" = c."currentSubscriptionId" THEN 0 ELSE 1 END,
+      transaction_row."purchaseDate" DESC,
+      transaction_row."createdAt" DESC
     LIMIT 1
   ) latest_tx ON TRUE
 `;
@@ -1630,6 +2002,10 @@ const formatCompanyForSuperAdmin = (company, latestTransactions = new Map(), rev
   const owner = company.owner || users[0] || null;
   const latest = latestTransactions.get(company.id);
 
+  const lifecycleStatus = latest
+    ? getSubscriptionLifecycleState(latest)
+    : (company.subscriptionTrialEndsAt && new Date(company.subscriptionTrialEndsAt) >= new Date() ? "Trial" : "Required");
+
   return {
     id: company.id,
     company: company.name,
@@ -1647,7 +2023,13 @@ const formatCompanyForSuperAdmin = (company, latestTransactions = new Map(), rev
     ownerRoleType: owner?.roleType || "",
     ownerStatus: owner?.status || "",
     ownerProvisioned: Boolean(owner?.id),
-    subscription: latest?.packageName || "-",
+    subscription: latest?.packageName || (lifecycleStatus === "Trial" ? "Trial" : "-"),
+    subscriptionId: company.currentSubscriptionId || latest?.id || null,
+    subscriptionStatus: lifecycleStatus,
+    subscriptionTrialEndsAt: company.subscriptionTrialEndsAt || null,
+    subscriptionAutoRenew: Boolean(latest?.autoRenew),
+    subscriptionMaxUsers: Number(latest?.maxUsersSnapshot || 0) || null,
+    subscriptionMaxStores: Number(latest?.maxStoresSnapshot || 0) || null,
     status: company.status ? "Active" : "Suspended",
     users: company._count?.users || users.length || 0,
     revenue: Number(revenueByCompany.get(company.id) || 0),
@@ -1820,6 +2202,10 @@ const createCompany = async (req, res, next) => {
           domain: companyDomain,
           address: normalizeOptionalText(body.address),
           status: normalizeCompanyStatus(body.status),
+          subscriptionTrialEndsAt: addDays(
+            new Date(),
+            Math.max(0, Number(process.env.SUBSCRIPTION_TRIAL_DAYS || 14))
+          ),
         },
       });
 
@@ -2361,13 +2747,30 @@ const deleteCompany = async (req, res, next) => {
   }
 };
 
+const subscriptionLifecycleSql = (alias = "t") => `CASE
+  WHEN LOWER(COALESCE(${alias}."subscriptionStatus", 'Pending')) IN ('cancelled', 'canceled') THEN 'Cancelled'
+  WHEN LOWER(COALESCE(${alias}."subscriptionStatus", 'Pending')) = 'superseded' THEN 'Superseded'
+  WHEN LOWER(COALESCE(${alias}."subscriptionStatus", 'Pending')) = 'renewed' THEN 'Renewed'
+  WHEN LOWER(COALESCE(${alias}."subscriptionStatus", 'Pending')) IN ('pending', 'renewal due', 'failed', 'refunded')
+    THEN CASE
+      WHEN LOWER(COALESCE(${alias}."subscriptionStatus", 'Pending')) = 'renewal due' THEN 'Renewal Due'
+      ELSE INITCAP(LOWER(COALESCE(${alias}."subscriptionStatus", 'Pending')))
+    END
+  WHEN ${alias}."expiryDate" IS NULL THEN 'Active'
+  WHEN ${alias}."expiryDate" >= CURRENT_TIMESTAMP THEN 'Active'
+  WHEN ${alias}."cancelAtPeriodEnd" = FALSE
+    AND COALESCE(${alias}."graceEndsAt", ${alias}."expiryDate") >= CURRENT_TIMESTAMP THEN 'Grace'
+  WHEN ${alias}."cancelAtPeriodEnd" = TRUE THEN 'Cancelled'
+  ELSE 'Expired'
+END`;
+
 const buildSubscriptionWhere = (query = {}) => {
   const values = [];
   const clauses = [`NOT EXISTS (
     SELECT 1 FROM "SuperAdminDeletedCompany" deleted
     WHERE deleted."companyId" = t."companyId"
   )`];
-  const { search, status, plan, currency, paymentMethod, startDate, endDate } = query;
+  const { search, status, lifecycleStatus, plan, currency, paymentMethod, startDate, endDate } = query;
 
   if (String(search || "").trim()) {
     values.push(`%${String(search).trim()}%`);
@@ -2384,6 +2787,11 @@ const buildSubscriptionWhere = (query = {}) => {
   if (status && status !== "all") {
     values.push(String(status).trim());
     clauses.push(`LOWER(t."status") = LOWER($${values.length})`);
+  }
+
+  if (lifecycleStatus && lifecycleStatus !== "all") {
+    values.push(String(lifecycleStatus).trim());
+    clauses.push(`LOWER(${subscriptionLifecycleSql("t")}) = LOWER($${values.length})`);
   }
 
   if (plan && plan !== "all") {
@@ -2416,27 +2824,41 @@ const buildSubscriptionWhere = (query = {}) => {
 
 const getSubscriptionCurrencySummary = async () => {
   const currentMonth = getCurrentMonthRange();
-  const [countRows, currencyRows] = await Promise.all([
+  const lifecycleExpression = subscriptionLifecycleSql("t");
+  const [currentRows, historicalRows, currencyRows] = await Promise.all([
     prisma.$queryRawUnsafe(`
       SELECT
         COUNT(*)::int AS "total",
+        SUM(CASE WHEN lifecycle."state" = 'Active' THEN 1 ELSE 0 END)::int AS "active",
+        SUM(CASE WHEN lifecycle."state" = 'Grace' THEN 1 ELSE 0 END)::int AS "grace",
         SUM(CASE
-          WHEN LOWER("status") IN ('paid', 'active')
-            AND ("expiryDate" IS NULL OR "expiryDate" >= NOW())
-          THEN 1 ELSE 0
-        END)::int AS "active",
-        SUM(CASE
-          WHEN LOWER("status") IN ('paid', 'active')
-            AND "expiryDate" IS NOT NULL
-            AND "expiryDate" >= NOW()
-            AND "expiryDate" <= NOW() + INTERVAL '30 days'
+          WHEN lifecycle."state" = 'Active'
+            AND lifecycle."expiryDate" IS NOT NULL
+            AND lifecycle."expiryDate" <= NOW() + INTERVAL '30 days'
           THEN 1 ELSE 0
         END)::int AS "expiringSoon"
-      FROM "SuperAdminPurchaseTransaction" t
-      WHERE NOT EXISTS (
-        SELECT 1 FROM "SuperAdminDeletedCompany" deleted
-        WHERE deleted."companyId" = t."companyId"
-      )
+      FROM (
+        SELECT t."expiryDate", ${lifecycleExpression} AS "state"
+        FROM "Company" company_row
+        JOIN "SuperAdminPurchaseTransaction" t
+          ON t."id" = company_row."currentSubscriptionId"
+        LEFT JOIN "SuperAdminDeletedCompany" deleted
+          ON deleted."companyId" = company_row."id"
+        WHERE deleted."companyId" IS NULL
+      ) lifecycle
+    `),
+    prisma.$queryRawUnsafe(`
+      SELECT
+        SUM(CASE WHEN lifecycle."state" = 'Expired' THEN 1 ELSE 0 END)::int AS "expired",
+        SUM(CASE WHEN lifecycle."state" = 'Renewal Due' THEN 1 ELSE 0 END)::int AS "renewalDue"
+      FROM (
+        SELECT ${lifecycleExpression} AS "state"
+        FROM "SuperAdminPurchaseTransaction" t
+        WHERE NOT EXISTS (
+          SELECT 1 FROM "SuperAdminDeletedCompany" deleted
+          WHERE deleted."companyId" = t."companyId"
+        )
+      ) lifecycle
     `),
     prisma.$queryRawUnsafe(`
       SELECT
@@ -2467,15 +2889,22 @@ const getSubscriptionCurrencySummary = async () => {
     monthlyAmount: 0,
     count: 0,
   };
-  const countSummary = countRows[0] || {};
-  const total = Number(countSummary.total || 0);
-  const active = Number(countSummary.active || 0);
+  const currentSummary = currentRows[0] || {};
+  const historicalSummary = historicalRows[0] || {};
+  const total = Number(currentSummary.total || 0);
+  const active = Number(currentSummary.active || 0);
+  const grace = Number(currentSummary.grace || 0);
+  const transactionTotal = totals.reduce((sum, item) => sum + item.count, 0);
 
   return {
     total,
+    transactionTotal,
     active,
-    expiringSoon: Number(countSummary.expiringSoon || 0),
-    activeRate: total ? Math.round((active / total) * 1000) / 10 : 0,
+    grace,
+    expired: Number(historicalSummary.expired || 0),
+    renewalDue: Number(historicalSummary.renewalDue || 0),
+    expiringSoon: Number(currentSummary.expiringSoon || 0),
+    activeRate: total ? Math.round(((active + grace) / total) * 1000) / 10 : 0,
     currency: primary.currency,
     revenue: primary.amount,
     monthlyRevenue: primary.monthlyAmount,
@@ -2494,23 +2923,25 @@ const getSubscriptionFilterOptions = async () => {
     plans: plans.map((row) => row.value).filter(Boolean),
     currencies: currencies.map((row) => normalizeCurrency(row.value)).filter(Boolean),
     paymentMethods: methods.map((row) => row.value).filter(Boolean),
+    lifecycleStatuses: ["Active", "Grace", "Expired", "Pending", "Renewal Due", "Cancelled", "Renewed", "Superseded"],
   };
 };
 
 const getSubscriptionTiers = async (primaryCurrency) => {
   const rows = await prisma.$queryRawUnsafe(`
     SELECT
-      "packageName" AS "name",
-      UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD')) AS "currency",
+      t."packageName" AS "name",
+      UPPER(COALESCE(NULLIF(TRIM(t."currency"), ''), 'USD')) AS "currency",
       COUNT(*)::int AS "count",
-      COALESCE(SUM(CASE WHEN LOWER("status") IN ('paid', 'active') THEN "amount" ELSE 0 END), 0)::float AS "amount"
-    FROM "SuperAdminPurchaseTransaction" t
-    WHERE NOT EXISTS (
-      SELECT 1 FROM "SuperAdminDeletedCompany" deleted
-      WHERE deleted."companyId" = t."companyId"
-    )
-    GROUP BY "packageName", UPPER(COALESCE(NULLIF(TRIM("currency"), ''), 'USD'))
-    ORDER BY "packageName" ASC
+      COALESCE(SUM(CASE WHEN LOWER(t."status") IN ('paid', 'active') THEN t."amount" ELSE 0 END), 0)::float AS "amount"
+    FROM "Company" company_row
+    JOIN "SuperAdminPurchaseTransaction" t
+      ON t."id" = company_row."currentSubscriptionId"
+    LEFT JOIN "SuperAdminDeletedCompany" deleted
+      ON deleted."companyId" = company_row."id"
+    WHERE deleted."companyId" IS NULL
+    GROUP BY t."packageName", UPPER(COALESCE(NULLIF(TRIM(t."currency"), ''), 'USD'))
+    ORDER BY t."packageName" ASC
   `);
   const planMap = new Map();
   rows.forEach((row) => {
@@ -2536,6 +2967,27 @@ const getSubscriptions = async (req, res, next) => {
     const { page, limit, offset } = parsePagination(req.query);
     const { values, whereSql } = buildSubscriptionWhere(req.query);
     const months6 = getLastMonths(6);
+    const lifecycleExpression = subscriptionLifecycleSql("t");
+    const expiredEligibilityExpression = `(
+      company_config."currentSubscriptionId" = t."id"
+      OR (
+        company_config."currentSubscriptionId" IS NULL
+        AND t."id" = (
+          SELECT latest."id"
+          FROM "SuperAdminPurchaseTransaction" latest
+          WHERE latest."companyId" = t."companyId"
+            AND ${subscriptionLifecycleSql("latest")} = 'Expired'
+            AND NOT EXISTS (
+              SELECT 1 FROM "SuperAdminDeletedCompany" latest_deleted
+              WHERE latest_deleted."companyId" = latest."companyId"
+            )
+          ORDER BY COALESCE(latest."expiryDate", latest."purchaseDate", latest."createdAt") DESC,
+                   latest."createdAt" DESC,
+                   latest."id" ASC
+          LIMIT 1
+        )
+      )
+    )`;
 
     const [countRows, rawRows, summary, filterOptions, referenceOptions] = await Promise.all([
       prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS "total" FROM "SuperAdminPurchaseTransaction" t ${whereSql}`, ...values),
@@ -2544,7 +2996,28 @@ const getSubscriptions = async (req, res, next) => {
           t.*,
           COALESCE(company_config."name", t."companyName") AS "resolvedCompanyName",
           COALESCE(package_config."packageName", t."packageName") AS "resolvedPackageName",
-          COALESCE(NULLIF(TRIM(t."billingCycle"), ''), package_config."billingCycle", 'Monthly') AS "resolvedBillingCycle"
+          COALESCE(NULLIF(TRIM(t."billingCycle"), ''), package_config."billingCycle", 'Monthly') AS "resolvedBillingCycle",
+          (company_config."currentSubscriptionId" = t."id") AS "isCurrent",
+          (
+            (
+              company_config."currentSubscriptionId" = t."id"
+              AND ${lifecycleExpression} IN ('Active', 'Grace')
+            )
+            OR (
+              ${lifecycleExpression} = 'Expired'
+              AND ${expiredEligibilityExpression}
+            )
+          ) AS "canRenew",
+          (
+            LOWER(COALESCE(t."status", '')) IN ('paid', 'active')
+            AND (
+              ${lifecycleExpression} IN ('Pending', 'Renewal Due')
+              OR (
+                ${lifecycleExpression} = 'Expired'
+                AND ${expiredEligibilityExpression}
+              )
+            )
+          ) AS "canActivate"
         FROM "SuperAdminPurchaseTransaction" t
         LEFT JOIN "Company" company_config ON company_config."id" = t."companyId"
         LEFT JOIN "SuperAdminPackage" package_config ON package_config."id" = t."packageId"
@@ -2574,6 +3047,11 @@ const getSubscriptions = async (req, res, next) => {
       billing: row.resolvedBillingCycle || row.billingCycle || "Monthly",
       billingCycle: row.resolvedBillingCycle || row.billingCycle || "Monthly",
       status: row.status,
+      lifecycleStatus: getSubscriptionLifecycleState(row),
+      subscriptionStatus: row.subscriptionStatus,
+      isCurrent: Boolean(row.isCurrent),
+      canRenew: Boolean(row.canRenew),
+      canActivate: Boolean(row.canActivate),
       paymentMethod: row.paymentMethod || "-",
       startDate: shortDate(row.purchaseDate),
       purchaseDate: row.purchaseDate,
@@ -2581,6 +3059,14 @@ const getSubscriptions = async (req, res, next) => {
       expiryDate: row.expiryDate,
       autoRenew: row.autoRenew ? "Yes" : "No",
       autoRenewEnabled: Boolean(row.autoRenew),
+      cancelAtPeriodEnd: Boolean(row.cancelAtPeriodEnd),
+      activatedAt: row.activatedAt,
+      graceEndsAt: row.graceEndsAt,
+      cancelledAt: row.cancelledAt,
+      renewedFromId: row.renewedFromId,
+      maxUsers: Number(row.maxUsersSnapshot || 1),
+      maxStores: Number(row.maxStoresSnapshot || 1),
+      features: row.featuresSnapshot || "",
       note: row.note || "",
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
@@ -2648,6 +3134,421 @@ const getSubscriptions = async (req, res, next) => {
   }
 };
 
+const activateSubscription = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const activated = await prisma.$transaction(async (tx) =>
+      activateSubscriptionRecord(tx, req.params.id, {
+        periodStart: req.body?.periodStart || new Date(),
+        expiryDate: req.body?.expiryDate || null,
+      })
+    );
+
+    const access = await getCompanySubscriptionAccess(activated.companyId);
+    await writeSubscriptionSecurityAudit({
+      req,
+      companyId: activated.companyId,
+      subscriptionId: activated.id,
+      action: "Activate",
+      title: "Subscription activated",
+      description: `Subscription ${activated.transactionNo} for ${activated.companyName} was activated`,
+      metadata: {
+        packageId: activated.packageId,
+        expiryDate: activated.expiryDate,
+        autoRenew: Boolean(activated.autoRenew),
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Subscription activated successfully",
+      data: {
+        item: {
+          ...formatRow(activated),
+          lifecycleStatus: getSubscriptionLifecycleState(activated),
+        },
+        access,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const assertSubscriptionCanRenew = async (client, source, now = new Date()) => {
+  if (!source?.companyId || !source?.packageId) {
+    throw createHttpError(400, "Subscription company and package relations are required for renewal");
+  }
+  if (source.companyArchived) {
+    throw createHttpError(409, "Archived companies cannot renew subscriptions");
+  }
+
+  const lifecycleStatus = getSubscriptionLifecycleState(source, now);
+  if (source.currentSubscriptionId) {
+    if (source.currentSubscriptionId !== source.id) {
+      throw createHttpError(409, "Only the current company subscription can be renewed");
+    }
+    if (!["Active", "Grace", "Expired"].includes(lifecycleStatus)) {
+      throw createHttpError(409, `A ${lifecycleStatus} subscription cannot be renewed`);
+    }
+    return lifecycleStatus;
+  }
+
+  if (lifecycleStatus !== "Expired") {
+    throw createHttpError(409, "Only the latest expired subscription can be renewed when no current plan exists");
+  }
+
+  if (!(await isLatestExpiredSubscription(client, source))) {
+    throw createHttpError(409, "Only the latest expired company subscription can be renewed");
+  }
+  return lifecycleStatus;
+};
+
+const renewSubscription = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const paymentStatus = String(req.body?.status || "Paid").trim();
+    if (!["paid", "active"].includes(paymentStatus.toLowerCase())) {
+      throw createHttpError(400, "Renewal payment status must be Paid");
+    }
+
+    const requestedTransactionNo = normalizeTransactionNo(req.body?.transactionNo);
+    const renewalResult = await prisma.$transaction(async (tx) => {
+      const referenceRows = await tx.$queryRawUnsafe(`
+        SELECT "companyId"
+        FROM "SuperAdminPurchaseTransaction"
+        WHERE "id" = $1
+        LIMIT 1
+      `, req.params.id);
+      if (!referenceRows.length) throw createHttpError(404, "Subscription not found");
+
+      await tx.$queryRawUnsafe(`
+        SELECT "id"
+        FROM "Company"
+        WHERE "id" = $1
+        LIMIT 1
+        FOR UPDATE
+      `, referenceRows[0].companyId);
+      await tx.$queryRawUnsafe(`
+        SELECT "id"
+        FROM "SuperAdminPurchaseTransaction"
+        WHERE "id" = $1
+        LIMIT 1
+        FOR UPDATE
+      `, req.params.id);
+
+      const source = await fetchSubscriptionRecord(tx, req.params.id);
+      if (!source) throw createHttpError(404, "Subscription not found");
+      const now = new Date();
+      await assertSubscriptionCanRenew(tx, source, now);
+
+      const previousExpiry = source.expiryDate ? new Date(source.expiryDate) : null;
+      const periodStart = previousExpiry && !Number.isNaN(previousExpiry.getTime()) && previousExpiry > now
+        ? previousExpiry
+        : now;
+      const billingCycle = normalizeBillingCycle(req.body?.billingCycle, source.billingCycle || source.packageBillingCycle);
+      const expiryDate = req.body?.expiryDate
+        ? new Date(req.body.expiryDate)
+        : addBillingPeriod(periodStart, billingCycle);
+      if (expiryDate && Number.isNaN(expiryDate.getTime())) {
+        throw createHttpError(400, "expiryDate must be a valid date");
+      }
+      const gracePeriodDays = Math.max(0, Math.min(90, Number(source.packageGracePeriodDays || 0)));
+      const graceEndsAt = expiryDate ? addDays(expiryDate, gracePeriodDays) : null;
+      const amount = req.body?.amount === undefined ? Number(source.amount || 0) : toNumber(req.body.amount);
+      if (amount < 0) throw createHttpError(400, "amount cannot be negative");
+      const autoRenew = req.body?.autoRenew === undefined
+        ? Boolean(source.autoRenew)
+        : parseBoolean(req.body.autoRenew);
+
+      const openRenewals = await tx.$queryRawUnsafe(
+        `SELECT *
+         FROM "SuperAdminPurchaseTransaction"
+         WHERE "renewedFromId" = $1
+           AND LOWER("subscriptionStatus") IN ('renewal due', 'pending', 'active')
+         ORDER BY "createdAt" DESC, "id" ASC
+         LIMIT 1
+         FOR UPDATE`,
+        source.id
+      );
+      const openRenewal = openRenewals[0] || null;
+      if (openRenewal && String(openRenewal.subscriptionStatus || "").toLowerCase() === "active") {
+        throw createHttpError(409, "This subscription has already been renewed");
+      }
+
+      const id = openRenewal?.id || randomUUID();
+      const transactionNo = requestedTransactionNo
+        || openRenewal?.transactionNo
+        || `TXN-${Date.now().toString(36).toUpperCase()}-${randomUUID().slice(0, 8).toUpperCase()}`;
+      const note = normalizeOptionalText(req.body?.note) || `Renewal of ${source.transactionNo}`;
+      const maxUsersSnapshot = Math.max(1, Number(source.packageMaxUsers || source.maxUsersSnapshot || 1));
+      const maxStoresSnapshot = Math.max(1, Number(source.packageMaxStores || source.maxStoresSnapshot || 1));
+      const featuresSnapshot = source.packageFeatures || source.featuresSnapshot || null;
+      const paymentMethod = req.body?.paymentMethod || source.paymentMethod || "Card";
+      const currency = normalizeCurrency(req.body?.currency || source.currency);
+
+      if (openRenewal) {
+        await tx.$executeRawUnsafe(`
+          UPDATE "SuperAdminPurchaseTransaction"
+          SET "transactionNo" = $1, "companyId" = $2, "packageId" = $3,
+              "companyName" = $4, "packageName" = $5, "billingCycle" = $6,
+              "autoRenew" = $7, "subscriptionStatus" = 'Pending', "activatedAt" = NULL,
+              "cancelAtPeriodEnd" = FALSE, "cancelledAt" = NULL, "graceEndsAt" = $8,
+              "maxUsersSnapshot" = $9, "maxStoresSnapshot" = $10, "featuresSnapshot" = $11,
+              "paymentMethod" = $12, "amount" = $13, "currency" = $14, "status" = $15,
+              "purchaseDate" = $16, "expiryDate" = $17, "note" = $18,
+              "updatedById" = $19, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = $20
+        `,
+          transactionNo,
+          source.companyId,
+          source.packageId,
+          source.companyName,
+          source.resolvedPackageName || source.packageName,
+          billingCycle,
+          autoRenew,
+          graceEndsAt,
+          maxUsersSnapshot,
+          maxStoresSnapshot,
+          featuresSnapshot,
+          paymentMethod,
+          amount,
+          currency,
+          paymentStatus,
+          periodStart,
+          expiryDate,
+          note,
+          req.user?.id || null,
+          id
+        );
+      } else {
+        await tx.$executeRawUnsafe(`
+          INSERT INTO "SuperAdminPurchaseTransaction" (
+            "id", "transactionNo", "companyId", "packageId", "companyName", "packageName",
+            "billingCycle", "autoRenew", "subscriptionStatus", "activatedAt", "cancelAtPeriodEnd",
+            "graceEndsAt", "maxUsersSnapshot", "maxStoresSnapshot", "featuresSnapshot", "renewedFromId",
+            "paymentMethod", "amount", "currency", "status", "purchaseDate", "expiryDate", "note", "updatedById"
+          ) VALUES (
+            $1,$2,$3,$4,$5,$6,$7,$8,'Pending',NULL,FALSE,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21
+          )
+        `,
+          id,
+          transactionNo,
+          source.companyId,
+          source.packageId,
+          source.companyName,
+          source.resolvedPackageName || source.packageName,
+          billingCycle,
+          autoRenew,
+          graceEndsAt,
+          maxUsersSnapshot,
+          maxStoresSnapshot,
+          featuresSnapshot,
+          source.id,
+          paymentMethod,
+          amount,
+          currency,
+          paymentStatus,
+          periodStart,
+          expiryDate,
+          note,
+          req.user?.id || null
+        );
+      }
+
+      await activateSubscriptionRecord(tx, id, { periodStart, expiryDate });
+      await tx.$executeRawUnsafe(
+        `UPDATE "SuperAdminPurchaseTransaction"
+         SET "subscriptionStatus" = 'Renewed', "updatedAt" = CURRENT_TIMESTAMP
+         WHERE "id" = $1`,
+        source.id
+      );
+
+      return {
+        source,
+        renewed: await fetchSubscriptionRecord(tx, id),
+        amount,
+      };
+    }, { timeout: 15_000 });
+
+    const { source, renewed, amount } = renewalResult;
+    const access = await getCompanySubscriptionAccess(renewed.companyId);
+    await writeSubscriptionSecurityAudit({
+      req,
+      companyId: renewed.companyId,
+      subscriptionId: renewed.id,
+      action: "Renew",
+      title: "Subscription renewed",
+      description: `Subscription ${source.transactionNo} was renewed as ${renewed.transactionNo}`,
+      statusCode: 201,
+      metadata: {
+        renewedFromId: source.id,
+        packageId: renewed.packageId,
+        expiryDate: renewed.expiryDate,
+        amount,
+        currency: normalizeCurrency(renewed.currency),
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Subscription renewed successfully",
+      data: {
+        item: {
+          ...formatRow(renewed),
+          lifecycleStatus: getSubscriptionLifecycleState(renewed),
+        },
+        access,
+      },
+    });
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      return res.status(409).json({ success: false, message: "Transaction number or open renewal already exists" });
+    }
+    next(error);
+  }
+};
+
+const cancelSubscription = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const immediate = req.body?.immediate === undefined ? false : parseBoolean(req.body.immediate);
+
+    const cancellation = await prisma.$transaction(async (tx) => {
+      const referenceRows = await tx.$queryRawUnsafe(`
+        SELECT "companyId"
+        FROM "SuperAdminPurchaseTransaction"
+        WHERE "id" = $1
+        LIMIT 1
+      `, req.params.id);
+      if (!referenceRows.length) throw createHttpError(404, "Subscription not found");
+
+      await tx.$queryRawUnsafe(`
+        SELECT "id"
+        FROM "Company"
+        WHERE "id" = $1
+        LIMIT 1
+        FOR UPDATE
+      `, referenceRows[0].companyId);
+      await tx.$queryRawUnsafe(`
+        SELECT "id"
+        FROM "SuperAdminPurchaseTransaction"
+        WHERE "id" = $1
+        LIMIT 1
+        FOR UPDATE
+      `, req.params.id);
+
+      const existing = await fetchSubscriptionRecord(tx, req.params.id);
+      if (!existing) throw createHttpError(404, "Subscription not found");
+      if (!existing.companyId) throw createHttpError(400, "Subscription company is unavailable");
+      if (existing.currentSubscriptionId !== existing.id) {
+        throw createHttpError(409, "Only the current company subscription can be cancelled");
+      }
+
+      const lifecycleStatus = getSubscriptionLifecycleState(existing);
+      if (!["Active", "Grace", "Expired"].includes(lifecycleStatus)) {
+        throw createHttpError(409, `A ${lifecycleStatus} subscription cannot be cancelled`);
+      }
+      if (!immediate && !["Active", "Grace"].includes(lifecycleStatus)) {
+        throw createHttpError(409, "An expired subscription must be cancelled immediately or renewed");
+      }
+      if (!immediate && !existing.expiryDate) {
+        throw createHttpError(400, "Lifetime subscriptions must be cancelled immediately");
+      }
+
+      const now = new Date();
+      let sessionsRevoked = 0;
+      if (immediate) {
+        await tx.$executeRawUnsafe(`
+          UPDATE "SuperAdminPurchaseTransaction"
+          SET "subscriptionStatus" = 'Cancelled', "autoRenew" = FALSE,
+              "cancelAtPeriodEnd" = FALSE, "cancelledAt" = $1,
+              "expiryDate" = $1, "graceEndsAt" = $1, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = $2
+        `, now, existing.id);
+        const cleared = await tx.company.updateMany({
+          where: { id: existing.companyId, currentSubscriptionId: existing.id },
+          data: { currentSubscriptionId: null },
+        });
+        if (Number(cleared.count || 0) > 0) {
+          const revoked = await revokeCompanySessions(tx, existing.companyId);
+          sessionsRevoked = Number(revoked.count || 0);
+        }
+      } else {
+        await tx.$executeRawUnsafe(`
+          UPDATE "SuperAdminPurchaseTransaction"
+          SET "autoRenew" = FALSE, "cancelAtPeriodEnd" = TRUE,
+              "graceEndsAt" = "expiryDate", "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = $1
+        `, existing.id);
+      }
+
+      return {
+        existing,
+        result: await fetchSubscriptionRecord(tx, existing.id),
+        sessionsRevoked,
+      };
+    }, { timeout: 15_000 });
+
+    const { existing, result, sessionsRevoked } = cancellation;
+    await writeSubscriptionSecurityAudit({
+      req,
+      companyId: existing.companyId,
+      subscriptionId: existing.id,
+      action: immediate ? "Cancel Immediately" : "Cancel At Period End",
+      title: immediate ? "Subscription cancelled" : "Subscription cancellation scheduled",
+      description: immediate
+        ? `Subscription ${existing.transactionNo} was cancelled immediately and tenant sessions were revoked`
+        : `Subscription ${existing.transactionNo} will end on ${shortDate(existing.expiryDate)}`,
+      metadata: {
+        immediate,
+        expiryDate: result.expiryDate,
+        sessionsRevoked,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: immediate
+        ? "Subscription cancelled immediately"
+        : "Subscription will cancel at the end of the current period",
+      data: {
+        item: {
+          ...formatRow(result),
+          lifecycleStatus: getSubscriptionLifecycleState(result),
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const reconcileSubscriptions = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const summary = await reconcileSubscriptionLifecycle({
+      updatedById: req.user?.id || null,
+    });
+
+    await createActivityLog(
+      req,
+      "Super Admin Subscription",
+      "Reconcile",
+      "Subscription lifecycle reconciled",
+      `${summary.reviewed} current subscriptions reviewed; ${summary.expired} expired, ${summary.cancelled} cancelled and ${summary.renewalDueCreated} renewal records created`
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Subscription lifecycle reconciled successfully",
+      data: { summary },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getSystemOverview = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
@@ -2694,7 +3595,7 @@ const getSystemOverview = async (req, res, next) => {
     const totalSales = toNumber(saleAgg?._sum?.grandTotal);
     const totalPurchase = toNumber(purchaseAgg?._sum?.totalAmount);
     const subscriptionRevenue = Number(subscriptionSummary.revenue || 0);
-    const transactionCount = Number(subscriptionSummary.total || 0);
+    const transactionCount = Number(subscriptionSummary.transactionTotal || 0);
     const activePackages = Number(activePackageRows?.[0]?.count || 0);
     const connectedDomains = Number(connectedDomainRows?.[0]?.count || 0);
     const failedActivity = Number(failedActivityRows?.[0]?.count || 0);
@@ -2863,6 +3764,10 @@ module.exports = {
   transferCompanyOwnership,
   deleteCompany,
   getSubscriptions,
+  activateSubscription,
+  renewSubscription,
+  cancelSubscription,
+  reconcileSubscriptions,
   getPackages: getResourceList("packages"),
   getPackageById: getResourceById("packages"),
   createPackage: createResource("packages"),

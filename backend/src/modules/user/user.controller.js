@@ -10,6 +10,7 @@ const {
   getSecurityPolicy,
   validatePasswordAgainstPolicy,
 } = require("../../utils/settingsPolicy");
+const { assertPlanResourceCapacity } = require("../../utils/subscriptionPolicy");
 
 const USER_INCLUDE = {
   company: true,
@@ -246,6 +247,14 @@ const createUser = async (req, res, next) => {
       });
     }
 
+    if (String(status || "ACTIVE").toUpperCase() === "ACTIVE") {
+      await assertPlanResourceCapacity({
+        companyId: req.user.companyId,
+        subscription: req.subscription,
+        resource: "users",
+      });
+    }
+
     const normalizedEmail = String(email).trim().toLowerCase();
 
     const existing = await prisma.user.findUnique({
@@ -351,6 +360,18 @@ const updateUser = async (req, res, next) => {
       status,
       joinedAt,
     } = req.body;
+
+    if (
+      existing.status !== "ACTIVE" &&
+      status !== undefined &&
+      String(status).toUpperCase() === "ACTIVE"
+    ) {
+      await assertPlanResourceCapacity({
+        companyId: req.user.companyId,
+        subscription: req.subscription,
+        resource: "users",
+      });
+    }
 
     const data = {};
 

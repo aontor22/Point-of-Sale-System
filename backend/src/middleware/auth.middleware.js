@@ -1,6 +1,12 @@
 const jwt = require("jsonwebtoken");
 const prisma = require("../config/prisma");
 const {
+  getCompanySubscriptionAccess,
+  getLimitCheck,
+  getRequiredFeatureForRequest,
+  isFeatureAllowed,
+} = require("../utils/subscriptionPolicy");
+const {
   getSettingsValues,
   isMaintenanceRecoveryRequest,
   toBoolean,
@@ -164,6 +170,7 @@ const auth = async (req, res, next) => {
     if (user.company && user.company.status === false) {
       return res.status(403).json({
         success: false,
+        code: "COMPANY_INACTIVE",
         message: "Your company account is inactive",
       });
     }
@@ -171,6 +178,51 @@ const auth = async (req, res, next) => {
     req.user = user;
 
     if (user.companyId && String(user.roleType || "").toUpperCase() !== "SUPER_ADMIN") {
+      const subscription = await getCompanySubscriptionAccess(user.companyId);
+      req.subscription = subscription;
+
+      if (!subscription.allowed) {
+        return res.status(402).json({
+          success: false,
+          code: subscription.code,
+          message: subscription.message,
+          data: { subscription },
+        });
+      }
+
+      const requiredFeature = getRequiredFeatureForRequest(req);
+      if (!isFeatureAllowed(subscription, requiredFeature)) {
+        return res.status(403).json({
+          success: false,
+          code: "PLAN_FEATURE_UNAVAILABLE",
+          message: `${requiredFeature} is not included in the current subscription plan.`,
+          data: {
+            requiredFeature,
+            subscription,
+          },
+        });
+      }
+
+      const limitCheck = getLimitCheck(req);
+      if (limitCheck) {
+        const limit = Number(subscription.entitlements?.[limitCheck.field] || 1);
+        const currentCount = await prisma[limitCheck.model].count({
+          where: { companyId: user.companyId, ...limitCheck.activeWhere },
+        });
+        if (currentCount >= limit) {
+          return res.status(403).json({
+            success: false,
+            code: "PLAN_LIMIT_REACHED",
+            message: `The current plan allows up to ${limit} ${limitCheck.type}.`,
+            data: {
+              resource: limitCheck.type,
+              limit,
+              currentCount,
+              subscription,
+            },
+          });
+        }
+      }
       const maintenance = await getSettingsValues({
         companyId: user.companyId,
         section: "system",
@@ -211,10 +263,13 @@ const auth = async (req, res, next) => {
 
     next();
   } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: "Unauthorized. Invalid or expired token",
-    });
+    if (["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(error?.name)) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized. Invalid or expired token",
+      });
+    }
+    return next(error);
   }
 };
 

@@ -1,4 +1,11 @@
 const prisma = require("../../config/prisma");
+const { assertPlanResourceCapacity } = require("../../utils/subscriptionPolicy");
+
+const parseStoreStatus = (value, fallback = false) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  if (typeof value === "boolean") return value;
+  return ["true", "1", "yes", "active"].includes(String(value).trim().toLowerCase());
+};
 
 const getStores = async (req, res, next) => {
   try {
@@ -7,7 +14,7 @@ const getStores = async (req, res, next) => {
     const where = {
       companyId: req.user.companyId,
       ...(status !== undefined && {
-        status: status === "true" || status === "ACTIVE",
+        status: parseStoreStatus(status),
       }),
       ...(search && {
         OR: [
@@ -21,7 +28,7 @@ const getStores = async (req, res, next) => {
 
     const skip = (Number(page) - 1) * Number(limit);
 
-    const [stores, total] = await Promise.all([
+    const [stores, total, totalStores, activeStores] = await Promise.all([
       prisma.store.findMany({
         where,
         skip,
@@ -29,6 +36,8 @@ const getStores = async (req, res, next) => {
         orderBy: { createdAt: "desc" },
       }),
       prisma.store.count({ where }),
+      prisma.store.count({ where: { companyId: req.user.companyId } }),
+      prisma.store.count({ where: { companyId: req.user.companyId, status: true } }),
     ]);
 
     return res.status(200).json({
@@ -36,6 +45,7 @@ const getStores = async (req, res, next) => {
       message: "Stores fetched successfully",
       data: {
         stores,
+        summary: { totalStores, activeStores },
         pagination: {
           total,
           page: Number(page),
@@ -88,6 +98,15 @@ const createStore = async (req, res, next) => {
       });
     }
 
+    const normalizedStatus = parseStoreStatus(status, true);
+    if (normalizedStatus) {
+      await assertPlanResourceCapacity({
+        companyId: req.user.companyId,
+        subscription: req.subscription,
+        resource: "stores",
+      });
+    }
+
     const store = await prisma.store.create({
       data: {
         companyId: req.user.companyId,
@@ -96,7 +115,7 @@ const createStore = async (req, res, next) => {
         email,
         phone,
         address,
-        status: status === undefined ? true : Boolean(status),
+        status: normalizedStatus,
       },
     });
 
@@ -129,6 +148,15 @@ const updateStore = async (req, res, next) => {
       });
     }
 
+    const normalizedStatus = status === undefined ? undefined : parseStoreStatus(status);
+    if (!existingStore.status && normalizedStatus === true) {
+      await assertPlanResourceCapacity({
+        companyId: req.user.companyId,
+        subscription: req.subscription,
+        resource: "stores",
+      });
+    }
+
     const store = await prisma.store.update({
       where: { id },
       data: {
@@ -137,7 +165,7 @@ const updateStore = async (req, res, next) => {
         ...(email !== undefined && { email }),
         ...(phone !== undefined && { phone }),
         ...(address !== undefined && { address }),
-        ...(status !== undefined && { status: Boolean(status) }),
+        ...(normalizedStatus !== undefined && { status: normalizedStatus }),
       },
     });
 

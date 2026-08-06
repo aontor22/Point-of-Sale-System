@@ -2736,6 +2736,53 @@ const apiDocs = {
           "status": {
             "type": "string",
             "example": "Active"
+          },
+          "gracePeriodDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90,
+            "default": 7,
+            "description": "Number of days a tenant retains access after a paid period expires."
+          }
+        }
+      },
+      "SuperAdminSubscriptionActivationPayload": {
+        "type": "object",
+        "properties": {
+          "periodStart": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Optional activation instant. Defaults to the current time."
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Optional explicit expiry. Monthly and yearly periods are calculated when omitted; lifetime subscriptions have no expiry."
+          }
+        }
+      },
+      "SuperAdminSubscriptionRenewalPayload": {
+        "type": "object",
+        "properties": {
+          "transactionNo": { "type": "string", "description": "Unique renewal transaction number; generated when omitted." },
+          "paymentMethod": { "type": "string", "example": "Card" },
+          "amount": { "type": "number", "minimum": 0, "example": 79 },
+          "currency": { "type": "string", "example": "USD" },
+          "status": { "type": "string", "enum": ["Paid", "Active"], "default": "Paid" },
+          "billingCycle": { "type": "string", "enum": ["Monthly", "Yearly", "Lifetime"] },
+          "autoRenew": { "type": "boolean" },
+          "expiryDate": { "type": "string", "format": "date-time", "nullable": true },
+          "note": { "type": "string" }
+        }
+      },
+      "SuperAdminSubscriptionCancellationPayload": {
+        "type": "object",
+        "properties": {
+          "immediate": {
+            "type": "boolean",
+            "default": false,
+            "description": "When false, access continues until the current period ends. Lifetime plans must be cancelled immediately."
           }
         }
       },
@@ -2823,6 +2870,11 @@ const apiDocs = {
             "type": "boolean",
             "default": false,
             "example": true
+          },
+          "activateNow": {
+            "type": "boolean",
+            "default": true,
+            "description": "When a new transaction is Paid, activate it as the company's current subscription in the same transaction."
           },
           "paymentMethod": {
             "type": "string",
@@ -18307,6 +18359,15 @@ const apiDocs = {
           },
           {
             "in": "query",
+            "name": "lifecycleStatus",
+            "schema": {
+              "type": "string",
+              "enum": ["Active", "Grace", "Expired", "Pending", "Renewal Due", "Cancelled", "Renewed", "Superseded"]
+            },
+            "description": "Filter by computed subscription lifecycle state"
+          },
+          {
+            "in": "query",
             "name": "plan",
             "schema": { "type": "string" },
             "description": "Filter by package name"
@@ -18363,6 +18424,67 @@ const apiDocs = {
           "403": {
             "description": "Forbidden"
           }
+        }
+      }
+    },
+    "/super-admin/subscriptions/reconcile": {
+      "post": {
+        "summary": "Reconcile subscription lifecycle",
+        "description": "Requires superadmin.manage permission. Moves current subscriptions into grace, expired or cancelled state, revokes expired tenant sessions, and creates a Pending Renewal Due record for auto-renew subscriptions without recording a fake payment.",
+        "tags": ["Super Admin"],
+        "responses": {
+          "200": { "description": "Subscription lifecycle reconciled successfully", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    },
+    "/super-admin/subscriptions/{id}/activate": {
+      "post": {
+        "summary": "Activate a paid subscription",
+        "description": "Requires superadmin.manage permission. Sets the subscription as the company's current entitlement, snapshots package limits/features, and supersedes the previous current subscription transactionally.",
+        "tags": ["Super Admin"],
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuperAdminSubscriptionActivationPayload" } } } },
+        "responses": {
+          "200": { "description": "Subscription activated successfully", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "400": { "description": "Subscription, package or payment is not eligible for activation" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Subscription not found" }
+        }
+      }
+    },
+    "/super-admin/subscriptions/{id}/renew": {
+      "post": {
+        "summary": "Renew a subscription",
+        "description": "Requires superadmin.manage permission. Creates a linked paid renewal transaction and activates it atomically; the prior transaction is retained for audit history.",
+        "tags": ["Super Admin"],
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuperAdminSubscriptionRenewalPayload" } } } },
+        "responses": {
+          "201": { "description": "Subscription renewed successfully", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "400": { "description": "Invalid renewal or unpaid renewal" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Subscription not found" },
+          "409": { "description": "Transaction number already exists" }
+        }
+      }
+    },
+    "/super-admin/subscriptions/{id}/cancel": {
+      "patch": {
+        "summary": "Cancel a subscription",
+        "description": "Requires superadmin.manage permission. Schedules cancellation at period end or immediately removes entitlement and revokes tenant sessions. Subscription history is preserved.",
+        "tags": ["Super Admin"],
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuperAdminSubscriptionCancellationPayload" } } } },
+        "responses": {
+          "200": { "description": "Subscription cancelled or scheduled for cancellation", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "400": { "description": "Invalid cancellation mode" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Subscription not found" }
         }
       }
     },

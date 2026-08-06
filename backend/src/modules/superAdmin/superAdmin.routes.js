@@ -11,6 +11,10 @@ const {
   transferCompanyOwnership,
   deleteCompany,
   getSubscriptions,
+  activateSubscription,
+  renewSubscription,
+  cancelSubscription,
+  reconcileSubscriptions,
   getPackages,
   getPackageById,
   createPackage,
@@ -46,6 +50,10 @@ router.post("/companies/:id/owner/reset-password", auth, permission("superadmin.
 router.put("/companies/:id/owner", auth, permission("superadmin.manage"), transferCompanyOwnership);
 router.delete("/companies/:id", auth, permission("superadmin.manage"), deleteCompany);
 router.get("/subscriptions", auth, permission("superadmin.manage"), getSubscriptions);
+router.post("/subscriptions/reconcile", auth, permission("superadmin.manage"), reconcileSubscriptions);
+router.post("/subscriptions/:id/activate", auth, permission("superadmin.manage"), activateSubscription);
+router.post("/subscriptions/:id/renew", auth, permission("superadmin.manage"), renewSubscription);
+router.patch("/subscriptions/:id/cancel", auth, permission("superadmin.manage"), cancelSubscription);
 router.get("/overview", auth, permission("superadmin.view"), getSystemOverview);
 router.get("/activity-log", auth, permission("superadmin.view"), getActivityLog);
 router.delete("/activity-log/:id", auth, permission("superadmin.manage"), deleteActivityLog);
