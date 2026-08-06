@@ -45,20 +45,6 @@ export default function Sidebar({ children }) {
 function TooltipPortal({ anchorRect, visible, text }) {
   const elRef = useRef(null);
 
-  useEffect(() => {
-    if (!visible) return;
-    const handleScrollOrResize = () => {
-      if (elRef.current && anchorRect) {
-      }
-    };
-    window.addEventListener("scroll", handleScrollOrResize, true);
-    window.addEventListener("resize", handleScrollOrResize);
-    return () => {
-      window.removeEventListener("scroll", handleScrollOrResize, true);
-      window.removeEventListener("resize", handleScrollOrResize);
-    };
-  }, [visible, anchorRect]);
-
   if (!visible || !anchorRect) return null;
 
   const gap = 8;

@@ -13,21 +13,18 @@ export default function ProtectedRoute() {
     let mounted = true;
 
     const checkAuth = async () => {
+      let valid = false;
+
       try {
-        const valid = await validateSession();
-
-        if (!mounted) return;
-
-        setAllowed(Boolean(valid));
-      } catch (error) {
-        if (!mounted) return;
-
-        setAllowed(false);
-      } finally {
-        if (!mounted) return;
-
-        setChecking(false);
+        valid = await validateSession();
+      } catch {
+        valid = false;
       }
+
+      if (!mounted) return;
+
+      setAllowed(Boolean(valid));
+      setChecking(false);
     };
 
     checkAuth();

@@ -43,8 +43,7 @@ export default function ComingSoon() {
         audioEl.volume = 0.4;
         audioRef.current = audioEl;
 
-        audioEl.play().catch(() => {
-        });
+        audioEl.play().catch(() => undefined);
     }, []);
 
     useEffect(() => {
@@ -76,9 +75,9 @@ export default function ComingSoon() {
 
         try {
             audioEl.currentTime = 0;
-            audioEl.play().catch(() => {
-            });
+            audioEl.play().catch(() => undefined);
         } catch {
+            return;
         }
     }, [timeLeft.seconds]);
 
