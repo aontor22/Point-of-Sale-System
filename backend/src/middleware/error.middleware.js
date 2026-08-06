@@ -4,19 +4,20 @@ const errorMiddleware = (err, req, res, next) => {
   const statusCode = err.statusCode || 500;
   const isProduction = process.env.NODE_ENV === "production";
   const isUnexpectedServerError = statusCode >= 500;
+  const canExposeOperationalError = err.expose === true;
+  const canExposeDetails = !isProduction || !isUnexpectedServerError || canExposeOperationalError;
 
   const payload = {
     success: false,
-    message:
-      isProduction && isUnexpectedServerError
-        ? "Internal Server Error"
-        : err.message || "Internal Server Error",
+    message: canExposeDetails
+      ? err.message || "Internal Server Error"
+      : "Internal Server Error",
   };
 
-  if (statusCode < 500 && typeof err.code === "string" && err.code.trim()) {
+  if (typeof err.code === "string" && err.code.trim() && canExposeDetails) {
     payload.code = err.code.trim();
   }
-  if (statusCode < 500 && err.data && typeof err.data === "object") {
+  if (err.data && typeof err.data === "object" && canExposeDetails) {
     payload.data = err.data;
   }
 
