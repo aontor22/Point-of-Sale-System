@@ -573,7 +573,19 @@ const ensureSuperAdminTables = async () => {
     tablesReady = true;
   } catch (error) {
     if (!["42P01", "42703"].includes(getDatabaseErrorCode(error))) throw error;
-    const migrationError = createHttpError(503, "Database schema is out of date. Run npm run migrate:deploy before starting the backend.");
+    const migrationError = createHttpError(
+      503,
+      "Database schema is out of date. Deploy the pending Prisma migrations and restart the backend."
+    );
+    migrationError.code = "DATABASE_SCHEMA_OUTDATED";
+    migrationError.expose = true;
+    migrationError.data = {
+      action: "Run npm run migrate:deploy, npm run prisma:generate, then restart the backend service.",
+      requiredMigrations: [
+        "20260805213000_company_lifecycle_owner_security",
+        "20260806130000_subscription_lifecycle_plan_enforcement",
+      ],
+    };
     migrationError.cause = error;
     throw migrationError;
   }
