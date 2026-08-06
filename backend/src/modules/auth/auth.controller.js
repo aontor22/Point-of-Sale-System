@@ -8,6 +8,7 @@ const {
   getSecurityPolicy,
 } = require("../../utils/settingsPolicy");
 const { AUTH_COOKIE_NAME } = require("../../middleware/auth.middleware");
+const { getCompanySubscriptionAccess } = require("../../utils/subscriptionPolicy");
 const {
   loginSchema,
   loginPreviewSchema,
@@ -73,7 +74,7 @@ const getAuthCookieOptions = ({ clear = false } = {}) => {
   return options;
 };
 
-const formatUserResponse = (user) => {
+const formatUserResponse = (user, subscription = null) => {
   const permissions = getUserPermissionKeys(user);
 
   return {
@@ -91,6 +92,7 @@ const formatUserResponse = (user) => {
     lastLoginAt: user.lastLoginAt,
     joinedAt: user.joinedAt,
     permissions,
+    subscription,
     company: user.company
       ? {
           id: user.company.id,
@@ -275,7 +277,21 @@ const login = async (req, res, next) => {
     if (user.company && user.company.status === false) {
       return res.status(403).json({
         success: false,
+        code: "COMPANY_INACTIVE",
         message: "Your company account is inactive",
+      });
+    }
+
+    const subscription = user.companyId && String(user.roleType || "").toUpperCase() !== "SUPER_ADMIN"
+      ? await getCompanySubscriptionAccess(user.companyId)
+      : null;
+
+    if (subscription && !subscription.allowed) {
+      return res.status(402).json({
+        success: false,
+        code: subscription.code,
+        message: subscription.message,
+        data: { subscription },
       });
     }
 
@@ -316,7 +332,7 @@ const login = async (req, res, next) => {
       success: true,
       message: "Login successful",
       data: {
-        user: formatUserResponse(updatedUser),
+        user: formatUserResponse(updatedUser, subscription),
       },
     });
   } catch (error) {
@@ -394,7 +410,7 @@ const getMe = async (req, res, next) => {
       success: true,
       message: "Current user fetched successfully",
       data: {
-        user: formatUserResponse(user || req.user),
+        user: formatUserResponse(user || req.user, req.subscription || null),
       },
     });
   } catch (error) {

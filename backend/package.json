@@ -21,7 +21,8 @@
     "cloudinary:migrate-external-urls": "node scripts/migrate-external-image-urls-to-cloudinary.js --apply",
     "backup:scheduled:dry-run": "node scripts/run-scheduled-backups.js --dry-run",
     "backup:scheduled": "node scripts/run-scheduled-backups.js",
-    "payments:remind": "node scripts/run-payment-reminders.js"
+    "payments:remind": "node scripts/run-payment-reminders.js",
+    "subscriptions:reconcile": "node scripts/reconcile-subscriptions.js"
   },
   "keywords": [],
   "author": "",

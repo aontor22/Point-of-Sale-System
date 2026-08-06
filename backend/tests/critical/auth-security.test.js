@@ -23,6 +23,10 @@ const authMiddlewarePath = path.resolve(
   backendRoot,
   "src/middleware/auth.middleware.js"
 );
+const subscriptionPolicyPath = path.resolve(
+  backendRoot,
+  "src/utils/subscriptionPolicy.js"
+);
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -83,6 +87,7 @@ const jwtMock = {
 const loadAuthController = (prismaMock) => {
   delete require.cache[controllerPath];
   delete require.cache[auditLogPath];
+  delete require.cache[subscriptionPolicyPath];
 
   require.cache[prismaPath] = {
     id: prismaPath,
@@ -120,6 +125,15 @@ const makePrismaMock = () => ({
   user: {
     findUnique: async () => null,
     update: async () => null,
+  },
+  company: {
+    findUnique: async () => ({
+      id: "company-a",
+      status: true,
+      subscriptionTrialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+      currentSubscriptionId: null,
+      currentSubscription: null,
+    }),
   },
   appSetting: {
     findMany: async () => [],

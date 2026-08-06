@@ -21,7 +21,7 @@ test("companies use bounded server pagination and fixed-query revenue aggregatio
 test("company and subscription filters are handled by backend queries", () => {
   const source = controller();
   assert.match(source, /const buildCompanyListWhere[\s\S]*?search, status, plan, startDate, endDate/);
-  assert.match(source, /const buildSubscriptionWhere[\s\S]*?search, status, plan, currency, paymentMethod, startDate, endDate/);
+  assert.match(source, /const buildSubscriptionWhere[\s\S]*?search, status, lifecycleStatus, plan, currency, paymentMethod, startDate, endDate/);
   assert.match(source, /filterOptions: \{ plans: planOptions \}/);
   assert.match(source, /getSubscriptionFilterOptions\(\)/);
   assert.match(source, /pagination: \{ total, page, limit, totalPages \}/);

@@ -12,6 +12,10 @@ const {
 } = require("../../utils/settingsPolicy");
 const { scheduleCompanyWebhook } = require("../../utils/webhook");
 const {
+  getCompanySubscriptionAccess,
+  isFeatureAllowed,
+} = require("../../utils/subscriptionPolicy");
+const {
   normalizeConfiguredCustomFields,
 } = require("../../utils/customFields");
 
@@ -280,6 +284,24 @@ const submitPosRemoteScan = async (req, res, next) => {
 
     if (!token || token !== session.token) {
       return res.status(403).json({ success: false, message: "Invalid scanner token" });
+    }
+
+    const subscription = await getCompanySubscriptionAccess(session.companyId);
+    if (!subscription.allowed) {
+      return res.status(402).json({
+        success: false,
+        code: subscription.code,
+        message: subscription.message,
+        data: { subscription },
+      });
+    }
+    if (!isFeatureAllowed(subscription, "pos")) {
+      return res.status(403).json({
+        success: false,
+        code: "PLAN_FEATURE_UNAVAILABLE",
+        message: "POS is not included in the current subscription plan.",
+        data: { requiredFeature: "pos", subscription },
+      });
     }
 
     const normalizedCode = String(code || "").trim();
