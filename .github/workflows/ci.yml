@@ -47,8 +47,18 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      - name: Lint frontend and project scripts
+        run: npm run lint -- --quiet
+
+      - name: Run production security checks
+        run: npm run security:check
+
       - name: Verify backend syntax, migrations and API docs
         run: npm run check:project
+
+      - name: Run backend preflight
+        working-directory: backend
+        run: npm run preflight
 
       - name: Validate Prisma schema
         working-directory: backend

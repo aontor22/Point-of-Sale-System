@@ -15,6 +15,10 @@ import { getLoginUserPreview, loginUser } from "../services/authService";
 import { getSettingsPage } from "@/services/settingsService";
 import { getDefaultLandingPath } from "@/utils/runtimeSettings";
 
+const LOGIN_PREVIEW_ENABLED = ["1", "true", "yes", "on"].includes(
+  String(import.meta.env.VITE_ENABLE_LOGIN_PREVIEW || "").trim().toLowerCase()
+);
+
 export default function UserLogin() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -64,7 +68,7 @@ export default function UserLogin() {
   useEffect(() => {
     const trimmedEmail = email.trim().toLowerCase();
 
-    if (!trimmedEmail || !trimmedEmail.includes("@")) {
+    if (!LOGIN_PREVIEW_ENABLED || !trimmedEmail || !trimmedEmail.includes("@")) {
       setLoginPreviewUser(null);
       return undefined;
     }

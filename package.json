@@ -11,8 +11,10 @@
     "preflight": "node scripts/preflight.mjs",
     "build:safe": "node scripts/preflight.mjs && vite build",
     "check:project": "node scripts/project-check.mjs",
-    "ci:verify": "npm run check:project && npm run test:backend && npm run build",
-    "test:backend": "npm --prefix backend test"
+    "ci:verify": "npm run lint -- --quiet && npm run check:project && npm run security:check && npm run test:backend && npm run build",
+    "test:backend": "npm --prefix backend test",
+    "security:check": "node scripts/security-check.mjs",
+    "release:verify": "npm run lint -- --quiet && npm run check:project && npm run security:check && npm run test:backend && npm run build"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
