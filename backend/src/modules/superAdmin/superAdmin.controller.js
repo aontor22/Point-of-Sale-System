@@ -15,6 +15,11 @@ const {
   getSubscriptionLifecycleState,
   reconcileSubscriptionLifecycle,
 } = require("../../utils/subscriptionLifecycle");
+const {
+  getSuperAdminAnalyticsReport,
+  getCompanyAnalyticsHistory,
+  buildSuperAdminReportCsv,
+} = require("./superAdmin.analytics");
 
 let tablesReady = false;
 
@@ -4161,6 +4166,47 @@ const getActivityLog = async (req, res, next) => {
   }
 };
 
+const getSuperAdminReports = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const report = await getSuperAdminAnalyticsReport(req.query);
+    res.status(200).json({
+      success: true,
+      message: "Super admin analytics report fetched successfully",
+      data: report,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getSuperAdminCompanyReport = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const report = await getCompanyAnalyticsHistory(req.params.id, req.query);
+    res.status(200).json({
+      success: true,
+      message: "Company analytics history fetched successfully",
+      data: report,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const exportSuperAdminReport = async (req, res, next) => {
+  try {
+    await ensureSuperAdminTables();
+    const report = await buildSuperAdminReportCsv(req.query);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${report.fileName}"`);
+    res.setHeader("X-Export-Row-Count", String(report.rowCount));
+    res.status(200).send(`\uFEFF${report.csv}`);
+  } catch (error) {
+    next(error);
+  }
+};
+
 const deleteActivityLog = async (req, res, next) => {
   try {
     await ensureSuperAdminTables();
@@ -4213,6 +4259,9 @@ module.exports = {
   updateTransaction: updateResource("transactions"),
   deleteTransaction: deleteResource("transactions"),
 
+  getSuperAdminReports,
+  getSuperAdminCompanyReport,
+  exportSuperAdminReport,
   getSystemOverview,
   getActivityLog,
   deleteActivityLog,

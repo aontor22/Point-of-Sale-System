@@ -23,7 +23,6 @@
     "backup:scheduled": "node scripts/run-scheduled-backups.js",
     "payments:remind": "node scripts/run-payment-reminders.js",
     "subscriptions:reconcile": "node scripts/reconcile-subscriptions.js",
-    "prestart": "npm run migrate:deploy && npm run prisma:generate && npm run verify:migrations",
     "verify:migrations": "prisma migrate status"
   },
   "keywords": [],

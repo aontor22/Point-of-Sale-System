@@ -30,6 +30,9 @@ const {
   createTransaction,
   updateTransaction,
   deleteTransaction,
+  getSuperAdminReports,
+  getSuperAdminCompanyReport,
+  exportSuperAdminReport,
   getSystemOverview,
   getActivityLog,
   deleteActivityLog,
@@ -72,6 +75,9 @@ router.delete("/domains/:id", auth, permission("superadmin.manage"), deleteDomai
 
 router.get("/transactions", auth, permission("superadmin.manage"), getTransactions);
 router.get("/transactions/:id", auth, permission("superadmin.manage"), getTransactionById);
+router.get("/reports", auth, permission("superadmin.view"), getSuperAdminReports);
+router.get("/reports/export", auth, permission("superadmin.view"), exportSuperAdminReport);
+router.get("/reports/companies/:id", auth, permission("superadmin.view"), getSuperAdminCompanyReport);
 router.post("/transactions", auth, permission("superadmin.manage"), createTransaction);
 router.put("/transactions/:id", auth, permission("superadmin.manage"), updateTransaction);
 router.delete("/transactions/:id", auth, permission("superadmin.manage"), deleteTransaction);

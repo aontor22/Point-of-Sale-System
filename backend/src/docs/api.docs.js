@@ -18488,6 +18488,66 @@ const apiDocs = {
         }
       }
     },
+    "/super-admin/reports": {
+      "get": {
+        "summary": "Get super admin analytics report",
+        "description": "Requires superadmin.view permission. Returns date-range and currency-aware SaaS revenue, company growth, subscription lifecycle, top package/company and operational alert analytics.",
+        "tags": ["Super Admin"],
+        "parameters": [
+          { "in": "query", "name": "range", "schema": { "type": "string", "enum": ["today", "7d", "30d", "month", "quarter", "year", "custom"], "default": "30d" } },
+          { "in": "query", "name": "startDate", "schema": { "type": "string", "format": "date" }, "description": "Required when range=custom" },
+          { "in": "query", "name": "endDate", "schema": { "type": "string", "format": "date" }, "description": "Required when range=custom" },
+          { "in": "query", "name": "currency", "schema": { "type": "string", "example": "USD" } }
+        ],
+        "responses": {
+          "200": { "description": "Analytics report fetched successfully", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "400": { "description": "Invalid report range or date filters" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    },
+    "/super-admin/reports/export": {
+      "get": {
+        "summary": "Export a filtered super admin report as CSV",
+        "description": "Requires superadmin.view permission. Exports the complete filtered dataset up to the server safety limit. Supported types include transactions, companies, failed-payments and renewal-due.",
+        "tags": ["Super Admin"],
+        "parameters": [
+          { "in": "query", "name": "type", "schema": { "type": "string", "enum": ["transactions", "companies", "failed-payments", "renewal-due"], "default": "transactions" } },
+          { "in": "query", "name": "range", "schema": { "type": "string", "enum": ["today", "7d", "30d", "month", "quarter", "year", "custom"], "default": "30d" } },
+          { "in": "query", "name": "startDate", "schema": { "type": "string", "format": "date" } },
+          { "in": "query", "name": "endDate", "schema": { "type": "string", "format": "date" } },
+          { "in": "query", "name": "currency", "schema": { "type": "string", "example": "USD" } }
+        ],
+        "responses": {
+          "200": { "description": "CSV report", "content": { "text/csv": { "schema": { "type": "string", "format": "binary" } } } },
+          "400": { "description": "Invalid report filters" },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "413": { "description": "Filtered export exceeds the 20,000 row safety limit" }
+        }
+      }
+    },
+    "/super-admin/reports/companies/{id}": {
+      "get": {
+        "summary": "Get company subscription and payment history analytics",
+        "description": "Requires superadmin.view permission. Returns company details, currency-separated revenue totals and filtered payment/subscription history.",
+        "tags": ["Super Admin"],
+        "parameters": [
+          { "in": "path", "name": "id", "required": true, "schema": { "type": "string" } },
+          { "in": "query", "name": "range", "schema": { "type": "string", "default": "30d" } },
+          { "in": "query", "name": "startDate", "schema": { "type": "string", "format": "date" } },
+          { "in": "query", "name": "endDate", "schema": { "type": "string", "format": "date" } },
+          { "in": "query", "name": "currency", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Company analytics history fetched successfully", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden" },
+          "404": { "description": "Company not found" }
+        }
+      }
+    },
     "/super-admin/transactions": {
       "get": {
         "summary": "Get purchase transaction list",
