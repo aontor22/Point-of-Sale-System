@@ -45,6 +45,7 @@ const Domain = lazyPage(() => import("./pages/superadmin/Domain"));
 const PurchaseTransactions = lazyPage(() => import("./pages/superadmin/PurchaseTransactions"));
 const SystemOverview = lazyPage(() => import("./pages/superadmin/SystemOverview"));
 const ActivityLog = lazyPage(() => import("./pages/superadmin/ActivityLog"));
+const SuperAdminReports = lazyPage(() => import("./pages/superadmin/Reports"));
 const LandingPage = lazyPage(() => import("./pages/LandingPage"));
 const Product = lazyPage(() => import("./pages/inventory/Product"));
 const CreateProduct = lazyPage(() => import("./pages/inventory/CreateProduct"));
@@ -432,6 +433,7 @@ function App() {
             <Route path="/super-admin/transactions" element={withPermission("superadmin.manage", <PurchaseTransactions />)} />
             <Route path="/super-admin/overview" element={withPermission("superadmin.view", <SystemOverview />)} />
             <Route path="/super-admin/activity-log" element={withPermission("superadmin.view", <ActivityLog />)} />
+            <Route path="/super-admin/reports" element={withPermission("superadmin.view", <SuperAdminReports />)} />
 
             <Route path="/products" element={withPermission("products.view", <Product />)} />
             <Route path="/products/new" element={withPermission("products.create", <CreateProduct />)} />

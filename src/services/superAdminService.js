@@ -140,3 +140,26 @@ export const deleteSuperAdminActivityLog = async (id) => {
   const response = await api.delete(`/super-admin/activity-log/${id}`);
   return response.data;
 };
+
+export const getSuperAdminReports = async (params = {}) => {
+  const response = await api.get("/super-admin/reports", { params });
+  return response.data.data;
+};
+
+export const getSuperAdminCompanyReport = async (id, params = {}) => {
+  const response = await api.get(`/super-admin/reports/companies/${id}`, { params });
+  return response.data.data;
+};
+
+export const exportSuperAdminReportCsv = async (params = {}) => {
+  const response = await api.get("/super-admin/reports/export", {
+    params,
+    responseType: "blob",
+  });
+  const disposition = response.headers?.["content-disposition"] || "";
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  return {
+    blob: response.data,
+    fileName: match?.[1] || "super-admin-report.csv",
+  };
+};

@@ -12,6 +12,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/super-admin/domain": "superadmin.manage",
   "/super-admin/transactions": "superadmin.manage",
   "/super-admin/overview": "superadmin.view",
+  "/super-admin/reports": "superadmin.view",
   "/super-admin/activity-log": "superadmin.view",
 
   "/products": "products.view",

@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from "react";
-import { Activity, Building2, Loader2, PackageCheck, RefreshCw } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Activity, Building2, Loader2, PackageCheck } from "lucide-react";
 
 import { appToast } from "@/components/ui/AppToast";
 import Footer from "@/components/ui/Footer";
 import ProductHeader from "@/components/ui/ProductHeader";
 import StatExpenseCard from "@/components/ui/CardChange";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -14,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getSuperAdminOverview } from "@/services/superAdminService";
+import { getSuperAdminOverview, getSuperAdminReports } from "@/services/superAdminService";
+import AnalyticsFilterBar, { buildAnalyticsParams, DEFAULT_ANALYTICS_FILTERS } from "@/components/ui/superAdmin/AnalyticsFilterBar";
 import { currency, formatDate, statusClass } from "./superAdminConfigs";
 import { formatCurrencyBreakdown } from "@/utils/superAdminFormat";
 
@@ -34,46 +34,62 @@ export default function SystemOverview() {
   const [cards, setCards] = useState([]);
   const [modules, setModules] = useState([]);
   const [summary, setSummary] = useState({});
+  const [analytics, setAnalytics] = useState({});
+  const [filters, setFilters] = useState(DEFAULT_ANALYTICS_FILTERS);
+  const [availableCurrencies, setAvailableCurrencies] = useState(["USD", "BDT"]);
 
-  const loadOverview = async () => {
+  const loadOverview = useCallback(async () => {
+    if (filters.range === "custom" && (!filters.startDate || !filters.endDate)) return;
     try {
       setLoading(true);
-      const data = await getSuperAdminOverview();
-      setCards(data?.cards || []);
+      const [data, report] = await Promise.all([
+        getSuperAdminOverview(),
+        getSuperAdminReports(buildAnalyticsParams(filters)),
+      ]);
+      const reportSummary = report?.summary || {};
+      setCards((data?.cards || []).map((card) => card.title === "SaaS Revenue" ? {
+        ...card,
+        value: reportSummary.revenue || 0,
+        currency: reportSummary.currency || filters.currency,
+        subtitle: `${reportSummary.transactions || 0} filtered transactions`,
+      } : card));
       setModules(data?.modules || []);
       setSummary(data?.summary || {});
+      setAnalytics(reportSummary);
+      setAvailableCurrencies(report?.filters?.currencies || ["USD", "BDT"]);
     } catch (error) {
       console.error("Failed to load system overview", error);
       appToast.error(error?.response?.data?.message || "Failed to load system overview");
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters]);
 
   useEffect(() => {
-    loadOverview();
-  }, []);
+    const timer = window.setTimeout(loadOverview, 250);
+    return () => window.clearTimeout(timer);
+  }, [loadOverview]);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-[240px] flex-1">
-          <ProductHeader
-            title="System Overview"
-            breadcrumbs={[
-              { label: "Dashboard" },
-              { label: "Super Admin" },
-              { label: "System Overview", active: true },
-            ]}
-          />
-        </div>
-        <Button size="sm" variant="outline" className="ml-auto shrink-0 gap-2 dark:bg-slate-900" onClick={loadOverview} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          Refresh
-        </Button>
-      </div>
+      <ProductHeader
+        title="System Overview"
+        breadcrumbs={[
+          { label: "Dashboard" },
+          { label: "Super Admin" },
+          { label: "System Overview", active: true },
+        ]}
+      />
 
       <p className="text-sm text-slate-500">Monitor system health, usage summary and important module totals.</p>
+
+      <AnalyticsFilterBar
+        value={filters}
+        currencies={availableCurrencies}
+        onChange={setFilters}
+        onRefresh={loadOverview}
+        loading={loading}
+      />
 
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(230px,1fr))]">
         {cards.map((card) => (
@@ -86,6 +102,29 @@ export default function SystemOverview() {
             icon={iconMap[card.title] || iconMap.default}
           />
         ))}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-lg border bg-white p-4 shadow-sm dark:bg-slate-900">
+          <p className="text-sm text-slate-500">Filtered SaaS Revenue</p>
+          <h3 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{currency(analytics.revenue || 0, analytics.currency || filters.currency)}</h3>
+          <p className="mt-1 text-xs text-slate-500">Growth: {Number(analytics.revenueGrowth || 0).toFixed(1)}%</p>
+        </div>
+        <div className="rounded-lg border bg-white p-4 shadow-sm dark:bg-slate-900">
+          <p className="text-sm text-slate-500">Filtered Transactions</p>
+          <h3 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{Number(analytics.transactions || 0).toLocaleString()}</h3>
+          <p className="mt-1 text-xs text-slate-500">Failed: {analytics.failed || 0} · Refunded: {analytics.refunded || 0}</p>
+        </div>
+        <div className="rounded-lg border bg-white p-4 shadow-sm dark:bg-slate-900">
+          <p className="text-sm text-slate-500">New Companies</p>
+          <h3 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{Number(analytics.companies?.newCompanies || 0).toLocaleString()}</h3>
+          <p className="mt-1 text-xs text-slate-500">Period growth: {Number(analytics.companies?.growth || 0).toFixed(1)}%</p>
+        </div>
+        <div className="rounded-lg border bg-white p-4 shadow-sm dark:bg-slate-900">
+          <p className="text-sm text-slate-500">Renewal Due</p>
+          <h3 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{Number(analytics.subscriptions?.renewalDue || 0).toLocaleString()}</h3>
+          <p className="mt-1 text-xs text-slate-500">Grace: {analytics.subscriptions?.grace || 0} · Expired: {analytics.subscriptions?.expired || 0}</p>
+        </div>
       </div>
 
       {Array.isArray(summary.subscriptionRevenueByCurrency) && summary.subscriptionRevenueByCurrency.length > 1 && (

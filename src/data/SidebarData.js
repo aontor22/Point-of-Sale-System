@@ -83,6 +83,7 @@ export const sidebarData = [
                     { name: "Domain", path: "/super-admin/domain" },
                     { name: "Purchase Transaction", path: "/super-admin/transactions" },
                     { name: "System Overview", path: "/super-admin/overview" },
+                    { name: "Analytics & Reports", path: "/super-admin/reports" },
                     { name: "Activity Log", path: "/super-admin/activity-log" }
                 ]
             }
