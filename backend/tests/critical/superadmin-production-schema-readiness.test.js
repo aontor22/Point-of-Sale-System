@@ -7,13 +7,20 @@ const root = path.resolve(__dirname, "../..");
 
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-test("backend start lifecycle deploys and verifies pending Prisma migrations", () => {
+test("backend startup binds immediately while deployment handles Prisma migrations", () => {
   const pkg = JSON.parse(read("package.json"));
-  assert.match(pkg.scripts.prestart, /migrate:deploy/);
-  assert.match(pkg.scripts.prestart, /prisma:generate/);
-  assert.match(pkg.scripts.prestart, /verify:migrations/);
+  assert.equal(pkg.scripts.start, "node src/server.js");
+  assert.equal(pkg.scripts.prestart, undefined);
   assert.equal(pkg.scripts["verify:migrations"], "prisma migrate status");
+  assert.match(pkg.scripts["safe:deploy"], /migrate:deploy/);
   assert.match(pkg.scripts["safe:deploy"], /verify:migrations/);
+
+  const prismaConfig = read("prisma.config.js");
+  assert.match(prismaConfig, /process\.env\.DIRECT_URL \|\| process\.env\.DATABASE_URL/);
+
+  const server = read("src/server.js");
+  assert.match(server, /process\.env\.PORT/);
+  assert.match(server, /"0\.0\.0\.0"/);
 });
 
 test("schema readiness failures expose a safe actionable production error", () => {
