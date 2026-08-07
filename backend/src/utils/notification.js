@@ -1,69 +1,8 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../config/prisma");
 
-let notificationTablesReady = false;
-let messageTablesReady = false;
-
-const ensureNotificationTables = async ({ includeMessages = false } = {}) => {
-  if (!notificationTablesReady) {
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "UserNotification" (
-        "id" TEXT PRIMARY KEY,
-        "companyId" TEXT,
-        "userId" TEXT,
-        "title" TEXT NOT NULL DEFAULT '',
-        "message" TEXT,
-        "type" TEXT NOT NULL DEFAULT 'INFO',
-        "link" TEXT,
-        "isRead" BOOLEAN NOT NULL DEFAULT false,
-        "createdById" TEXT,
-        "readAt" TIMESTAMP(3),
-        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-      );
-    `);
-
-    await prisma.$executeRawUnsafe(
-      `CREATE INDEX IF NOT EXISTS "UserNotification_company_user_idx" ON "UserNotification" ("companyId", "userId");`
-    );
-    await prisma.$executeRawUnsafe(
-      `CREATE INDEX IF NOT EXISTS "UserNotification_read_idx" ON "UserNotification" ("isRead");`
-    );
-
-    notificationTablesReady = true;
-  }
-
-  if (includeMessages && !messageTablesReady) {
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "UserMessage" (
-        "id" TEXT PRIMARY KEY,
-        "companyId" TEXT,
-        "fromUserId" TEXT,
-        "fromName" TEXT,
-        "fromEmail" TEXT,
-        "toUserId" TEXT,
-        "toName" TEXT,
-        "toEmail" TEXT,
-        "subject" TEXT NOT NULL DEFAULT '',
-        "message" TEXT,
-        "isRead" BOOLEAN NOT NULL DEFAULT false,
-        "readAt" TIMESTAMP(3),
-        "sentAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-      );
-    `);
-
-    await prisma.$executeRawUnsafe(
-      `CREATE INDEX IF NOT EXISTS "UserMessage_company_to_idx" ON "UserMessage" ("companyId", "toUserId");`
-    );
-    await prisma.$executeRawUnsafe(
-      `CREATE INDEX IF NOT EXISTS "UserMessage_read_idx" ON "UserMessage" ("isRead");`
-    );
-
-    messageTablesReady = true;
-  }
-};
+// Notification/message tables are managed by Prisma migrations.
+const ensureNotificationTables = async () => {};
 
 const normalizeNotification = (row) => ({
   id: row.id,

@@ -7,13 +7,40 @@ const SENSITIVE_KEYS = new Set([
   "newpassword",
   "confirmpassword",
   "smtppassword",
+  "ownerpassword",
+  "temporarypassword",
   "token",
   "accesstoken",
   "refreshtoken",
   "authorization",
   "secret",
   "jwt",
+  "apikey",
+  "apisecret",
+  "privatekey",
+  "databaseurl",
+  "directurl",
+  "connectionstring",
 ]);
+
+const isSensitiveKey = (key) => {
+  const normalized = String(key || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+
+  if (SENSITIVE_KEYS.has(normalized)) return true;
+
+  return [
+    "password",
+    "token",
+    "secret",
+    "apikey",
+    "privatekey",
+    "authorization",
+    "connectionstring",
+  ].some((suffix) => normalized.endsWith(suffix));
+};
 
 const safeString = (value = "") => String(value || "").trim();
 
@@ -27,7 +54,7 @@ const sanitizeValue = (value, depth = 0) => {
   if (Array.isArray(value)) return value.slice(0, 20).map((item) => sanitizeValue(item, depth + 1));
   if (typeof value === "object") {
     return Object.entries(value).reduce((acc, [key, item]) => {
-      if (SENSITIVE_KEYS.has(String(key).toLowerCase())) {
+      if (isSensitiveKey(key)) {
         acc[key] = "[Redacted]";
       } else {
         acc[key] = sanitizeValue(item, depth + 1);

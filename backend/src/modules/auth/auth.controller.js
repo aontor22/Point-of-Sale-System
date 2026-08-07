@@ -9,6 +9,7 @@ const {
 } = require("../../utils/settingsPolicy");
 const { AUTH_COOKIE_NAME } = require("../../middleware/auth.middleware");
 const { getCompanySubscriptionAccess } = require("../../utils/subscriptionPolicy");
+const { isLoginPreviewEnabled } = require("../../config/security");
 const {
   loginSchema,
   loginPreviewSchema,
@@ -354,6 +355,19 @@ const logout = async (_req, res) => {
 
 const loginPreview = async (req, res, next) => {
   try {
+    res.setHeader("Cache-Control", "no-store, max-age=0");
+
+    // Pre-auth profile lookup is disabled by default in production to avoid
+    // turning the login form into an account-enumeration endpoint. It can be
+    // explicitly enabled for controlled deployments that require this UX.
+    if (!isLoginPreviewEnabled()) {
+      return res.status(200).json({
+        success: true,
+        message: "Login user preview is disabled",
+        data: { user: null },
+      });
+    }
+
     const rawEmail = String(req.query?.email || "").trim();
 
     if (!rawEmail) {

@@ -13,35 +13,8 @@ const includeProduct = {
   unit: true,
 };
 
-let notificationTableReady = false;
-
-const ensureNotificationTable = async () => {
-  if (notificationTableReady) return;
-
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "UserNotification" (
-      "id" TEXT PRIMARY KEY,
-      "companyId" TEXT,
-      "userId" TEXT,
-      "title" TEXT NOT NULL DEFAULT '',
-      "message" TEXT,
-      "type" TEXT NOT NULL DEFAULT 'INFO',
-      "link" TEXT,
-      "isRead" BOOLEAN NOT NULL DEFAULT false,
-      "createdById" TEXT,
-      "readAt" TIMESTAMP(3),
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  await prisma.$executeRawUnsafe(
-    `CREATE INDEX IF NOT EXISTS "UserNotification_company_user_idx"
-     ON "UserNotification" ("companyId", "userId")`
-  );
-
-  notificationTableReady = true;
-};
+// UserNotification is managed by Prisma migrations.
+const ensureNotificationTable = async () => {};
 
 const createNotificationIfMissing = async ({
   companyId,

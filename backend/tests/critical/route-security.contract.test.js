@@ -116,3 +116,14 @@ test("public authentication endpoints are rate limited", () => {
   assert.match(login.args, /\bloginRateLimit\b/);
   assert.match(preview.args, /\bloginPreviewRateLimit\b/);
 });
+
+test("public POS scanner submissions are rate limited", () => {
+  const operations = getRouteOperations().filter(
+    (operation) =>
+      operation.relativeFile === "pos/pos.routes.js" &&
+      operation.routePath === "/scan-sessions/:sessionId/scans"
+  );
+
+  assert.equal(operations.length, 1);
+  assert.match(operations[0].args, /\bposRemoteScanRateLimit\b/);
+});

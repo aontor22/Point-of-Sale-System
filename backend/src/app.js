@@ -13,6 +13,7 @@ const { autoNotificationMiddleware } = require("./middleware/autoNotification.mi
 const { auditLogMiddleware } = require("./middleware/auditLog.middleware");
 const { errorMiddleware } = require("./middleware/error.middleware");
 const { requireTrustedOrigin } = require("./middleware/auth.middleware");
+const { getTrustedOrigins, normalizeOrigin } = require("./config/security");
 
 const app = express();
 
@@ -39,27 +40,52 @@ app.use(
   })
 );
 
-app.use(
-  cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
-    credentials: true,
-  })
-);
+const corsOptions = {
+  origin(origin, callback) {
+    // Server-to-server requests, health probes and same-process tools may not
+    // send an Origin header. Browser origins must be explicitly trusted.
+    if (!origin) return callback(null, true);
+
+    const normalized = normalizeOrigin(origin);
+    return callback(null, Boolean(normalized && getTrustedOrigins().has(normalized)));
+  },
+  credentials: true,
+  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Authorization", "Content-Type", "Cache-Control", "Pragma"],
+  maxAge: 600,
+};
+
+app.use(cors(corsOptions));
 
 app.use(cookieParser());
 app.use(requireTrustedOrigin);
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
-app.use(morgan("dev"));
+
+// Never log query strings in access logs. Authentication preview historically
+// accepted an email query parameter, and other filters may contain customer or
+// business data that should not be copied into hosted log retention.
+morgan.token("safe-url", (req) => String(req.originalUrl || req.url || "/").split("?")[0]);
+const accessLogFormat = ':method :safe-url :status :res[content-length] - :response-time ms';
+app.use(
+  morgan(accessLogFormat, {
+    skip: (req) =>
+      process.env.NODE_ENV === "production" &&
+      String(req.originalUrl || req.url || "").startsWith("/api/health"),
+  })
+);
 app.use(autoNotificationMiddleware);
 app.use(auditLogMiddleware);
 
 app.use(
   "/uploads",
   express.static(path.join(process.cwd(), "uploads"), {
+    dotfiles: "deny",
+    index: false,
     setHeaders: (res) => {
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      res.setHeader("X-Content-Type-Options", "nosniff");
     },
   })
 );

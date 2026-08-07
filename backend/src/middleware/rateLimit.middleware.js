@@ -97,6 +97,15 @@ const loginPreviewRateLimit = createRateLimiter({
   message: "Too many login preview requests. Please try again later.",
 });
 
+const posRemoteScanRateLimit = createRateLimiter({
+  name: "pos-remote-scan",
+  windowMs: toPositiveInt(process.env.POS_REMOTE_SCAN_RATE_WINDOW_MS, 60 * 1000),
+  max: toPositiveInt(process.env.POS_REMOTE_SCAN_RATE_MAX, 120),
+  keyGenerator: (req) =>
+    `${getClientIp(req) || "unknown"}:${String(req.params?.sessionId || "unknown")}`,
+  message: "Too many scanner requests. Please try again shortly.",
+});
+
 const resetRateLimitStore = () => {
   buckets.clear();
 };
@@ -105,5 +114,6 @@ module.exports = {
   createRateLimiter,
   loginRateLimit,
   loginPreviewRateLimit,
+  posRemoteScanRateLimit,
   resetRateLimitStore,
 };

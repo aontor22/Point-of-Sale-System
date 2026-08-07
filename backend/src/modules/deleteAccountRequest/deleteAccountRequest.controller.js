@@ -9,47 +9,7 @@ const REQUEST_STATUSES = new Set([
   "CANCELLED",
 ]);
 
-let tableReady = false;
-
-const ensureTable = async () => {
-  if (tableReady) return;
-
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "DeleteAccountRequest" (
-      "id" TEXT PRIMARY KEY,
-      "companyId" TEXT,
-      "userId" TEXT,
-      "userName" TEXT NOT NULL DEFAULT '',
-      "userEmail" TEXT NOT NULL DEFAULT '',
-      "roleName" TEXT,
-      "reason" TEXT,
-      "status" TEXT NOT NULL DEFAULT 'PENDING',
-      "reviewNote" TEXT,
-      "reviewedById" TEXT,
-      "reviewedAt" TIMESTAMP(3),
-      "requestedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-  `);
-
-  await prisma.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS "DeleteAccountRequest_companyId_idx"
-    ON "DeleteAccountRequest" ("companyId");
-  `);
-
-  await prisma.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS "DeleteAccountRequest_status_idx"
-    ON "DeleteAccountRequest" ("status");
-  `);
-
-  await prisma.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS "DeleteAccountRequest_userId_idx"
-    ON "DeleteAccountRequest" ("userId");
-  `);
-
-  tableReady = true;
-};
+const ensureTable = async () => {};
 
 const normalizeStatus = (value) => {
   const normalized = String(value || "PENDING").trim().toUpperCase();
