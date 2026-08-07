@@ -8,6 +8,13 @@ const {
 
 const router = express.Router();
 
+
+router.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("Pragma", "no-cache");
+  next();
+});
+
 router.get("/login-preview", loginPreviewRateLimit, loginPreview);
 router.post("/login", loginRateLimit, login);
 router.post("/logout", logout);

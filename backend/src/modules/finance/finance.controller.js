@@ -173,52 +173,8 @@ const getOrCreateIncomeCategory = async (companyId, categoryName) => {
   return created.id;
 };
 
-let financeTablesReady = false;
-
-const ensureFinanceTables = async () => {
-  if (financeTablesReady) return;
-
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "BankAccount" (
-      "id" TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "accountName" TEXT NOT NULL,
-      "bankName" TEXT NOT NULL,
-      "accountNo" TEXT NOT NULL,
-      "branch" TEXT NULL,
-      "accountType" TEXT NOT NULL DEFAULT 'CURRENT',
-      "openingBalance" NUMERIC(12,2) NOT NULL DEFAULT 0,
-      "currentBalance" NUMERIC(12,2) NOT NULL DEFAULT 0,
-      "status" BOOLEAN NOT NULL DEFAULT TRUE,
-      "createdById" TEXT NULL,
-      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      UNIQUE ("companyId", "accountNo")
-    );
-  `);
-
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "MoneyTransfer" (
-      "id" TEXT PRIMARY KEY,
-      "companyId" TEXT NOT NULL,
-      "transferNo" TEXT NOT NULL,
-      "fromAccountId" TEXT NULL,
-      "toAccountId" TEXT NULL,
-      "fromAccount" TEXT NULL,
-      "toAccount" TEXT NULL,
-      "amount" NUMERIC(12,2) NOT NULL DEFAULT 0,
-      "transferDate" TIMESTAMP NOT NULL DEFAULT NOW(),
-      "status" TEXT NOT NULL DEFAULT 'COMPLETED',
-      "note" TEXT NULL,
-      "createdById" TEXT NULL,
-      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-      UNIQUE ("companyId", "transferNo")
-    );
-  `);
-
-  financeTablesReady = true;
-};
+// Finance operational tables are managed by Prisma migrations.
+const ensureFinanceTables = async () => {};
 
 const getFinanceOptions = async (req, res, next) => {
   try {

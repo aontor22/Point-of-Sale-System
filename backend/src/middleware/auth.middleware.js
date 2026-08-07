@@ -12,35 +12,15 @@ const {
   toBoolean,
 } = require("../utils/settingsPolicy");
 
+const {
+  getTrustedOrigins,
+  normalizeOrigin,
+} = require("../config/security");
+
 const AUTH_COOKIE_NAME =
   process.env.AUTH_COOKIE_NAME || "zensoft_pos_token";
 
 const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-
-const normalizeOrigin = (value) => {
-  try {
-    return new URL(String(value || "").trim()).origin;
-  } catch (_error) {
-    return "";
-  }
-};
-
-const getTrustedOrigins = () => {
-  const configuredOrigins = [
-    process.env.FRONTEND_URL,
-    process.env.FRONTEND_URLS,
-  ]
-    .filter(Boolean)
-    .flatMap((value) => String(value).split(","))
-    .map(normalizeOrigin)
-    .filter(Boolean);
-
-  if (process.env.NODE_ENV !== "production") {
-    configuredOrigins.push("http://localhost:5173");
-  }
-
-  return new Set(configuredOrigins);
-};
 
 // HttpOnly cookies are sent by browsers automatically. For state-changing
 // cookie-authenticated requests, require the browser Origin to match the

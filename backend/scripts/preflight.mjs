@@ -1,5 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { getProductionSecurityReport } = require("../src/config/security.js");
 
 const root = process.cwd();
 const errors = [];
@@ -12,6 +16,7 @@ const requiredFiles = [
   "src/server.js",
   "src/app.js",
   "src/config/prisma.js",
+  "src/config/security.js",
   "src/config/cloudinary.js",
   "src/utils/cloudinaryStorage.js",
   "prisma/schema.prisma",
@@ -77,6 +82,10 @@ const routesIndex = exists("src/routes/index.js")
 ["/auth", "/products", "/pos", "/settings", "/health"].forEach((route) => {
   if (!routesIndex.includes(route)) warnings.push(`Route not found in src/routes/index.js: ${route}`);
 });
+
+const securityReport = getProductionSecurityReport();
+errors.push(...securityReport.errors);
+warnings.push(...securityReport.warnings);
 
 console.log("Backend preflight check");
 console.log("=======================");

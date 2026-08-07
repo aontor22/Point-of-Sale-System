@@ -92,36 +92,38 @@ const allocateFifoBatches = async (tx, { companyId, productId, quantity, warehou
 };
 
 const POS_SCAN_SESSION_TTL_MS = 60 * 60 * 1000;
-let posScanTableReadyPromise = null;
+const MAX_REMOTE_SCAN_CODE_LENGTH = 256;
 
-const ensurePosScanSessionTable = async () => {
-  if (!posScanTableReadyPromise) {
-    posScanTableReadyPromise = prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS "PosScanSession" (
-        "id" TEXT PRIMARY KEY,
-        "token" TEXT NOT NULL,
-        "companyId" TEXT,
-        "createdById" TEXT,
-        "scanCount" INTEGER NOT NULL DEFAULT 0,
-        "lastScanId" TEXT,
-        "lastScanCode" TEXT,
-        "lastScanCreatedAt" TIMESTAMPTZ,
-        "expiresAt" TIMESTAMPTZ NOT NULL,
-        "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `);
-  }
-
-  return posScanTableReadyPromise;
-};
+// PosScanSession is migration-managed. Runtime application users no longer need
+// schema-creation privileges just to use the scanner feature.
+const ensurePosScanSessionTable = async () => {};
 
 const makeScanSessionId = () => crypto.randomBytes(12).toString("hex");
 const makeScanSessionToken = () => crypto.randomBytes(24).toString("hex");
+const hashScanSessionToken = (token) =>
+  crypto.createHash("sha256").update(String(token || ""), "utf8").digest("hex");
+
+const secureTokenMatches = (providedToken, storedToken) => {
+  const provided = String(providedToken || "");
+  const stored = String(storedToken || "");
+  if (!provided || !stored) return false;
+
+  // New sessions store a SHA-256 token digest. Plaintext comparison remains for
+  // legacy sessions created shortly before deployment, and still uses a
+  // constant-time comparison to avoid a token oracle.
+  const candidate = /^[a-f0-9]{64}$/i.test(stored)
+    ? hashScanSessionToken(provided)
+    : provided;
+  const left = Buffer.from(candidate, "utf8");
+  const right = Buffer.from(stored, "utf8");
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+};
 
 const cleanupScanSessions = async () => {
   await ensurePosScanSessionTable();
-  await prisma.$executeRawUnsafe(`DELETE FROM "PosScanSession" WHERE "expiresAt" <= NOW()`);
+  await prisma.posScanSession.deleteMany({
+    where: { expiresAt: { lte: new Date() } },
+  });
 };
 
 const normalizeScanSessionRow = (row) => {
@@ -145,13 +147,14 @@ const normalizeScanSessionRow = (row) => {
 const getActiveScanSession = async (sessionId) => {
   await cleanupScanSessions();
 
-  const rows = await prisma.$queryRaw`
-    SELECT * FROM "PosScanSession"
-    WHERE "id" = ${sessionId} AND "expiresAt" > NOW()
-    LIMIT 1
-  `;
+  const session = await prisma.posScanSession.findFirst({
+    where: {
+      id: String(sessionId || ""),
+      expiresAt: { gt: new Date() },
+    },
+  });
 
-  return normalizeScanSessionRow(Array.isArray(rows) ? rows[0] : null);
+  return normalizeScanSessionRow(session);
 };
 
 const setScanNoStoreHeaders = (res) => {
@@ -191,16 +194,18 @@ const createPosScanSession = async (req, res, next) => {
     const token = makeScanSessionToken();
     const expiresAt = new Date(Date.now() + POS_SCAN_SESSION_TTL_MS);
 
-    const rows = await prisma.$queryRaw`
-      INSERT INTO "PosScanSession" (
-        "id", "token", "companyId", "createdById", "scanCount", "expiresAt", "createdAt", "updatedAt"
-      ) VALUES (
-        ${sessionId}, ${token}, ${req.user.companyId || null}, ${req.user.id || null}, 0, ${expiresAt}, NOW(), NOW()
-      )
-      RETURNING *
-    `;
-
-    const session = normalizeScanSessionRow(rows[0]);
+    const session = normalizeScanSessionRow(
+      await prisma.posScanSession.create({
+        data: {
+          id: sessionId,
+          token: hashScanSessionToken(token),
+          companyId: req.user.companyId || null,
+          createdById: req.user.id || null,
+          scanCount: 0,
+          expiresAt,
+        },
+      })
+    );
 
     setScanNoStoreHeaders(res);
 
@@ -210,7 +215,7 @@ const createPosScanSession = async (req, res, next) => {
       data: {
         session: {
           ...serializeScanSession(session),
-          token: session.token,
+          token,
         },
       },
     });
@@ -282,7 +287,7 @@ const submitPosRemoteScan = async (req, res, next) => {
       return res.status(404).json({ success: false, message: "Scanner session expired or not found" });
     }
 
-    if (!token || token !== session.token) {
+    if (!secureTokenMatches(token, session.token)) {
       return res.status(403).json({ success: false, message: "Invalid scanner token" });
     }
 
@@ -308,6 +313,12 @@ const submitPosRemoteScan = async (req, res, next) => {
     if (!normalizedCode) {
       return res.status(400).json({ success: false, message: "Scanned code is required" });
     }
+    if (normalizedCode.length > MAX_REMOTE_SCAN_CODE_LENGTH) {
+      return res.status(400).json({
+        success: false,
+        message: `Scanned code must be ${MAX_REMOTE_SCAN_CODE_LENGTH} characters or fewer`,
+      });
+    }
 
     const scan = {
       id: crypto.randomBytes(12).toString("hex"),
@@ -317,17 +328,16 @@ const submitPosRemoteScan = async (req, res, next) => {
 
     const expiresAt = new Date(Date.now() + POS_SCAN_SESSION_TTL_MS);
 
-    await prisma.$executeRaw`
-      UPDATE "PosScanSession"
-      SET
-        "scanCount" = "scanCount" + 1,
-        "lastScanId" = ${scan.id},
-        "lastScanCode" = ${scan.code},
-        "lastScanCreatedAt" = ${new Date(scan.createdAt)},
-        "expiresAt" = ${expiresAt},
-        "updatedAt" = NOW()
-      WHERE "id" = ${session.id}
-    `;
+    await prisma.posScanSession.update({
+      where: { id: session.id },
+      data: {
+        scanCount: { increment: 1 },
+        lastScanId: scan.id,
+        lastScanCode: scan.code,
+        lastScanCreatedAt: new Date(scan.createdAt),
+        expiresAt,
+      },
+    });
 
     setScanNoStoreHeaders(res);
 

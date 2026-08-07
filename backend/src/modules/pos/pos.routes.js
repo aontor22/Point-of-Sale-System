@@ -13,10 +13,11 @@ const {
 
 const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
+const { posRemoteScanRateLimit } = require("../../middleware/rateLimit.middleware");
 
 const router = express.Router();
 
-router.post("/scan-sessions/:sessionId/scans", submitPosRemoteScan);
+router.post("/scan-sessions/:sessionId/scans", posRemoteScanRateLimit, submitPosRemoteScan);
 router.post("/scan-sessions", auth, permission("pos.view"), createPosScanSession);
 router.get("/scan-sessions/:sessionId", auth, permission("pos.view"), getPosScanSession);
 router.delete("/scan-sessions/:sessionId", auth, permission("pos.view"), closePosScanSession);
