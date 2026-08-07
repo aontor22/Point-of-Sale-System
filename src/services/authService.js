@@ -47,6 +47,9 @@ export const saveAuth = ({ user }) => {
     window.dispatchEvent(new CustomEvent("zensoft:subscription-updated", {
       detail: normalizedUser?.subscription || null,
     }));
+    window.dispatchEvent(new CustomEvent("zensoft:auth-changed", {
+      detail: { authenticated: Boolean(normalizedUser), user: normalizedUser },
+    }));
   }
 
   return normalizedUser;
@@ -103,8 +106,25 @@ export const clearAuth = () => {
     window.sessionStorage.removeItem("zensoft:subscription-block");
     window.__zensoftSubscriptionRedirecting = false;
     window.dispatchEvent(new CustomEvent("zensoft:subscription-updated", { detail: null }));
+    window.dispatchEvent(new CustomEvent("zensoft:auth-changed", {
+      detail: { authenticated: false, user: null },
+    }));
   }
   delete api.defaults.headers.common.Authorization;
+};
+
+const AUTH_FREE_ROUTES = new Set([
+  "/",
+  "/login",
+  "/logout",
+  "/coming-soon",
+  "/maintenance",
+  "/subscription-required",
+]);
+
+export const isAuthFreeRoute = (pathname = typeof window !== "undefined" ? window.location.pathname : "") => {
+  const normalizedPath = String(pathname || "/").replace(/\/+$/, "") || "/";
+  return AUTH_FREE_ROUTES.has(normalizedPath) || normalizedPath.startsWith("/pos/remote-scanner/");
 };
 
 export const isAuthenticated = () => {

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getCurrencyState, saveCurrencyPreference } from "@/services/currencyService";
+import { isAuthenticated, isAuthFreeRoute } from "@/services/authService";
 
 const STORAGE_KEY = "zensoft_pos_currency";
 
@@ -158,24 +159,57 @@ export function CurrencyProvider({ children }) {
   useEffect(() => {
     let isActive = true;
 
-    const loadCurrencyState = async () => {
+    const applyLocalCurrency = () => {
+      if (!isActive) return;
+      applyCurrency(
+        getStoredCurrencyCode() || selectedCurrencyCode || "BDT",
+        DEFAULT_CURRENCIES
+      );
+    };
+
+    const loadCurrencyState = async ({ forceAuthenticated = false } = {}) => {
+      if (!forceAuthenticated && isAuthFreeRoute()) {
+        applyLocalCurrency();
+        if (isActive) setLoading(false);
+        return;
+      }
+
+      if (!isAuthenticated()) {
+        applyLocalCurrency();
+        if (isActive) setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
         await refreshCurrencyState();
       } catch (_error) {
-        if (isActive) {
-          applyCurrency(getStoredCurrencyCode() || selectedCurrencyCode || "BDT", DEFAULT_CURRENCIES);
-        }
+        applyLocalCurrency();
       } finally {
         if (isActive) setLoading(false);
       }
     };
 
+    const handleAuthChanged = (event) => {
+      if (event?.detail?.authenticated) {
+        loadCurrencyState({ forceAuthenticated: true });
+        return;
+      }
+
+      applyLocalCurrency();
+      if (isActive) setLoading(false);
+    };
+
     loadCurrencyState();
+    window.addEventListener("zensoft:auth-changed", handleAuthChanged);
 
     return () => {
       isActive = false;
+      window.removeEventListener("zensoft:auth-changed", handleAuthChanged);
     };
+    // This bootstrap intentionally reacts to auth events instead of rerunning
+    // for every local currency state change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const setCurrency = useCallback(async (currencyCode) => {

@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { isAuthenticated } from "@/services/authService";
+import { isAuthenticated, isAuthFreeRoute } from "@/services/authService";
 import { getLocalizationSettings, saveLanguagePreference } from "@/services/languageService";
 import { setLocaleSettings } from "@/utils/dateTime";
 
@@ -1518,7 +1518,18 @@ export function LanguageProvider({ children }) {
   useEffect(() => {
     let isActive = true;
 
-    const loadLanguageState = async () => {
+    const applyLocalLanguage = () => {
+      if (!isActive) return;
+      applyLanguage(getStoredLanguageCode() || selectedLanguageCode || "en-BD");
+    };
+
+    const loadLanguageState = async ({ forceAuthenticated = false } = {}) => {
+      if (!forceAuthenticated && isAuthFreeRoute()) {
+        applyLocalLanguage();
+        if (isActive) setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
         const storedCode = getStoredLanguageCode();
@@ -1531,16 +1542,26 @@ export function LanguageProvider({ children }) {
 
         if (isActive) applyLanguage(storedCode || localization.language || "en-BD");
       } catch {
-        if (isActive) applyLanguage(getStoredLanguageCode() || selectedLanguageCode || "en-BD");
+        applyLocalLanguage();
       } finally {
         if (isActive) setLoading(false);
       }
     };
 
+    const handleAuthChanged = (event) => {
+      if (event?.detail?.authenticated) {
+        loadLanguageState({ forceAuthenticated: true });
+      } else {
+        applyLocalLanguage();
+      }
+    };
+
     loadLanguageState();
+    window.addEventListener("zensoft:auth-changed", handleAuthChanged);
 
     return () => {
       isActive = false;
+      window.removeEventListener("zensoft:auth-changed", handleAuthChanged);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

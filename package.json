@@ -14,7 +14,12 @@
     "ci:verify": "npm run lint -- --quiet && npm run check:project && npm run security:check && npm run test:backend && npm run build",
     "test:backend": "npm --prefix backend test",
     "security:check": "node scripts/security-check.mjs",
-    "release:verify": "npm run lint -- --quiet && npm run check:project && npm run security:check && npm run test:backend && npm run build"
+    "release:verify": "npm run lint -- --quiet && npm run check:project && npm run security:check && npm run test:backend && npm run build",
+    "check:e2e-routes": "node scripts/e2e-route-check.mjs",
+    "e2e:install": "npm install --no-save --package-lock=false @playwright/test@1.55.0 && playwright install chromium",
+    "test:e2e": "playwright test --project=public-chromium --project=chromium",
+    "test:e2e:public": "playwright test tests/e2e/public-smoke.spec.js --project=public-chromium",
+    "test:e2e:routes": "playwright test tests/e2e/route-smoke.spec.js --project=chromium"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

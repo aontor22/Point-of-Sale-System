@@ -1,0 +1,69 @@
+name: POS Production UAT
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Frontend URL to test
+        required: true
+        default: https://point-of-sale-system-hazel.vercel.app
+      run_mutations:
+        description: Run temporary company create/suspend/reactivate/archive test
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: pos-production-uat
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Chromium end-to-end UAT
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: true
+      E2E_BASE_URL: ${{ inputs.base_url }}
+      E2E_SUPERADMIN_EMAIL: ${{ secrets.E2E_SUPERADMIN_EMAIL }}
+      E2E_SUPERADMIN_PASSWORD: ${{ secrets.E2E_SUPERADMIN_PASSWORD }}
+      E2E_MUTATIONS: ${{ inputs.run_mutations && '1' || '0' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install pinned Playwright runner without changing lock files
+        run: npm install --no-save --package-lock=false @playwright/test@1.55.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify E2E route catalog
+        run: npm run check:e2e-routes
+
+      - name: Run production UAT
+        run: npm run test:e2e
+
+      - name: Upload Playwright report and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-uat-report
+          path: |
+            playwright-report/
+            test-results/e2e/
+          retention-days: 14

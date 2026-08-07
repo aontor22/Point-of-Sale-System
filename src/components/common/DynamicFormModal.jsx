@@ -105,7 +105,7 @@ export default function DynamicFormModal({
                         if (field.renderInput) {
                             return (
                                 <div key={field.name} className="space-y-1">
-                                    <label className="text-sm font-medium">
+                                    <label htmlFor={`dynamic-field-${field.name}`} className="text-sm font-medium">
                                         {t(field.label)}
                                         {field.required && (
                                             <span className="text-red-500"> *</span>
@@ -121,7 +121,7 @@ export default function DynamicFormModal({
 
                         return (
                             <div key={field.name} className="space-y-1">
-                                <label className="text-sm font-medium">
+                                <label htmlFor={`dynamic-field-${field.name}`} className="text-sm font-medium">
                                     {t(field.label)}
                                     {field.required && (
                                         <span className="text-red-500"> *</span>
@@ -140,7 +140,7 @@ export default function DynamicFormModal({
                                             handleValueChange(field.name, selectedValue)
                                         }
                                     >
-                                        <SelectTrigger className="w-full dark:bg-slate-950">
+                                        <SelectTrigger id={`dynamic-field-${field.name}`} aria-label={t(field.label)} className="w-full dark:bg-slate-950">
                                             <SelectValue
                                                 placeholder={
                                                     field.placeholder ? t(field.placeholder) : `${t("Select")} ${t(field.label)}`
@@ -165,6 +165,8 @@ export default function DynamicFormModal({
                                     </Select>
                                 ) : field.type === "file" ? (
                                     <Input
+                                        id={`dynamic-field-${field.name}`}
+                                        aria-label={t(field.label)}
                                         name={field.name}
                                         type="file"
                                         accept={field.accept || "image/*"}
@@ -172,6 +174,8 @@ export default function DynamicFormModal({
                                     />
                                 ) : (
                                     <Input
+                                        id={`dynamic-field-${field.name}`}
+                                        aria-label={t(field.label)}
                                         name={field.name}
                                         type={field.type || "text"}
                                         value={value}

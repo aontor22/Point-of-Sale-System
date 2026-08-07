@@ -180,6 +180,24 @@ const checkMigrations = () => {
   note(`Prisma models checked: ${models.length}`);
 };
 
+
+const checkE2ERouteCoverage = () => {
+  const checker = join(projectRoot, "scripts", "e2e-route-check.mjs");
+  if (!existsSync(checker)) {
+    fail("Missing E2E route coverage checker: scripts/e2e-route-check.mjs");
+    return;
+  }
+
+  const result = spawnSync(process.execPath, [checker], { encoding: "utf8" });
+  if (result.status !== 0) {
+    fail(`E2E route coverage failed: ${result.stderr.trim() || result.stdout.trim()}`);
+    return;
+  }
+
+  const lines = String(result.stdout || "").trim().split(/\r?\n/).filter(Boolean);
+  for (const line of lines) note(line.replace(/^✓\s*/, ""));
+};
+
 const checkApiDocumentation = () => {
   const routesIndex = join(backendRoot, "src", "routes", "index.js");
   const actualOperations = collectExpressOperations(routesIndex);
@@ -229,6 +247,7 @@ checkJsonFiles();
 checkBackendSyntax();
 checkMigrations();
 checkApiDocumentation();
+checkE2ERouteCoverage();
 
 console.log("\nProject integrity report");
 console.log("========================");
