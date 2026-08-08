@@ -233,6 +233,83 @@ const mapExpenseTransaction = (expense) => ({
   total: toNumber(expense.amount),
 });
 
+// Keep dashboard read payloads intentionally narrow. The dashboard computes
+// aggregates in-process, but it does not need complete ORM records for every
+// sale/purchase in the selected period. Narrow selects reduce DB transfer,
+// JSON decoding and Node.js heap pressure on long date ranges.
+const DASHBOARD_SALE_SELECT = {
+  id: true,
+  customerId: true,
+  invoiceNo: true,
+  transactionNo: true,
+  status: true,
+  grandTotal: true,
+  createdAt: true,
+  customer: {
+    select: {
+      id: true,
+      name: true,
+      country: true,
+      address: true,
+      image: true,
+    },
+  },
+  items: {
+    select: {
+      productId: true,
+      quantity: true,
+      returnedQuantity: true,
+      price: true,
+      subtotal: true,
+      product: {
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          image: true,
+          category: { select: { id: true, name: true } },
+        },
+      },
+    },
+  },
+};
+
+const DASHBOARD_PURCHASE_SELECT = {
+  id: true,
+  referenceNo: true,
+  status: true,
+  totalAmount: true,
+  netTotalAmount: true,
+  createdAt: true,
+  supplier: { select: { id: true, name: true, image: true } },
+};
+
+const DASHBOARD_PURCHASE_RETURN_SELECT = {
+  id: true,
+  refundAmount: true,
+  completedAt: true,
+  createdAt: true,
+  updatedAt: true,
+};
+
+const DASHBOARD_PAYMENT_SELECT = {
+  id: true,
+  saleId: true,
+  amount: true,
+  direction: true,
+  paidAt: true,
+};
+
+const DASHBOARD_EXPENSE_SELECT = {
+  id: true,
+  amount: true,
+  description: true,
+  vendor: true,
+  status: true,
+  expenseDate: true,
+  createdAt: true,
+};
+
 const getLocalDateKey = (value, timeZone = DASHBOARD_TIMEZONE) => {
   const date = new Date(value);
 
@@ -376,7 +453,7 @@ const makeStatMetric = ({ key, value, currentValue, previousValue, series, compa
   };
 };
 
-const getCustomerCounts = (customers = [], sales = []) => {
+const getCustomerCounts = (sales = []) => {
   const counts = new Map();
 
   sales.forEach((sale) => {
@@ -387,9 +464,7 @@ const getCustomerCounts = (customers = [], sales = []) => {
   let firstTime = 0;
   let returning = 0;
 
-  customers.forEach((customer) => {
-    const orderCount = counts.get(customer.id) || 0;
-
+  counts.forEach((orderCount) => {
     if (orderCount === 1) firstTime += 1;
     if (orderCount > 1) returning += 1;
   });
@@ -437,8 +512,7 @@ const getAdminDashboard = async (req, res, next) => {
       saleExchangeItems,
       payments,
       expenses,
-      incomes,
-      customers,
+      customerCount,
       supplierCount,
       lowStockProductRows,
       categoryCount,
@@ -460,11 +534,7 @@ const getAdminDashboard = async (req, res, next) => {
           companyId,
           createdAt: { gte: dashboardRange.start, lte: dashboardRange.end },
         },
-        include: {
-          customer: true,
-          items: { include: { product: { include: { category: true } } } },
-          payments: true,
-        },
+        select: DASHBOARD_SALE_SELECT,
         orderBy: { createdAt: "desc" },
       }),
 
@@ -473,7 +543,7 @@ const getAdminDashboard = async (req, res, next) => {
           companyId,
           createdAt: { gte: dashboardRange.start, lte: dashboardRange.end },
         },
-        include: { supplier: true, items: { include: { product: true } } },
+        select: DASHBOARD_PURCHASE_SELECT,
         orderBy: { createdAt: "desc" },
       }),
 
@@ -483,7 +553,7 @@ const getAdminDashboard = async (req, res, next) => {
           status: "COMPLETED",
           completedAt: { gte: dashboardRange.start, lte: dashboardRange.end },
         },
-        include: { product: true, supplier: true },
+        select: DASHBOARD_PURCHASE_RETURN_SELECT,
         orderBy: { createdAt: "desc" },
       }),
 
@@ -503,8 +573,21 @@ const getAdminDashboard = async (req, res, next) => {
             createdAt: { gte: dashboardRange.start, lte: dashboardRange.end },
           },
         },
-        include: {
-          product: { include: { category: true } },
+        select: {
+          productId: true,
+          quantity: true,
+          unitPrice: true,
+          subtotal: true,
+          createdAt: true,
+          product: {
+            select: {
+              id: true,
+              name: true,
+              price: true,
+              image: true,
+              category: { select: { id: true, name: true } },
+            },
+          },
         },
         orderBy: { createdAt: "desc" },
       }),
@@ -514,6 +597,7 @@ const getAdminDashboard = async (req, res, next) => {
           companyId,
           paidAt: { gte: dashboardRange.start, lte: dashboardRange.end },
         },
+        select: DASHBOARD_PAYMENT_SELECT,
       }),
 
       prisma.expense.findMany({
@@ -521,20 +605,10 @@ const getAdminDashboard = async (req, res, next) => {
           companyId,
           expenseDate: { gte: dashboardRange.start, lte: dashboardRange.end },
         },
+        select: DASHBOARD_EXPENSE_SELECT,
       }),
 
-      prisma.income.findMany({
-        where: {
-          companyId,
-          incomeDate: { gte: dashboardRange.start, lte: dashboardRange.end },
-        },
-      }),
-
-      prisma.customer.findMany({
-        where: { companyId },
-        orderBy: { createdAt: "desc" },
-        select: { id: true, name: true, country: true, address: true, image: true },
-      }),
+      prisma.customer.count({ where: { companyId } }),
       prisma.supplier.count({ where: { companyId } }),
       prisma.product.findMany({
         where: {
@@ -567,7 +641,7 @@ const getAdminDashboard = async (req, res, next) => {
           status: "COMPLETED",
           completedAt: { gte: previousBounds.start, lte: previousBounds.end },
         },
-        select: { id: true, refundAmount: true, createdAt: true },
+        select: DASHBOARD_PURCHASE_RETURN_SELECT,
       }),
       prisma.saleReturn.findMany({
         where: {
@@ -581,7 +655,7 @@ const getAdminDashboard = async (req, res, next) => {
           companyId,
           paidAt: { gte: previousBounds.start, lte: previousBounds.end },
         },
-        select: { id: true, amount: true, direction: true, saleId: true, paidAt: true },
+        select: DASHBOARD_PAYMENT_SELECT,
       }),
     ]);
 
@@ -854,17 +928,6 @@ const getAdminDashboard = async (req, res, next) => {
 
     const topCustomerMap = new Map();
 
-    customers.forEach((customer) => {
-      topCustomerMap.set(customer.id, {
-        id: customer.id,
-        name: customer.name,
-        city: customer.country || customer.address || "-",
-        orders: 0,
-        amount: 0,
-        avatar: customer.image || null,
-      });
-    });
-
     customerSalesForRange.forEach((sale) => {
       if (!sale.customer || !sale.customerId) return;
 
@@ -899,7 +962,7 @@ const getAdminDashboard = async (req, res, next) => {
       Invoices: sales.slice(0, 4).map(mapSaleTransaction),
     };
 
-    const currentCustomerCounts = getCustomerCounts(customers, customerSalesForRange);
+    const currentCustomerCounts = getCustomerCounts(customerSalesForRange);
     const customerCurrentBounds = useGlobalDateRange
       ? { start: dashboardRange.start, end: dashboardRange.end }
       : getRangeBounds(customerRange, currentYear);
@@ -907,7 +970,7 @@ const getAdminDashboard = async (req, res, next) => {
     const previousCustomerSalesForRange = useGlobalDateRange
       ? previousSales
       : sales.filter((sale) => betweenDates(sale.createdAt, customerPreviousBounds.start, customerPreviousBounds.end));
-    const previousCustomerCounts = getCustomerCounts(customers, previousCustomerSalesForRange);
+    const previousCustomerCounts = getCustomerCounts(previousCustomerSalesForRange);
     const firstTimeBadge = calculatePercentChange(currentCustomerCounts.firstTime, previousCustomerCounts.firstTime);
     const returningBadge = calculatePercentChange(currentCustomerCounts.returning, previousCustomerCounts.returning);
 
@@ -967,7 +1030,7 @@ const getAdminDashboard = async (req, res, next) => {
         },
         overall: {
           suppliers: supplierCount,
-          customers: customers.length,
+          customers: customerCount,
           orders: dashboardRange.hasDateFilter ? sales.length : totalOrders,
           firstTime: currentCustomerCounts.firstTime,
           returning: currentCustomerCounts.returning,
