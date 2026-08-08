@@ -1,8 +1,6 @@
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 
 import {
   createStockAdjustment,
@@ -570,9 +568,10 @@ export function useStockAdjustment() {
     return true;
   };
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     if (!ensureExportRows()) return;
 
+    const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF({ orientation: "landscape" });
     const columns = Object.keys(exportRows[0]);
     autoTable(doc, {
@@ -585,9 +584,10 @@ export function useStockAdjustment() {
     doc.save(`stock_adjustments_page_${page}.pdf`);
   };
 
-  const handleExportXls = () => {
+  const handleExportXls = async () => {
     if (!ensureExportRows()) return;
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(exportRows);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Stock Adjustments");

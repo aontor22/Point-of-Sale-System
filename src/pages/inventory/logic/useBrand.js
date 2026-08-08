@@ -1,8 +1,6 @@
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import React, { useEffect, useState } from "react";
 
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 
 import {
     Select,
@@ -369,7 +367,8 @@ export function useBrand() {
 
     const fullFilteredRows = filtered;
 
-    const handleExportPdf = () => {
+    const handleExportPdf = async () => {
+        const { jsPDF, autoTable } = await loadPdfLibraries();
         const doc = new jsPDF();
 
         const tableColumn = ["Brand", "Created Date", "Status"];
@@ -389,13 +388,14 @@ export function useBrand() {
         doc.save("brands.pdf");
     };
 
-    const handleExportXls = () => {
+    const handleExportXls = async () => {
         const data = fullFilteredRows.map((item) => ({
             Brand: item.name,
             CreatedDate: item.createdDate,
             Status: item.status,
         }));
 
+        const XLSX = await loadSpreadsheetLibrary();
         const worksheet = XLSX.utils.json_to_sheet(data);
         const workbook = XLSX.utils.book_new();
 
@@ -403,13 +403,14 @@ export function useBrand() {
         XLSX.writeFile(workbook, "brands.xlsx");
     };
 
-    const handleExportCurrentCsv = () => {
+    const handleExportCurrentCsv = async () => {
         const data = paginatedRows.map((item) => ({
             Brand: item.name,
             CreatedDate: item.createdDate,
             Status: item.status,
         }));
 
+        const XLSX = await loadSpreadsheetLibrary();
         const worksheet = XLSX.utils.json_to_sheet(data);
         const csv = XLSX.utils.sheet_to_csv(worksheet);
 
@@ -427,7 +428,8 @@ export function useBrand() {
         URL.revokeObjectURL(url);
     };
 
-    const handleExportCurrentPdf = () => {
+    const handleExportCurrentPdf = async () => {
+        const { jsPDF, autoTable } = await loadPdfLibraries();
         const doc = new jsPDF();
 
         const tableColumn = ["Brand", "Created Date", "Status"];
@@ -452,13 +454,14 @@ export function useBrand() {
         doc.save(`brands_page_${currentPage}.pdf`);
     };
 
-    const handleExportCurrentXls = () => {
+    const handleExportCurrentXls = async () => {
         const data = paginatedRows.map((item) => ({
             Brand: item.name,
             CreatedDate: item.createdDate,
             Status: item.status,
         }));
 
+        const XLSX = await loadSpreadsheetLibrary();
         const worksheet = XLSX.utils.json_to_sheet(data);
         const workbook = XLSX.utils.book_new();
 

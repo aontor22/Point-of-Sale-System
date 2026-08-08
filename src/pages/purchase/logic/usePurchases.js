@@ -1,7 +1,5 @@
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 import {
   getPurchases,
   getPurchaseOptions,
@@ -753,9 +751,10 @@ export default function usePurchases() {
     return false;
   };
 
-  const handleExportCurrentCsv = () => {
+  const handleExportCurrentCsv = async () => {
     if (!ensureExportRows()) return;
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(getExportData());
     const csv = XLSX.utils.sheet_to_csv(worksheet);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -769,9 +768,10 @@ export default function usePurchases() {
     URL.revokeObjectURL(url);
   };
 
-  const handleExportCurrentPdf = () => {
+  const handleExportCurrentPdf = async () => {
     if (!ensureExportRows()) return;
 
+    const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF();
     const data = getExportData();
     const columns = Object.keys(data[0]);
@@ -793,9 +793,10 @@ export default function usePurchases() {
     doc.save(`purchase_page_${currentPage}.pdf`);
   };
 
-  const handleExportCurrentXls = () => {
+  const handleExportCurrentXls = async () => {
     if (!ensureExportRows()) return;
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(getExportData());
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Purchases");

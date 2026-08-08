@@ -1,10 +1,8 @@
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import React, { useEffect, useState } from "react";
 
 import { useEntityModals } from "@/hooks/useEntityModals";
 
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 
 import {
     getCategories,
@@ -337,7 +335,8 @@ export function useCategory() {
 
     const fullFilteredRows = filtered;
 
-    const handleExportPdf = () => {
+    const handleExportPdf = async () => {
+        const { jsPDF, autoTable } = await loadPdfLibraries();
         const doc = new jsPDF();
 
         const tableColumn = ["Category", "Category Slug", "Created On", "Status"];
@@ -367,7 +366,7 @@ export function useCategory() {
         doc.save("categories.pdf");
     };
 
-    const handleExportXls = () => {
+    const handleExportXls = async () => {
         const data = fullFilteredRows.map((item) => ({
             Category: item.category,
             CategorySlug: item.categorySlug,
@@ -375,6 +374,7 @@ export function useCategory() {
             Status: item.status,
         }));
 
+        const XLSX = await loadSpreadsheetLibrary();
         const worksheet = XLSX.utils.json_to_sheet(data);
         const workbook = XLSX.utils.book_new();
 
@@ -382,7 +382,7 @@ export function useCategory() {
         XLSX.writeFile(workbook, "categories.xlsx");
     };
 
-    const handleExportCurrentCsv = () => {
+    const handleExportCurrentCsv = async () => {
         const data = paginatedRows.map((item) => ({
             Category: item.category,
             CategorySlug: item.categorySlug,
@@ -390,6 +390,7 @@ export function useCategory() {
             Status: item.status,
         }));
 
+        const XLSX = await loadSpreadsheetLibrary();
         const worksheet = XLSX.utils.json_to_sheet(data);
         const csv = XLSX.utils.sheet_to_csv(worksheet);
 
@@ -407,7 +408,8 @@ export function useCategory() {
         URL.revokeObjectURL(url);
     };
 
-    const handleExportCurrentPdf = () => {
+    const handleExportCurrentPdf = async () => {
+        const { jsPDF, autoTable } = await loadPdfLibraries();
         const doc = new jsPDF();
 
         const tableColumn = ["Category", "Category Slug", "Created On", "Status"];
@@ -437,7 +439,7 @@ export function useCategory() {
         doc.save(`categories_page_${currentPage}.pdf`);
     };
 
-    const handleExportCurrentXls = () => {
+    const handleExportCurrentXls = async () => {
         const data = paginatedRows.map((item) => ({
             Category: item.category,
             CategorySlug: item.categorySlug,
@@ -445,6 +447,7 @@ export function useCategory() {
             Status: item.status,
         }));
 
+        const XLSX = await loadSpreadsheetLibrary();
         const worksheet = XLSX.utils.json_to_sheet(data);
         const workbook = XLSX.utils.book_new();
 

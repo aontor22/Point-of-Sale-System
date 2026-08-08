@@ -283,7 +283,7 @@ export default function SuperAdminTablePage({ config }) {
         return;
       }
 
-      exportSuperAdminRows({
+      await exportSuperAdminRows({
         rows: exportRows,
         columns: config.exportColumns || config.columns,
         fileName: config.key,

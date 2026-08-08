@@ -1,7 +1,5 @@
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import { useEffect, useRef, useState } from "react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 
 import {
     getProducts,
@@ -60,6 +58,9 @@ export function useProductsPage() {
 
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
+    const [refreshKey, setRefreshKey] = useState(0);
+    const requestIdRef = useRef(0);
 
     const [selectedSkus, setSelectedSkus] = useState([]);
 
@@ -347,23 +348,83 @@ export function useProductsPage() {
             : []),
     ];
 
-    const fetchProducts = async () => {
+    const getProductQuery = ({ targetPage = page, targetLimit = rowsPerPage } = {}) => ({
+        page: targetPage,
+        limit: targetLimit,
+        ...(search.trim() && { search: search.trim() }),
+        ...(category !== "all" && { categoryId: category }),
+        ...(brand !== "all" && { brandId: brand }),
+    });
+
+    const fetchProducts = async ({ targetPage = page, targetLimit = rowsPerPage } = {}) => {
+        const requestId = ++requestIdRef.current;
+
         try {
             setLoading(true);
-
-            const data = await getProducts({ page: 1, limit: 1000 });
+            const data = await getProducts(
+                getProductQuery({ targetPage, targetLimit })
+            );
+            if (requestId !== requestIdRef.current) return;
 
             const productList = Array.isArray(data)
                 ? data
                 : data.products || data.data || [];
+            const nextPagination = data?.pagination || {
+                total: productList.length,
+                page: targetPage,
+                limit: targetLimit,
+                totalPages: Math.max(1, Math.ceil(productList.length / targetLimit)),
+            };
 
             setRows(productList.map(normalizeProduct));
+            setPagination({
+                total: Number(nextPagination.total || 0),
+                totalPages: Math.max(1, Number(nextPagination.totalPages || 1)),
+            });
+
+            const serverPage = Math.min(
+                Math.max(1, Number(nextPagination.page || targetPage)),
+                Math.max(1, Number(nextPagination.totalPages || 1))
+            );
+            if (serverPage !== page) setPage(serverPage);
         } catch (err) {
+            if (requestId !== requestIdRef.current) return;
             console.log("Product load error:", err.response?.data || err);
+            setRows([]);
+            setPagination({ total: 0, totalPages: 1 });
             appToast.error(err.response?.data?.message || "Failed to load products.");
         } finally {
-            setLoading(false);
+            if (requestId === requestIdRef.current) setLoading(false);
         }
+    };
+
+    const fetchAllFilteredProducts = async () => {
+        const pageSize = 100;
+        const first = await getProducts(getProductQuery({ targetPage: 1, targetLimit: pageSize }));
+        const firstRows = Array.isArray(first) ? first : first?.products || first?.data || [];
+        const totalPages = Math.max(1, Number(first?.pagination?.totalPages || 1));
+        const allRows = [...firstRows];
+        const concurrency = 4;
+
+        for (let startPage = 2; startPage <= totalPages; startPage += concurrency) {
+            const pages = Array.from(
+                { length: Math.min(concurrency, totalPages - startPage + 1) },
+                (_, index) => startPage + index
+            );
+            const results = await Promise.all(
+                pages.map((targetPage) =>
+                    getProducts(getProductQuery({ targetPage, targetLimit: pageSize }))
+                )
+            );
+            results.forEach((result) => {
+                const pageRows = Array.isArray(result)
+                    ? result
+                    : result?.products || result?.data || [];
+                allRows.push(...pageRows);
+            });
+        }
+
+        return allRows.map(normalizeProduct);
     };
 
     const fetchDropdownData = async () => {
@@ -412,12 +473,25 @@ export function useProductsPage() {
     };
 
     useEffect(() => {
-        fetchProducts();
         fetchDropdownData();
-        // Initial catalog/settings hydration should run once on page mount.
+        // Catalog/settings hydration should run once on page mount.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            fetchProducts();
+        }, 250);
+
+        return () => clearTimeout(timer);
+        // Server-side filters/pagination drive the current product page.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search, category, brand, page, rowsPerPage, refreshKey]);
+
+
+    useEffect(() => {
+        setPage(1);
+    }, [search, category, brand, rowsPerPage]);
     useEffect(() => {
         const label = customFieldSettings.productCustomField;
         setRows((currentRows) =>
@@ -535,12 +609,8 @@ export function useProductsPage() {
             const id = getId(updated);
             const payload = makeProductPayload(updated);
 
-            const saved = await updateProduct(id, payload);
-            const savedProduct = normalizeProduct(saved);
-
-            setRows((prev) =>
-                prev.map((row) => (getId(row) === id ? savedProduct : row))
-            );
+            await updateProduct(id, payload);
+            setRefreshKey((value) => value + 1);
 
             setEditOpen(false);
             setSelectedProduct(null);
@@ -561,10 +631,9 @@ export function useProductsPage() {
         try {
             const payload = makeProductPayload(data);
 
-            const saved = await createProduct(payload);
-            const newProduct = normalizeProduct(saved);
-
-            setRows((prev) => [newProduct, ...prev]);
+            await createProduct(payload);
+            setPage(1);
+            setRefreshKey((value) => value + 1);
             setAddOpen(false);
 
             appToast.success("Product added successfully");
@@ -593,11 +662,8 @@ export function useProductsPage() {
 
             await deleteProduct(rowId);
 
-            setRows((prev) =>
-                prev.filter((row) => getId(row) !== rowId && row.sku !== rowId)
-            );
-
             setSelectedSkus((prev) => prev.filter((sku) => sku !== rowId));
+            setRefreshKey((value) => value + 1);
 
             appToast.error("Product deleted successfully");
         } catch (err) {
@@ -608,33 +674,9 @@ export function useProductsPage() {
         }
     };
 
-    const filtered = rows.filter((r) => {
-        const s = search.toLowerCase();
-
-        const matchSearch =
-            r.sku.toLowerCase().includes(s) ||
-            r.name.toLowerCase().includes(s) ||
-            r.brandName.toLowerCase().includes(s);
-
-        const matchCategory =
-            category === "all" ||
-            r.category === category ||
-            r.categoryName === category;
-
-        const matchBrand =
-            brand === "all" ||
-            r.brand === brand ||
-            r.brandName === brand;
-
-        return matchSearch && matchCategory && matchBrand;
-    });
-
-    const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
+    const totalPages = pagination.totalPages;
     const currentPage = Math.min(page, totalPages);
-
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const paginatedRows = filtered.slice(startIndex, endIndex);
+    const paginatedRows = rows;
 
     const allSelectedOnPage =
         paginatedRows.length > 0 &&
@@ -732,7 +774,8 @@ export function useProductsPage() {
             });
 
             await importProducts(formData);
-            await fetchProducts();
+            setPage(1);
+            setRefreshKey((value) => value + 1);
 
             appToast.success("Products imported successfully.");
         } catch (err) {
@@ -742,8 +785,6 @@ export function useProductsPage() {
             e.target.value = "";
         }
     };
-
-    const fullFilteredRows = filtered;
 
     const exportRows = (data) =>
         data.map((item) => ({
@@ -756,7 +797,9 @@ export function useProductsPage() {
             Qty: item.qty,
         }));
 
-    const handleExportPdf = () => {
+    const handleExportPdf = async () => {
+        const fullFilteredRows = await fetchAllFilteredProducts();
+        const { jsPDF, autoTable } = await loadPdfLibraries();
         const doc = new jsPDF();
 
         autoTable(doc, {
@@ -777,7 +820,9 @@ export function useProductsPage() {
         doc.save("products.pdf");
     };
 
-    const handleExportXls = () => {
+    const handleExportXls = async () => {
+        const fullFilteredRows = await fetchAllFilteredProducts();
+        const XLSX = await loadSpreadsheetLibrary();
         const worksheet = XLSX.utils.json_to_sheet(exportRows(fullFilteredRows));
         const workbook = XLSX.utils.book_new();
 
@@ -785,7 +830,8 @@ export function useProductsPage() {
         XLSX.writeFile(workbook, "products.xlsx");
     };
 
-    const handleExportCurrentCsv = () => {
+    const handleExportCurrentCsv = async () => {
+        const XLSX = await loadSpreadsheetLibrary();
         const worksheet = XLSX.utils.json_to_sheet(exportRows(paginatedRows));
         const csv = XLSX.utils.sheet_to_csv(worksheet);
 
@@ -806,7 +852,8 @@ export function useProductsPage() {
         URL.revokeObjectURL(url);
     };
 
-    const handleExportCurrentPdf = () => {
+    const handleExportCurrentPdf = async () => {
+        const { jsPDF, autoTable } = await loadPdfLibraries();
         const doc = new jsPDF();
 
         autoTable(doc, {
@@ -832,7 +879,8 @@ export function useProductsPage() {
         doc.save(`products_page_${currentPage}.pdf`);
     };
 
-    const handleExportCurrentXls = () => {
+    const handleExportCurrentXls = async () => {
+        const XLSX = await loadSpreadsheetLibrary();
         const worksheet = XLSX.utils.json_to_sheet(exportRows(paginatedRows));
         const workbook = XLSX.utils.book_new();
 
@@ -849,7 +897,7 @@ export function useProductsPage() {
 
     const handleRefresh = () => {
         handleResetFilters();
-        fetchProducts();
+        setRefreshKey((value) => value + 1);
         fetchDropdownData();
     };
 

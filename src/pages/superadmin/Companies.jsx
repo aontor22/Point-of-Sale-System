@@ -553,7 +553,7 @@ const Companies = () => {
                 return;
             }
 
-            exportSuperAdminRows({
+            await exportSuperAdminRows({
                 rows: rowsToExport,
                 columns: companyExportColumns,
                 fileName: "companies",

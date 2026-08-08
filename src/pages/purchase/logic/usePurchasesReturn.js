@@ -1,7 +1,5 @@
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 import {
   completePurchaseReturn,
   createPurchaseReturn,
@@ -578,9 +576,10 @@ export default function usePurchasesReturn() {
     return true;
   };
 
-  const handleExportCurrentCsv = () => {
+  const handleExportCurrentCsv = async () => {
     if (!ensureRowsForExport()) return;
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(
       exportRows.map((row) => ({
         ...row,
@@ -605,9 +604,10 @@ export default function usePurchasesReturn() {
     URL.revokeObjectURL(url);
   };
 
-  const handleExportCurrentPdf = () => {
+  const handleExportCurrentPdf = async () => {
     if (!ensureRowsForExport()) return;
 
+    const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF();
 
     autoTable(doc, {
@@ -645,9 +645,10 @@ export default function usePurchasesReturn() {
     doc.save(`purchase_return_page_${currentPage}.pdf`);
   };
 
-  const handleExportCurrentXls = () => {
+  const handleExportCurrentXls = async () => {
     if (!ensureRowsForExport()) return;
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(
       exportRows.map((row) => ({
         ...row,

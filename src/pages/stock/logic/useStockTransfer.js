@@ -1,8 +1,6 @@
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 
 import {
   createStockTransfer,
@@ -441,7 +439,8 @@ export function useStockTransfer() {
 
   const pageItems = makePageList(currentPage, totalPages);
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
+    const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF();
     const columns = [
       "From Warehouse",
@@ -475,14 +474,16 @@ export function useStockTransfer() {
       Date: item.manufacturedDate,
     }));
 
-  const handleExportXls = () => {
+  const handleExportXls = async () => {
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(makeExportRows());
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "StockTransfer");
     XLSX.writeFile(workbook, "stock_transfer.xlsx");
   };
 
-  const handleExportCurrentCsv = () => {
+  const handleExportCurrentCsv = async () => {
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(makeExportRows());
     const csv = XLSX.utils.sheet_to_csv(worksheet);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });

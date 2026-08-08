@@ -59,7 +59,6 @@ import { TbFileDollar, TbFileInfinity, TbSettingsDollar } from "react-icons/tb";
 import { FaMoneyBillTransfer } from "react-icons/fa6";
 import { LiaSearchDollarSolid } from "react-icons/lia";
 import { RiCoupon3Line } from "react-icons/ri";
-import { Global } from 'recharts';
 
 
 

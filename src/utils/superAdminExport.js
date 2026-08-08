@@ -1,6 +1,4 @@
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import { formatSuperAdminCurrency } from "@/utils/superAdminFormat";
 
 const MAX_EXPORT_ROWS = 10000;
@@ -55,15 +53,24 @@ export const fetchAllSuperAdminRows = async ({
   }
 
   const allRows = [...firstRows];
-  for (let page = 2; page <= totalPages; page += 1) {
-    const data = await getList({ ...params, page, limit: PAGE_SIZE });
-    allRows.push(...(data?.[dataKey] || data?.items || []));
+  const concurrency = 4;
+  for (let startPage = 2; startPage <= totalPages; startPage += concurrency) {
+    const pages = Array.from(
+      { length: Math.min(concurrency, totalPages - startPage + 1) },
+      (_, index) => startPage + index
+    );
+    const pageResults = await Promise.all(
+      pages.map((page) => getList({ ...params, page, limit: PAGE_SIZE }))
+    );
+    pageResults.forEach((data) => {
+      allRows.push(...(data?.[dataKey] || data?.items || []));
+    });
   }
 
   return allRows.slice(0, maxRows);
 };
 
-export const exportSuperAdminRows = ({
+export const exportSuperAdminRows = async ({
   rows = [],
   columns = [],
   fileName = "super-admin-export",
@@ -76,6 +83,7 @@ export const exportSuperAdminRows = ({
   const safeFileName = `${fileName}-${dateSuffix}`;
 
   if (normalizedType === "excel" || normalizedType === "xlsx") {
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(exportRows);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Export");
@@ -84,6 +92,7 @@ export const exportSuperAdminRows = ({
   }
 
   if (normalizedType === "pdf") {
+    const { jsPDF, autoTable } = await loadPdfLibraries();
     const orientation = columns.length > 6 ? "landscape" : "portrait";
     const doc = new jsPDF({ orientation });
     doc.setFontSize(14);
@@ -99,6 +108,7 @@ export const exportSuperAdminRows = ({
     return;
   }
 
+  const XLSX = await loadSpreadsheetLibrary();
   const worksheet = XLSX.utils.json_to_sheet(exportRows);
   const csv = XLSX.utils.sheet_to_csv(worksheet);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });

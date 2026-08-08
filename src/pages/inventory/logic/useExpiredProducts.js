@@ -1,7 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
+import { useEffect, useRef, useState } from "react";
 
 import {
   deleteProduct,
@@ -61,6 +59,9 @@ export function useExpiredProducts() {
 
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
+  const [refreshKey, setRefreshKey] = useState(0);
+  const requestIdRef = useRef(0);
 
   const [selectedSkus, setSelectedSkus] = useState([]);
   const [deletingId, setDeletingId] = useState(null);
@@ -76,26 +77,34 @@ export function useExpiredProducts() {
   } = useEntityModals();
 
   const loadExpiredProducts = async () => {
+    const requestId = ++requestIdRef.current;
     try {
       setLoading(true);
 
       const data = await getExpiredProducts({
         search,
-        page: 1,
-        limit: 500,
+        page,
+        limit: rowsPerPage,
         ...(startDate && { startDate: startDate.toISOString() }),
         ...(endDate && { endDate: endDate.toISOString() }),
       });
 
+      if (requestId !== requestIdRef.current) return;
       setRows((data.products || []).map(mapProductRow));
+      setPagination({
+        total: Number(data?.pagination?.total || 0),
+        totalPages: Math.max(1, Number(data?.pagination?.totalPages || 1)),
+      });
     } catch (error) {
+      if (requestId !== requestIdRef.current) return;
       console.error("Failed to load expired products", error);
       setRows([]);
+      setPagination({ total: 0, totalPages: 1 });
       appToast.error(
         error.response?.data?.message || "Failed to load expired products"
       );
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   };
 
@@ -106,19 +115,16 @@ export function useExpiredProducts() {
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, startDate, endDate]);
+  }, [search, startDate, endDate, page, rowsPerPage, refreshKey]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, startDate, endDate, rowsPerPage]);
 
   const filtered = rows;
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
+  const totalPages = pagination.totalPages;
   const currentPage = Math.min(page, totalPages);
-
-  const startIndex = (currentPage - 1) * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
-
-  const paginatedRows = useMemo(() => {
-    return filtered.slice(startIndex, endIndex);
-  }, [filtered, startIndex, endIndex]);
+  const paginatedRows = rows;
 
   const allSelectedOnPage =
     paginatedRows.length > 0 &&
@@ -163,7 +169,7 @@ export function useExpiredProducts() {
 
       appToast.info("Expired product updated successfully");
 
-      await loadExpiredProducts();
+      setRefreshKey((value) => value + 1);
       setEditOpen(false);
     } catch (error) {
       console.error("Failed to update expired product:", error);
@@ -192,8 +198,7 @@ export function useExpiredProducts() {
       setDeletingId(rowId);
 
       await deleteProduct(productId);
-
-      setRows((prev) => prev.filter((item) => item.id !== productId));
+      setRefreshKey((value) => value + 1);
 
       appToast.error("Expired product deleted successfully");
     } catch (err) {
@@ -204,6 +209,34 @@ export function useExpiredProducts() {
     } finally {
       setDeletingId(null);
     }
+  };
+
+  const fetchAllExpiredProducts = async () => {
+    const pageSize = 100;
+    const baseParams = {
+      search,
+      ...(startDate && { startDate: startDate.toISOString() }),
+      ...(endDate && { endDate: endDate.toISOString() }),
+    };
+    const first = await getExpiredProducts({ ...baseParams, page: 1, limit: pageSize });
+    const allRows = [...(first.products || [])];
+    const totalExportPages = Math.max(1, Number(first?.pagination?.totalPages || 1));
+    const concurrency = 4;
+
+    for (let startPage = 2; startPage <= totalExportPages; startPage += concurrency) {
+      const pages = Array.from(
+        { length: Math.min(concurrency, totalExportPages - startPage + 1) },
+        (_, index) => startPage + index
+      );
+      const results = await Promise.all(
+        pages.map((targetPage) =>
+          getExpiredProducts({ ...baseParams, page: targetPage, limit: pageSize })
+        )
+      );
+      results.forEach((result) => allRows.push(...(result.products || [])));
+    }
+
+    return allRows.map(mapProductRow);
   };
 
   const makePageList = () => {
@@ -231,11 +264,13 @@ export function useExpiredProducts() {
 
   const pageItems = makePageList();
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
+    const exportItems = await fetchAllExpiredProducts();
+    const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF();
 
     const tableColumn = ["SKU", "Name", "Manufactured Date", "Expired Date"];
-    const tableRows = filtered.map((item) => [
+    const tableRows = exportItems.map((item) => [
       item.sku,
       item.name,
       item.manufacturedDateDisplay,
@@ -248,18 +283,20 @@ export function useExpiredProducts() {
       startY: 20,
     });
 
-    doc.text(`Expired Products Export (${filtered.length} items)`, 14, 15);
+    doc.text(`Expired Products Export (${exportItems.length} items)`, 14, 15);
     doc.save("expired-products.pdf");
   };
 
-  const handleExportXls = () => {
-    const data = filtered.map((item) => ({
+  const handleExportXls = async () => {
+    const exportItems = await fetchAllExpiredProducts();
+    const data = exportItems.map((item) => ({
       SKU: item.sku,
       Name: item.name,
       ManufacturedDate: item.manufacturedDateDisplay,
       ExpiredDate: item.expiredDateDisplay,
     }));
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
 
@@ -267,7 +304,7 @@ export function useExpiredProducts() {
     XLSX.writeFile(workbook, "expired-products.xlsx");
   };
 
-  const handleExportCurrentCsv = () => {
+  const handleExportCurrentCsv = async () => {
     const data = paginatedRows.map((item) => ({
       SKU: item.sku,
       Name: item.name,
@@ -275,6 +312,7 @@ export function useExpiredProducts() {
       ExpiredDate: item.expiredDateDisplay,
     }));
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(data);
     const csv = XLSX.utils.sheet_to_csv(worksheet);
 
@@ -292,7 +330,8 @@ export function useExpiredProducts() {
     URL.revokeObjectURL(url);
   };
 
-  const handleExportCurrentPdf = () => {
+  const handleExportCurrentPdf = async () => {
+    const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF();
 
     const tableColumn = ["SKU", "Name", "Manufactured Date", "Expired Date"];
@@ -318,7 +357,7 @@ export function useExpiredProducts() {
     doc.save(`expired-products_page_${currentPage}.pdf`);
   };
 
-  const handleExportCurrentXls = () => {
+  const handleExportCurrentXls = async () => {
     const data = paginatedRows.map((item) => ({
       SKU: item.sku,
       Name: item.name,
@@ -326,6 +365,7 @@ export function useExpiredProducts() {
       ExpiredDate: item.expiredDateDisplay,
     }));
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
 

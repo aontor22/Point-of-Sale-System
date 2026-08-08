@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { getSalesList, returnSale, updateSaleStatus } from "@/services/salesService";
 import { appToast } from "@/components/ui/AppToast";
@@ -138,6 +136,8 @@ export function useSalesPage({ endpoint }) {
 
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
+  const requestIdRef = useRef(0);
   const [selectedIds, setSelectedIds] = useState([]);
 
   const [selectedItem, setSelectedItem] = useState(null);
@@ -145,13 +145,14 @@ export function useSalesPage({ endpoint }) {
   const [editOpen, setEditOpen] = useState(false);
 
   const loadRows = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     try {
       setLoading(true);
 
       const data = await getSalesList(endpoint, {
         search,
-        page: 1,
-        limit: 500,
+        page,
+        limit: rowsPerPage,
         ...(status !== "all" && { status }),
         ...(paymentStatus !== "all" && { paymentStatus }),
         ...(paymentMethod !== "all" && { paymentMethod }),
@@ -159,7 +160,12 @@ export function useSalesPage({ endpoint }) {
         ...(endDate && { endDate: endDate.toISOString?.() || endDate }),
       });
 
+      if (requestId !== requestIdRef.current) return;
       setRows((data.sales || []).map(mapSaleRow));
+      setPagination({
+        total: Number(data?.pagination?.total || 0),
+        totalPages: Math.max(1, Number(data?.pagination?.totalPages || 1)),
+      });
       setSummary(
         data.summary || {
           totalOrders: 0,
@@ -169,8 +175,10 @@ export function useSalesPage({ endpoint }) {
         }
       );
     } catch (error) {
+      if (requestId !== requestIdRef.current) return;
       console.error("Failed to load sales page", error);
       setRows([]);
+      setPagination({ total: 0, totalPages: 1 });
       setSummary({
         totalOrders: 0,
         grandTotal: 0,
@@ -179,9 +187,9 @@ export function useSalesPage({ endpoint }) {
       });
       appToast.error(error?.response?.data?.message || "Failed to load sales page");
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [endpoint, search, status, paymentStatus, paymentMethod, startDate, endDate]);
+  }, [endpoint, search, status, paymentStatus, paymentMethod, startDate, endDate, page, rowsPerPage]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -191,15 +199,14 @@ export function useSalesPage({ endpoint }) {
     return () => clearTimeout(timer);
   }, [loadRows]);
 
-  const filtered = rows;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-  const currentPage = Math.min(page, totalPages);
-  const startIndex = (currentPage - 1) * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
+  useEffect(() => {
+    setPage(1);
+  }, [search, status, paymentStatus, paymentMethod, startDate, endDate, rowsPerPage]);
 
-  const paginatedRows = useMemo(() => {
-    return filtered.slice(startIndex, endIndex);
-  }, [filtered, startIndex, endIndex]);
+  const filtered = rows;
+  const totalPages = pagination.totalPages;
+  const currentPage = Math.min(page, totalPages);
+  const paginatedRows = rows;
 
   const pageItems = useMemo(() => {
     const pages = [];
@@ -246,6 +253,37 @@ export function useSalesPage({ endpoint }) {
     });
   };
 
+  const fetchAllFilteredSales = async () => {
+    const pageSize = 100;
+    const baseParams = {
+      search,
+      ...(status !== "all" && { status }),
+      ...(paymentStatus !== "all" && { paymentStatus }),
+      ...(paymentMethod !== "all" && { paymentMethod }),
+      ...(startDate && { startDate: startDate.toISOString?.() || startDate }),
+      ...(endDate && { endDate: endDate.toISOString?.() || endDate }),
+    };
+    const first = await getSalesList(endpoint, { ...baseParams, page: 1, limit: pageSize });
+    const allRows = [...(first.sales || [])];
+    const totalExportPages = Math.max(1, Number(first?.pagination?.totalPages || 1));
+    const concurrency = 4;
+
+    for (let startPage = 2; startPage <= totalExportPages; startPage += concurrency) {
+      const pages = Array.from(
+        { length: Math.min(concurrency, totalExportPages - startPage + 1) },
+        (_, index) => startPage + index
+      );
+      const results = await Promise.all(
+        pages.map((targetPage) =>
+          getSalesList(endpoint, { ...baseParams, page: targetPage, limit: pageSize })
+        )
+      );
+      results.forEach((result) => allRows.push(...(result.sales || [])));
+    }
+
+    return allRows.map(mapSaleRow);
+  };
+
   const handleEditSave = async (updated) => {
     try {
       if (!selectedItem?.id) return;
@@ -282,10 +320,11 @@ export function useSalesPage({ endpoint }) {
     setPaymentMethod("all");
     setDateRange([null, null]);
     setPage(1);
-    loadRows();
   };
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
+    const exportItems = await fetchAllFilteredSales();
+    const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF();
     const tableColumn = [
       "Invoice",
@@ -298,7 +337,7 @@ export function useSalesPage({ endpoint }) {
       "Status",
       "Date",
     ];
-    const tableRows = filtered.map((item) => [
+    const tableRows = exportItems.map((item) => [
       item.invoiceNo,
       item.transactionNo,
       item.customerName,
@@ -316,12 +355,13 @@ export function useSalesPage({ endpoint }) {
       startY: 20,
     });
 
-    doc.text(`Sales Export (${filtered.length} items)`, 14, 15);
+    doc.text(`Sales Export (${exportItems.length} items)`, 14, 15);
     doc.save("sales-export.pdf");
   };
 
-  const handleExportXls = () => {
-    const data = filtered.map((item) => ({
+  const handleExportXls = async () => {
+    const exportItems = await fetchAllFilteredSales();
+    const data = exportItems.map((item) => ({
       Invoice: item.invoiceNo,
       Transaction: item.transactionNo,
       Customer: item.customerName,
@@ -335,6 +375,7 @@ export function useSalesPage({ endpoint }) {
       Date: item.date,
     }));
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Sales");

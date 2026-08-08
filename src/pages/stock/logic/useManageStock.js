@@ -1,8 +1,6 @@
+import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
 
 import {
   createManageStock,
@@ -439,7 +437,8 @@ export function useManageStock(formOptions = {}) {
 
   const pageItems = makePageList();
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
+    const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF();
 
     const tableColumn = ["Warehouse", "Store", "Product", "Date", "Person", "Qty"];
@@ -462,7 +461,7 @@ export function useManageStock(formOptions = {}) {
     doc.save("manage_stock.pdf");
   };
 
-  const handleExportXls = () => {
+  const handleExportXls = async () => {
     const data = filtered.map((item) => ({
       Warehouse: item.warehouse,
       Store: item.store,
@@ -472,6 +471,7 @@ export function useManageStock(formOptions = {}) {
       Qty: item.qty,
     }));
 
+    const XLSX = await loadSpreadsheetLibrary();
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "ManageStock");

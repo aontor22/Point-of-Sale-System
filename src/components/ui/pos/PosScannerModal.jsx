@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Barcode, Camera, CheckCircle2, Keyboard, Loader2, Minimize2, MonitorSmartphone, Smartphone, X } from "lucide-react";
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { QRCodeCanvas } from "qrcode.react";
 
 import { Button } from "@/components/ui/button";
@@ -10,17 +9,6 @@ import {
   getPosScanSession,
 } from "@/services/posService";
 
-const SCANNER_FORMATS = [
-  Html5QrcodeSupportedFormats.QR_CODE,
-  Html5QrcodeSupportedFormats.CODE_128,
-  Html5QrcodeSupportedFormats.CODE_39,
-  Html5QrcodeSupportedFormats.EAN_13,
-  Html5QrcodeSupportedFormats.EAN_8,
-  Html5QrcodeSupportedFormats.UPC_A,
-  Html5QrcodeSupportedFormats.UPC_E,
-  Html5QrcodeSupportedFormats.ITF,
-  Html5QrcodeSupportedFormats.DATA_MATRIX,
-];
 
 export default function PosScannerModal({ open, onClose, onScanSuccess, revealKey = 0 }) {
   const scannerId = useMemo(
@@ -128,6 +116,18 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
       hasScannedRef.current = false;
 
       try {
+        const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
+        const formatsToSupport = [
+          Html5QrcodeSupportedFormats.QR_CODE,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E,
+          Html5QrcodeSupportedFormats.ITF,
+          Html5QrcodeSupportedFormats.DATA_MATRIX,
+        ];
         const cameras = await Html5Qrcode.getCameras();
 
         if (cancelled) return;
@@ -142,7 +142,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
           cameras[0];
 
         const scanner = new Html5Qrcode(scannerId, {
-          formatsToSupport: SCANNER_FORMATS,
+          formatsToSupport,
           verbose: false,
         });
 

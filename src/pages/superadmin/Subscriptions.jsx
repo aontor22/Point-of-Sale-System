@@ -550,7 +550,7 @@ const Subscriptions = () => {
                 return;
             }
 
-            exportSuperAdminRows({
+            await exportSuperAdminRows({
                 rows: rowsToExport,
                 columns: subscriptionExportColumns,
                 fileName: "subscriptions",
