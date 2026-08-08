@@ -1,4 +1,5 @@
 const prisma = require("../../config/prisma");
+const { Prisma } = require("@prisma/client");
 const { executeReturnExchange } = require("./returnExchange.service");
 const accounting = require("../finance/accounting.service");
 const {
@@ -337,6 +338,7 @@ const getSalesDashboard = async (req, res, next) => {
 
     const yearStart = new Date(currentYear, 0, 1);
     const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59, 999);
+    const countryBounds = getCountryRangeWhere(countryRange).createdAt;
 
     const [
       recentSales,
@@ -344,10 +346,10 @@ const getSalesDashboard = async (req, res, next) => {
       recentExpenses,
       quotationSales,
       invoiceSales,
-      saleItems,
-      saleExchangeItems,
-      yearlySales,
-      countrySales,
+      saleItemAggregates,
+      exchangeItemAggregates,
+      monthlySalesRows,
+      topCountryRows,
       salesAggregate,
     ] = await Promise.all([
       prisma.sale.findMany({
@@ -394,54 +396,54 @@ const getSalesDashboard = async (req, res, next) => {
         include: SALE_INCLUDE,
       }),
 
-      prisma.saleItem.findMany({
-        where: {
-          sale: {
-            companyId,
-          },
-        },
-        include: {
-          product: true,
-        },
-      }),
+      prisma.$queryRaw(Prisma.sql`
+        SELECT
+          si."productId" AS "productId",
+          COALESCE(SUM(GREATEST(si."quantity" - COALESCE(si."returnedQuantity", 0), 0)), 0) AS "sales",
+          COALESCE(SUM(si."price" * GREATEST(si."quantity" - COALESCE(si."returnedQuantity", 0), 0)), 0) AS "amount"
+        FROM "SaleItem" si
+        INNER JOIN "Sale" s ON s."id" = si."saleId"
+        WHERE s."companyId" = ${companyId}
+        GROUP BY si."productId"
+      `),
 
-      prisma.saleExchangeItem.findMany({
-        where: {
-          saleReturn: { companyId },
-        },
-        include: {
-          product: true,
-        },
-      }),
+      prisma.$queryRaw(Prisma.sql`
+        SELECT
+          sei."productId" AS "productId",
+          COALESCE(SUM(sei."quantity"), 0) AS "sales",
+          COALESCE(SUM(sei."subtotal"), 0) AS "amount"
+        FROM "SaleExchangeItem" sei
+        INNER JOIN "SaleReturn" sr ON sr."id" = sei."saleReturnId"
+        WHERE sr."companyId" = ${companyId}
+        GROUP BY sei."productId"
+      `),
 
-      prisma.sale.findMany({
-        where: {
-          companyId,
-          createdAt: {
-            gte: yearStart,
-            lte: yearEnd,
-          },
-        },
-        select: {
-          createdAt: true,
-          grandTotal: true,
-        },
-      }),
+      prisma.$queryRaw(Prisma.sql`
+        SELECT
+          EXTRACT(MONTH FROM s."createdAt")::int AS "month",
+          COALESCE(SUM(s."grandTotal"), 0) AS "total"
+        FROM "Sale" s
+        WHERE s."companyId" = ${companyId}
+          AND s."createdAt" >= ${yearStart}
+          AND s."createdAt" <= ${yearEnd}
+        GROUP BY EXTRACT(MONTH FROM s."createdAt")
+        ORDER BY "month" ASC
+      `),
 
-      prisma.sale.findMany({
-        where: {
-          companyId,
-          ...getCountryRangeWhere(countryRange),
-        },
-        select: {
-          grandTotal: true,
-          customer: {
-            select: {
-              country: true,
-            },
-          },
-        },
-      }),
+      prisma.$queryRaw(Prisma.sql`
+        SELECT
+          COALESCE(NULLIF(BTRIM(c."country"), ''), 'Unknown') AS "label",
+          COUNT(*)::int AS "sales",
+          COALESCE(SUM(s."grandTotal"), 0) AS "amount"
+        FROM "Sale" s
+        LEFT JOIN "Customer" c ON c."id" = s."customerId"
+        WHERE s."companyId" = ${companyId}
+          AND s."createdAt" >= ${countryBounds.gte}
+          AND s."createdAt" <= ${countryBounds.lte}
+        GROUP BY COALESCE(NULLIF(BTRIM(c."country"), ''), 'Unknown')
+        ORDER BY "sales" DESC, "amount" DESC
+        LIMIT 1
+      `),
 
       prisma.sale.aggregate({
         where: { companyId },
@@ -457,81 +459,69 @@ const getSalesDashboard = async (req, res, next) => {
     ]);
 
     const bestSellerMap = new Map();
-
-    saleItems.forEach((item) => {
-      const productId = item.productId;
-
+    const mergeBestSellerAggregate = (row) => {
+      const productId = row?.productId;
+      if (!productId) return;
       const existing = bestSellerMap.get(productId) || {
         productId,
-        name: item.product?.name || "Unknown Product",
-        price: toNumber(item.product?.price || item.price),
-        image: item.product?.image || null,
         sales: 0,
         amount: 0,
       };
-
-      const netQuantity = Math.max(
-        Number(item.quantity || 0) - Number(item.returnedQuantity || 0),
-        0
-      );
-      existing.sales += netQuantity;
-      existing.amount += toNumber(item.price) * netQuantity;
-
+      existing.sales += Number(row.sales || 0);
+      existing.amount += toNumber(row.amount);
       bestSellerMap.set(productId, existing);
-    });
+    };
 
-    saleExchangeItems.forEach((item) => {
-      const productId = item.productId;
-      const existing = bestSellerMap.get(productId) || {
-        productId,
-        name: item.product?.name || "Unknown Product",
-        price: toNumber(item.product?.price || item.unitPrice),
-        image: item.product?.image || null,
-        sales: 0,
-        amount: 0,
-      };
-      existing.sales += Number(item.quantity || 0);
-      existing.amount += toNumber(item.subtotal);
-      bestSellerMap.set(productId, existing);
-    });
+    saleItemAggregates.forEach(mergeBestSellerAggregate);
+    exchangeItemAggregates.forEach(mergeBestSellerAggregate);
 
-    const bestSellers = Array.from(bestSellerMap.values())
+    const topSellerAggregates = Array.from(bestSellerMap.values())
       .sort((a, b) => b.sales - a.sales)
       .slice(0, 5);
+    const topSellerIds = topSellerAggregates.map((item) => item.productId);
+    const topSellerProducts = topSellerIds.length
+      ? await prisma.product.findMany({
+          where: { companyId, id: { in: topSellerIds } },
+          select: { id: true, name: true, price: true, image: true },
+        })
+      : [];
+    const topSellerProductsById = new Map(topSellerProducts.map((product) => [product.id, product]));
+    const bestSellers = topSellerAggregates.map((item) => {
+      const product = topSellerProductsById.get(item.productId);
+      return {
+        productId: item.productId,
+        name: product?.name || "Unknown Product",
+        price: toNumber(product?.price),
+        image: product?.image || null,
+        sales: item.sales,
+        amount: item.amount,
+      };
+    });
 
     const monthlyMap = MONTHS.map((month) => ({
       m: month,
       v: 0,
     }));
 
-    yearlySales.forEach((sale) => {
-      const monthIndex = new Date(sale.createdAt).getMonth();
-      monthlyMap[monthIndex].v += toNumber(sale.grandTotal);
+    monthlySalesRows.forEach((row) => {
+      const monthIndex = Number(row.month || 0) - 1;
+      if (monthIndex >= 0 && monthIndex < monthlyMap.length) {
+        monthlyMap[monthIndex].v = toNumber(row.total);
+      }
     });
 
-    const countryMap = new Map();
-
-    countrySales.forEach((sale) => {
-      const country = sale.customer?.country || "Unknown";
-
-      const existing = countryMap.get(country) || {
-        label: country,
-        sales: 0,
-        amount: 0,
-      };
-
-      existing.sales += 1;
-      existing.amount += toNumber(sale.grandTotal);
-
-      countryMap.set(country, existing);
-    });
-
-    const topCountry =
-      Array.from(countryMap.values()).sort((a, b) => b.sales - a.sales)[0] || {
-        label: "No Country",
-        sales: 0,
-        amount: 0,
-      };
+    const topCountryRow = topCountryRows[0];
+    const topCountry = topCountryRow
+      ? {
+          label: topCountryRow.label || "Unknown",
+          sales: Number(topCountryRow.sales || 0),
+          amount: toNumber(topCountryRow.amount),
+        }
+      : {
+          label: "No Country",
+          sales: 0,
+          amount: 0,
+        };
 
     return res.status(200).json({
       success: true,
@@ -568,8 +558,8 @@ const getSalesDashboard = async (req, res, next) => {
 const getSalesListByConfig = (configKey) => async (req, res, next) => {
   try {
     const pageConfig = SALE_PAGE_CONFIGS[configKey] || {};
-    const page = Math.max(Number(req.query.page || 1), 1);
-    const limit = Math.max(Number(req.query.limit || 10), 1);
+    const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(100, Math.max(Number.parseInt(req.query.limit, 10) || 10, 1));
     const skip = (page - 1) * limit;
 
     const where = buildSalesWhere(req, pageConfig);

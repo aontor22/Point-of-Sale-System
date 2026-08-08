@@ -22,6 +22,16 @@ const normalizeBoolean = (value, fallback = true) => {
   return ["true", "1", "yes", "active"].includes(String(value).toLowerCase());
 };
 
+const normalizePagination = (page, limit, maxLimit = 100) => {
+  const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
+  const safeLimit = Math.min(maxLimit, Math.max(1, Number.parseInt(limit, 10) || 10));
+  return {
+    page: safePage,
+    limit: safeLimit,
+    skip: (safePage - 1) * safeLimit,
+  };
+};
+
 const generateSlug = (text) => {
   return text
     .toString()
@@ -150,13 +160,13 @@ const getProducts = async (req, res, next) => {
       }),
     };
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const pagination = normalizePagination(page, limit, 500);
 
     const [products, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        skip,
-        take: Number(limit),
+        skip: pagination.skip,
+        take: pagination.limit,
         orderBy: { createdAt: "desc" },
         include: {
           store: true,
@@ -194,9 +204,9 @@ const getProducts = async (req, res, next) => {
         products,
         pagination: {
           total,
-          page: Number(page),
-          limit: Number(limit),
-          totalPages: Math.ceil(total / Number(limit)),
+          page: pagination.page,
+          limit: pagination.limit,
+          totalPages: Math.max(1, Math.ceil(total / pagination.limit)),
         },
       },
     });
@@ -330,13 +340,13 @@ const searchBarcodeQrProducts = async (req, res, next) => {
       }),
     };
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const pagination = normalizePagination(page, limit);
 
     const [products, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        skip,
-        take: Number(limit),
+        skip: pagination.skip,
+        take: pagination.limit,
         orderBy: { createdAt: "desc" },
         select: {
           id: true,
@@ -371,9 +381,9 @@ const searchBarcodeQrProducts = async (req, res, next) => {
         products,
         pagination: {
           total,
-          page: Number(page),
-          limit: Number(limit),
-          totalPages: Math.ceil(total / Number(limit)),
+          page: pagination.page,
+          limit: pagination.limit,
+          totalPages: Math.max(1, Math.ceil(total / pagination.limit)),
         },
       },
     });
@@ -943,13 +953,13 @@ const getExpiredProducts = async (req, res, next) => {
       }),
     };
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const pagination = normalizePagination(page, limit);
 
     const [products, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        skip,
-        take: Number(limit),
+        skip: pagination.skip,
+        take: pagination.limit,
         orderBy: { expiryDate: "asc" },
         include: {
           store: true,
@@ -970,9 +980,9 @@ const getExpiredProducts = async (req, res, next) => {
         products,
         pagination: {
           total,
-          page: Number(page),
-          limit: Number(limit),
-          totalPages: Math.ceil(total / Number(limit)),
+          page: pagination.page,
+          limit: pagination.limit,
+          totalPages: Math.max(1, Math.ceil(total / pagination.limit)),
         },
       },
     });
@@ -1010,13 +1020,13 @@ const getLowStockProducts = async (req, res, next) => {
       }),
     };
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const pagination = normalizePagination(page, limit);
 
     const [products, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        skip,
-        take: Number(limit),
+        skip: pagination.skip,
+        take: pagination.limit,
         orderBy: { quantity: "asc" },
         include: {
           store: true,
@@ -1037,9 +1047,9 @@ const getLowStockProducts = async (req, res, next) => {
         products,
         pagination: {
           total,
-          page: Number(page),
-          limit: Number(limit),
-          totalPages: Math.ceil(total / Number(limit)),
+          page: pagination.page,
+          limit: pagination.limit,
+          totalPages: Math.max(1, Math.ceil(total / pagination.limit)),
         },
       },
     });

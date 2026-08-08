@@ -58,7 +58,9 @@ test("all super-admin list pages export selected rows or all filtered pages", ()
     assert.match(source, /selectedRows/);
     assert.match(source, /exportSuperAdminRows/);
   }
-  assert.match(exporter, /for \(let page = 2; page <= totalPages; page \+= 1\)/);
+  assert.match(exporter, /const concurrency = 4/);
+  assert.match(exporter, /for \(let startPage = 2; startPage <= totalPages; startPage \+= concurrency\)/);
+  assert.match(exporter, /Promise\.all/);
   assert.match(exporter, /Export is limited to/);
   assert.match(exporter, /XLSX\.writeFile/);
   assert.match(exporter, /autoTable\(doc/);
