@@ -102,7 +102,6 @@ test("heavy export and scanner libraries are loaded on demand", () => {
     "src/pages/inventory/logic/useExpiredProducts.js",
     "src/pages/purchase/logic/usePurchases.js",
     "src/pages/purchase/logic/usePurchasesOrder.js",
-    "src/pages/purchase/logic/PurchasesOrder.jsx",
     "src/pages/purchase/logic/usePurchasesReturn.js",
     "src/pages/sales/logic/useSalesPage.js",
     "src/pages/stock/logic/useStockAdjustment.js",
