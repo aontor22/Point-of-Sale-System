@@ -26,6 +26,15 @@ test("stored backup verification is bounded, company-scoped and persists verific
   assert.match(source, /status:\s*verified \? "verified" : "failed"/);
 });
 
+
+test("authenticated raw backup download keeps the raw file extension in the Cloudinary public ID", () => {
+  const source = read("backend/src/modules/backup/backup.storage.js");
+  assert.match(source, /resource_type:\s*"raw"/);
+  assert.match(source, /private_download_url\(\s*publicId,\s*format,/);
+  assert.doesNotMatch(source, /publicIdWithoutExtension/);
+  assert.doesNotMatch(source, /replace\(\/\\\.json\$\/i/);
+});
+
 test("recovery readiness differentiates healthy attention critical and unconfigured states", () => {
   const source = read("backend/src/modules/backup/backup.recovery.js");
   for (const state of ["healthy", "attention", "critical", "not-configured", "inactive"]) {

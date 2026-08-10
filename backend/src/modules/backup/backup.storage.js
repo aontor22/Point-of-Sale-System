@@ -190,11 +190,14 @@ const createScheduledBackupDownloadUrl = ({
     DEFAULT_DOWNLOAD_TTL_SECONDS
   );
   const expiresAt = Math.floor(Date.now() / 1000) + Math.min(ttlSeconds, 3600);
-  const publicIdWithoutExtension = publicId.replace(/\.json$/i, "");
+  // Cloudinary raw assets keep their file extension as part of the public ID.
+  // Removing `.json` here points private_download_url at a different asset and
+  // causes a 404 during scheduled-backup read-back verification.
+  const format = publicId.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() || "json";
 
   return client.utils.private_download_url(
-    publicIdWithoutExtension,
-    "json",
+    publicId,
+    format,
     {
       resource_type: "raw",
       type: "authenticated",
