@@ -76,3 +76,19 @@ test("disaster recovery and go-live runbooks make destructive restore limitation
   assert.match(goLive, /npm run release:ready/);
   assert.match(goLive, /Playwright read-only production UAT passes/);
 });
+
+test("backup scheduler and recovery read normalized persisted settings keys", () => {
+  const scheduler = read("backend/src/modules/backup/backup.scheduler.js");
+  const recovery = read("backend/src/modules/backup/backup.recovery.js");
+  const settings = read("backend/src/modules/settings/settings.controller.js");
+
+  assert.match(settings, /const key = normalizeSlug\(rawKey\)/);
+  assert.match(scheduler, /"autobackup"/);
+  assert.match(scheduler, /BACKUP_SETTING_QUERY_KEYS/);
+  assert.match(scheduler, /normalizeSettingKey\(row\.key\)/);
+  assert.match(scheduler, /parseStoredSettingValue\(row\.value\)/);
+  assert.match(recovery, /"autobackup"/);
+  assert.match(recovery, /RECOVERY_SETTING_QUERY_KEYS/);
+  assert.match(recovery, /normalizeSettingKey\(row\?\.key\)/);
+  assert.match(recovery, /parseStoredSettingValue\(row\.value\)/);
+});

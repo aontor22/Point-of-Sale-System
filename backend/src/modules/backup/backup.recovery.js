@@ -14,10 +14,23 @@ const {
 const { validateBackupPayload } = require("./backup.controller");
 
 const RECOVERY_SETTING_KEYS = Object.freeze([
+  "autobackup",
+  "backupfrequency",
+  "backupretentiondays",
+]);
+
+const RECOVERY_SETTING_QUERY_KEYS = Object.freeze([
+  ...RECOVERY_SETTING_KEYS,
   "autoBackup",
   "backupFrequency",
   "backupRetentionDays",
 ]);
+
+const RECOVERY_SETTING_FIELD_BY_KEY = Object.freeze({
+  autobackup: "autoBackup",
+  backupfrequency: "backupFrequency",
+  backupretentiondays: "backupRetentionDays",
+});
 
 const DEFAULT_VERIFY_TIMEOUT_MS = 30_000;
 const MIN_GRACE_MS = 15 * 60 * 1000;
@@ -35,9 +48,27 @@ const toIso = (value) => {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
 
+const parseStoredSettingValue = (value) => {
+  if (value === null || value === undefined || value === "") return value;
+  if (typeof value !== "string") return value;
+
+  try {
+    return JSON.parse(value);
+  } catch (_error) {
+    return value;
+  }
+};
+
+const normalizeSettingKey = (value = "") =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+
 const buildSettingsMap = (rows = []) =>
   rows.reduce((result, row) => {
-    if (row?.key) result[row.key] = row.value;
+    const field = RECOVERY_SETTING_FIELD_BY_KEY[normalizeSettingKey(row?.key)];
+    if (field) result[field] = parseStoredSettingValue(row.value);
     return result;
   }, {});
 
@@ -180,7 +211,7 @@ const getBackupRecoveryStatus = async ({ companyId, now = new Date() } = {}) => 
         companyId,
         section: "system",
         page: "backup",
-        key: { in: RECOVERY_SETTING_KEYS },
+        key: { in: RECOVERY_SETTING_QUERY_KEYS },
       },
       select: { key: true, value: true },
     }),
@@ -510,10 +541,13 @@ const listBackupRecoveryStatuses = async ({
 module.exports = {
   DEFAULT_VERIFY_TIMEOUT_MS,
   RECOVERY_SETTING_KEYS,
+  RECOVERY_SETTING_QUERY_KEYS,
   deriveRecoveryState,
   fetchBackupBuffer,
   getBackupRecoveryStatus,
   getScheduleWindow,
+  normalizeSettingKey,
+  parseStoredSettingValue,
   listBackupRecoveryStatuses,
   verifyStoredBackupRecord,
 };
