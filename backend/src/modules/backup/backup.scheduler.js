@@ -8,11 +8,26 @@ const {
 const { exportCompanyBackup } = require("./backup.controller");
 
 const BACKUP_SETTING_KEYS = Object.freeze([
+  "autobackup",
+  "backupfrequency",
+  "backupretentiondays",
+  "backupemail",
+]);
+
+const BACKUP_SETTING_QUERY_KEYS = Object.freeze([
+  ...BACKUP_SETTING_KEYS,
   "autoBackup",
   "backupFrequency",
   "backupRetentionDays",
   "backupEmail",
 ]);
+
+const BACKUP_SETTING_FIELD_BY_KEY = Object.freeze({
+  autobackup: "autoBackup",
+  backupfrequency: "backupFrequency",
+  backupretentiondays: "backupRetentionDays",
+  backupemail: "backupEmail",
+});
 
 const FREQUENCIES = Object.freeze({
   hourly: "Hourly",
@@ -21,9 +36,26 @@ const FREQUENCIES = Object.freeze({
   monthly: "Monthly",
 });
 
+const parseStoredSettingValue = (value) => {
+  if (value === null || value === undefined || value === "") return value;
+  if (typeof value !== "string") return value;
+
+  try {
+    return JSON.parse(value);
+  } catch (_error) {
+    return value;
+  }
+};
+
+const normalizeSettingKey = (value = "") =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+
 const toBoolean = (value) =>
   ["1", "true", "yes", "on", "enabled"].includes(
-    String(value || "").trim().toLowerCase()
+    String(parseStoredSettingValue(value) || "").trim().toLowerCase()
   );
 
 const toPositiveInt = (value, fallback, min = 1, max = Number.MAX_SAFE_INTEGER) => {
@@ -33,19 +65,25 @@ const toPositiveInt = (value, fallback, min = 1, max = Number.MAX_SAFE_INTEGER) 
 };
 
 const normalizeFrequency = (value) => {
-  const key = String(value || "Daily").trim().toLowerCase();
+  const key = String(parseStoredSettingValue(value) || "Daily")
+    .trim()
+    .toLowerCase();
   return FREQUENCIES[key] || FREQUENCIES.daily;
 };
 
 const groupBackupSettings = (rows = []) =>
   rows.reduce((companies, row) => {
-    if (!row?.companyId || !BACKUP_SETTING_KEYS.includes(row.key)) return companies;
+    if (!row?.companyId) return companies;
+
+    const normalizedKey = normalizeSettingKey(row.key);
+    const field = BACKUP_SETTING_FIELD_BY_KEY[normalizedKey];
+    if (!field) return companies;
 
     if (!companies.has(row.companyId)) {
       companies.set(row.companyId, {});
     }
 
-    companies.get(row.companyId)[row.key] = row.value;
+    companies.get(row.companyId)[field] = parseStoredSettingValue(row.value);
     return companies;
   }, new Map());
 
@@ -175,7 +213,7 @@ const getScheduledBackupConfigs = async ({
     where: {
       section: "system",
       page: "backup",
-      key: { in: BACKUP_SETTING_KEYS },
+      key: { in: BACKUP_SETTING_QUERY_KEYS },
       ...(companyId ? { companyId } : {}),
     },
     orderBy: [{ companyId: "asc" }, { key: "asc" }],
@@ -468,6 +506,7 @@ const runScheduledBackups = async ({
 
 module.exports = {
   BACKUP_SETTING_KEYS,
+  BACKUP_SETTING_QUERY_KEYS,
   FREQUENCIES,
   captureCompanyBackup,
   expireOldScheduledBackups,
@@ -476,6 +515,8 @@ module.exports = {
   groupBackupSettings,
   isBackupDue,
   normalizeFrequency,
+  normalizeSettingKey,
+  parseStoredSettingValue,
   runScheduledBackups,
   toBoolean,
 };
