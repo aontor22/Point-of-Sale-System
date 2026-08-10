@@ -45,6 +45,29 @@ export const getStoredBackupDownload = async (
   return response.data.data;
 };
 
+
+export const getBackupRecoveryStatus = async (companyId = "") => {
+  const response = await api.get("/backup/recovery-status", {
+    params: companyId ? { companyId } : {},
+    timeout: 30000,
+  });
+
+  return response.data.data;
+};
+
+export const verifyStoredBackup = async (backupId, companyId = "") => {
+  const response = await api.post(
+    `/backup/history/${encodeURIComponent(backupId)}/verify`,
+    null,
+    {
+      params: companyId ? { companyId } : {},
+      timeout: 120000,
+    }
+  );
+
+  return response.data.data;
+};
+
 export const previewBackupRestore = async (file) => {
   const formData = new FormData();
   formData.append("backup", file);

@@ -41,8 +41,10 @@ import {
   downloadCompanyBackup,
   getBackupCompanies,
   getBackupHistory,
+  getBackupRecoveryStatus,
   getStoredBackupDownload,
   previewBackupRestore,
+  verifyStoredBackup,
 } from "@/services/backupService";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -238,10 +240,49 @@ const sha256Hex = async (value) => {
 };
 
 const formatBackupDate = (value) => {
+  if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
 
   return date.toLocaleString();
+};
+
+const getRecoveryStatusPresentation = (status = "") => {
+  const normalized = String(status || "").toLowerCase();
+
+  if (normalized === "healthy") {
+    return {
+      label: "Recovery Ready",
+      badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+      border: "border-emerald-200 dark:border-emerald-900/60",
+      icon: "text-emerald-600",
+    };
+  }
+
+  if (normalized === "attention") {
+    return {
+      label: "Needs Attention",
+      badge: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
+      border: "border-amber-200 dark:border-amber-900/60",
+      icon: "text-amber-600",
+    };
+  }
+
+  if (normalized === "not-configured") {
+    return {
+      label: "Backup Not Configured",
+      badge: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+      border: "border-slate-200 dark:border-slate-700",
+      icon: "text-slate-500",
+    };
+  }
+
+  return {
+    label: normalized === "inactive" ? "Company Inactive" : "Recovery At Risk",
+    badge: "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300",
+    border: "border-red-200 dark:border-red-900/60",
+    icon: "text-red-600",
+  };
 };
 
 const CURRENCY_RATE_FIELD_MAP = {
@@ -451,6 +492,9 @@ export default function SettingsPage() {
   const [loadingBackupCompanies, setLoadingBackupCompanies] = useState(false);
   const [backupHistory, setBackupHistory] = useState([]);
   const [loadingBackupHistory, setLoadingBackupHistory] = useState(false);
+  const [backupRecoveryStatus, setBackupRecoveryStatus] = useState(null);
+  const [loadingBackupRecoveryStatus, setLoadingBackupRecoveryStatus] = useState(false);
+  const [verifyingStoredBackupId, setVerifyingStoredBackupId] = useState("");
   const [downloadingBackupId, setDownloadingBackupId] = useState("");
   const [verifyingBackup, setVerifyingBackup] = useState(false);
   const [previewingRestore, setPreviewingRestore] = useState(false);
@@ -567,6 +611,10 @@ export default function SettingsPage() {
   const handleRefreshPage = () => {
     loadSettings();
     if (isCloudinaryUsagePage(section.key, page.key)) loadCloudinaryUsage(true);
+    if (isBackupSettingsPage(section.key, page.key)) {
+      loadBackupHistory();
+      loadBackupRecoveryStatus();
+    }
   };
 
   const loadBackupCompanies = async () => {
@@ -629,9 +677,61 @@ export default function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key, page.key, selectedBackupCompanyId]);
 
+  const loadBackupRecoveryStatus = async () => {
+    if (!isBackupSettingsPage(section.key, page.key) || !canUpdateSettings) return;
+
+    if (superAdminAccount && !selectedBackupCompanyId) {
+      setBackupRecoveryStatus(null);
+      return;
+    }
+
+    try {
+      setLoadingBackupRecoveryStatus(true);
+      const data = await getBackupRecoveryStatus(selectedBackupCompanyId);
+      setBackupRecoveryStatus(data?.status || null);
+    } catch (error) {
+      console.error("Failed to load backup recovery status", error);
+      setBackupRecoveryStatus(null);
+    } finally {
+      setLoadingBackupRecoveryStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    loadBackupRecoveryStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section.key, page.key, selectedBackupCompanyId]);
+
   useEffect(() => {
     setRestorePreview(null);
   }, [selectedBackupCompanyId]);
+
+  const handleVerifyStoredBackup = async (item) => {
+    if (!item?.id || !item?.downloadAvailable) return;
+
+    try {
+      setVerifyingStoredBackupId(item.id);
+      const result = await verifyStoredBackup(item.id, selectedBackupCompanyId);
+      if (result?.verified) {
+        appToast.success(t("Stored backup verified successfully"));
+      } else {
+        appToast.warning(
+          result?.verification?.message || t("Stored backup verification completed with warnings")
+        );
+      }
+      await Promise.all([loadBackupHistory(), loadBackupRecoveryStatus()]);
+    } catch (error) {
+      console.error("Failed to verify stored backup", error);
+      appToast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          t("Failed to verify stored backup")
+      );
+      await Promise.all([loadBackupHistory(), loadBackupRecoveryStatus()]);
+    } finally {
+      setVerifyingStoredBackupId("");
+    }
+  };
 
   const handleDownloadStoredBackup = async (item) => {
     if (!item?.id || !item?.downloadAvailable) return;
@@ -755,7 +855,7 @@ export default function SettingsPage() {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-      await loadBackupHistory();
+      await Promise.all([loadBackupHistory(), loadBackupRecoveryStatus()]);
       appToast.success(t("Company backup downloaded successfully"));
     } catch (error) {
       console.error("Failed to download company backup", error);
@@ -1146,6 +1246,76 @@ export default function SettingsPage() {
             </section>
           )}
 
+          {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
+            <section className={`overflow-hidden rounded-xl border bg-white shadow-sm dark:bg-slate-900 ${
+              getRecoveryStatusPresentation(backupRecoveryStatus?.status).border
+            }`}>
+              <div className="flex flex-col gap-4 px-5 py-5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex items-start gap-3">
+                  {backupRecoveryStatus?.recoveryReady ? (
+                    <CheckCircle2 className={`mt-0.5 h-5 w-5 shrink-0 ${getRecoveryStatusPresentation(backupRecoveryStatus?.status).icon}`} />
+                  ) : (
+                    <AlertCircle className={`mt-0.5 h-5 w-5 shrink-0 ${getRecoveryStatusPresentation(backupRecoveryStatus?.status).icon}`} />
+                  )}
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("Recovery Readiness")}</h2>
+                      {backupRecoveryStatus && (
+                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${getRecoveryStatusPresentation(backupRecoveryStatus.status).badge}`}>
+                          {t(getRecoveryStatusPresentation(backupRecoveryStatus.status).label)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      {loadingBackupRecoveryStatus
+                        ? t("Checking stored backup recovery readiness...")
+                        : backupRecoveryStatus?.recommendation ||
+                          (superAdminAccount && !selectedBackupCompanyId
+                            ? t("Select a company to check recovery readiness.")
+                            : t("Recovery readiness is not available yet."))}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const latestId = backupRecoveryStatus?.latestStoredBackup?.id;
+                    if (latestId) {
+                      handleVerifyStoredBackup({ id: latestId, downloadAvailable: true });
+                    }
+                  }}
+                  disabled={
+                    loadingBackupRecoveryStatus ||
+                    !backupRecoveryStatus?.latestStoredBackup?.id ||
+                    backupRecoveryStatus?.latestStoredBackup?.storageAvailable === false ||
+                    Boolean(verifyingStoredBackupId)
+                  }
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-200 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-900/60 dark:text-emerald-300 dark:hover:bg-emerald-950/30"
+                >
+                  <FileCheck2 className={`h-4 w-4 ${verifyingStoredBackupId ? "animate-pulse" : ""}`} />
+                  {verifyingStoredBackupId ? t("Verifying Stored Backup...") : t("Verify Latest Stored Backup")}
+                </button>
+              </div>
+
+              {backupRecoveryStatus && (
+                <div className="grid gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-800">
+                  {[
+                    [t("Schedule"), backupRecoveryStatus.schedule?.autoBackup ? backupRecoveryStatus.schedule?.frequency : t("Off")],
+                    [t("Latest Stored Backup"), formatBackupDate(backupRecoveryStatus.latestStoredBackup?.createdAt)],
+                    [t("Last Verified"), formatBackupDate(backupRecoveryStatus.latestStoredBackup?.verification?.verifiedAt)],
+                    [t("Next Due"), formatBackupDate(backupRecoveryStatus.schedule?.nextDueAt)],
+                  ].map(([label, value]) => (
+                    <div key={label} className="bg-white px-4 py-3 dark:bg-slate-900">
+                      <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</p>
+                      <p className="mt-1 text-xs font-semibold text-slate-700 dark:text-slate-200">{value || "-"}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
           {isBackupSettingsPage(section.key, page.key) && (
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
               <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
@@ -1206,6 +1376,21 @@ export default function SettingsPage() {
                             </p>
                           )}
                         </div>
+                        {item.downloadAvailable && (
+                          <button
+                            type="button"
+                            onClick={() => handleVerifyStoredBackup(item)}
+                            disabled={verifyingStoredBackupId === item.id}
+                            className="inline-flex items-center gap-1 rounded-md border border-emerald-200 px-2.5 py-1.5 text-xs font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-900/60 dark:text-emerald-300 dark:hover:bg-emerald-950/30"
+                          >
+                            {verifyingStoredBackupId === item.id ? (
+                              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <FileCheck2 className="h-3.5 w-3.5" />
+                            )}
+                            {t("Verify")}
+                          </button>
+                        )}
                         {item.downloadAvailable && (
                           <button
                             type="button"

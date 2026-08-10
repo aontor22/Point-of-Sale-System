@@ -116,3 +116,41 @@ This update reuses:
 - `AuditLog` for backup history and Cloudinary metadata.
 
 No database migration is required.
+
+## Recovery verification
+
+A successful upload is not treated as proof that the stored file can be recovered later. Phase 16C adds read-back verification.
+
+Check readiness without downloading stored files:
+
+```bash
+npm run backup:recovery:check
+```
+
+Read back and verify the latest stored backup for each active company:
+
+```bash
+npm run backup:recovery:verify
+```
+
+For one company:
+
+```bash
+npm run backup:recovery:verify -- --company-id=<COMPANY_ID>
+```
+
+The verifier records the result in the existing scheduled-backup `AuditLog.metadata.verification` object. No Prisma migration is required.
+
+Optional verification timeout:
+
+```env
+BACKUP_VERIFY_TIMEOUT_MS=30000
+```
+
+For production release gating, run:
+
+```bash
+npm run release:ready
+```
+
+This combines backend preflight, migration status and backup recovery readiness. A release should not proceed while an active company's recovery state is `critical` or `not-configured`.

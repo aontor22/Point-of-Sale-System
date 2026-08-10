@@ -19,7 +19,8 @@
     "e2e:install": "npm install --no-save --package-lock=false @playwright/test@1.55.0 && playwright install chromium",
     "test:e2e": "playwright test --project=public-chromium --project=chromium",
     "test:e2e:public": "playwright test tests/e2e/public-smoke.spec.js --project=public-chromium",
-    "test:e2e:routes": "playwright test tests/e2e/route-smoke.spec.js --project=chromium"
+    "test:e2e:routes": "playwright test tests/e2e/route-smoke.spec.js --project=chromium",
+    "release:ready": "npm run release:verify && npm --prefix backend run release:ready"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

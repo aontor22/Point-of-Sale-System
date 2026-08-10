@@ -38,3 +38,18 @@ HEALTH_CHECK_TIMEOUT_MS=5000
 ## Expected responses
 
 A ready service returns HTTP `200` with `data.status` set to `ready`. A database timeout, database connection failure or missing required Cloudinary configuration returns HTTP `503` with `data.status` set to `not-ready`.
+
+## Backup recovery readiness is a separate operational check
+
+`/api/health/ready` intentionally checks service dependencies required to receive traffic. It does not fail the web service only because a scheduled backup is due or unverified.
+
+Backup disaster-recovery readiness is checked separately with:
+
+```bash
+cd backend
+npm run backup:recovery:check
+npm run backup:recovery:verify
+npm run release:ready
+```
+
+Authorized users can also view company-specific recovery readiness in **Settings → System Settings → Backup Settings**. This separation prevents a stale backup from causing an application availability outage while still allowing release automation to block a production release until recovery readiness is restored.
