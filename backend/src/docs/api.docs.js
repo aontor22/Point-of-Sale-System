@@ -3971,6 +3971,106 @@ const apiDocs = {
         }
       }
     },
+    "/backup/recovery-status": {
+      "get": {
+        "tags": [
+          "Backup & Restore"
+        ],
+        "summary": "Get company backup recovery readiness",
+        "description": "Requires settings.update. Reports whether scheduled backup is enabled, whether the latest stored backup is current, and whether it has passed server-side read-back verification. Super Admin may supply companyId; normal users are limited to their own company.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "companyId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Target company for Super Admin. Normal users may only use their own company."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recovery readiness fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.update"
+          },
+          "404": {
+            "description": "Company not found"
+          }
+        }
+      }
+    },
+    "/backup/history/{backupId}/verify": {
+      "post": {
+        "tags": [
+          "Backup & Restore"
+        ],
+        "summary": "Read back and verify a stored scheduled backup",
+        "description": "Requires settings.update. Downloads the authenticated stored JSON backup server-side, enforces size and timeout limits, validates backup format/company/checksum/record counts/password exclusion, compares the scheduler audit checksum, and records the verification result in AuditLog metadata. No business data is restored or changed.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "backupId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "companyId",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional company scope for Super Admin."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stored backup verification completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Backup ID or company scope is missing"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires settings.update"
+          },
+          "404": {
+            "description": "Stored scheduled backup not found"
+          },
+          "413": {
+            "description": "Stored backup exceeds verification size limit"
+          },
+          "502": {
+            "description": "Stored backup could not be downloaded for verification"
+          },
+          "504": {
+            "description": "Stored backup read-back verification timed out"
+          }
+        }
+      }
+    },
     "/backup/history/{backupId}/download": {
       "get": {
         "tags": [
