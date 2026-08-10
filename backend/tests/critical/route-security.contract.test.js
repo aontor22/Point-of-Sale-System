@@ -79,7 +79,7 @@ test("company backup APIs require settings.update", () => {
     (operation) => operation.relativeFile === "backup/backup.routes.js"
   );
 
-  assert.equal(operations.length, 5);
+  assert.equal(operations.length, 7);
   for (const operation of operations) {
     assert.match(operation.args, /permission\(["']settings\.update["']\)/);
   }

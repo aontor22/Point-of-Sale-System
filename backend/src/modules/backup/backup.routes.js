@@ -9,6 +9,10 @@ const {
   previewBackupRestore,
   exportCompanyBackup,
 } = require("./backup.controller");
+const {
+  getRecoveryStatus,
+  verifyStoredBackup,
+} = require("./backup.recovery.controller");
 
 const router = express.Router();
 
@@ -37,6 +41,13 @@ const backupUpload = multer({
 
 router.get("/companies", auth, permission("settings.update"), getBackupCompanies);
 router.get("/history", auth, permission("settings.update"), getBackupHistory);
+router.get("/recovery-status", auth, permission("settings.update"), getRecoveryStatus);
+router.post(
+  "/history/:backupId/verify",
+  auth,
+  permission("settings.update"),
+  verifyStoredBackup
+);
 router.get(
   "/history/:backupId/download",
   auth,

@@ -23,7 +23,10 @@
     "backup:scheduled": "node scripts/run-scheduled-backups.js",
     "payments:remind": "node scripts/run-payment-reminders.js",
     "subscriptions:reconcile": "node scripts/reconcile-subscriptions.js",
-    "verify:migrations": "prisma migrate status"
+    "verify:migrations": "prisma migrate status",
+    "backup:recovery:check": "node scripts/check-backup-recovery.js",
+    "backup:recovery:verify": "node scripts/check-backup-recovery.js --verify-latest",
+    "release:ready": "npm run preflight && npm run verify:migrations && node scripts/check-backup-recovery.js --require-ready"
   },
   "keywords": [],
   "author": "",

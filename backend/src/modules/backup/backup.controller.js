@@ -214,6 +214,89 @@ const hasPasswordFields = (backup = {}) => {
   );
 };
 
+const validateBackupPayload = ({
+  backup = {},
+  expectedCompanyId = "",
+  allowAnyCompany = false,
+} = {}) => {
+  const formatValid = backup?.format === "zensoft-pos-company-backup";
+  const version = Number(backup?.version || 0);
+  const versionSupported = [1, 2].includes(version);
+  const hasData = Boolean(backup?.data && typeof backup.data === "object");
+  const targetCompany = getBackupTargetCompany(backup);
+  const companyMatch =
+    allowAnyCompany ||
+    !expectedCompanyId ||
+    (targetCompany.id && targetCompany.id === expectedCompanyId);
+
+  const expectedChecksum = String(backup?.integrity?.sha256 || "").trim().toLowerCase();
+  const actualChecksum = hasData ? createDataChecksum(backup.data) : "";
+  const checksumStatus = !expectedChecksum
+    ? "missing"
+    : expectedChecksum === actualChecksum
+      ? "valid"
+      : "invalid";
+
+  const actualRecordCounts = getActualRecordCounts(backup?.data || {});
+  const declaredRecordCounts = backup?.recordCounts || {};
+  const recordCountMismatches = getRecordCountMismatches(
+    declaredRecordCounts,
+    actualRecordCounts
+  );
+  const passwordFieldsFound = hasPasswordFields(backup);
+  const warnings = [];
+
+  if (!formatValid) warnings.push("Unsupported backup format");
+  if (!versionSupported) warnings.push(`Unsupported backup version: ${version || "unknown"}`);
+  if (!hasData) warnings.push("Backup data section is missing");
+  if (!targetCompany.id) warnings.push("Target company ID is missing");
+  if (!companyMatch) warnings.push("This backup belongs to a different company");
+  if (checksumStatus === "missing") warnings.push("Integrity checksum is missing; create a fresh backup before restoring");
+  if (checksumStatus === "invalid") warnings.push("Integrity checksum does not match; the file may be changed or damaged");
+  if (recordCountMismatches.length) warnings.push("Declared record counts do not match the backup data");
+  if (passwordFieldsFound) warnings.push("Unexpected password fields were found in the backup");
+
+  const canRestore =
+    formatValid &&
+    versionSupported &&
+    hasData &&
+    Boolean(targetCompany.id) &&
+    companyMatch &&
+    checksumStatus === "valid" &&
+    recordCountMismatches.length === 0 &&
+    !passwordFieldsFound;
+
+  return {
+    canRestore,
+    format: backup?.format || "",
+    version,
+    exportedAt: backup?.exportedAt || null,
+    exportedBy: backup?.exportedBy || null,
+    targetCompany,
+    integrity: {
+      algorithm: backup?.integrity?.algorithm || "SHA-256",
+      status: checksumStatus,
+      expectedChecksum,
+      actualChecksum,
+    },
+    security: {
+      userPasswordsExcluded: backup?.security?.userPasswordsExcluded === true,
+      sensitiveSettingsRedacted: backup?.security?.sensitiveSettingsRedacted === true,
+      passwordFieldsFound,
+    },
+    recordCounts: {
+      declared: declaredRecordCounts,
+      actual: actualRecordCounts,
+      mismatches: recordCountMismatches,
+      total: Object.values(actualRecordCounts).reduce(
+        (sum, value) => sum + Number(value || 0),
+        0
+      ),
+    },
+    warnings,
+  };
+};
+
 const previewBackupRestore = async (req, res, next) => {
   try {
     if (!req.file?.buffer) {
@@ -234,92 +317,23 @@ const previewBackupRestore = async (req, res, next) => {
       });
     }
 
-    const formatValid = backup?.format === "zensoft-pos-company-backup";
-    const version = Number(backup?.version || 0);
-    const versionSupported = [1, 2].includes(version);
-    const hasData = Boolean(backup?.data && typeof backup.data === "object");
-    const targetCompany = getBackupTargetCompany(backup);
-    const superAdmin = isSuperAdminUser(req.user);
-    const companyMatch =
-      superAdmin ||
-      !req.user?.companyId ||
-      (targetCompany.id && targetCompany.id === req.user.companyId);
-
-    const expectedChecksum = String(backup?.integrity?.sha256 || "").trim().toLowerCase();
-    const actualChecksum = hasData ? createDataChecksum(backup.data) : "";
-    const checksumStatus = !expectedChecksum
-      ? "missing"
-      : expectedChecksum === actualChecksum
-        ? "valid"
-        : "invalid";
-
-    const actualRecordCounts = getActualRecordCounts(backup?.data || {});
-    const declaredRecordCounts = backup?.recordCounts || {};
-    const recordCountMismatches = getRecordCountMismatches(
-      declaredRecordCounts,
-      actualRecordCounts
-    );
-    const passwordFieldsFound = hasPasswordFields(backup);
-
-    const warnings = [];
-
-    if (!formatValid) warnings.push("Unsupported backup format");
-    if (!versionSupported) warnings.push(`Unsupported backup version: ${version || "unknown"}`);
-    if (!hasData) warnings.push("Backup data section is missing");
-    if (!targetCompany.id) warnings.push("Target company ID is missing");
-    if (!companyMatch) warnings.push("This backup belongs to a different company");
-    if (checksumStatus === "missing") warnings.push("Integrity checksum is missing; create a fresh backup before restoring");
-    if (checksumStatus === "invalid") warnings.push("Integrity checksum does not match; the file may be changed or damaged");
-    if (recordCountMismatches.length) warnings.push("Declared record counts do not match the backup data");
-    if (passwordFieldsFound) warnings.push("Unexpected password fields were found in the backup");
-
-    const canRestore =
-      formatValid &&
-      versionSupported &&
-      hasData &&
-      Boolean(targetCompany.id) &&
-      companyMatch &&
-      checksumStatus === "valid" &&
-      recordCountMismatches.length === 0 &&
-      !passwordFieldsFound;
+    const validation = validateBackupPayload({
+      backup,
+      expectedCompanyId: req.user?.companyId || "",
+      allowAnyCompany: isSuperAdminUser(req.user) || !req.user?.companyId,
+    });
 
     return res.status(200).json({
       success: true,
-      message: canRestore
+      message: validation.canRestore
         ? "Backup passed restore compatibility checks"
         : "Backup preview completed with warnings",
       data: {
-        canRestore,
+        ...validation,
         file: {
           name: req.file.originalname,
           sizeBytes: req.file.size,
         },
-        format: backup?.format || "",
-        version,
-        exportedAt: backup?.exportedAt || null,
-        exportedBy: backup?.exportedBy || null,
-        targetCompany,
-        integrity: {
-          algorithm: backup?.integrity?.algorithm || "SHA-256",
-          status: checksumStatus,
-          expectedChecksum,
-          actualChecksum,
-        },
-        security: {
-          userPasswordsExcluded: backup?.security?.userPasswordsExcluded === true,
-          sensitiveSettingsRedacted: backup?.security?.sensitiveSettingsRedacted === true,
-          passwordFieldsFound,
-        },
-        recordCounts: {
-          declared: declaredRecordCounts,
-          actual: actualRecordCounts,
-          mismatches: recordCountMismatches,
-          total: Object.values(actualRecordCounts).reduce(
-            (sum, value) => sum + Number(value || 0),
-            0
-          ),
-        },
-        warnings,
       },
     });
   } catch (error) {
@@ -932,9 +946,10 @@ const exportCompanyBackup = async (req, res, next) => {
 };
 
 module.exports = {
+  exportCompanyBackup,
   getBackupCompanies,
   getBackupHistory,
   getStoredBackupDownload,
   previewBackupRestore,
-  exportCompanyBackup,
+  validateBackupPayload,
 };
