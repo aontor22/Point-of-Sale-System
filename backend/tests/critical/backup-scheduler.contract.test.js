@@ -128,11 +128,11 @@ test("backup settings are grouped by company and autoBackup values are parsed sa
   ]);
 
   assert.deepEqual(grouped.get("a"), {
-    autoBackup: "true",
+    autoBackup: true,
     backupFrequency: "Weekly",
   });
   assert.deepEqual(grouped.get("b"), {
-    autoBackup: "false",
+    autoBackup: false,
   });
   assert.equal(toBoolean("enabled"), true);
   assert.equal(toBoolean("false"), false);
