@@ -1,0 +1,103 @@
+name: POS Post-Deployment Verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      frontend_url:
+        description: Deployed frontend URL to verify
+        required: true
+        default: https://point-of-sale-system-hazel.vercel.app
+      backend_url:
+        description: Deployed backend base URL (with or without /api)
+        required: true
+
+concurrency:
+  group: pos-post-deploy-verification
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Production health and read-only UAT
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+
+    env:
+      CI: true
+      POST_DEPLOY_FRONTEND_URL: ${{ inputs.frontend_url }}
+      POST_DEPLOY_BACKEND_URL: ${{ inputs.backend_url }}
+      E2E_BASE_URL: ${{ inputs.frontend_url }}
+      E2E_SUPERADMIN_EMAIL: ${{ secrets.E2E_SUPERADMIN_EMAIL }}
+      E2E_SUPERADMIN_PASSWORD: ${{ secrets.E2E_SUPERADMIN_PASSWORD }}
+      E2E_MUTATIONS: "0"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Validate required UAT credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in E2E_SUPERADMIN_EMAIL E2E_SUPERADMIN_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              missing+=("$name")
+            fi
+          done
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Missing required production UAT secret(s): %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Verify deployed endpoints
+        run: npm run verify:post-deploy
+
+      - name: Verify E2E route catalog
+        run: npm run check:e2e-routes
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run read-only production UAT
+        run: npm run test:e2e
+
+      - name: Upload Playwright report and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: post-deploy-playwright-report
+          path: |
+            playwright-report/
+            test-results/e2e/
+          retention-days: 14
+
+      - name: Record successful verification
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo '## Post-deployment production verification passed'
+            echo
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Frontend: \`${{ inputs.frontend_url }}\`"
+            echo "- Backend: \`${{ inputs.backend_url }}\`"
+            echo '- Backend liveness/readiness: passed'
+            echo '- Protected route catalog: passed'
+            echo '- Read-only Playwright UAT: passed'
+            echo '- Mutation UAT: disabled'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -129,6 +129,16 @@ Before release, record:
 
 Application code can be rolled back to the previous known-good commit. Database schema rollback must not be improvised with destructive SQL; use a tested forward-fix or provider-approved database restore strategy appropriate to the incident.
 
+### Post-deployment production verification
+
+After both services are deployed, Phase 16E provides a protected read-only verification workflow:
+
+```text
+Actions → POS Post-Deployment Verification → Run workflow
+```
+
+Provide the deployed frontend and backend URLs. The workflow checks backend liveness/readiness, frontend reachability, the E2E route catalog and the existing read-only Playwright production UAT. Mutation UAT is forced off. See `PHASE_16E_POST_DEPLOY_VERIFICATION.md`.
+
 ## 10. Release completion
 
 - [ ] Backend health remains ready after warm-up.
