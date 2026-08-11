@@ -38,3 +38,7 @@ E2E_MUTATIONS=1 npm run test:e2e
 ```
 
 The browser suite fails on render crashes, 5xx API responses, unexpected console/page errors, authentication redirects, subscription redirects for Super Admin, and access-denied pages. Every registered protected page in `App.jsx` is represented by the route catalog and checked by `npm run check:project`.
+
+## Phase 16E post-deployment gate
+
+The manual `POS Post-Deployment Verification` GitHub Actions workflow runs the same production browser suite after checking backend liveness/readiness and frontend reachability. It forces `E2E_MUTATIONS=0`, so lifecycle mutation coverage remains opt-in and is never part of the production post-deploy gate.
