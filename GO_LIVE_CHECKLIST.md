@@ -49,6 +49,16 @@ npm run release:ready
 
 Do not continue if `release:ready` exits non-zero. Resolve missing, stale or failed backup verification first.
 
+### GitHub production release gate
+
+Phase 16D also provides a manual GitHub Actions gate:
+
+```text
+Actions → POS Production Release Gate → Run workflow
+```
+
+The workflow uses the protected `production` GitHub environment, verifies the latest stored backup by default, and runs the same `npm run release:ready` gate. A green workflow is release approval evidence only; it does not deploy either service. See `PHASE_16D_CI_RELEASE_GATE.md` for required environment secrets and protection settings.
+
 ## 5. Backend deployment
 
 Render configuration:

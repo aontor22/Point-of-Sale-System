@@ -10,7 +10,7 @@ Required for authenticated tests:
 
 The mutation test is skipped unless `E2E_MUTATIONS=1`. Run it only against an approved QA/UAT database because it creates, suspends, reactivates and soft-archives a temporary company.
 
-Install the pinned Playwright runner without modifying the repository lock files:
+Install Chromium after the locked project dependencies are installed with `npm ci`:
 
 ```bash
 npm run e2e:install

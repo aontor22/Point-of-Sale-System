@@ -46,9 +46,6 @@ jobs:
       - name: Install project dependencies
         run: npm ci
 
-      - name: Install pinned Playwright runner without changing lock files
-        run: npm install --no-save --package-lock=false @playwright/test@1.55.0
-
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
