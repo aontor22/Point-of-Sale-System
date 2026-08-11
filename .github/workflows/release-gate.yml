@@ -1,0 +1,110 @@
+name: POS Production Release Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      verify_stored_backup:
+        description: Read back and verify the latest stored backup before gating release
+        required: true
+        type: boolean
+        default: true
+
+concurrency:
+  group: pos-production-release-gate
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    name: Production release readiness
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production
+
+    env:
+      CI: true
+      NODE_ENV: production
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
+      CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+      CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+      CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+      CLOUDINARY_REQUIRED: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+
+      - name: Validate required production secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in \
+            DATABASE_URL \
+            JWT_SECRET \
+            FRONTEND_URL \
+            CLOUDINARY_CLOUD_NAME \
+            CLOUDINARY_API_KEY \
+            CLOUDINARY_API_SECRET
+          do
+            if [ -z "${!name:-}" ]; then
+              missing+=("$name")
+            fi
+          done
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Missing required production secret(s): %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Validate Prisma schema
+        working-directory: backend
+        run: npx prisma validate
+
+      - name: Generate Prisma client
+        working-directory: backend
+        run: npx prisma generate
+
+      - name: Verify latest stored backups
+        if: ${{ inputs.verify_stored_backup }}
+        working-directory: backend
+        run: npm run backup:recovery:verify
+
+      - name: Run production release gate
+        run: npm run release:ready
+
+      - name: Record successful gate
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo '## Production release gate passed'
+            echo
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Fresh stored-backup verification requested: \`${{ inputs.verify_stored_backup }}\`"
+            echo '- Full release verification: passed'
+            echo '- Production migration status: passed'
+            echo '- Backup recovery readiness: passed'
+            echo
+            echo 'This workflow validates release readiness only. It does not deploy frontend or backend services.'
+          } >> "$GITHUB_STEP_SUMMARY"
