@@ -63,22 +63,49 @@ Force an enabled company even if it is not yet due:
 npm run backup:scheduled -- --company-id=<COMPANY_ID> --force
 ```
 
-## Render Cron Job
+## Production scheduler options
 
-Create a separate Render Cron Job using the same repository branch and environment variables as the backend.
+### GitHub Actions — hosting-independent option
 
-Recommended configuration:
+Phase 16G provides the repository workflow:
 
 ```text
-Branch: zensoft-pos-backend
+Actions → POS Production Backup Automation
+GitHub environment: production-backup
+```
+
+The workflow runs hourly and executes the existing scheduler. The application-level Hourly/Daily/Weekly/Monthly setting remains authoritative, so companies that are not due are skipped. A manual run can force a fresh enabled-company backup, then performs stored read-back verification and recovery-readiness enforcement.
+
+Required `production-backup` environment secrets:
+
+```text
+DATABASE_URL
+CLOUDINARY_CLOUD_NAME
+CLOUDINARY_API_KEY
+CLOUDINARY_API_SECRET
+```
+
+Optional environment variable when production does not use the default storage prefix:
+
+```text
+CLOUDINARY_FOLDER_PREFIX=zensoft-pos
+```
+
+This option does not depend on a web-service shell or provider cron feature. Scheduled GitHub workflows execute from the repository default branch, so keep the workflow merged there.
+
+### Provider cron job — optional alternative
+
+If the hosting plan provides a cron service, configure one runner using the same repository branch and environment variables as the backend. A typical command is:
+
+```text
 Root Directory: backend
-Schedule: 0 * * * *
+Schedule: hourly
 Command: npm run backup:scheduled
 ```
 
-Run the Cron Job hourly. The script itself checks each company's saved frequency and skips companies that are not due.
+The script itself checks each company's saved frequency and skips companies that are not due.
 
-Do not run multiple scheduled-backup jobs with overlapping schedules.
+Do not run the GitHub production backup workflow and a provider cron runner at the same time. Keep only one scheduled-backup runner active to avoid overlapping duplicate jobs.
 
 ## UI setup
 

@@ -100,6 +100,19 @@ A failed workflow is an operational signal, not an instruction to perform an aut
 
 Do not automate destructive remediation from this workflow.
 
+## Fresh-backup remediation on free/minimal hosting
+
+Phase 16F intentionally remains monitoring-only. When it reports a stale or unverified stored backup, use the separate Phase 16G writer workflow:
+
+```text
+GitHub environment: production-backup
+Actions → POS Production Backup Automation → Run workflow
+```
+
+A manual Phase 16G run can create a fresh enabled-company backup, read the stored asset back, and enforce recovery readiness without adding backup-writing credentials to the `production-monitoring` job. After Phase 16G passes, re-run the failed monitoring job or wait for the next scheduled monitor.
+
+See `PHASE_16G_GITHUB_PRODUCTION_BACKUP_AUTOMATION.md`.
+
 ## Completion criteria
 
 Phase 16F is complete when:
