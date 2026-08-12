@@ -139,7 +139,26 @@ Actions → POS Post-Deployment Verification → Run workflow
 
 Provide the deployed frontend and backend URLs. The workflow checks backend liveness/readiness, frontend reachability, the E2E route catalog and the existing read-only Playwright production UAT. Mutation UAT is forced off. See `PHASE_16E_POST_DEPLOY_VERIFICATION.md`.
 
-## 10. Release completion
+## 10. Ongoing production monitoring
+
+After go-live, configure the Phase 16F scheduled monitor:
+
+```text
+GitHub environment: production-monitoring
+Actions → POS Production Operations Monitor
+```
+
+Required environment values:
+
+```text
+PRODUCTION_FRONTEND_URL
+PRODUCTION_BACKEND_URL
+DATABASE_URL (secret)
+```
+
+The monitor checks deployed endpoint health hourly and backup recovery readiness daily. It is monitoring-only: no deployment, migration, stored-file verification, restore or business-data mutation is performed. The `production-monitoring` environment should not require manual reviewers, otherwise scheduled runs will wait for approval. See `PHASE_16F_PRODUCTION_OPERATIONS_MONITORING.md`.
+
+## 11. Release completion
 
 - [ ] Backend health remains ready after warm-up.
 - [ ] Frontend deployment is healthy.

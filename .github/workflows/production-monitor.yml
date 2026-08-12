@@ -1,0 +1,147 @@
+name: POS Production Operations Monitor
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+    - cron: "37 2 * * *"
+  workflow_dispatch:
+    inputs:
+      frontend_url:
+        description: Optional frontend URL override; otherwise uses PRODUCTION_FRONTEND_URL
+        required: false
+        type: string
+      backend_url:
+        description: Optional backend URL override; otherwise uses PRODUCTION_BACKEND_URL
+        required: false
+        type: string
+      run_recovery_check:
+        description: Also enforce backup recovery readiness
+        required: true
+        type: boolean
+        default: true
+
+concurrency:
+  group: pos-production-operations-monitor
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: Production endpoint health
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production-monitoring
+
+    env:
+      CI: true
+      POST_DEPLOY_FRONTEND_URL: ${{ inputs.frontend_url || vars.PRODUCTION_FRONTEND_URL }}
+      POST_DEPLOY_BACKEND_URL: ${{ inputs.backend_url || vars.PRODUCTION_BACKEND_URL }}
+      POST_DEPLOY_RETRIES: "4"
+      POST_DEPLOY_RETRY_DELAY_MS: "5000"
+      POST_DEPLOY_REQUEST_TIMEOUT_MS: "15000"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Validate monitoring URLs
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in POST_DEPLOY_FRONTEND_URL POST_DEPLOY_BACKEND_URL; do
+            if [ -z "${!name:-}" ]; then
+              missing+=("$name")
+            fi
+          done
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Missing production monitoring value(s): %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Check production liveness readiness and frontend reachability
+        run: npm run verify:production-health
+
+      - name: Record endpoint health
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo '## Production endpoint health passed'
+            echo
+            echo "- Checked at (UTC): \`$(date -u +'%Y-%m-%dT%H:%M:%SZ')\`"
+            echo '- Backend liveness: passed'
+            echo '- Backend readiness: passed'
+            echo '- Frontend reachability: passed'
+            echo '- No deployment or data mutation was performed.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  recovery-readiness:
+    name: Daily backup recovery readiness
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '37 2 * * *') || (github.event_name == 'workflow_dispatch' && inputs.run_recovery_check) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-monitoring
+
+    env:
+      CI: true
+      NODE_ENV: production
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Validate read-only recovery monitoring secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo 'Missing DATABASE_URL in the production-monitoring environment.' >&2
+            exit 1
+          fi
+
+      - name: Install locked backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Generate Prisma client
+        working-directory: backend
+        run: npm run prisma:generate
+
+      - name: Enforce backup recovery readiness without stored-file mutation
+        working-directory: backend
+        run: npm run backup:recovery:check -- --require-ready
+
+      - name: Record recovery readiness
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo '## Backup recovery readiness passed'
+            echo
+            echo "- Checked at (UTC): \`$(date -u +'%Y-%m-%dT%H:%M:%SZ')\`"
+            echo '- Active-company recovery readiness: passed'
+            echo '- Stored backup read-back verification was not executed by this scheduled monitor.'
+            echo '- No deployment, migration, backup creation, restore, or business-data mutation was performed.'
+          } >> "$GITHUB_STEP_SUMMARY"

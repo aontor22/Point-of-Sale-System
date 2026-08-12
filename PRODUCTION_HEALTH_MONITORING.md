@@ -53,3 +53,28 @@ npm run release:ready
 ```
 
 Authorized users can also view company-specific recovery readiness in **Settings → System Settings → Backup Settings**. This separation prevents a stale backup from causing an application availability outage while still allowing release automation to block a production release until recovery readiness is restored.
+
+## Phase 16F scheduled production operations monitor
+
+Phase 16F adds an ongoing GitHub Actions monitor after the one-time Phase 16E post-deployment verification:
+
+```text
+Actions → POS Production Operations Monitor
+```
+
+The workflow uses the dedicated `production-monitoring` GitHub environment. It checks backend liveness/readiness and frontend reachability hourly, and enforces backup recovery readiness daily without running stored-file verification or mutating production data.
+
+Configure:
+
+```text
+Environment variables:
+  PRODUCTION_FRONTEND_URL
+  PRODUCTION_BACKEND_URL
+
+Environment secret:
+  DATABASE_URL
+```
+
+Scheduled monitoring should not require a human approval on every run, so the `production-monitoring` environment should not use required reviewers. Keep it restricted to trusted production branches and use a read-only database role for the recovery-readiness checker when available.
+
+See `PHASE_16F_PRODUCTION_OPERATIONS_MONITORING.md` for schedule, safety boundaries and failure handling.
