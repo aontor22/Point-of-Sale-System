@@ -102,20 +102,27 @@ Deploy the `main` branch only after backend readiness is healthy. Confirm direct
 
 ## 8. Scheduled jobs
 
-Confirm only one instance of each required job is active:
+For production backup scheduling, Phase 16G provides the hosting-independent GitHub Actions runner:
 
 ```text
-Hourly backup scheduler:      npm run backup:scheduled
-Hourly subscription reconcile: npm run subscriptions:reconcile
+GitHub environment: production-backup
+Actions → POS Production Backup Automation
 ```
 
-A separate daily or pre-release recovery verification may run:
+Required environment secrets:
 
 ```text
-npm run backup:recovery:verify
+DATABASE_URL
+CLOUDINARY_CLOUD_NAME
+CLOUDINARY_API_KEY
+CLOUDINARY_API_SECRET
 ```
 
-Avoid overlapping duplicate jobs for the same purpose.
+The workflow triggers hourly but `npm run backup:scheduled` still follows each company's saved Hourly/Daily/Weekly/Monthly frequency and skips companies that are not due. Manual runs default to a forced fresh enabled-company backup and then run stored read-back verification plus recovery-readiness enforcement.
+
+If another hosting/provider scheduler is configured for `npm run backup:scheduled`, disable one of the two schedulers. Never run duplicate overlapping production backup runners.
+
+Other application jobs, such as subscription reconciliation, remain separate and should have only one active scheduler instance.
 
 ## 9. Rollback readiness
 
@@ -157,6 +164,15 @@ DATABASE_URL (secret)
 ```
 
 The monitor checks deployed endpoint health hourly and backup recovery readiness daily. It is monitoring-only: no deployment, migration, stored-file verification, restore or business-data mutation is performed. The `production-monitoring` environment should not require manual reviewers, otherwise scheduled runs will wait for approval. See `PHASE_16F_PRODUCTION_OPERATIONS_MONITORING.md`.
+
+When recovery readiness fails because the latest backup is stale or unverified, use Phase 16G instead of trying to run a shell on the production web service:
+
+```text
+GitHub environment: production-backup
+Actions → POS Production Backup Automation → Run workflow
+```
+
+Leave `force_backup` enabled for an explicit fresh-backup remediation. The workflow creates the backup, verifies the stored file, and enforces recovery readiness. See `PHASE_16G_GITHUB_PRODUCTION_BACKUP_AUTOMATION.md`.
 
 ## 11. Release completion
 

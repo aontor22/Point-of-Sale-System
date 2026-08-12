@@ -1,0 +1,117 @@
+name: POS Production Backup Automation
+
+on:
+  schedule:
+    # Run hourly so the application-level Hourly/Daily/Weekly/Monthly setting
+    # remains the source of truth. The backup runner skips companies not due.
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_backup:
+        description: Create a fresh backup for every enabled company even when not yet due
+        required: true
+        type: boolean
+        default: true
+
+concurrency:
+  group: pos-production-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Create verify and enforce production backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production-backup
+
+    env:
+      CI: true
+      NODE_ENV: production
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+      CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+      CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+      CLOUDINARY_FOLDER_PREFIX: ${{ vars.CLOUDINARY_FOLDER_PREFIX || 'zensoft-pos' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Validate production backup secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in \
+            DATABASE_URL \
+            CLOUDINARY_CLOUD_NAME \
+            CLOUDINARY_API_KEY \
+            CLOUDINARY_API_SECRET
+          do
+            if [ -z "${!name:-}" ]; then
+              missing+=("$name")
+            fi
+          done
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Missing required production backup secret(s): %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+
+      - name: Install locked backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Generate Prisma client
+        working-directory: backend
+        run: npm run prisma:generate
+
+      - name: Run production backup scheduler
+        working-directory: backend
+        shell: bash
+        env:
+          FORCE_BACKUP: ${{ github.event_name == 'workflow_dispatch' && inputs.force_backup || false }}
+        run: |
+          set -euo pipefail
+          if [ "$FORCE_BACKUP" = "true" ]; then
+            echo 'Manual run requested a fresh backup for every enabled company.'
+            npm run backup:scheduled -- --force
+          else
+            echo 'Scheduled run will back up only companies that are due.'
+            npm run backup:scheduled
+          fi
+
+      - name: Read back and verify latest stored backups
+        working-directory: backend
+        run: npm run backup:recovery:verify
+
+      - name: Enforce recovery readiness
+        working-directory: backend
+        run: npm run backup:recovery:check -- --require-ready
+
+      - name: Record successful backup cycle
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo '## Production backup cycle passed'
+            echo
+            echo "- Completed at (UTC): \`$(date -u +'%Y-%m-%dT%H:%M:%SZ')\`"
+            echo "- Trigger: \`${GITHUB_EVENT_NAME}\`"
+            echo "- Manual force requested: \`${{ github.event_name == 'workflow_dispatch' && inputs.force_backup || false }}\`"
+            echo '- Scheduled backup runner: passed'
+            echo '- Latest stored-backup read-back verification: passed'
+            echo '- Recovery readiness: passed'
+            echo '- No deployment, migration, restore, or application business-data mutation was performed.'
+            echo '- Existing configured backup-retention cleanup may remove expired stored backup assets.'
+          } >> "$GITHUB_STEP_SUMMARY"
