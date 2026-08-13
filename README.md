@@ -667,18 +667,27 @@ git push origin zensoft-pos-backend
 
 Do not copy uncommitted backend changes onto main before switching branches. Stash or commit the intended files, switch to zensoft-pos-backend, then apply and verify them there.
 
-### Scheduled backup Cron Job
+### Production scheduled jobs with GitHub Actions
 
-Create a separate Render Cron Job:
+Free Render web services do not need to provide shell or cron access for the covered production jobs. Keep the workflows on the repository default branch and configure their dedicated GitHub environments.
+
+Production backup automation:
 
 ~~~text
-Branch: zensoft-pos-backend
-Root Directory: backend
-Schedule: 0 * * * *
-Command: npm run backup:scheduled
+Workflow: POS Production Backup Automation
+Environment: production-backup
+Required secrets: DATABASE_URL, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
 ~~~
 
-Use the same database and Cloudinary environment variables as the backend. Do not run overlapping backup jobs.
+Subscription lifecycle reconciliation:
+
+~~~text
+Workflow: POS Production Subscription Reconciliation
+Environment: production-subscriptions
+Required secret: DATABASE_URL
+~~~
+
+The backup workflow triggers hourly but follows each company's saved Hourly/Daily/Weekly/Monthly backup frequency. The subscription workflow runs hourly and invokes the existing lifecycle reconciler. Do not configure duplicate external schedulers for either command.
 
 ## Production Smoke Test
 
