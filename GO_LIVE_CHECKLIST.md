@@ -137,6 +137,16 @@ DATABASE_URL
 
 The workflow runs hourly at minute 27, refuses non-default-branch production runs, and executes the existing `npm run subscriptions:reconcile` command. It may expire/cancel subscriptions, create `Renewal Due` records, and revoke affected tenant sessions according to the existing lifecycle rules; it never auto-charges or invents a paid renewal. Do not configure a second automatic subscription scheduler. See `PHASE_16H_GITHUB_SUBSCRIPTION_RECONCILIATION.md`.
 
+Overdue invoice payment reminders are automated separately by Phase 16I:
+
+```text
+GitHub environment: production-payment-reminders
+Environment secret: DATABASE_URL
+Actions → POS Production Payment Reminders
+```
+
+The workflow runs once daily at `02:37 UTC` and executes the existing `npm run payments:remind -- --max-companies=100` command. It may create deduplicated in-app warning notifications and send tenant-admin reminder email when that tenant has valid SMTP/recipient settings. It never collects payment or changes invoice balances. Do not configure a second automatic payment-reminder scheduler. See `PHASE_16I_GITHUB_PAYMENT_REMINDER_AUTOMATION.md`.
+
 ## 9. Rollback readiness
 
 Before release, record:
