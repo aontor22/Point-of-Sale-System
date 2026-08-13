@@ -687,7 +687,7 @@ Environment: production-subscriptions
 Required secret: DATABASE_URL
 ~~~
 
-The backup workflow triggers hourly but follows each company's saved Hourly/Daily/Weekly/Monthly backup frequency. The subscription workflow runs hourly and invokes the existing lifecycle reconciler. Do not configure duplicate external schedulers for either command.
+Free-plan mode runs the backup workflow once daily at 02:07 UTC and subscription reconciliation once daily at 02:27 UTC. The backup runner still skips companies that are not due. True hourly backup infrastructure is intentionally not attempted on GitHub-hosted free-plan mode. Do not configure duplicate external schedulers for either command.
 
 Production overdue-payment reminders are scheduled by GitHub Actions as well:
 
@@ -695,10 +695,12 @@ Production overdue-payment reminders are scheduled by GitHub Actions as well:
 Workflow: POS Production Payment Reminders
 Environment: production-payment-reminders
 Secret: DATABASE_URL
-Schedule: daily at 02:37 UTC
+Schedule: daily at 02:47 UTC
 ```
 
 The reminder workflow invokes the existing `npm run payments:remind -- --max-companies=100` runner. It preserves the existing 24-hour in-app deduplication and runs daily so optional tenant-admin email reminders are not repeated hourly. Do not configure a second automatic payment-reminder scheduler. See `PHASE_16I_GITHUB_PAYMENT_REMINDER_AUTOMATION.md`.
+
+GitHub Actions free-plan optimization is documented in `PHASE_16J_GITHUB_FREE_ACTIONS_OPTIMIZATION.md`: endpoint health runs every 6 hours, dependency installation is removed from that health job, existing CI cancellation remains enabled, and manual Playwright artifacts are retained for 3 days.
 
 ## Production Smoke Test
 

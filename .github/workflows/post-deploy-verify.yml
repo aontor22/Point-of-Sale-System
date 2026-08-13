@@ -84,7 +84,7 @@ jobs:
           path: |
             playwright-report/
             test-results/e2e/
-          retention-days: 14
+          retention-days: 3
 
       - name: Record successful verification
         if: success()

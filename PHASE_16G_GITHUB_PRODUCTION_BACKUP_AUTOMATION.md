@@ -6,9 +6,9 @@ Phase 16G provides a hosting-independent production backup runner for environmen
 
 `.github/workflows/production-backup.yml` provides:
 
-- an hourly GitHub Actions trigger;
+- one automatic GitHub Actions backup window per day in free-plan mode;
 - an explicit manual `Run workflow` trigger;
-- due-only scheduled execution for normal hourly runs;
+- due-only scheduled execution for the daily automatic run;
 - an optional forced fresh backup for manual runs, enabled by default;
 - authenticated Cloudinary storage through the existing backup storage module;
 - immediate read-back verification of the latest stored backups;
@@ -16,19 +16,13 @@ Phase 16G provides a hosting-independent production backup runner for environmen
 - concurrency protection so two production backup cycles do not overlap;
 - least-privilege repository permission (`contents: read`).
 
-The hourly GitHub trigger does **not** mean every company receives an hourly backup. The existing application setting remains authoritative:
-
-```text
-Hourly / Daily / Weekly / Monthly
-```
-
-Normal scheduled runs execute:
+Free-plan mode intentionally opens one automatic backup window per day. Normal scheduled runs execute:
 
 ```bash
 npm run backup:scheduled
 ```
 
-The runner checks each enabled company's saved frequency and skips companies that are not due.
+The existing due-state logic still skips companies that are not due. Daily, Weekly and Monthly settings therefore continue to behave naturally. If a company is configured for Hourly, GitHub free-plan mode can only service it at the daily infrastructure window; use a paid/self-hosted scheduler if true hourly recovery points are required.
 
 A manual run defaults to:
 
@@ -79,10 +73,10 @@ The workflow validates only the presence of required secrets; it never prints th
 The workflow uses:
 
 ```text
-7 * * * *
+7 2 * * *
 ```
 
-GitHub cron is UTC. The job runs hourly and lets `backup:scheduled` decide which companies are actually due. This preserves Hourly, Daily, Weekly and Monthly application settings without needing four separate infrastructure schedules.
+GitHub cron is UTC. The automatic backup window runs once per day at 02:07 UTC. This is the zero-cost GitHub Actions profile; manual forced backups remain available at any time. The runner still skips companies that are not due.
 
 Scheduled workflows run from the repository's default branch. Keep the production backup workflow present on that branch after merging the backend work.
 

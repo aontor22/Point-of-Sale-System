@@ -12,7 +12,7 @@ npm run subscriptions:reconcile
 
 `.github/workflows/production-subscription-reconcile.yml` provides:
 
-- an hourly GitHub Actions schedule at minute 27;
+- one daily GitHub Actions schedule at 02:27 UTC in free-plan mode;
 - a manual `Run workflow` trigger;
 - concurrency protection so two reconciliation cycles do not overlap;
 - a trusted-default-branch guard for both scheduled and manual production runs;
@@ -62,10 +62,10 @@ No Cloudinary or frontend URL secret is required for subscription reconciliation
 The workflow uses:
 
 ```text
-27 * * * *
+27 2 * * *
 ```
 
-GitHub cron is UTC. An hourly lifecycle pass limits expiry/grace enforcement delay while keeping the job lightweight. Scheduled workflows execute from the repository default branch.
+GitHub cron is UTC. Free-plan mode performs one lifecycle reconciliation per day at 02:27 UTC. This can delay an expiry/grace transition by less than one day compared with an hourly runner, while dramatically reducing hosted-runner minutes. Scheduled workflows execute from the repository default branch.
 
 ## Manual verification
 

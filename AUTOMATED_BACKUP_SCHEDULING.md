@@ -74,7 +74,7 @@ Actions → POS Production Backup Automation
 GitHub environment: production-backup
 ```
 
-The workflow runs hourly and executes the existing scheduler. The application-level Hourly/Daily/Weekly/Monthly setting remains authoritative, so companies that are not due are skipped. A manual run can force a fresh enabled-company backup, then performs stored read-back verification and recovery-readiness enforcement.
+In the GitHub free-plan profile the workflow opens one automatic backup window per day at 02:07 UTC and executes the existing scheduler. Companies that are not due are still skipped. Daily/Weekly/Monthly settings remain naturally supported; an Hourly setting is capped by this daily infrastructure window unless a paid/self-hosted scheduler is used. A manual run can force a fresh enabled-company backup, then performs stored read-back verification and recovery-readiness enforcement.
 
 Required `production-backup` environment secrets:
 

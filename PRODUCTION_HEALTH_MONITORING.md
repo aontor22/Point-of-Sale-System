@@ -62,7 +62,7 @@ Phase 16F adds an ongoing GitHub Actions monitor after the one-time Phase 16E po
 Actions → POS Production Operations Monitor
 ```
 
-The workflow uses the dedicated `production-monitoring` GitHub environment. It checks backend liveness/readiness and frontend reachability hourly, and enforces backup recovery readiness daily without running stored-file verification or mutating production data.
+The workflow uses the dedicated `production-monitoring` GitHub environment. In free-plan mode it checks backend liveness/readiness and frontend reachability every 6 hours. Scheduled recovery-readiness duplication is removed because the daily production backup workflow already performs stored read-back verification and readiness enforcement; a manual monitor run can still request the read-only recovery check.
 
 Configure:
 

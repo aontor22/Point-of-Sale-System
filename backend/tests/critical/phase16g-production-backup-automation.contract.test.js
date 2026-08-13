@@ -15,7 +15,7 @@ const checklist = read("GO_LIVE_CHECKLIST.md");
 const phase16f = read("PHASE_16F_PRODUCTION_OPERATIONS_MONITORING.md");
 
 test("Phase 16G schedules a non-overlapping production backup runner and supports manual force", () => {
-  assert.match(workflow, /cron:\s*["']7 \* \* \* \*["']/);
+  assert.match(workflow, /cron:\s*["']7 2 \* \* \*["']/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /force_backup:/);
   assert.match(workflow, /default:\s*true/);
@@ -42,10 +42,11 @@ test("production backup workflow consumes protected database and Cloudinary secr
   assert.doesNotMatch(workflow, /echo\s+[^\n]*(DATABASE_URL|CLOUDINARY_API_SECRET)/);
 });
 
-test("scheduled runs respect saved backup frequency while manual runs can force a fresh backup", () => {
+test("daily free-plan runs respect due-state while manual runs can force a fresh backup", () => {
   assert.match(workflow, /npm run backup:scheduled\s*--\s*--force/);
   assert.match(workflow, /npm run backup:scheduled(?:\s|$)/);
-  assert.match(phase, /saved frequency and skips companies that are not due/i);
+  assert.match(phase, /free-plan/i);
+  assert.match(phase, /skips companies that are not due/i);
   assert.match(phase, /manual run defaults to/i);
 });
 

@@ -14,9 +14,9 @@ const monitoring = read("PRODUCTION_HEALTH_MONITORING.md");
 const checklist = read("GO_LIVE_CHECKLIST.md");
 const rootPackage = JSON.parse(read("package.json"));
 
-test("Phase 16F schedules hourly health and daily recovery monitoring", () => {
-  assert.match(workflow, /cron:\s*["']17 \* \* \* \*["']/);
-  assert.match(workflow, /cron:\s*["']37 2 \* \* \*["']/);
+test("Phase 16F schedules free-plan health monitoring and manual recovery checks", () => {
+  assert.match(workflow, /cron:\s*["']17 3,9,15,21 \* \* \*["']/);
+  assert.doesNotMatch(workflow, /cron:\s*["']37 2 \* \* \*["']/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /environment:\s*production-monitoring/);
   assert.match(workflow, /group:\s*pos-production-operations-monitor/);
@@ -28,11 +28,12 @@ test("production endpoint monitor reuses the Phase 16E HTTPS health verifier", (
     "node scripts/post-deploy-check.mjs"
   );
   assert.match(workflow, /npm run verify:production-health/);
+  assert.doesNotMatch(workflow, /Install locked frontend dependencies/);
   assert.match(workflow, /PRODUCTION_FRONTEND_URL/);
   assert.match(workflow, /PRODUCTION_BACKEND_URL/);
 });
 
-test("daily recovery monitoring is readiness-only and does not verify or mutate stored backups", () => {
+test("manual recovery monitoring is readiness-only and does not verify or mutate stored backups", () => {
   assert.match(workflow, /backup:recovery:check -- --require-ready/);
   assert.doesNotMatch(workflow, /backup:recovery:verify/);
   assert.doesNotMatch(workflow, /--verify-latest/);
