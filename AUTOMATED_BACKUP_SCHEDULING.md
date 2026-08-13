@@ -74,7 +74,7 @@ Actions → POS Production Backup Automation
 GitHub environment: production-backup
 ```
 
-In the GitHub free-plan profile the workflow opens one automatic backup window per day at 02:07 UTC and executes the existing scheduler. Companies that are not due are still skipped. Daily/Weekly/Monthly settings remain naturally supported; an Hourly setting is capped by this daily infrastructure window unless a paid/self-hosted scheduler is used. A manual run can force a fresh enabled-company backup, then performs stored read-back verification and recovery-readiness enforcement.
+In the GitHub free-plan profile the workflow opens one automatic backup window per day at 02:07 UTC and executes the existing scheduler. Companies configured as `Daily` are guaranteed one scheduled backup per UTC calendar day, even when GitHub cron jitter means the current run occurs slightly earlier than the previous day's actual completion time. Weekly/Monthly companies are still skipped until their interval is due; an Hourly setting is capped by this daily infrastructure window unless a paid/self-hosted scheduler is used. A manual run can force a fresh enabled-company backup, then performs stored read-back verification and recovery-readiness enforcement.
 
 Required `production-backup` environment secrets:
 
@@ -103,7 +103,7 @@ Schedule: hourly
 Command: npm run backup:scheduled
 ```
 
-The script itself checks each company's saved frequency and skips companies that are not due.
+The script checks each company's saved frequency. `Daily` is due once per UTC calendar day; Hourly/Weekly/Monthly retain interval-based due checks. Companies that are not due are skipped.
 
 Do not run the GitHub production backup workflow and a provider cron runner at the same time. Keep only one scheduled-backup runner active to avoid overlapping duplicate jobs.
 

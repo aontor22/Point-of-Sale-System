@@ -37,11 +37,13 @@ test("health monitoring avoids dependency installation on scheduled endpoint che
   assert.match(monitor, /github\.event_name == 'workflow_dispatch' && inputs\.run_recovery_check/);
 });
 
-test("backup still verifies stored data and enforces recovery readiness", () => {
+test("backup keeps daily calendar-day guarantee and still verifies stored data", () => {
   assert.match(backup, /npm run backup:recovery:verify/);
   assert.match(backup, /npm run backup:recovery:check -- --require-ready/);
   assert.match(backup, /workflow_dispatch:/);
   assert.match(backup, /force_backup:/);
+  assert.match(backup, /one Daily backup per UTC calendar day/i);
+  assert.match(phase, /one successful scheduled backup per UTC calendar day/i);
 });
 
 test("event-driven CI keeps cancellation without workflow-level path skipping", () => {

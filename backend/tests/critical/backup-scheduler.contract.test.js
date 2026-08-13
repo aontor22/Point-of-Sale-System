@@ -87,29 +87,39 @@ test("scheduled backup frequency calculations cover hourly daily weekly and mont
   );
 });
 
-test("scheduled backup due checks are deterministic and support force mode", () => {
+test("scheduled backup due checks guarantee one Daily backup per UTC day and support force mode", () => {
   const { isBackupDue } = loadSchedulerWithMocks();
-  const lastRunAt = new Date("2026-07-18T12:00:00.000Z");
 
   assert.equal(
     isBackupDue({
-      lastRunAt,
+      lastRunAt: new Date("2026-07-18T23:59:00.000Z"),
       frequency: "Daily",
-      now: new Date("2026-07-19T11:59:59.000Z"),
+      now: new Date("2026-07-19T00:01:00.000Z"),
     }),
-    false
+    true,
+    "a Daily backup from the previous UTC date must be due even when 24 hours have not elapsed"
   );
   assert.equal(
     isBackupDue({
-      lastRunAt,
+      lastRunAt: new Date("2026-07-19T00:01:00.000Z"),
       frequency: "Daily",
+      now: new Date("2026-07-19T23:59:00.000Z"),
+    }),
+    false,
+    "a second Daily backup on the same UTC date should be skipped"
+  );
+  assert.equal(
+    isBackupDue({
+      lastRunAt: new Date("2026-07-18T12:00:00.000Z"),
+      frequency: "Weekly",
       now: new Date("2026-07-19T12:00:00.000Z"),
     }),
-    true
+    false,
+    "non-Daily frequencies keep their interval semantics"
   );
   assert.equal(
     isBackupDue({
-      lastRunAt,
+      lastRunAt: new Date("2026-07-18T12:00:00.000Z"),
       frequency: "Monthly",
       now: new Date("2026-07-18T12:00:01.000Z"),
       force: true,

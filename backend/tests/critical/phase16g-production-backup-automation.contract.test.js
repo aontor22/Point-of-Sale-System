@@ -42,11 +42,12 @@ test("production backup workflow consumes protected database and Cloudinary secr
   assert.doesNotMatch(workflow, /echo\s+[^\n]*(DATABASE_URL|CLOUDINARY_API_SECRET)/);
 });
 
-test("daily free-plan runs respect due-state while manual runs can force a fresh backup", () => {
+test("daily free-plan runs guarantee Daily calendar-day backups while manual runs can force a fresh backup", () => {
   assert.match(workflow, /npm run backup:scheduled\s*--\s*--force/);
   assert.match(workflow, /npm run backup:scheduled(?:\s|$)/);
   assert.match(phase, /free-plan/i);
-  assert.match(phase, /skips companies that are not due/i);
+  assert.match(phase, /once per UTC calendar day/i);
+  assert.match(phase, /cron jitter/i);
   assert.match(phase, /manual run defaults to/i);
 });
 

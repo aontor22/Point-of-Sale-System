@@ -18,7 +18,7 @@ This produces seven recurring workflow starts per day instead of the previous ho
 
 ## Backup trade-off
 
-The free-plan backup infrastructure window runs once per day. The existing scheduler still skips companies that are not due, so Daily/Weekly/Monthly settings continue to work naturally.
+The free-plan backup infrastructure window runs once per day. `Daily` companies are guaranteed one successful scheduled backup per UTC calendar day; the scheduler does not require the GitHub run to occur after the exact previous completion time + 24 hours. Weekly/Monthly settings still use their normal due intervals.
 
 A company configured for `Hourly` cannot receive true hourly automatic backups from this zero-cost GitHub-hosted profile. Use the manual force action for an immediate backup, or use a paid/self-hosted scheduler when hourly recovery points are a business requirement.
 
