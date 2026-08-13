@@ -689,6 +689,17 @@ Required secret: DATABASE_URL
 
 The backup workflow triggers hourly but follows each company's saved Hourly/Daily/Weekly/Monthly backup frequency. The subscription workflow runs hourly and invokes the existing lifecycle reconciler. Do not configure duplicate external schedulers for either command.
 
+Production overdue-payment reminders are scheduled by GitHub Actions as well:
+
+```text
+Workflow: POS Production Payment Reminders
+Environment: production-payment-reminders
+Secret: DATABASE_URL
+Schedule: daily at 02:37 UTC
+```
+
+The reminder workflow invokes the existing `npm run payments:remind -- --max-companies=100` runner. It preserves the existing 24-hour in-app deduplication and runs daily so optional tenant-admin email reminders are not repeated hourly. Do not configure a second automatic payment-reminder scheduler. See `PHASE_16I_GITHUB_PAYMENT_REMINDER_AUTOMATION.md`.
+
 ## Production Smoke Test
 
 After deployment:
