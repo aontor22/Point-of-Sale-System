@@ -122,7 +122,20 @@ The workflow triggers hourly but `npm run backup:scheduled` still follows each c
 
 If another hosting/provider scheduler is configured for `npm run backup:scheduled`, disable one of the two schedulers. Never run duplicate overlapping production backup runners.
 
-Other application jobs, such as subscription reconciliation, remain separate and should have only one active scheduler instance.
+Subscription lifecycle reconciliation is automated separately by Phase 16H:
+
+```text
+GitHub environment: production-subscriptions
+Actions → POS Production Subscription Reconciliation
+```
+
+Required environment secret:
+
+```text
+DATABASE_URL
+```
+
+The workflow runs hourly at minute 27, refuses non-default-branch production runs, and executes the existing `npm run subscriptions:reconcile` command. It may expire/cancel subscriptions, create `Renewal Due` records, and revoke affected tenant sessions according to the existing lifecycle rules; it never auto-charges or invents a paid renewal. Do not configure a second automatic subscription scheduler. See `PHASE_16H_GITHUB_SUBSCRIPTION_RECONCILIATION.md`.
 
 ## 9. Rollback readiness
 
