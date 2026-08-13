@@ -8,7 +8,7 @@ Phase 16G provides a hosting-independent production backup runner for environmen
 
 - one automatic GitHub Actions backup window per day in free-plan mode;
 - an explicit manual `Run workflow` trigger;
-- due-only scheduled execution for the daily automatic run;
+- one automatic backup per UTC calendar day for companies configured as `Daily`;
 - an optional forced fresh backup for manual runs, enabled by default;
 - authenticated Cloudinary storage through the existing backup storage module;
 - immediate read-back verification of the latest stored backups;
@@ -22,7 +22,7 @@ Free-plan mode intentionally opens one automatic backup window per day. Normal s
 npm run backup:scheduled
 ```
 
-The existing due-state logic still skips companies that are not due. Daily, Weekly and Monthly settings therefore continue to behave naturally. If a company is configured for Hourly, GitHub free-plan mode can only service it at the daily infrastructure window; use a paid/self-hosted scheduler if true hourly recovery points are required.
+For `Daily`, the scheduler uses calendar-day semantics: once the UTC date changes, a company with no successful scheduled backup on the new date is due even if the previous GitHub run completed slightly less than 24 hours earlier. This prevents GitHub cron jitter from skipping an entire day. Weekly and Monthly keep their interval-based due logic. If a company is configured for Hourly, GitHub free-plan mode can only service it at the daily infrastructure window; use a paid/self-hosted scheduler if true hourly recovery points are required.
 
 A manual run defaults to:
 
@@ -76,7 +76,7 @@ The workflow uses:
 7 2 * * *
 ```
 
-GitHub cron is UTC. The automatic backup window runs once per day at 02:07 UTC. This is the zero-cost GitHub Actions profile; manual forced backups remain available at any time. The runner still skips companies that are not due.
+GitHub cron is UTC. The automatic backup window runs once per day at 02:07 UTC. This is the zero-cost GitHub Actions profile; manual forced backups remain available at any time. A company configured as `Daily` is backed up once per UTC calendar day, so the run does not depend on matching the exact `last backup + 24 hours` timestamp. Weekly/Monthly companies are still skipped until due.
 
 Scheduled workflows run from the repository's default branch. Keep the production backup workflow present on that branch after merging the backend work.
 

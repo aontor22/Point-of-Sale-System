@@ -122,10 +122,35 @@ const getNextDueAt = ({ lastRunAt, frequency }) => {
   }
 };
 
+const getUtcCalendarDay = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate()
+  );
+};
+
 const isBackupDue = ({ lastRunAt, frequency, now = new Date(), force = false }) => {
   if (force || !lastRunAt) return true;
-  const nextDueAt = getNextDueAt({ lastRunAt, frequency });
-  return !nextDueAt || nextDueAt.getTime() <= now.getTime();
+
+  const normalizedFrequency = normalizeFrequency(frequency);
+
+  // GitHub-hosted scheduled jobs can start a little earlier or later than the
+  // previous day's actual completion time. For Daily backups, requiring a full
+  // 24-hour interval can therefore cause a fixed daily cron to skip an entire
+  // day. Treat Daily as once per UTC calendar day instead: a successful backup
+  // from a previous UTC date is due, while another backup on the same date is
+  // skipped. Hourly/Weekly/Monthly schedules keep their interval semantics.
+  if (normalizedFrequency === FREQUENCIES.daily) {
+    const lastDay = getUtcCalendarDay(lastRunAt);
+    const currentDay = getUtcCalendarDay(now);
+    return lastDay === null || currentDay === null || lastDay < currentDay;
+  }
+
+  const nextDueAt = getNextDueAt({ lastRunAt, frequency: normalizedFrequency });
+  return !nextDueAt || nextDueAt.getTime() <= new Date(now).getTime();
 };
 
 const parseContentDispositionFileName = (value = "") =>

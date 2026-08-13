@@ -3,7 +3,8 @@ name: POS Production Backup Automation
 on:
   schedule:
     # Free-plan mode: one automatic backup window per day.
-    # The runner still skips companies not due; manual force remains available.
+    # Daily companies are guaranteed once per UTC calendar day; other frequencies still use due-state.
+    # Manual force remains available for an immediate fresh backup.
     - cron: "7 2 * * *"
   workflow_dispatch:
     inputs:
@@ -87,7 +88,7 @@ jobs:
             echo 'Manual run requested a fresh backup for every enabled company.'
             npm run backup:scheduled -- --force
           else
-            echo 'Scheduled run will back up only companies that are due.'
+            echo 'Scheduled run guarantees one Daily backup per UTC calendar day; other frequencies run only when due.'
             npm run backup:scheduled
           fi
 
