@@ -12,7 +12,7 @@ npm run payments:remind -- --max-companies=100
 
 `.github/workflows/production-payment-reminders.yml` provides:
 
-- one scheduled run per day at `02:37 UTC`;
+- one scheduled run per day at `02:47 UTC`;
 - a manual `Run workflow` trigger;
 - concurrency protection so reminder cycles cannot overlap;
 - a trusted-default-branch guard for scheduled and manual production runs;
@@ -61,10 +61,10 @@ No frontend URL, Cloudinary, JWT, or global SMTP secret is required by this work
 The workflow uses:
 
 ```text
-37 2 * * *
+47 2 * * *
 ```
 
-GitHub cron is UTC. The job runs once daily and is intentionally offset from the hourly production backup, endpoint monitoring, and subscription reconciliation workflows.
+GitHub cron is UTC. The job runs once daily at 02:47 UTC, after the daily backup and subscription lifecycle jobs. It is also separated from the four-times-daily endpoint monitor.
 
 ## Manual verification
 

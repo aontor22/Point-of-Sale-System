@@ -2,8 +2,8 @@ name: POS Production Operations Monitor
 
 on:
   schedule:
-    - cron: "17 * * * *"
-    - cron: "37 2 * * *"
+    # Free-plan mode: endpoint health every 6 hours.
+    - cron: "17 3,9,15,21 * * *"
   workflow_dispatch:
     inputs:
       frontend_url:
@@ -31,7 +31,7 @@ jobs:
   health:
     name: Production endpoint health
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     environment: production-monitoring
 
     env:
@@ -50,8 +50,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
 
       - name: Validate monitoring URLs
         shell: bash
@@ -68,9 +66,6 @@ jobs:
             printf 'Missing production monitoring value(s): %s\n' "${missing[*]}" >&2
             exit 1
           fi
-
-      - name: Install locked frontend dependencies
-        run: npm ci
 
       - name: Check production liveness readiness and frontend reachability
         run: npm run verify:production-health
@@ -90,10 +85,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   recovery-readiness:
-    name: Daily backup recovery readiness
-    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '37 2 * * *') || (github.event_name == 'workflow_dispatch' && inputs.run_recovery_check) }}
+    name: Manual backup recovery readiness
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_recovery_check }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     environment: production-monitoring
 
     env:

@@ -2,9 +2,9 @@ name: POS Production Backup Automation
 
 on:
   schedule:
-    # Run hourly so the application-level Hourly/Daily/Weekly/Monthly setting
-    # remains the source of truth. The backup runner skips companies not due.
-    - cron: "7 * * * *"
+    # Free-plan mode: one automatic backup window per day.
+    # The runner still skips companies not due; manual force remains available.
+    - cron: "7 2 * * *"
   workflow_dispatch:
     inputs:
       force_backup:
@@ -24,7 +24,7 @@ jobs:
   backup:
     name: Create verify and enforce production backup
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     environment: production-backup
 
     env:

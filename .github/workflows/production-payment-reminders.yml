@@ -2,8 +2,8 @@ name: POS Production Payment Reminders
 
 on:
   schedule:
-    # Daily at 02:37 UTC. Offset from hourly backup/monitor/subscription jobs.
-    - cron: "37 2 * * *"
+    # Free-plan mode: one reminder pass per day after backup/subscription jobs.
+    - cron: "47 2 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +17,7 @@ jobs:
   remind:
     name: Send production overdue-payment reminders
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     environment: production-payment-reminders
 
     env:

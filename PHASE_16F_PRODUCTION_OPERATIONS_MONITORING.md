@@ -61,23 +61,23 @@ Do not place credentials in repository files, workflow inputs, logs, or GitHub v
 The workflow uses UTC cron schedules:
 
 ```text
-17 * * * *   hourly endpoint health
-37 2 * * *   daily endpoint health + recovery-readiness check
+17 3,9,15,21 * * *   endpoint health every 6 hours
+manual only              backup recovery-readiness check
 ```
 
 GitHub scheduled workflows can run later than the exact cron minute during platform load. The schedule is an operational monitor, not a real-time availability SLA.
 
 ## Recovery-readiness safety
 
-The scheduled recovery check intentionally runs:
+The free-plan scheduled monitor performs endpoint health only. Backup creation, stored-file verification, and recovery-readiness enforcement are already covered by the daily Phase 16G backup workflow, so duplicating those dependency-heavy checks on a second schedule would waste Actions minutes.
+
+A manual operational run can still enable `run_recovery_check`, which runs:
 
 ```bash
 npm run backup:recovery:check -- --require-ready
 ```
 
-It does **not** run `backup:recovery:verify` or `--verify-latest`. Stored-file read-back verification can update verification metadata and remains part of the explicit Phase 16C/16D recovery/release process instead of this read-only monitor.
-
-A failed readiness check makes the workflow fail when any active company is not recovery-ready. Operators should inspect the workflow output and the Backup Settings recovery-readiness panel before taking corrective action.
+It does **not** run `backup:recovery:verify` or `--verify-latest`. A failed manual readiness check is an operational signal that should be investigated before release or restore activity.
 
 ## Manual run
 
@@ -87,7 +87,7 @@ Use:
 Actions → POS Production Operations Monitor → Run workflow
 ```
 
-The URL fields are optional overrides. Leave them blank to use `PRODUCTION_FRONTEND_URL` and `PRODUCTION_BACKEND_URL` from the `production-monitoring` environment. `run_recovery_check` defaults to enabled for a manual operational check.
+The URL fields are optional overrides. Leave them blank to use `PRODUCTION_FRONTEND_URL` and `PRODUCTION_BACKEND_URL` from the `production-monitoring` environment. `run_recovery_check` defaults to enabled for a manual operational check. The scheduled health job uses the built-in Node.js verifier directly and intentionally does not install frontend dependencies.
 
 ## Failure handling
 
@@ -118,7 +118,7 @@ See `PHASE_16G_GITHUB_PRODUCTION_BACKUP_AUTOMATION.md`.
 Phase 16F is complete when:
 
 - the scheduled workflow exists and uses the dedicated `production-monitoring` environment;
-- hourly endpoint checks use the existing HTTPS verifier;
+- six-hour endpoint checks use the existing HTTPS verifier;
 - daily recovery readiness is enforced without stored-file verification or data mutation;
 - workflow permissions remain read-only;
 - production monitoring configuration is documented;

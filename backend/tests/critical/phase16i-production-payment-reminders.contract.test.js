@@ -18,7 +18,7 @@ const scheduler = read("backend/src/modules/sale/paymentReminder.scheduler.js");
 
 
 test("Phase 16I schedules one daily reminder pass and supports manual runs", () => {
-  assert.match(workflow, /cron:\s*["']37 2 \* \* \*["']/);
+  assert.match(workflow, /cron:\s*["']47 2 \* \* \*["']/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /group:\s*pos-production-payment-reminders/);
   assert.match(workflow, /cancel-in-progress:\s*false/);

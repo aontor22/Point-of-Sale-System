@@ -17,7 +17,7 @@ const runner = read("backend/scripts/reconcile-subscriptions.js");
 const lifecycle = read("backend/src/utils/subscriptionLifecycle.js");
 
 test("Phase 16H schedules non-overlapping subscription reconciliation and supports manual runs", () => {
-  assert.match(workflow, /cron:\s*["']27 \* \* \* \*["']/);
+  assert.match(workflow, /cron:\s*["']27 2 \* \* \*["']/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /group:\s*pos-production-subscription-reconciliation/);
   assert.match(workflow, /cancel-in-progress:\s*false/);
