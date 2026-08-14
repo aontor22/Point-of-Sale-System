@@ -220,3 +220,7 @@ Repository workflow optimization cannot enforce account billing by itself. Confi
 - [ ] Fresh scheduled backup is created after the release if the migration materially changed data/schema.
 - [ ] Fresh stored backup read-back verification passes.
 - [ ] Release commit IDs and verification results are recorded.
+
+## 10B. GitHub Actions runtime maintenance
+
+Phase 16K upgrades GitHub-maintained JavaScript actions to Node 24-capable majors so production and CI runs do not depend on deprecated Node.js 20 action runtimes. The POS application itself remains pinned to Node.js 22 in workflows. Checkout credentials are not persisted after checkout because repository workflows do not push commits. See `PHASE_16K_GITHUB_ACTIONS_NODE24_RUNTIME_MODERNIZATION.md`.

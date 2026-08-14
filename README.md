@@ -776,3 +776,7 @@ Do not publish passwords, cookies, JWTs, database URLs, Cloudinary secrets, or p
 No root license file is included in this repository. Confirm usage and redistribution terms with the project owner.
 
 Designed and developed by **Zensoft Lab**.
+
+### GitHub Actions runtime baseline
+
+Phase 16K uses Node 24-capable GitHub-maintained action majors (`actions/checkout@v6`, `actions/setup-node@v6`, and `actions/upload-artifact@v6`) while continuing to execute this project on Node.js 22. See `PHASE_16K_GITHUB_ACTIONS_NODE24_RUNTIME_MODERNIZATION.md`.
