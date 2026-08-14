@@ -3,6 +3,7 @@ import { Loader2, PackageSearch, Plus, RefreshCw, Search, Trash2 } from "lucide-
 
 import ProductsDate from "@/components/ui/ProductsDate";
 import ProductHeader from "@/components/ui/ProductHeader";
+import Footer from "@/components/ui/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -341,6 +342,7 @@ export default function StockBatches() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

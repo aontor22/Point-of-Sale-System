@@ -20,6 +20,7 @@ import {
 
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
+import ProductHeader from "@/components/ui/ProductHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -429,7 +430,7 @@ function UserDetailsDialog({ user, open, onOpenChange, departments = [] }) {
           <DialogDescription>Profile, role and access information.</DialogDescription>
         </DialogHeader>
         {user && (
-          <div className="space-y-4">
+          <div className="app-ui-surface space-y-4">
             <div className="flex items-center gap-3 rounded-lg border bg-slate-50 p-4">
               <UserAvatar user={user} size="lg" />
               <div>
@@ -641,12 +642,12 @@ export default function Users() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="app-ui-surface space-y-4">
       <ProductsDate />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-blue-800">User Management</h1>
-          <p className="text-sm text-slate-500">Manage login users, status and assigned roles.</p>
+        <div className="min-w-0">
+          <ProductHeader title="User Management" breadcrumbs={[{ label: "Dashboard" }, { label: "User Management", active: true }]} />
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Manage login users, status and assigned roles.</p>
         </div>
         {canCreate && (
           <div className="flex flex-col items-end gap-1">

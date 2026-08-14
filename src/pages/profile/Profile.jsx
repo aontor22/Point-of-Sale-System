@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
+import ProductHeader from "@/components/ui/ProductHeader";
+import Footer from "@/components/ui/Footer";
 import { Camera, KeyRound, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
 import { getProfile, updateProfile, updateProfilePassword } from "@/services/profileService";
@@ -118,10 +120,10 @@ export default function Profile() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="app-ui-surface space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{t("My Profile")}</h1>
-        <p className="text-sm text-slate-500">{t("Update your account information, avatar and password.")}</p>
+        <ProductHeader title={t("My Profile")} breadcrumbs={[{ label: t("Dashboard") }, { label: t("My Profile"), active: true }]} />
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t("Update your account information, avatar and password.")}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[360px_1fr]">
@@ -257,6 +259,7 @@ export default function Profile() {
           </form>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

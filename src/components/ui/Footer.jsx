@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getSettingsPage } from "@/services/settingsService";
 
 const DEFAULT_FOOTER = {
-  footerText: "2014-2025 © ZensoftPOS. All Rights Reserved",
+  footerText: `2014-${new Date().getFullYear()} © ZensoftPOS. All Rights Reserved`,
   showPoweredBy: false,
 };
 
@@ -131,7 +131,7 @@ const Footer = () => {
   );
 
   return (
-    <div className="w-full h-9 px-6 py-2 bg-Brand-White dark:border-slate-700/50 border-t border-Transparent-Secondry-Transparent inline-flex justify-start items-center gap-4">
+    <div className="inline-flex min-h-9 w-full items-center justify-start gap-4 border-t border-slate-200 bg-white px-3 py-2 dark:border-slate-700/50 dark:bg-slate-900 sm:px-6">
       <div className="flex-1 justify-start text-slate-500 dark:text-slate-300 text-xs font-normal font-['Nunito_Sans'] leading-5">
         {footerText}
       </div>

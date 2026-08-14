@@ -67,7 +67,7 @@ export const sidebarData = [
         title: "Main",
         items: [
             {
-                name: "Dashboard", icon: LayoutGrid, path: "/dashboard", active: true, subItems: [
+                name: "Dashboard", icon: LayoutGrid, path: "/dashboard", subItems: [
                     { name: "Admin Dashboard", path: "/dashboard/admin" },
                     { name: "Admin Dashboard 2", path: "/dashboard/admin2" },
                     { name: "Sales Dashboard", path: "/dashboard/sales" }
@@ -265,6 +265,7 @@ export const sidebarData = [
                 name: "System Settings", icon: Monitor, path: "/settings/system", subItems: [
                     { name: "Security Settings", path: "/settings/system/security" },
                     { name: "Backup Settings", path: "/settings/system/backup" },
+                    { name: "Cloudinary Usage", path: "/settings/system/cloudinary-usage" },
                     { name: "Maintenance Mode", path: "/settings/system/maintenance" },
                     { name: "Email Settings", path: "/settings/system/email" },
                     { name: "Audit Log", path: "/settings/system/audit-log" },

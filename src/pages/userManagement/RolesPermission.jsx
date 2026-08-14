@@ -17,6 +17,7 @@ import {
 
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
+import ProductHeader from "@/components/ui/ProductHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -342,7 +343,7 @@ function RoleDetailsDialog({ role, open, onOpenChange }) {
           <DialogDescription>Assigned users and permissions.</DialogDescription>
         </DialogHeader>
         {role && (
-          <div className="space-y-4">
+          <div className="app-ui-surface space-y-4">
             <div className="rounded-lg border bg-slate-50 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -485,12 +486,12 @@ export default function RolesPermission() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="app-ui-surface space-y-4">
       <ProductsDate />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-blue-800">Roles & Permissions</h1>
-          <p className="text-sm text-slate-500">Create roles and control module-wise access.</p>
+        <div className="min-w-0">
+          <ProductHeader title="Roles & Permissions" breadcrumbs={[{ label: "Dashboard" }, { label: "Roles & Permissions", active: true }]} />
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Create roles and control module-wise access.</p>
         </div>
         {canManage && (
           <Button onClick={openCreate} className="bg-blue-600 text-white hover:bg-blue-700">

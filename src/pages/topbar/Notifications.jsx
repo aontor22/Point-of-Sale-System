@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import ProductHeader from "@/components/ui/ProductHeader";
+import Footer from "@/components/ui/Footer";
 import { Bell, CheckCheck, RefreshCcw, Search, Trash2 } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
 import {
@@ -97,11 +99,11 @@ export default function Notifications() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="app-ui-surface space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
-          <p className="text-sm text-slate-500">Track alerts, system updates and account activity.</p>
+        <div className="min-w-0">
+          <ProductHeader title="Notifications" breadcrumbs={[{ label: "Dashboard" }, { label: "Notifications", active: true }]} />
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Track alerts, system updates and account activity.</p>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => loadNotifications(pagination.page || 1)} className="inline-flex items-center gap-2 rounded-md border bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
@@ -173,6 +175,7 @@ export default function Notifications() {
           )}
         </div>
       </div>
+      <Footer />
     </div>
   );
 }
