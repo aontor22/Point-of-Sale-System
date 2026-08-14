@@ -53,7 +53,7 @@ export default function OrderSidebarShadcn(props) {
     const grandTotal = total;
 
     return (
-        <aside className="w-[460px] h-auto p-5 bg-white dark:bg-slate-800 rounded-md border border-Transparent-Secondry-Transparent flex flex-col gap-5">
+        <aside className="w-[460px] h-auto p-5 bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 flex flex-col gap-5">
 
             <Card className="w-full p-0 rounded-md bg-slate-100 dark:bg-slate-700 shadow-none border-none">
                 <CardHeader className="flex flex-row items-center justify-between p-4">
@@ -80,22 +80,22 @@ export default function OrderSidebarShadcn(props) {
                     <div className="relative">
                         <Input
                             defaultValue="15/08/2025"
-                            className="h-9 rounded-sm border-Transparent-Secondry-Transparent bg-Brand-White pr-9 text-sm text-Grey-Grey-900"
+                            className="h-9 rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pr-9 text-sm text-slate-900 dark:text-slate-100"
                         />
-                        <Calendar className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-Grey-Grey-900" />
+                        <Calendar className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-900 dark:text-slate-100" />
                     </div>
                 </div>
 
                 <div className="flex flex-col gap-1">
                     <Input
                         placeholder="Type Ref Number"
-                        className="h-9 rounded-sm border-Transparent-Secondry-Transparent bg-Brand-White text-sm text-Grey-Grey-300"
+                        className="h-9 rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-400 dark:text-slate-400"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1">
                     <Select>
-                        <SelectTrigger className="h-9 w-25 text-[12px] rounded-sm border-Transparent-Secondry-Transparent bg-Brand-White text-sm text-Grey-Grey-900">
+                        <SelectTrigger className="h-9 w-25 text-[12px] rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100">
                             <SelectValue placeholder="Select Shop" />
                         </SelectTrigger>
                         <SelectContent>
@@ -111,7 +111,7 @@ export default function OrderSidebarShadcn(props) {
                 <section className="flex flex-col gap-6">
                     <div className="flex items-center gap-2">
                         <Select defaultValue="walk-in">
-                            <SelectTrigger className="flex-1 h-9 rounded-sm border-Transparent-Secondry-Transparent text-sm dark:text-slate-300">
+                            <SelectTrigger className="flex-1 h-9 rounded-sm border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300">
                                 <SelectValue placeholder="Walk In Customer" />
                             </SelectTrigger>
                             <SelectContent>
@@ -127,7 +127,7 @@ export default function OrderSidebarShadcn(props) {
 
                     <div className="flex items-center justify-between gap-2">
                         <Select value={selectedCurrencyCode} onValueChange={setCurrency}>
-                            <SelectTrigger className="flex-1 h-9 rounded-sm border-Transparent-Secondry-Transparent text-sm dark:text-slate-300">
+                            <SelectTrigger className="flex-1 h-9 rounded-sm border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300">
                                 <SelectValue placeholder="Currency" />
                             </SelectTrigger>
                             <SelectContent>
@@ -143,7 +143,7 @@ export default function OrderSidebarShadcn(props) {
                             <Input
                                 readOnly
                                 value={`1 BDT = ${Number(selectedCurrency?.rateFromBase || 1).toLocaleString(undefined, { maximumFractionDigits: 6 })} ${selectedCurrencyCode}`}
-                                className="h-9 rounded-sm border-Transparent-Secondry-Transparent bg-Brand-White text-sm text-Grey-Grey-300"
+                                className="h-9 rounded-sm border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-400 dark:text-slate-400"
                             />
                         </div>
                     </div>
@@ -151,7 +151,7 @@ export default function OrderSidebarShadcn(props) {
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <span className="text-Grey-Grey-900 dark:text-slate-300 text-base font-bold">
+                                <span className="text-slate-900 dark:text-slate-100 dark:text-slate-300 text-base font-bold">
                                     Order Details
                                 </span>
                             </div>
@@ -314,7 +314,7 @@ export default function OrderSidebarShadcn(props) {
                     <Separator className="bg-slate-200" />
 
                     <div className="flex flex-col gap-3">
-                        <span className="text-Grey-Grey-900 text-base font-semibold">
+                        <span className="text-slate-900 dark:text-slate-100 text-base font-semibold">
                             Select Payment
                         </span>
 
@@ -333,7 +333,7 @@ export default function OrderSidebarShadcn(props) {
                                             src={cash}
                                             className={`w-6 h-6 ${paymentMethod === "cash"
                                                 ? "text-Brand-Primary"
-                                                : "text-Grey-Grey-600"
+                                                : "text-slate-600 dark:text-slate-300"
                                                 }`}
                                         />
                                     </div>
@@ -361,7 +361,7 @@ export default function OrderSidebarShadcn(props) {
                                         src={card}
                                         className={`w-6 h-6 mt-0.5 ${paymentMethod === "card"
                                             ? "text-Brand-Primary"
-                                            : "text-Grey-Grey-600"
+                                            : "text-slate-600 dark:text-slate-300"
                                             }`}
                                     />
                                     <span
@@ -388,7 +388,7 @@ export default function OrderSidebarShadcn(props) {
                                         src={points}
                                         className={`w-6 h-6 mt-0.5 ${paymentMethod === "points"
                                             ? "text-Brand-Primary"
-                                            : "text-Grey-Grey-600"
+                                            : "text-slate-600 dark:text-slate-300"
                                             }`}
                                     />
                                     <span
@@ -415,7 +415,7 @@ export default function OrderSidebarShadcn(props) {
                                         src={deposit}
                                         className={`w-6 h-6 mt-0.5 ${paymentMethod === "deposit"
                                             ? "text-Brand-Primary"
-                                            : "text-Grey-Grey-600"
+                                            : "text-slate-600 dark:text-slate-300"
                                             }`}
                                     />
                                     <span
@@ -442,7 +442,7 @@ export default function OrderSidebarShadcn(props) {
                                         src={cheque}
                                         className={`w-6 h-6 mt-0.5 ${paymentMethod === "cheque"
                                             ? "text-Brand-Primary"
-                                            : "text-Grey-Grey-600"
+                                            : "text-slate-600 dark:text-slate-300"
                                             }`}
                                     />
                                     <span

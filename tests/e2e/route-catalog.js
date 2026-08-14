@@ -292,6 +292,7 @@ export const PROTECTED_ROUTE_GROUPS = [
       "/settings/system/security",
       "/settings/system/email",
       "/settings/system/backup",
+      "/settings/system/cloudinary-usage",
       "/settings/system/maintenance",
       "/settings/system/audit-log",
       "/settings/financial",

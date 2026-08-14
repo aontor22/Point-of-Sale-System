@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
+import ProductHeader from "@/components/ui/ProductHeader";
+import Footer from "@/components/ui/Footer";
 import { Mail, MailOpen, Plus, RefreshCcw, Search, Send, Trash2, UserRound } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
 import {
@@ -162,11 +164,11 @@ export default function Messages() {
   const totalInbox = messages.filter((item) => item.toUserId === currentUser?.id).length;
 
   return (
-    <div className="space-y-5">
+    <div className="app-ui-surface space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Messages</h1>
-          <p className="text-sm text-slate-500">View, send and manage your system messages.</p>
+        <div className="min-w-0">
+          <ProductHeader title="Messages" breadcrumbs={[{ label: "Dashboard" }, { label: "Messages", active: true }]} />
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">View, send and manage your system messages.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -259,7 +261,7 @@ export default function Messages() {
               <h2 className="text-lg font-semibold text-slate-900">Compose Message</h2>
               <p className="text-sm text-slate-500">Leave recipient email empty to send a note to yourself.</p>
             </div>
-            <div className="space-y-4">
+            <div className="app-ui-surface space-y-4">
               <div className="relative">
                 <label className="mb-1 block text-sm font-medium text-slate-700">Recipient Email</label>
                 <input
@@ -340,6 +342,7 @@ export default function Messages() {
           </form>
         </div>
       )}
+      <Footer />
     </div>
   );
 }

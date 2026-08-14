@@ -4,6 +4,7 @@ import {
     Download,
     LogOut,
     Mail,
+    Menu,
     Maximize,
     Minimize,
     Monitor,
@@ -37,6 +38,8 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { formatAppDateTime } from "@/utils/dateTime";
+import { sidebarData } from "@/data/SidebarData";
+import { filterSidebarSections } from "@/utils/permissions";
 
 const getInitials = (name = "") => {
     const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
@@ -126,7 +129,7 @@ const formatTime = (value) => {
     return value ? formatAppDateTime(value) : "";
 };
 
-const Header = () => {
+const Header = ({ onToggleSidebar }) => {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [theme, setTheme] = useState(() => {
         const stored = localStorage.getItem("theme");
@@ -138,6 +141,7 @@ const Header = () => {
     const [notificationUnread, setNotificationUnread] = useState(0);
     const [messages, setMessages] = useState([]);
     const [messageUnread, setMessageUnread] = useState(0);
+    const [pageSearch, setPageSearch] = useState("");
 
     const navigate = useNavigate();
     const { canInstall, installApp } = usePwaInstall();
@@ -160,6 +164,35 @@ const Header = () => {
     const avatar = resolveAssetUrl(currentUser?.avatar || currentUser?.image || currentUser?.photo || "", fallbackUser, "users");
     const userName = currentUser?.fullName || "User";
     const roleLabel = useMemo(() => getRoleLabel(currentUser), [currentUser]);
+    const searchablePages = useMemo(() => {
+        const sections = filterSidebarSections(sidebarData, currentUser);
+        return sections.flatMap((section) =>
+            section.items.flatMap((item) => {
+                const rows = item.path ? [{ name: item.name, path: item.path }] : [];
+                for (const sub of item.subItems || []) {
+                    if (typeof sub === "object" && sub.path) rows.push({ name: sub.name, path: sub.path });
+                }
+                return rows;
+            })
+        );
+    }, [currentUser]);
+
+    const handlePageSearch = (event) => {
+        event.preventDefault();
+        const query = pageSearch.trim().toLowerCase();
+        if (!query) return;
+        const match = searchablePages.find((item) =>
+            item.name.toLowerCase() === query ||
+            item.path.toLowerCase() === query ||
+            item.name.toLowerCase().includes(query)
+        );
+        if (!match) {
+            appToast.info(t("No matching page found"));
+            return;
+        }
+        setPageSearch("");
+        navigate(match.path);
+    };
 
     useEffect(() => {
         const stored = localStorage.getItem("theme");
@@ -329,21 +362,32 @@ const Header = () => {
     };
 
     return (
-        <div className="bg-white dark:bg-gray-800 backdrop-blur-xl border-b border-s-gray-400 dark:border-slate-700/50 px-6 py-3">
+        <div className="border-b border-slate-200 bg-white px-3 py-3 backdrop-blur-xl dark:border-slate-700/50 dark:bg-gray-800 sm:px-4 lg:px-6">
             <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                    <div className="relative mr-4">
-                        <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-slate-300" />
+                <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+                    <button
+                        type="button"
+                        onClick={onToggleSidebar}
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700 md:hidden"
+                        aria-label={t("Open navigation")}
+                    >
+                        <Menu className="h-5 w-5" />
+                    </button>
+                    <form onSubmit={handlePageSearch} className="relative hidden w-full max-w-xs sm:block">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-300" />
                         <input
-                            type="text"
-                            placeholder={t("Search")}
-                            className="w-full pl-10 pr-10 py-2 bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-300 rounded-sm text-slate-800 dark:text-white placeholder-slate-500 dark:placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-blue500 focus:border-transparent transition-all"
+                            type="search"
+                            value={pageSearch}
+                            onChange={(event) => setPageSearch(event.target.value)}
+                            placeholder={t("Search pages")}
+                            aria-label={t("Search pages")}
+                            className="w-full rounded-md border border-slate-200 bg-slate-100 py-2 pl-10 pr-3 text-slate-800 transition-all placeholder:text-slate-500 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:placeholder:text-slate-300"
                         />
-                    </div>
+                    </form>
                 </div>
 
-                <div className="flex items-center space-x-3">
-                    <div className="border-r border-slate-200 dark:border-slate-300 px-4">
+                <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2 lg:gap-3">
+                    <div className="hidden border-r border-slate-200 px-4 dark:border-slate-700 lg:block">
                         <button
                             type="button"
                             onClick={() => navigate("/products/new")}
@@ -359,7 +403,7 @@ const Header = () => {
                             type="button"
                             onClick={installApp}
                             title={t("Install POS app")}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                            className="hidden h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 sm:inline-flex"
                         >
                             <Download className="h-5 w-5" />
                         </button>
@@ -371,14 +415,14 @@ const Header = () => {
                                 type="button"
                                 disabled={currencyLoading || languageLoading}
                                 title={t("Select language and currency")}
-                                className="inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800"
+                                className="hidden items-center gap-2 rounded-xl px-2.5 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:text-slate-300 dark:hover:bg-slate-800 sm:inline-flex"
                             >
                                 <span aria-hidden="true" className="shrink-0">
                                     <CurrencyFlag currency={selectedCurrency} className="h-5 w-5" rounded />
                                 </span>
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-72 bg-white dark:border-slate-700 dark:bg-slate-900">
+                        <DropdownMenuContent align="end" className="w-72 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                             <DropdownMenuLabel className="text-slate-700 dark:text-slate-200">
                                 {t("Language Format")}
                             </DropdownMenuLabel>
@@ -433,7 +477,7 @@ const Header = () => {
 
                     <button
                         onClick={toggleTheme}
-                        className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        className="inline-flex rounded-xl p-2.5 text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                         title={theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode")}
                     >
                         {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
@@ -441,7 +485,7 @@ const Header = () => {
 
                     <button
                         onClick={toggleFullscreen}
-                        className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        className="hidden rounded-xl p-2.5 text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 sm:inline-flex"
                         title={isFullscreen ? t("Exit full screen") : t("Enter full screen")}
                     >
                         {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
@@ -458,7 +502,7 @@ const Header = () => {
                                 )}
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-80 bg-white">
+                        <DropdownMenuContent align="end" className="w-80 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                             <DropdownMenuLabel className="flex items-center justify-between">
                                 <span>{t("Messages")}</span>
                                 <span className="text-xs text-slate-500">{messageUnread} {t("unread")}</span>
@@ -473,11 +517,11 @@ const Header = () => {
                                             key={item.id}
                                             type="button"
                                             onClick={() => handleOpenMessage(item)}
-                                            className="w-full text-left px-3 py-3 hover:bg-slate-50 rounded-md border-b last:border-b-0"
+                                            className="w-full text-left px-3 py-3 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-md border-b last:border-b-0"
                                         >
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="min-w-0">
-                                                    <p className="text-sm font-semibold text-slate-800 truncate">{item.subject}</p>
+                                                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{item.subject}</p>
                                                     <p className="text-xs text-slate-500 truncate">{item.message || t("No message body")}</p>
                                                     <p className="text-[11px] text-slate-400 mt-1">{item.fromName || "System"} · {formatTime(item.sentAt)}</p>
                                                 </div>
@@ -505,7 +549,7 @@ const Header = () => {
                                 )}
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-80 bg-white">
+                        <DropdownMenuContent align="end" className="w-80 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                             <DropdownMenuLabel className="flex items-center justify-between">
                                 <span>{t("Notifications")}</span>
                                 <span className="text-xs text-slate-500">{notificationUnread} {t("unread")}</span>
@@ -520,11 +564,11 @@ const Header = () => {
                                             key={item.id}
                                             type="button"
                                             onClick={() => handleOpenNotification(item)}
-                                            className="w-full text-left px-3 py-3 hover:bg-slate-50 rounded-md border-b last:border-b-0"
+                                            className="w-full text-left px-3 py-3 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-md border-b last:border-b-0"
                                         >
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="min-w-0">
-                                                    <p className="text-sm font-semibold text-slate-800 truncate">{item.title}</p>
+                                                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{item.title}</p>
                                                     <p className="text-xs text-slate-500 truncate">{item.message || t("No details")}</p>
                                                     <p className="text-[11px] text-slate-400 mt-1">{formatTime(item.createdAt)}</p>
                                                 </div>
@@ -543,12 +587,12 @@ const Header = () => {
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="p-2.5 flex gap-1 items-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <button className="hidden items-center gap-1 rounded-xl p-2.5 text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 sm:flex">
                                 <Monitor className="w-5 h-5" />
                                 <span>POS</span>
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-40 bg-white">
+                        <DropdownMenuContent align="end" className="w-40 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                             <DropdownMenuItem forceVisible onClick={() => navigate("/sales/pos/pos-1")}>POS 1</DropdownMenuItem>
                             <DropdownMenuItem forceVisible onClick={() => navigate("/sales/pos/pos-2")}>POS 2</DropdownMenuItem>
                             <DropdownMenuItem forceVisible onClick={() => navigate("/sales/pos/pos-3")}>POS 3</DropdownMenuItem>
@@ -557,11 +601,11 @@ const Header = () => {
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button title={t("Settings")} className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <button title={t("Settings")} className="hidden rounded-xl p-2.5 text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 sm:inline-flex">
                                 <Settings className="w-5 h-5" />
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-44 bg-white">
+                        <DropdownMenuContent align="end" className="w-44 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                             <DropdownMenuItem forceVisible onClick={() => navigate("/settings/general")}>{t("General Setting")}</DropdownMenuItem>
                             <DropdownMenuItem forceVisible onClick={() => navigate("/settings/website")}>{t("Website Settings")}</DropdownMenuItem>
                             <DropdownMenuItem forceVisible onClick={() => navigate("/settings/app")}>{t("App Settings")}</DropdownMenuItem>
@@ -578,11 +622,11 @@ const Header = () => {
                                 </div>
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56 bg-white">
+                        <DropdownMenuContent align="end" className="w-56 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                             <div className="px-3 py-3 flex items-center gap-3">
                                 {renderAvatar("w-10 h-10")}
                                 <div className="min-w-0">
-                                    <p className="text-sm font-semibold text-slate-800 truncate">{userName}</p>
+                                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{userName}</p>
                                     <p className="text-xs text-slate-500 truncate">{currentUser?.email}</p>
                                 </div>
                             </div>

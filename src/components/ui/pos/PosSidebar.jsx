@@ -38,14 +38,14 @@ export default function OrderSidebarShadcn(props) {
     const [paymentMethod, setPaymentMethod] = useState("cash");
 
     return (
-        <aside className="w-[360px] h-[1173px] p-5 bg-white dark:bg-slate-800 rounded-md border border-Transparent-Secondry-Transparent flex flex-col gap-5">
+        <aside className="w-[360px] h-[1173px] p-5 bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 flex flex-col gap-5">
             <Card className="w-full p-0 rounded-md bg-slate-100 dark:bg-slate-700 shadow-none border-none">
                 <CardHeader className="flex flex-row items-center justify-between p-4">
                     <div>
                         <CardTitle className="text-slate-800 dark:text-slate-300 text-lg font-bold leading-5">
                             Order List
                         </CardTitle>
-                        <CardDescription className="text-Grey-Grey-600 text-base font-medium">
+                        <CardDescription className="text-slate-600 dark:text-slate-300 text-base font-medium">
                             Id : {orderId}
                         </CardDescription>
                     </div>
@@ -62,7 +62,7 @@ export default function OrderSidebarShadcn(props) {
             <div className="flex-1 flex flex-col gap-5">
                 <section className="flex flex-col gap-6">
                     <div className="flex flex-col gap-4">
-                        <h3 className="text-Grey-Grey-900 text-lg font-bold">
+                        <h3 className="text-slate-900 dark:text-slate-100 text-lg font-bold">
                             Customer Information
                         </h3>
 
@@ -92,12 +92,12 @@ export default function OrderSidebarShadcn(props) {
                         </Select>
                     </div>
 
-                    <Separator className="bg-Transparent-Secondry-Transparent" />
+                    <Separator className="bg-slate-200 dark:bg-slate-700" />
 
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <span className="text-Grey-Grey-900 dark:text-slate-300 text-base font-bold">
+                                <span className="text-slate-900 dark:text-slate-100 dark:text-slate-300 text-base font-bold">
                                     Product Added
                                 </span>
                                 <Badge className="bg-orange-500 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
@@ -124,7 +124,7 @@ export default function OrderSidebarShadcn(props) {
                         <div className="flex flex-col gap-1.5">
                             <span className="text-Brand-Secondry text-base">Order Tax</span>
                             <Select>
-                                <SelectTrigger className="h-10 rounded-sm border-Transparent-Secondry-Transparent text-sm">
+                                <SelectTrigger className="h-10 rounded-sm border-slate-200 dark:border-slate-700 text-sm">
                                     <SelectValue placeholder="Choose" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -137,7 +137,7 @@ export default function OrderSidebarShadcn(props) {
                         <div className="flex flex-col gap-1.5">
                             <span className="text-Brand-Secondry text-base">Shipping</span>
                             <Select defaultValue="0">
-                                <SelectTrigger className="h-10 rounded-sm border-Transparent-Secondry-Transparent text-sm">
+                                <SelectTrigger className="h-10 rounded-sm border-slate-200 dark:border-slate-700 text-sm">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -168,7 +168,7 @@ export default function OrderSidebarShadcn(props) {
                     <Separator className="bg-slate-200" />
 
                     <div className="flex flex-col gap-3">
-                        <span className="text-Grey-Grey-900 text-base font-semibold">
+                        <span className="text-slate-900 dark:text-slate-100 text-base font-semibold">
                             Payment Method
                         </span>
 
@@ -176,7 +176,7 @@ export default function OrderSidebarShadcn(props) {
                             <Card
                                 className={`cursor-pointer text-center py-2.5 rounded-md ${paymentMethod === "cash"
                                     ? "bg-orange-100 text-orange-600 border-orange-600"
-                                    : "bg-Brand-White border-Transparent-Secondry-Transparent"
+                                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
                                     }`}
                                 onClick={() => setPaymentMethod("cash")}
                             >
@@ -185,7 +185,7 @@ export default function OrderSidebarShadcn(props) {
                                         <WalletCards
                                             className={`w-4 h-4 ${paymentMethod === "cash"
                                                 ? "text-Brand-Primary"
-                                                : "text-Grey-Grey-600"
+                                                : "text-slate-600 dark:text-slate-300"
                                                 }`}
                                         />
                                     </div>
@@ -203,7 +203,7 @@ export default function OrderSidebarShadcn(props) {
                             <Card
                                 className={`cursor-pointer text-center py-2.5 rounded-md ${paymentMethod === "card"
                                     ? "bg-orange-100 text-orange-600 border-orange-600"
-                                    : "bg-Brand-White border-Transparent-Secondry-Transparent"
+                                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
                                     }`}
                                 onClick={() => setPaymentMethod("card")}
                             >
@@ -211,7 +211,7 @@ export default function OrderSidebarShadcn(props) {
                                     <CreditCard
                                         className={`w-4 h-4 mt-0.5 ${paymentMethod === "card"
                                             ? "text-Brand-Primary"
-                                            : "text-Grey-Grey-600"
+                                            : "text-slate-600 dark:text-slate-300"
                                             }`}
                                     />
                                     <span
@@ -228,7 +228,7 @@ export default function OrderSidebarShadcn(props) {
                             <Card
                                 className={`cursor-pointer text-center py-2.5 rounded-md ${paymentMethod === "scan"
                                     ? "bg-orange-100 text-orange-600 border-orange-600"
-                                    : "bg-Brand-White border-Transparent-Secondry-Transparent"
+                                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
                                     }`}
                                 onClick={() => setPaymentMethod("scan")}
                             >
@@ -236,7 +236,7 @@ export default function OrderSidebarShadcn(props) {
                                     <ScanLine
                                         className={`w-4 h-4 mt-0.5 ${paymentMethod === "scan"
                                             ? "text-Brand-Primary"
-                                            : "text-Grey-Grey-600"
+                                            : "text-slate-600 dark:text-slate-300"
                                             }`}
                                     />
                                     <span

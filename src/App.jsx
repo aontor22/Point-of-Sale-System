@@ -178,6 +178,7 @@ function LogoutHandler() {
 
 function AppLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [appSettings, setAppSettings] = useState({
     basic: {
       appName: "Zensoft POS",
@@ -351,26 +352,40 @@ function AppLayout() {
     location.pathname.startsWith(p)
   );
 
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [location.pathname]);
+
+  const handleSidebarToggle = () => {
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      setMobileSidebarOpen((open) => !open);
+      return;
+    }
+    setSidebarCollapsed((collapsed) => !collapsed);
+  };
+
   return (
     <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900/80 dark:from-slate-900 dark:via-slate-800 transition-all duration-500">
       <div className="flex h-full overflow-hidden">
         {!isPosPage && (
           <Sidebar
             collapsed={sidebarCollapsed}
-            onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+            onToggle={handleSidebarToggle}
+            mobileOpen={mobileSidebarOpen}
+            onCloseMobile={() => setMobileSidebarOpen(false)}
           />
         )}
 
         <div className="flex-1 flex flex-col min-h-0">
           <Header
             sidebarCollapsed={sidebarCollapsed}
-            onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+            onToggleSidebar={handleSidebarToggle}
           />
 
           {!isPosPage && <SubscriptionBanner />}
 
           <main className="flex-1 overflow-y-auto no-scrollbar relative z-0">
-            <div className="p-6">
+            <div className="p-3 sm:p-4 lg:p-6">
               <Outlet />
             </div>
           </main>

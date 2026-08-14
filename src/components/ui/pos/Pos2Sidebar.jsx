@@ -46,14 +46,14 @@ export default function OrderSidebarShadcn(props) {
     const grandTotal = total;
 
     return (
-        <aside className="w-[360px] h-[1173px] p-5 bg-white dark:bg-slate-800 rounded-md border border-Transparent-Secondry-Transparent flex flex-col gap-5">
+        <aside className="w-[360px] h-[1173px] p-5 bg-white dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700 flex flex-col gap-5">
             <Card className="w-full p-0 rounded-md bg-slate-100 dark:bg-slate-700 shadow-none border-none">
                 <CardHeader className="flex flex-row items-center justify-between p-4">
                     <div className="flex items-center">
                         <CardTitle className="text-slate-8010 dark:text-slate-300 text-lg font-bold leading-5">
                             New Order
                         </CardTitle>
-                        <CardDescription className="text-Grey-Grey-600 ml-2 bg-blue-800 rounded-sm px-1.5 text-white font-sm">
+                        <CardDescription className="text-slate-600 dark:text-slate-300 ml-2 bg-blue-800 rounded-sm px-1.5 text-white font-sm">
                             {orderId}
                         </CardDescription>
                     </div>
@@ -85,7 +85,7 @@ export default function OrderSidebarShadcn(props) {
                     <div className="flex flex-col gap-3">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <span className="text-Grey-Grey-900 dark:text-slate-300 text-base font-bold">
+                                <span className="text-slate-900 dark:text-slate-100 dark:text-slate-300 text-base font-bold">
                                     Order Details
                                 </span>
                             </div>
@@ -201,7 +201,7 @@ export default function OrderSidebarShadcn(props) {
                     <Separator className="bg-slate-200" />
 
                     <div className="flex flex-col gap-3">
-                        <span className="text-Grey-Grey-900 text-base font-semibold">
+                        <span className="text-slate-900 dark:text-slate-100 text-base font-semibold">
                             Select Payment
                         </span>
 
@@ -221,7 +221,7 @@ export default function OrderSidebarShadcn(props) {
                                             className={`w-6 h-6 ${
                                                 paymentMethod === "cash"
                                                     ? "text-Brand-Primary"
-                                                    : "text-Grey-Grey-600"
+                                                    : "text-slate-600 dark:text-slate-300"
                                             }`}
                                         />
                                     </div>
@@ -251,7 +251,7 @@ export default function OrderSidebarShadcn(props) {
                                         className={`w-6 h-6 mt-0.5 ${
                                             paymentMethod === "card"
                                                 ? "text-Brand-Primary"
-                                                : "text-Grey-Grey-600"
+                                                : "text-slate-600 dark:text-slate-300"
                                         }`}
                                     />
                                     <span
@@ -280,7 +280,7 @@ export default function OrderSidebarShadcn(props) {
                                         className={`w-6 h-6 mt-0.5 ${
                                             paymentMethod === "points"
                                                 ? "text-Brand-Primary"
-                                                : "text-Grey-Grey-600"
+                                                : "text-slate-600 dark:text-slate-300"
                                         }`}
                                     />
                                     <span
@@ -309,7 +309,7 @@ export default function OrderSidebarShadcn(props) {
                                         className={`w-6 h-6 mt-0.5 ${
                                             paymentMethod === "deposit"
                                                 ? "text-Brand-Primary"
-                                                : "text-Grey-Grey-600"
+                                                : "text-slate-600 dark:text-slate-300"
                                         }`}
                                     />
                                     <span
@@ -338,7 +338,7 @@ export default function OrderSidebarShadcn(props) {
                                         className={`w-6 h-6 mt-0.5 ${
                                             paymentMethod === "cheque"
                                                 ? "text-Brand-Primary"
-                                                : "text-Grey-Grey-600"
+                                                : "text-slate-600 dark:text-slate-300"
                                         }`}
                                     />
                                     <span

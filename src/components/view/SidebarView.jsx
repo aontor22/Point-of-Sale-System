@@ -20,7 +20,7 @@ const isCurrentPathInsideItem = (item, pathname) => {
   });
 };
 
-const SidebarView = () => {
+const SidebarView = ({ collapsed = false, onToggle, mobileOpen = false, onCloseMobile }) => {
   const location = useLocation();
   const { t } = useLanguage();
   const [openMap, setOpenMap] = useState({});
@@ -34,7 +34,7 @@ const SidebarView = () => {
 
   return (
     <main className="App">
-      <Sidebar>
+      <Sidebar collapsed={collapsed} onToggle={onToggle} mobileOpen={mobileOpen} onCloseMobile={onCloseMobile}>
         {visibleSidebarData.map((section) => (
           <React.Fragment key={section.title}>
             <SidebarSectionTitle>{t(section.title)}</SidebarSectionTitle>
@@ -53,9 +53,10 @@ const SidebarView = () => {
                     key={key}
                     icon={Icon ? <Icon /> : null}
                     text={t(item.name)}
-                    active={item.active}
+                    active={isCurrentPathInsideItem(item, location.pathname)}
                     alert={item.alert}
                     to={item.path}
+                    onClick={onCloseMobile}
                   />
                 );
               }
@@ -65,7 +66,7 @@ const SidebarView = () => {
                   <SidebarItem
                     icon={Icon ? <Icon /> : null}
                     text={t(item.name)}
-                    active={item.active}
+                    active={isCurrentPathInsideItem(item, location.pathname)}
                     isParent
                     open={isOpen}
                     onClick={() => toggle(key)}
@@ -77,8 +78,11 @@ const SidebarView = () => {
                       const subKey = typeof sub === "string" ? sub : sub.name;
                       const subText = typeof sub === "string" ? sub : sub.name;
                       const translatedSubText = t(subText);
-                      const subActive = typeof sub === "object" && sub.active;
                       const subPath = typeof sub === "object" ? sub.path : undefined;
+                      const subActive = Boolean(
+                        subPath &&
+                        (location.pathname === subPath || location.pathname.startsWith(`${subPath}/`))
+                      );
 
                       return (
                         <SidebarItem
@@ -87,6 +91,7 @@ const SidebarView = () => {
                           active={subActive}
                           className="pl-9 text-sm"
                           to={subPath}
+                          onClick={onCloseMobile}
                         />
                       );
                     })}

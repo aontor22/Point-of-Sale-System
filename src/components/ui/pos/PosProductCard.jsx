@@ -18,7 +18,7 @@ function ProductCard({
         <Card
             className={cn(
                 "w-full min-h-[190px] p-0 bg-white dark:bg-slate-800 rounded-lg",
-                "outline outline-1 outline-offset-[-1px] outline-Transparent-Secondry-Transparent",
+                "outline outline-1 outline-offset-[-1px] outline-slate-200 dark:outline-slate-700",
                 "flex flex-col justify-between overflow-hidden",
                 className
             )}
@@ -45,13 +45,13 @@ function ProductCard({
                         </div>
 
                         <div className="flex flex-1 flex-col justify-start gap-[5px]">
-                            <div className="line-clamp-2 min-h-[34px] text-sm font-bold font-['Nunito_Sans'] leading-5 text-Grey-Grey-900">
+                            <div className="line-clamp-2 min-h-[34px] text-sm font-bold font-['Nunito_Sans'] leading-5 text-slate-900 dark:text-slate-100">
                                 {name}
                             </div>
                         </div>
                     </div>
 
-                    <div className="h-0 outline-dashed outline-1 outline-offset-[-0.5px] outline-Transparent-Secondry-Transparent" />
+                    <div className="h-0 outline-dashed outline-1 outline-offset-[-0.5px] outline-slate-200 dark:outline-slate-700" />
 
                     <div className="flex items-center justify-between gap-2.5">
                         <div className="truncate text-xs font-normal font-['Nunito_Sans'] leading-5 text-pink-600">

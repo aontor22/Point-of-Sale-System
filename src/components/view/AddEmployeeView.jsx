@@ -10,6 +10,7 @@ import EmployeeEmergencyContactCard from "@/components/ui/employee/EmployeeEmerg
 import EmployeeAdditionalInfoCard from "@/components/ui/employee/EmployeeAdditionalInfoCard";
 
 import ButtonComponent from "../ui/ChangeButton";
+import ProductHeader from "@/components/ui/ProductHeader";
 import Footer from "../ui/Footer";
 import { Button } from "@/components/ui/button";
 import { createEmployee, getHrmOptions } from "@/services/hrmService";
@@ -120,11 +121,11 @@ export default function AddEmployeeForm() {
   };
 
   return (
-    <form className="space-y-6" onSubmit={handleSubmit}>
+    <form className="app-ui-surface space-y-6" onSubmit={handleSubmit}>
       <div className="flex">
-        <div className="flex-1">
-          <h1 className="text-xl font-semibold text-blue-800">Add New Employee</h1>
-          <span className="text-slate-500">Create a new employee profile with all required information</span>
+        <div className="min-w-0 flex-1">
+          <ProductHeader title="Add New Employee" breadcrumbs={[{ label: "Dashboard" }, { label: "Employees" }, { label: "Add New Employee", active: true }]} />
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Create a new employee profile with all required information</p>
         </div>
         <div>
           <ButtonComponent
@@ -132,7 +133,7 @@ export default function AddEmployeeForm() {
             isVisible={isInventoryReportVisible}
             onClick={handleCancel}
             type="button"
-            className="bg-white border gap-2 hover:bg-orange-600"
+            className="border bg-white gap-2 hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800"
             icon={<X size={20} />}
           />
         </div>
@@ -163,11 +164,11 @@ export default function AddEmployeeForm() {
           type="button"
           isVisible={isInventoryReportVisible}
           onClick={handleCancel}
-          className="bg-white border gap-2 hover:bg-orange-600"
+          className="border bg-white gap-2 hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800"
           icon=""
         />
 
-        <Button type="submit" disabled={saving} className="bg-blue-600 text-white gap-2 hover:bg-orange-600">
+        <Button type="submit" disabled={saving} className="bg-blue-600 text-white gap-2 hover:bg-blue-700">
           <Save size={20} />
           {saving ? "Saving..." : "Save Employee"}
         </Button>

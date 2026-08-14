@@ -17,6 +17,7 @@ import {
 
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
+import ProductHeader from "@/components/ui/ProductHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -253,7 +254,7 @@ function DetailsDialog({ request, open, onOpenChange }) {
         </DialogHeader>
 
         {request && (
-          <div className="space-y-4">
+          <div className="app-ui-surface space-y-4">
             <div className="rounded-xl border bg-slate-50 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -402,13 +403,13 @@ export default function DeleteAccountRequest() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="app-ui-surface space-y-4">
       <ProductsDate startDate={startDate} endDate={endDate} onChange={(dates) => setDateRange(dates)} />
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Delete Account Request</h1>
-          <p className="text-sm text-slate-500">Dashboard &gt; User Management &gt; Delete Account Request</p>
+        <div className="min-w-0">
+          <ProductHeader title="Delete Account Request" breadcrumbs={[{ label: "Dashboard" }, { label: "User Management" }, { label: "Delete Account Request", active: true }]} />
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Review and process account deletion requests.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => loadRequests()} disabled={loading}>

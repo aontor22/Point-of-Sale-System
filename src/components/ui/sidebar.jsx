@@ -7,35 +7,59 @@ import logo2 from "../../assets/image.png";
 
 const SidebarContext = createContext();
 
-export default function Sidebar({ children }) {
-  const [expanded, setExpanded] = useState(true);
+export default function Sidebar({ children, collapsed = false, onToggle, mobileOpen = false, onCloseMobile }) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const sync = () => setIsMobile(media.matches);
+    sync();
+    media.addEventListener?.("change", sync);
+    return () => media.removeEventListener?.("change", sync);
+  }, []);
+
+  const expanded = isMobile ? true : !collapsed;
 
   return (
-    <aside
-      className={`relative shrink-0 border-r ${expanded ? "w-55" : "w-17.5"} h-screen flex flex-col bg-white dark:bg-gray-800`}
-    >
-      <button
-        onClick={() => setExpanded((c) => !c)}
-        className="absolute -right-2.5 top-5 z-60 grid h-5 w-5 place-items-center rounded-full bg-[#0e1074] dark:bg-orange-600 text-white shadow-lg ring-1 ring-black/5 hover:bg-[#0e3070] transition"
-        aria-label="Toggle sidebar"
+    <>
+      {mobileOpen ? (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={onCloseMobile}
+          className="fixed inset-0 z-[70] bg-slate-950/40 backdrop-blur-[1px] md:hidden"
+        />
+      ) : null}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-[80] flex h-dvh shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-[width,transform] duration-300 dark:border-slate-700 dark:bg-gray-800 md:relative md:z-50 md:h-screen md:translate-x-0 md:shadow-none ${expanded ? "w-55" : "w-17.5"} ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
-        {expanded ? <ChevronsLeft size={18} /> : <ChevronsRight size={18} />}
-      </button>
+        <button
+          type="button"
+          onClick={onToggle}
+          className="absolute -right-2.5 top-5 z-60 hidden h-5 w-5 place-items-center rounded-full bg-[#0e1074] text-white shadow-lg ring-1 ring-black/5 transition hover:bg-[#0e3070] dark:bg-orange-600 md:grid"
+          aria-label="Toggle sidebar"
+        >
+          {expanded ? <ChevronsLeft size={18} /> : <ChevronsRight size={18} />}
+        </button>
 
-      <nav className="flex-1 flex flex-col min-h-0 transition-all duration-300 relative overflow-visible z-50">
-        <div className="p-4 pb-2 flex items-center shrink-0">
-          <img
-            src={expanded ? logo1 : logo2}
-            alt="Company Logo"
-            className={`overflow-hidden transition-all duration-200 ${expanded ? "w-[120px] h-9" : "w-10"}`}
-          />
-        </div>
+        <nav className="relative z-50 flex min-h-0 flex-1 flex-col overflow-visible transition-all duration-300">
+          <div className="flex shrink-0 items-center p-4 pb-2">
+            <img
+              src={expanded ? logo1 : logo2}
+              alt="Company Logo"
+              className={`overflow-hidden transition-all duration-200 ${expanded ? "h-9 w-[120px]" : "w-10"}`}
+            />
+          </div>
 
-        <SidebarContext.Provider value={{ expanded }}>
-          <ul className="flex-1 px-3 overflow-y-auto no-scrollbar">{children}</ul>
-        </SidebarContext.Provider>
-      </nav>
-    </aside>
+          <SidebarContext.Provider value={{ expanded }}>
+            <ul className="no-scrollbar flex-1 overflow-y-auto px-3">{children}</ul>
+          </SidebarContext.Provider>
+        </nav>
+      </aside>
+    </>
   );
 }
 
@@ -173,6 +197,7 @@ export function SidebarItem({
       {to ? (
         <NavLink
           to={to}
+          onClick={onClick}
           className={({ isActive }) =>
             `w-full block min-w-0 ${base} ${isActive ? "bg-indigo-100 text-indigo-800" : ""}`
           }

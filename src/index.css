@@ -659,3 +659,35 @@ body,
     color: #ffffff !important;
   }
 }
+
+
+/* Phase 16L: shared visual normalization for legacy app pages without changing page behavior. */
+.dark .app-ui-surface .bg-white {
+  background-color: rgb(15 23 42) !important;
+}
+.dark .app-ui-surface .bg-slate-50 {
+  background-color: rgb(30 41 59) !important;
+}
+.dark .app-ui-surface .text-slate-900,
+.dark .app-ui-surface .text-slate-800 {
+  color: rgb(226 232 240) !important;
+}
+.dark .app-ui-surface .text-slate-700,
+.dark .app-ui-surface .text-slate-600 {
+  color: rgb(203 213 225) !important;
+}
+.dark .app-ui-surface .border-slate-200,
+.dark .app-ui-surface .border-slate-100 {
+  border-color: rgb(51 65 85) !important;
+}
+.dark .app-ui-surface input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.dark .app-ui-surface textarea,
+.dark .app-ui-surface select {
+  border-color: rgb(71 85 105);
+  background-color: rgb(15 23 42);
+  color: rgb(226 232 240);
+}
+.dark .app-ui-surface input::placeholder,
+.dark .app-ui-surface textarea::placeholder {
+  color: rgb(148 163 184);
+}
