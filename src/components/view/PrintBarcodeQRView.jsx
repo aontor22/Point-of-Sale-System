@@ -241,30 +241,49 @@ export default function BarcodeGeneratorCard({
     );
   }, [selectedProducts]);
 
+  const getProductScanValue = (product) =>
+    String(product.itemCode || product.sku || product.id || "0").trim();
+
+  const hasValidGs1CheckDigit = (value, bodyLength) => {
+    if (!new RegExp(`^\\d{${bodyLength + 1}}$`).test(value)) return false;
+
+    const body = value.slice(0, bodyLength);
+    const expected = Number(value.at(-1));
+    let sum = 0;
+
+    for (let index = body.length - 1, offset = 0; index >= 0; index -= 1, offset += 1) {
+      sum += Number(body[index]) * (offset % 2 === 0 ? 3 : 1);
+    }
+
+    return (10 - (sum % 10)) % 10 === expected;
+  };
+
   const generateCodeValue = (product) => {
-    const raw = String(product.itemCode || product.sku || product.id || "0");
-    const format = String(barcodeSettings.barcodeType || "CODE128").toUpperCase();
+    // Always encode the exact stored product identifier. Generating/padding a new
+    // number here makes the scanner read a value that does not exist on the product.
+    return getProductScanValue(product);
+  };
 
-    if (format === "EAN13") {
-      return raw.replace(/\D/g, "").slice(-12).padStart(12, "0");
-    }
-    if (format === "UPC") {
-      return raw.replace(/\D/g, "").slice(-11).padStart(11, "0");
-    }
+  const getBarcodeRenderFormat = (product) => {
+    const value = generateCodeValue(product);
+    const requested = String(barcodeSettings.barcodeType || "CODE128").toUpperCase();
 
+    if (requested === "EAN13" && hasValidGs1CheckDigit(value, 12)) return "EAN13";
+    if (requested === "UPC" && hasValidGs1CheckDigit(value, 11)) return "UPC";
+
+    // Product SKUs/item codes are commonly alphanumeric. CODE128 preserves the
+    // identifier exactly and therefore remains scan-compatible.
+    return "CODE128";
+  };
+
+  const generateCodeDisplayValue = (product) => {
+    const value = generateCodeValue(product);
     const prefix = String(barcodeSettings.barcodePrefix || "").trim();
-    return prefix ? `${prefix}-${raw}` : raw;
+
+    return prefix ? `${prefix}: ${value}` : value;
   };
 
-  const generateQrValue = (product) => {
-    return JSON.stringify({
-      id: product.id,
-      name: product.name,
-      sku: product.sku,
-      itemCode: product.itemCode,
-      price: product.price,
-    });
-  };
+  const generateQrValue = (product) => getProductScanValue(product);
 
   return (
     <div className="rounded-md border bg-white shadow-sm dark:bg-slate-800">
@@ -549,14 +568,14 @@ export default function BarcodeGeneratorCard({
                         {isQrMode ? (
                           <QRCodeCanvas
                             value={generateQrValue(product)}
-                            size={112}
-                            level="H"
+                            size={160}
+                            level="M"
                             includeMargin
                           />
                         ) : (
                           <Barcode
                             value={codeValue}
-                            format={String(barcodeSettings.barcodeType || "CODE128").toUpperCase()}
+                            format={getBarcodeRenderFormat(product)}
                             width={1}
                             height={42}
                             displayValue={false}
@@ -566,7 +585,11 @@ export default function BarcodeGeneratorCard({
                       </div>
 
                       {!isQrMode && barcodeSettings.showSkuOnBarcode && (
-                        <div className="code-value">{codeValue}</div>
+                        <div className="code-value">{generateCodeDisplayValue(product)}</div>
+                      )}
+
+                      {isQrMode && (
+                        <div className="code-value">{generateQrValue(product)}</div>
                       )}
 
                       {showPrice && (

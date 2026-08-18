@@ -180,6 +180,27 @@ const serializeScanSession = (session) => ({
 
 const createPosScanSession = async (req, res, next) => {
   try {
+    // Auth middleware already enforces tenant subscriptions. Recheck here so
+    // SUPER_ADMIN or a session created around a subscription change cannot
+    // produce a phone-scanner link that the public scan endpoint will reject.
+    const subscription = req.subscription || await getCompanySubscriptionAccess(req.user.companyId);
+    if (!subscription.allowed) {
+      return res.status(402).json({
+        success: false,
+        code: subscription.code,
+        message: subscription.message,
+        data: { subscription },
+      });
+    }
+    if (!isFeatureAllowed(subscription, "pos")) {
+      return res.status(403).json({
+        success: false,
+        code: "PLAN_FEATURE_UNAVAILABLE",
+        message: "POS is not included in the current subscription plan.",
+        data: { requiredFeature: "pos", subscription },
+      });
+    }
+
     const runtimePolicy = await getPosRuntimePolicy(req.user.companyId);
     if (!runtimePolicy.mobile.cameraScanner) {
       return res.status(403).json({
@@ -234,6 +255,24 @@ const getPosScanSession = async (req, res, next) => {
 
     if (session.companyId !== req.user.companyId) {
       return res.status(403).json({ success: false, message: "Forbidden scanner session" });
+    }
+
+    const subscription = req.subscription || await getCompanySubscriptionAccess(session.companyId);
+    if (!subscription.allowed) {
+      return res.status(402).json({
+        success: false,
+        code: subscription.code,
+        message: subscription.message,
+        data: { subscription },
+      });
+    }
+    if (!isFeatureAllowed(subscription, "pos")) {
+      return res.status(403).json({
+        success: false,
+        code: "PLAN_FEATURE_UNAVAILABLE",
+        message: "POS is not included in the current subscription plan.",
+        data: { requiredFeature: "pos", subscription },
+      });
     }
 
     const runtimePolicy = await getPosRuntimePolicy(session.companyId);
@@ -306,6 +345,14 @@ const submitPosRemoteScan = async (req, res, next) => {
         code: "PLAN_FEATURE_UNAVAILABLE",
         message: "POS is not included in the current subscription plan.",
         data: { requiredFeature: "pos", subscription },
+      });
+    }
+
+    const runtimePolicy = await getPosRuntimePolicy(session.companyId);
+    if (!runtimePolicy.mobile.cameraScanner) {
+      return res.status(403).json({
+        success: false,
+        message: "Camera scanner is disabled in mobile settings",
       });
     }
 
