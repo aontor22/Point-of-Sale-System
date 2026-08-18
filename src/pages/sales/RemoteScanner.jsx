@@ -20,12 +20,16 @@ const SCANNER_FORMATS = [
 ];
 
 const makeScannerBox = (viewfinderWidth, viewfinderHeight) => {
-  const width = Math.max(260, Math.floor(viewfinderWidth * 0.92));
-  const height = Math.max(120, Math.min(220, Math.floor(viewfinderHeight * 0.42)));
+  const availableWidth = Math.max(180, viewfinderWidth - 24);
+  const availableHeight = Math.max(180, viewfinderHeight - 24);
+  const size = Math.min(320, Math.floor(Math.min(availableWidth * 0.9, availableHeight * 0.72)));
 
+  // A large square ROI works for QR while still leaving enough horizontal room
+  // for common 1D barcodes. The previous short rectangle made dense QR labels
+  // unnecessarily difficult to decode from another screen.
   return {
-    width: Math.min(width, viewfinderWidth - 24),
-    height: Math.min(height, viewfinderHeight - 24),
+    width: Math.max(180, size),
+    height: Math.max(180, size),
   };
 };
 
@@ -81,8 +85,15 @@ export default function RemoteScanner() {
       setSentCount((prev) => prev + 1);
       setStatus("Sent to POS. Ready for next scan.");
     } catch (err) {
-      setError(err?.response?.data?.message || "Failed to send scan. Keep desktop scanner modal open, then try again.");
-      setStatus("Scan could not be sent. Scanner is still active.");
+      const response = err?.response?.data || {};
+      const message = response.message || "Failed to send scan. Keep desktop scanner modal open, then try again.";
+
+      setError(
+        response.code === "PLAN_FEATURE_UNAVAILABLE"
+          ? `${message} Enable POS for this company's active subscription, then reopen the scanner.`
+          : message
+      );
+      setStatus("Code detected, but POS rejected it. Scanner is still active.");
     }
   };
 
@@ -132,7 +143,7 @@ export default function RemoteScanner() {
           () => {}
         );
 
-        if (!cancelled) setStatus("Scanner ready. Point camera at barcode or QR code.");
+        if (!cancelled) setStatus("Camera ready. Point it at a barcode or QR code.");
       } catch (err) {
         console.error("Remote scanner camera error", err);
         if (!cancelled) {
@@ -191,7 +202,7 @@ export default function RemoteScanner() {
               {status}
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
-              Barcode scan korte camera close রাখো, barcode straight রাখো, light/reflection কমাও. QR code scan করলে JSON value থেকেও product match হবে.
+              Barcode/QR frame-এর ভিতরে রাখো, camera steady রাখো এবং reflection কমাও. New printed QR সরাসরি product code encode করে; পুরনো JSON QR-ও supported.
             </p>
             <div className="mt-2 text-xs text-slate-400">
               Sent scans: <span className="font-bold text-white">{sentCount}</span>
