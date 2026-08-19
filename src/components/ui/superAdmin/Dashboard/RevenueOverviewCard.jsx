@@ -31,13 +31,13 @@ const defaultData = [];
 
 export function RevenueOverviewCard({ data = defaultData, currencyCode = "USD" }) {
     const [range, setRange] = React.useState("7m");
-    const chartData = Array.isArray(data) ? data : [];
 
     const filteredData = React.useMemo(() => {
+        const chartData = Array.isArray(data) ? data : [];
         if (range === "7m") return chartData.slice(-7);
         if (range === "12m") return chartData.slice(-12);
         return chartData;
-    }, [chartData, range]);
+    }, [data, range]);
 
     const hasData = filteredData.some((item) => Number(item.revenue || 0) > 0);
 

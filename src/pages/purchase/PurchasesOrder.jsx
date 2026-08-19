@@ -111,7 +111,6 @@ export default function PurchasesOrder() {
         paginatedRows,
         rowsPerPage,
         setRowsPerPage,
-        page,
         setPage,
         currentPage,
         totalPages,

@@ -71,22 +71,6 @@ const DEFAULT_STATS = [
   },
 ];
 
-const formatNumber = (value) => {
-  if (typeof value === "string" && value.trim() !== "") {
-    const numeric = Number(value.replace(/,/g, ""));
-    if (Number.isNaN(numeric)) return value;
-    return numeric.toLocaleString("en-US", {
-      maximumFractionDigits: numeric % 1 === 0 ? 0 : 2,
-    });
-  }
-
-  const num = Number(value || 0);
-
-  return num.toLocaleString("en-US", {
-    maximumFractionDigits: num % 1 === 0 ? 0 : 2,
-  });
-};
-
 const toNumericValue = (value) => {
   if (typeof value === "number") return value;
   if (typeof value === "string") return Number(value.replace(/,/g, "")) || 0;

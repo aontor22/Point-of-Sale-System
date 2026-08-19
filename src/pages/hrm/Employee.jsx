@@ -1,5 +1,5 @@
 import EmployeeView from '@/components/view/EmployeeView'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -113,7 +113,7 @@ export default function Employee() {
         }
     };
 
-    const loadEmployees = async () => {
+    const loadEmployees = useCallback(async () => {
         try {
             setLoading(true);
             const data = await getEmployees({
@@ -132,7 +132,7 @@ export default function Employee() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [search, departmentId, status, page, rowsPerPage]);
 
     useEffect(() => {
         loadOptions();
@@ -141,7 +141,7 @@ export default function Employee() {
     useEffect(() => {
         const timer = setTimeout(loadEmployees, 250);
         return () => clearTimeout(timer);
-    }, [search, departmentId, status, page, rowsPerPage]);
+    }, [loadEmployees]);
 
     const totalPages = Math.max(1, Number(pagination.totalPages || 1));
     const currentPage = Math.min(page, totalPages);

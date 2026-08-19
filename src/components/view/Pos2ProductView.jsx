@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import ProductCard from "@/components/ui/pos/Pos2ProductCard";
 import airpod from '@/assets/icons/airpod.png'
 import vaccum from '@/assets/icons/vaccum.png'

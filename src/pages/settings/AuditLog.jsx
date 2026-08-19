@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -87,7 +87,7 @@ export default function AuditLog() {
     [action, module, page, pagination.limit, search, status]
   );
 
-  const loadLogs = async () => {
+  const loadLogs = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getAuditLogs(params);
@@ -102,12 +102,12 @@ export default function AuditLog() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [params]);
 
   useEffect(() => {
     const timer = setTimeout(loadLogs, 250);
     return () => clearTimeout(timer);
-  }, [params]);
+  }, [loadLogs]);
 
   const handleDelete = async (log) => {
     if (!window.confirm("Delete this audit log?")) return;

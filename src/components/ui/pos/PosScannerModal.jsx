@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Barcode, Camera, CheckCircle2, Keyboard, Loader2, Minimize2, MonitorSmartphone, Smartphone, X } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 
@@ -9,6 +9,10 @@ import {
   getPosScanSession,
 } from "@/services/posService";
 
+const makePhoneScannerUrl = (session) => {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return `${origin}/pos/remote-scanner/${session.id}?token=${session.token}`;
+};
 
 export default function PosScannerModal({ open, onClose, onScanSuccess, revealKey = 0 }) {
   const scannerId = useMemo(
@@ -20,6 +24,8 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
   const lastRemoteScanIdRef = useRef("");
   const lastRemoteScanCountRef = useRef(0);
   const remoteSessionRef = useRef(null);
+  const onScanSuccessRef = useRef(onScanSuccess);
+  const onCloseRef = useRef(onClose);
 
   const [mode, setMode] = useState("phone");
   const [starting, setStarting] = useState(false);
@@ -31,7 +37,15 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
   const [remoteScanCount, setRemoteScanCount] = useState(0);
   const [isHidden, setIsHidden] = useState(false);
 
-  const stopScanner = async () => {
+  useEffect(() => {
+    onScanSuccessRef.current = onScanSuccess;
+  }, [onScanSuccess]);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const stopScanner = useCallback(async () => {
     const scanner = scannerRef.current;
     scannerRef.current = null;
 
@@ -45,30 +59,25 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
     } catch (error) {
       console.warn("Failed to stop POS scanner", error);
     }
-  };
+  }, []);
 
-  const closeRemoteSession = async () => {
+  const closeRemoteSession = useCallback(async () => {
     // Keep the backend session alive until its TTL expires. This avoids accidental
     // session deletion after the first successful remote scan while the phone scanner
     // page is still open.
     remoteSessionRef.current = null;
     setRemoteSession(null);
-  };
+  }, []);
 
-  const handleDecodedText = async (decodedText, shouldClose = true) => {
+  const handleDecodedText = useCallback(async (decodedText, shouldClose = true) => {
     const code = String(decodedText || "").trim();
     if (!code || hasScannedRef.current) return;
 
     hasScannedRef.current = true;
     await stopScanner();
-    onScanSuccess?.(code);
-    if (shouldClose) onClose?.();
-  };
-
-  const makePhoneScannerUrl = (session) => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    return `${origin}/pos/remote-scanner/${session.id}?token=${session.token}`;
-  };
+    onScanSuccessRef.current?.(code);
+    if (shouldClose) onCloseRef.current?.();
+  }, [stopScanner]);
 
   useEffect(() => {
     if (!open) {
@@ -96,7 +105,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
     setIsHidden(false);
 
     return undefined;
-  }, [open]);
+  }, [closeRemoteSession, open, stopScanner]);
 
   useEffect(() => {
     if (open) setIsHidden(false);
@@ -174,7 +183,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
       cancelled = true;
       stopScanner();
     };
-  }, [open, mode, scannerId, isHidden]);
+  }, [handleDecodedText, isHidden, mode, open, scannerId, stopScanner]);
 
   useEffect(() => {
     if (!open || mode !== "phone") {
@@ -220,7 +229,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
 
             if (hasNewScan && (countIncreased || latestCount > 0)) {
               lastRemoteScanIdRef.current = scanMarker;
-              onScanSuccess?.(lastScan.code);
+              onScanSuccessRef.current?.(lastScan.code);
             }
 
             lastRemoteScanCountRef.current = Math.max(lastRemoteScanCountRef.current, latestCount);
@@ -254,7 +263,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
       if (pollTimer) window.clearInterval(pollTimer);
       closeRemoteSession();
     };
-  }, [open, mode]);
+  }, [closeRemoteSession, mode, open]);
 
   const submitManualCode = (event) => {
     event.preventDefault();

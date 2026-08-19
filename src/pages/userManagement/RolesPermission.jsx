@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Copy,
@@ -399,7 +399,7 @@ export default function RolesPermission() {
 
   const canManage = can("roles.manage");
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const [roleData, permissionData] = await Promise.all([
@@ -415,12 +415,12 @@ export default function RolesPermission() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [search, status]);
 
   useEffect(() => {
     const timer = setTimeout(loadData, 250);
     return () => clearTimeout(timer);
-  }, [search, status]);
+  }, [loadData]);
 
   const stats = useMemo(() => {
     const active = roles.filter((role) => role.status).length;

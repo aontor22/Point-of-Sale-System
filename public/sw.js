@@ -3,7 +3,7 @@
 // so POS scanner transfer, auth, and live sales requests keep working exactly as before.
 const SW_VERSION = "zensoft-pos-pwa-v1";
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", (_event) => {
   self.skipWaiting();
 });
 

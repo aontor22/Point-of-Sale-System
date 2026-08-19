@@ -195,9 +195,9 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
           ["assets", "Fixed Assets", Boxes],
           ["budgets", "Budgets", BadgeDollarSign],
           ["payroll", "Payroll Accounting", WalletCards],
-        ].map(([key, label, Icon]) => (
+        ].map(([key, label, _Icon]) => (
           <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}>
-            <Icon className="mr-2 h-4 w-4" />{label}
+            <_Icon className="mr-2 h-4 w-4" />{label}
           </Button>
         ))}
         <Button className="ml-auto" variant="outline" onClick={load}>

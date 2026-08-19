@@ -114,7 +114,6 @@ export default function ProductsPage() {
 
         rowsPerPage,
         setRowsPerPage,
-        page,
         setPage,
         totalPages,
         currentPage,

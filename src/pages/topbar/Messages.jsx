@@ -97,7 +97,6 @@ export default function Messages() {
     }
 
     loadRecipientSuggestions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [composeOpen]);
 
   const filteredRecipientSuggestions = recipientSuggestions

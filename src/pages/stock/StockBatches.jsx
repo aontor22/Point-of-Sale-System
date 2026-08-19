@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, PackageSearch, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 
 import ProductsDate from "@/components/ui/ProductsDate";
@@ -84,7 +84,7 @@ export default function StockBatches() {
     }
   };
 
-  const loadBatches = async (page = 1) => {
+  const loadBatches = useCallback(async (page = 1) => {
     try {
       setLoading(true);
       const data = await getStockBatches({
@@ -102,7 +102,7 @@ export default function StockBatches() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [expiryStatus, search]);
 
   useEffect(() => {
     loadOptions();
@@ -111,7 +111,7 @@ export default function StockBatches() {
   useEffect(() => {
     const timer = window.setTimeout(() => loadBatches(1), 300);
     return () => window.clearTimeout(timer);
-  }, [search, expiryStatus]);
+  }, [loadBatches]);
 
   const setField = (name, value) => {
     setForm((prev) => {

@@ -129,7 +129,6 @@ export default function StockAdjustment() {
 
     rowsPerPage,
     setRowsPerPage,
-    page,
     setPage,
     currentPage,
     totalPages,

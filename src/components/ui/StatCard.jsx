@@ -1,5 +1,4 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 function SparkBars({ values = [], bar = 6, gap = 3, color = "rgb(59 130 246)" }) {
@@ -36,15 +35,8 @@ export default function StatCard({
   badgeTone = "default",
   title = "Total Companies",
   value = "5468",
-  subtitle = "",
   spark = { values: [3, 5, 4, 7, 6, 8, 4], color: "rgb(59 130 246)" },
 }) {
-  const badgeClass = {
-    success: "bg-emerald-100 text-emerald-700 hover:bg-emerald-100",
-    danger: "bg-red-100 text-red-700 hover:bg-red-100",
-    default: "bg-slate-100 text-slate-700 hover:bg-slate-100",
-  }[badgeTone];
-
   return (
     <Card className="h-full rounded-sm border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:shadow-none">
       <CardContent className="p-0">

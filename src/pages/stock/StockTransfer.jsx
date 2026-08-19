@@ -61,7 +61,6 @@ export default function StockTransfer() {
 
     rowsPerPage,
     setRowsPerPage,
-    page,
     setPage,
     totalPages,
     currentPage,
