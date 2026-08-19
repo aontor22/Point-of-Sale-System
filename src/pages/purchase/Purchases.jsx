@@ -87,7 +87,6 @@ export default function Purchases() {
         pendingOrders,
         rowsPerPage,
         setRowsPerPage,
-        page,
         setPage,
         totalPages,
         currentPage,

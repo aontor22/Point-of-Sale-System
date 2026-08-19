@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   generateStockNotifications,
@@ -81,7 +81,7 @@ export function useStockAlertSetting() {
   const viewFields = STOCK_ALERT_VIEW_FIELDS;
   const formFields = STOCK_ALERT_FORM_FIELDS;
 
-  const loadSettings = async () => {
+  const loadSettings = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -109,7 +109,7 @@ export function useStockAlertSetting() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [alertStatus, search, store, warehouse]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -117,7 +117,7 @@ export function useStockAlertSetting() {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [search, warehouse, store, alertStatus]);
+  }, [loadSettings]);
 
   const filtered = rows;
 

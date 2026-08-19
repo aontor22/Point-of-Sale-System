@@ -1,11 +1,11 @@
-import { Users, UserCircle2, ShoppingCart, UserCheck } from "lucide-react";
+import { Users, ShoppingCart, UserCheck } from "lucide-react";
 
-const Stat = ({ icon: Icon, iconClass = "", title, value, noDivider }) => (
+const Stat = ({ icon: _Icon, iconClass = "", title, value, noDivider }) => (
     <div className={["flex", !noDivider].filter(Boolean).join(" ")}
     >
         <div className="flex-1 items-center g-2 p-4 border border-slate-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-900 rounded-sm space-y-2">
             <div className={["flex items-center justify-center h-9 w-9 rounded-lg bg-slate-100 dark:bg-slate-800", iconClass,].join(" ")}>
-                <Icon className="h-5 w-5" />
+                <_Icon className="h-5 w-5" />
             </div>
             <div className="flex flex-col items-center">
                 <span className="text-sm text-slate-500  dark:text-slate-400">

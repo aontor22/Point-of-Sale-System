@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Edit, Eye, Loader2, MoreHorizontal, Plus, Search, Trash2 } from "lucide-react";
 
 import ProductsDate from "@/components/ui/ProductsDate";
@@ -112,7 +112,6 @@ export default function HrmTablePage({ config }) {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -135,7 +134,7 @@ export default function HrmTablePage({ config }) {
     return query;
   }, [search, page, rowsPerPage, status, departmentId, positionId, employeeId, startDate, endDate]);
 
-  const loadOptions = async () => {
+  const loadOptions = useCallback(async () => {
     if (!config.getOptions) return;
     try {
       const data = await config.getOptions();
@@ -143,9 +142,9 @@ export default function HrmTablePage({ config }) {
     } catch (error) {
       console.error("Failed to load HRM options", error);
     }
-  };
+  }, [config]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const data = await config.getList(params);
@@ -159,17 +158,17 @@ export default function HrmTablePage({ config }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [config, page, params, rowsPerPage]);
 
   useEffect(() => {
     loadOptions();
-  }, [config.key]);
+  }, [loadOptions]);
 
   useEffect(() => {
     clearTimeout(searchTimer.current);
     searchTimer.current = setTimeout(loadData, 250);
     return () => clearTimeout(searchTimer.current);
-  }, [params, config.key]);
+  }, [loadData]);
 
   const totalPages = Math.max(1, pagination.totalPages || 1);
   const currentPage = Math.min(page, totalPages);
@@ -202,7 +201,6 @@ export default function HrmTablePage({ config }) {
     if (!config.updateItem && mode === "edit") return;
 
     try {
-      setSaving(true);
       if (mode === "add") {
         await config.createItem(normalizePayload(payload));
         setAddOpen(false);
@@ -217,8 +215,6 @@ export default function HrmTablePage({ config }) {
     } catch (error) {
       console.error("Save failed", error);
       appToast.error(error?.response?.data?.message || `Failed to save ${config.singleTitle}`);
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -256,13 +252,13 @@ export default function HrmTablePage({ config }) {
     return items;
   }, [currentPage, totalPages]);
 
-  const getDynamicOptions = (type) => {
+  const getDynamicOptions = useCallback((type) => {
     if (type === "departments") return (options.departments || []).map((item) => ({ label: item.name, value: item.id }));
     if (type === "positions") return (options.positions || []).map((item) => ({ label: item.title, value: item.id }));
     if (type === "employees") return (options.employees || []).map((item) => ({ label: `${item.fullName}${item.employeeNo ? ` (${item.employeeNo})` : ""}`, value: item.id }));
     if (type === "shifts") return (options.shifts || []).map((item) => ({ label: item.name, value: item.id }));
     return [];
-  };
+  }, [options]);
 
   const formFields = useMemo(() => {
     return (config.formFields || []).map((field) => {
@@ -271,7 +267,7 @@ export default function HrmTablePage({ config }) {
       }
       return field;
     });
-  }, [config.formFields, options]);
+  }, [config.formFields, getDynamicOptions]);
 
   const viewFields = useMemo(() => {
     return (config.viewFields || config.columns || []).map((column) => ({

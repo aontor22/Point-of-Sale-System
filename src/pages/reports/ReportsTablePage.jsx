@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -342,6 +342,11 @@ export default function ReportsTablePage({ config }) {
     year: new Date().getFullYear(),
   });
 
+  const filtersRef = useRef(filters);
+  const paginationRef = useRef(pagination);
+  filtersRef.current = filters;
+  paginationRef.current = pagination;
+
   const pageItems = useMemo(
     () => makePageList(pagination.page, pagination.totalPages),
     [pagination.page, pagination.totalPages]
@@ -361,14 +366,17 @@ export default function ReportsTablePage({ config }) {
     }
   };
 
-  const loadReport = async (nextPage = pagination.page, nextLimit = pagination.limit) => {
+  const loadReport = useCallback(async (
+    nextPage = paginationRef.current.page,
+    nextLimit = paginationRef.current.limit
+  ) => {
     try {
       setLoading(true);
 
       const params = {
         page: nextPage,
         limit: nextLimit,
-        ...filters,
+        ...filtersRef.current,
       };
 
       const data = await getReportData(config.reportKey, params);
@@ -390,15 +398,15 @@ export default function ReportsTablePage({ config }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [config.reportKey, config.title]);
 
   useEffect(() => {
     loadOptions();
   }, []);
 
   useEffect(() => {
-    loadReport(1, pagination.limit);
-  }, [config.reportKey]);
+    loadReport(1, paginationRef.current.limit);
+  }, [loadReport]);
 
   const handleGenerate = () => {
     loadReport(1, pagination.limit);

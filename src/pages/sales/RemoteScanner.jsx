@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Barcode, CheckCircle2, Keyboard, Loader2, Send, Smartphone } from "lucide-react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -51,7 +51,7 @@ export default function RemoteScanner() {
   const [lastCode, setLastCode] = useState("");
   const [manualCode, setManualCode] = useState("");
 
-  const stopScanner = async () => {
+  const stopScanner = useCallback(async () => {
     const scanner = scannerRef.current;
     scannerRef.current = null;
 
@@ -63,9 +63,9 @@ export default function RemoteScanner() {
     } catch (err) {
       console.warn("Failed to stop remote POS scanner", err);
     }
-  };
+  }, []);
 
-  const sendScan = async (value) => {
+  const sendScan = useCallback(async (value) => {
     const code = String(value || "").trim();
     if (!code || !sessionId || !token) return;
 
@@ -95,7 +95,7 @@ export default function RemoteScanner() {
       );
       setStatus("Code detected, but POS rejected it. Scanner is still active.");
     }
-  };
+  }, [sessionId, token]);
 
   useEffect(() => {
     if (!sessionId || !token) {
@@ -161,7 +161,7 @@ export default function RemoteScanner() {
       cancelled = true;
       stopScanner();
     };
-  }, [sessionId, token, scannerId]);
+  }, [scannerId, sendScan, sessionId, stopScanner, token]);
 
   const submitManualCode = (event) => {
     event.preventDefault();

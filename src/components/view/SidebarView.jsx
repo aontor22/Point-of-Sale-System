@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useLocation } from "react-router-dom";
 import Sidebar, { SidebarItem, SidebarSectionTitle } from "../ui/sidebar";
 import { sidebarData } from "../../data/SidebarData";
@@ -27,10 +27,7 @@ const SidebarView = ({ collapsed = false, onToggle, mobileOpen = false, onCloseM
   const toggle = (key) => setOpenMap((m) => ({ ...m, [key]: !m[key] }));
 
   const currentUser = getStoredUser();
-  const visibleSidebarData = useMemo(
-    () => filterSidebarSections(sidebarData, currentUser),
-    [currentUser?.id, currentUser?.roleId, currentUser?.roleType, location.pathname]
-  );
+  const visibleSidebarData = filterSidebarSections(sidebarData, currentUser);
 
   return (
     <main className="App">

@@ -475,7 +475,6 @@ export function useProductsPage() {
     useEffect(() => {
         fetchDropdownData();
         // Catalog/settings hydration should run once on page mount.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {

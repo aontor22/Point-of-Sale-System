@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   deleteProduct,
@@ -61,7 +61,7 @@ export function useProductsPage() {
     openEdit,
   } = useEntityModals();
 
-  const loadLowStockProducts = async () => {
+  const loadLowStockProducts = useCallback(async () => {
     const requestId = ++requestIdRef.current;
     try {
       setLoading(true);
@@ -90,7 +90,7 @@ export function useProductsPage() {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  };
+  }, [category, page, rowsPerPage, search, store, warehouse]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -98,7 +98,7 @@ export function useProductsPage() {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [search, category, store, warehouse, page, rowsPerPage, refreshKey]);
+  }, [loadLowStockProducts, refreshKey]);
 
   useEffect(() => {
     setPage(1);

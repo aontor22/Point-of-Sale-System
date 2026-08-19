@@ -30,7 +30,11 @@ const SalesCat = ({ onGenerate }) => {
                     <Calendar size={18} />
                     <DatePicker
                         selected={startDate}
-                        onChange={(date) => setStartDate(date)}
+                        onChange={(dates) => {
+                            const [start, end] = Array.isArray(dates) ? dates : [dates, null];
+                            setStartDate(start);
+                            setEndDate(end);
+                        }}
                         className="w-full"
                         selectsRange
                         startDate={startDate}

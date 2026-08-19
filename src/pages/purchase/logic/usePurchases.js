@@ -107,6 +107,49 @@ const buildPageList = (currentPage, totalPages) => {
   return pages;
 };
 
+
+const PAYMENT_STATUS_OPTIONS = [
+  { label: "Paid", value: "PAID" },
+  { label: "Pending", value: "PENDING" },
+  { label: "Partial", value: "PARTIAL" },
+  { label: "Overdue", value: "OVERDUE" },
+];
+
+const PAYMENT_METHOD_OPTIONS = [
+  { label: "Cash", value: "CASH" },
+  { label: "Card", value: "CARD" },
+  { label: "Bank", value: "BANK" },
+  { label: "bKash", value: "BKASH" },
+  { label: "Nagad", value: "NAGAD" },
+  { label: "Rocket", value: "ROCKET" },
+  { label: "PayPal", value: "PAYPAL" },
+  { label: "Stripe", value: "STRIPE" },
+];
+
+const DELIVERY_STATUS_OPTIONS = [
+  { label: "Delivered", value: "DELIVERED" },
+  { label: "Processing", value: "PROCESSING" },
+  { label: "In Transit", value: "IN_TRANSIT" },
+  { label: "Delayed", value: "DELAYED" },
+];
+
+const isReturnLifecycleLocked = (formData = {}) =>
+  ["PARTIALLY_RETURNED", "RETURNED"].includes(formData.deliveryStatus);
+
+const getInventoryLockedStatusOptions = (formData = {}) => {
+  if (!isReturnLifecycleLocked(formData)) return DELIVERY_STATUS_OPTIONS;
+
+  return [
+    {
+      label:
+        formData.deliveryStatus === "RETURNED"
+          ? "Returned"
+          : "Partially Returned",
+      value: formData.deliveryStatus,
+    },
+  ];
+};
+
 export default function usePurchases() {
   const { formatMoney } = useCurrency();
   const requestSequence = useRef(0);
@@ -305,46 +348,6 @@ export default function usePurchases() {
     [options.warehouses]
   );
 
-  const paymentStatusOptions = [
-    { label: "Paid", value: "PAID" },
-    { label: "Pending", value: "PENDING" },
-    { label: "Partial", value: "PARTIAL" },
-    { label: "Overdue", value: "OVERDUE" },
-  ];
-
-  const paymentMethodOptions = [
-    { label: "Cash", value: "CASH" },
-    { label: "Card", value: "CARD" },
-    { label: "Bank", value: "BANK" },
-    { label: "bKash", value: "BKASH" },
-    { label: "Nagad", value: "NAGAD" },
-    { label: "Rocket", value: "ROCKET" },
-    { label: "PayPal", value: "PAYPAL" },
-    { label: "Stripe", value: "STRIPE" },
-  ];
-
-  const deliveryStatusOptions = [
-    { label: "Delivered", value: "DELIVERED" },
-    { label: "Processing", value: "PROCESSING" },
-    { label: "In Transit", value: "IN_TRANSIT" },
-    { label: "Delayed", value: "DELAYED" },
-  ];
-  const isReturnLifecycleLocked = (formData = {}) =>
-    ["PARTIALLY_RETURNED", "RETURNED"].includes(formData.deliveryStatus);
-  const inventoryLockedStatusOptions = (formData = {}) => {
-    if (!isReturnLifecycleLocked(formData)) return deliveryStatusOptions;
-
-    return [
-      {
-        label:
-          formData.deliveryStatus === "RETURNED"
-            ? "Returned"
-            : "Partially Returned",
-        value: formData.deliveryStatus,
-      },
-    ];
-  };
-
   const viewFields = useMemo(
     () => [
       { key: "poCode", label: "Purchase ID" },
@@ -425,21 +428,21 @@ export default function usePurchases() {
         label: "Payment Status",
         type: "select",
         required: true,
-        options: paymentStatusOptions,
+        options: PAYMENT_STATUS_OPTIONS,
       },
       {
         name: "paymentMethod",
         label: "Payment Method",
         type: "select",
         required: true,
-        options: paymentMethodOptions,
+        options: PAYMENT_METHOD_OPTIONS,
       },
       {
         name: "deliveryStatus",
         label: "Delivery Status",
         type: "select",
         required: true,
-        options: deliveryStatusOptions,
+        options: DELIVERY_STATUS_OPTIONS,
       },
       {
         name: "storeId",
@@ -480,14 +483,14 @@ export default function usePurchases() {
         label: "Payment Status",
         type: "select",
         required: true,
-        options: paymentStatusOptions,
+        options: PAYMENT_STATUS_OPTIONS,
       },
       {
         name: "paymentMethod",
         label: "Payment Method",
         type: "select",
         required: true,
-        options: paymentMethodOptions,
+        options: PAYMENT_METHOD_OPTIONS,
       },
       {
         name: "deliveryStatus",
@@ -495,7 +498,7 @@ export default function usePurchases() {
         type: "select",
         required: true,
         disabled: isReturnLifecycleLocked,
-        options: inventoryLockedStatusOptions,
+        options: getInventoryLockedStatusOptions,
       },
       {
         name: "storeId",

@@ -1,5 +1,5 @@
 import EmployeeView from "@/components/view/AttendanceView";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -517,7 +517,7 @@ export default function Attendance() {
         }
     };
 
-    const loadAttendance = async () => {
+    const loadAttendance = useCallback(async () => {
         try {
             setLoading(true);
             const data = await getAttendance({
@@ -538,7 +538,7 @@ export default function Attendance() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [search, employeeId, status, selectedDate, page, rowsPerPage]);
 
     useEffect(() => {
         loadOptions();
@@ -547,7 +547,7 @@ export default function Attendance() {
     useEffect(() => {
         const timer = setTimeout(loadAttendance, 250);
         return () => clearTimeout(timer);
-    }, [search, employeeId, status, selectedDate, page, rowsPerPage]);
+    }, [loadAttendance]);
 
     const handleAddSave = async (payload) => {
         try {

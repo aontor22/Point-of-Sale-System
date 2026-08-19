@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -352,7 +352,7 @@ export default function PurchasesReturn() {
         [options.purchases, options.suppliers, options.products]
     );
 
-    const getEligibleBatches = ({
+    const getEligibleBatches = useCallback(({
         purchase,
         purchaseItem,
         productId,
@@ -404,9 +404,9 @@ export default function PurchasesReturn() {
             }
             return true;
         });
-    };
+    }, [options.productBatches, selectedReturn]);
 
-    const resolveBatchLink = ({
+    const resolveBatchLink = useCallback(({
         purchase,
         purchaseItem,
         existingProductBatchId,
@@ -450,7 +450,7 @@ export default function PurchasesReturn() {
             productBatchId: eligible.length === 1 ? eligible[0].id : "",
             linkedProductBatch: linkedProductBatch || null,
         };
-    };
+    }, [getEligibleBatches, selectedReturn]);
 
     const completeFields = useMemo(
         () => [
@@ -598,7 +598,7 @@ export default function PurchasesReturn() {
                 ].map((method) => ({ label: method, value: method })),
             },
         ],
-        [options.productBatches, options.purchases, selectedReturn]
+        [getEligibleBatches, options.productBatches, options.purchases, resolveBatchLink, selectedReturn]
     );
 
     const completionDefaults = useMemo(() => {
@@ -679,7 +679,7 @@ export default function PurchasesReturn() {
             legacyQuantity: requiredQuantity,
             ...batchLink,
         };
-    }, [options.productBatches, options.purchases, selectedReturn]);
+    }, [options.purchases, resolveBatchLink, selectedReturn]);
 
     return (
         <div className="space-y-4">

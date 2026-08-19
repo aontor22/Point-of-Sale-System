@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import ProductHeader from "@/components/ui/ProductHeader";
 import Footer from "@/components/ui/Footer";
 import { Camera, KeyRound, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
@@ -30,7 +30,7 @@ export default function Profile() {
     return profile?.role?.name || String(profile?.roleType || "User").replaceAll("_", " ");
   }, [profile]);
 
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     try {
       setLoading(true);
       const user = await getProfile();
@@ -47,11 +47,11 @@ export default function Profile() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     loadProfile();
-  }, []);
+  }, [loadProfile]);
 
   const handleImage = (event) => {
     const file = event.target.files?.[0];
