@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/avatar";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import logo from "@/assets/image1.png";
-import user from "@/assets/user.svg";
+import user from "@/assets/user.webp";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getLoginUserPreview, loginUser } from "../services/authService";
 import { getSettingsPage } from "@/services/settingsService";

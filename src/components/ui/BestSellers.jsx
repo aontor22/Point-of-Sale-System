@@ -2,11 +2,11 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
-import tc1 from "../../assets/products/tc1.svg";
-import tc2 from "../../assets/products/tc2.svg";
-import tc3 from "../../assets/products/tc3.svg";
-import tc4 from "../../assets/products/tc4.svg";
-import tc5 from "../../assets/products/tc5.svg";
+import tc1 from "../../assets/products/tc1.webp";
+import tc2 from "../../assets/products/tc2.webp";
+import tc3 from "../../assets/products/tc3.webp";
+import tc4 from "../../assets/products/tc4.webp";
+import tc5 from "../../assets/products/tc5.webp";
 
 import { ChevronRight, Loader2 } from "lucide-react";
 import { resolveAssetUrl } from "@/lib/api";
@@ -59,7 +59,7 @@ export default function BestSellerCard({
               <div key={idx} className="flex items-center justify-between py-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar className="h-8 w-8 shrink-0">
-                    <AvatarImage src={it.img} alt={it.name} />
+                    <AvatarImage src={it.img} alt={it.name} loading="lazy" decoding="async" />
                     <AvatarFallback className="text-[10px]">
                       {it.name?.slice(0, 2)?.toUpperCase() || "PR"}
                     </AvatarFallback>

@@ -3,10 +3,10 @@ import { resolveAssetUrl } from "@/lib/api";
 import { Receipt, ChevronRight, Loader2 } from "lucide-react";
 import { useCurrency } from "@/context/CurrencyContext";
 
-import rcs1 from "../../assets/products/rcs1.svg";
-import rcs2 from "../../assets/products/rcs2.svg";
-import rcs3 from "../../assets/products/rcs3.svg";
-import rcs4 from "../../assets/products/rcs4.svg";
+import rcs1 from "../../assets/products/rcs1.webp";
+import rcs2 from "../../assets/products/rcs2.webp";
+import rcs3 from "../../assets/products/rcs3.webp";
+import rcs4 from "../../assets/products/rcs4.webp";
 
 const tabs = ["Sale", "Purchase", "Quotation", "Expenses", "Invoices"];
 
@@ -54,6 +54,8 @@ const Row = ({ date, name, orderNo, avatar, status, total, index, formatMoney })
         src={avatarUrl}
         alt={name}
         className="h-9 w-9 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+        loading="lazy"
+        decoding="async"
         onError={(event) => {
           event.currentTarget.src = fallbackAvatars[index % fallbackAvatars.length];
         }}
