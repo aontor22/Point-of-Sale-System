@@ -41,13 +41,17 @@ function manualChunks(id) {
 }
 
 export default defineConfig({
+  root: path.resolve(__dirname, "./frontend"),
+  envDir: __dirname,
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(__dirname, "./frontend/src"),
     },
   },
   build: {
+    outDir: path.resolve(__dirname, "./dist"),
+    emptyOutDir: true,
     rollupOptions: {
       output: {
         manualChunks,

@@ -44,10 +44,10 @@ test("performance migration includes expression indexes used by Super Admin anal
 test("high-volume product and sales pages use bounded server pagination", () => {
   const products = read("backend/src/modules/product/product.controller.js");
   const sales = read("backend/src/modules/sale/sale.controller.js");
-  const productHook = read("src/pages/inventory/logic/useProductsPage.js");
-  const lowStockHook = read("src/pages/inventory/logic/useLowStockPage.js");
-  const expiredHook = read("src/pages/inventory/logic/useExpiredProducts.js");
-  const salesHook = read("src/pages/sales/logic/useSalesPage.js");
+  const productHook = read("frontend/src/pages/inventory/logic/useProductsPage.js");
+  const lowStockHook = read("frontend/src/pages/inventory/logic/useLowStockPage.js");
+  const expiredHook = read("frontend/src/pages/inventory/logic/useExpiredProducts.js");
+  const salesHook = read("frontend/src/pages/sales/logic/useSalesPage.js");
 
   assert.match(products, /normalizePagination\(page, limit, 500\)/);
   assert.match(products, /Math\.min\(maxLimit/);
@@ -84,38 +84,38 @@ test("admin and sales dashboards avoid unbounded detail reads", () => {
 });
 
 test("heavy export and scanner libraries are loaded on demand", () => {
-  const exportLoader = read("src/utils/exportLibraries.js");
+  const exportLoader = read("frontend/src/utils/exportLibraries.js");
   assert.match(exportLoader, /import\("xlsx"\)/);
   assert.match(exportLoader, /import\("jspdf"\)/);
   assert.match(exportLoader, /import\("jspdf-autotable"\)/);
 
-  const scanner = read("src/components/ui/pos/PosScannerModal.jsx");
+  const scanner = read("frontend/src/components/ui/pos/PosScannerModal.jsx");
   assert.match(scanner, /await import\("html5-qrcode"\)/);
   assert.doesNotMatch(scanner, /^import .*html5-qrcode/m);
 
   const eagerExportImport = /^import .*?(?:jspdf|xlsx)/m;
   const exportFiles = [
-    "src/utils/superAdminExport.js",
-    "src/pages/inventory/logic/useCategory.js",
-    "src/pages/inventory/logic/useBrand.js",
-    "src/pages/inventory/logic/useProductsPage.js",
-    "src/pages/inventory/logic/useExpiredProducts.js",
-    "src/pages/purchase/logic/usePurchases.js",
-    "src/pages/purchase/logic/usePurchasesOrder.js",
-    "src/pages/purchase/logic/usePurchasesReturn.js",
-    "src/pages/sales/logic/useSalesPage.js",
-    "src/pages/stock/logic/useStockAdjustment.js",
-    "src/pages/stock/logic/useManageStock.js",
-    "src/pages/stock/logic/useStockTransfer.js",
+    "frontend/src/utils/superAdminExport.js",
+    "frontend/src/pages/inventory/logic/useCategory.js",
+    "frontend/src/pages/inventory/logic/useBrand.js",
+    "frontend/src/pages/inventory/logic/useProductsPage.js",
+    "frontend/src/pages/inventory/logic/useExpiredProducts.js",
+    "frontend/src/pages/purchase/logic/usePurchases.js",
+    "frontend/src/pages/purchase/logic/usePurchasesOrder.js",
+    "frontend/src/pages/purchase/logic/usePurchasesReturn.js",
+    "frontend/src/pages/sales/logic/useSalesPage.js",
+    "frontend/src/pages/stock/logic/useStockAdjustment.js",
+    "frontend/src/pages/stock/logic/useManageStock.js",
+    "frontend/src/pages/stock/logic/useStockTransfer.js",
   ];
   exportFiles.forEach((file) => assert.doesNotMatch(read(file), eagerExportImport, file));
 });
 
 test("full-data exports fetch bounded pages with limited concurrency", () => {
-  const superAdminExport = read("src/utils/superAdminExport.js");
-  const productHook = read("src/pages/inventory/logic/useProductsPage.js");
-  const expiredHook = read("src/pages/inventory/logic/useExpiredProducts.js");
-  const salesHook = read("src/pages/sales/logic/useSalesPage.js");
+  const superAdminExport = read("frontend/src/utils/superAdminExport.js");
+  const productHook = read("frontend/src/pages/inventory/logic/useProductsPage.js");
+  const expiredHook = read("frontend/src/pages/inventory/logic/useExpiredProducts.js");
+  const salesHook = read("frontend/src/pages/sales/logic/useSalesPage.js");
 
   for (const source of [superAdminExport, productHook, expiredHook, salesHook]) {
     assert.match(source, /const concurrency = 4/);

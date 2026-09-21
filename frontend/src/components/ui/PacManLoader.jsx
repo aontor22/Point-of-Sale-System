@@ -3,7 +3,6 @@
 import React from "react";
 import { parseLengthAndUnit, cssValue } from "./helpers/unitConverter";
 import { createAnimation } from "./helpers/animation";
-import { Card, CardContent, CardTitle } from "@/components/ui/Card"; // Adjusted for your components
 
 const pacman = [
     createAnimation(

@@ -16,7 +16,7 @@ test("dashboard uses counts instead of loading complete lookup tables", () => {
 
 test("POS list reads have bounded payloads and timeouts", () => {
   const controller = read("backend/src/modules/pos/pos.controller.js");
-  const service = read("src/services/posService.js");
+  const service = read("frontend/src/services/posService.js");
   assert.match(controller, /Math\.min\(Math\.max\(Number\(limit\)/);
   assert.match(controller, /take:\s*safeLimit/);
   assert.match(service, /POS_READ_TIMEOUT_MS\s*=\s*15000/);
@@ -24,14 +24,14 @@ test("POS list reads have bounded payloads and timeouts", () => {
 });
 
 test("POS product requests cancel when filters change", () => {
-  const source = read("src/pages/sales/logic/usePosRegister.js");
+  const source = read("frontend/src/pages/sales/logic/usePosRegister.js");
   assert.match(source, /new AbortController\(\)/);
   assert.match(source, /controller\.abort\(\)/);
   assert.match(source, /ERR_CANCELED/);
 });
 
 test("topbar polling pauses while the page is hidden", () => {
-  const source = read("src/components/ui/header.jsx");
+  const source = read("frontend/src/components/ui/header.jsx");
   assert.match(source, /document\.visibilityState\s*===\s*"visible"/);
   assert.match(source, /visibilitychange/);
   assert.match(source, /60000/);

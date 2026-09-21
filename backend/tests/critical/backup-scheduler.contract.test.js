@@ -187,11 +187,11 @@ test("stored backup downloads remain company scoped and permission protected", (
 
 test("frontend history exposes downloads only for stored scheduled backups", () => {
   const serviceSource = fs.readFileSync(
-    path.join(frontendRoot, "src/services/backupService.js"),
+    path.join(frontendRoot, "frontend/src/services/backupService.js"),
     "utf8"
   );
   const pageSource = fs.readFileSync(
-    path.join(frontendRoot, "src/pages/settings/SettingsPage.jsx"),
+    path.join(frontendRoot, "frontend/src/pages/settings/SettingsPage.jsx"),
     "utf8"
   );
 

@@ -13,7 +13,7 @@ const workflows = workflowFiles.map((name) => ({
   text: fs.readFileSync(path.join(WORKFLOW_DIR, name), "utf8"),
 }));
 const all = workflows.map(({ text }) => text).join("\n");
-const phase = fs.readFileSync(path.join(ROOT, "PHASE_16K_GITHUB_ACTIONS_NODE24_RUNTIME_MODERNIZATION.md"), "utf8");
+const phase = fs.readFileSync(path.join(ROOT, "docs/operations/PRODUCTION_OPERATIONS.md"), "utf8");
 
 test("Phase 16K removes deprecated v4 checkout and setup-node actions", () => {
   assert.doesNotMatch(all, /actions\/checkout@v4/);

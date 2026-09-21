@@ -153,16 +153,16 @@ test("POS promotion checkout is connected in the backend and updated atomically"
 });
 
 const frontendPromotionFilesExist = [
-  "src/pages/sales/logic/usePosRegister.js",
-  "src/components/ui/pos/PosPromotionPanel.jsx",
+  "frontend/src/pages/sales/logic/usePosRegister.js",
+  "frontend/src/components/ui/pos/PosPromotionPanel.jsx",
 ].every((relativePath) => fs.existsSync(path.join(projectRoot, relativePath)));
 
 test(
   "POS promotion frontend is connected when frontend files are present",
   { skip: !frontendPromotionFilesExist },
   () => {
-    const register = readProject("src/pages/sales/logic/usePosRegister.js");
-    const panel = readProject("src/components/ui/pos/PosPromotionPanel.jsx");
+    const register = readProject("frontend/src/pages/sales/logic/usePosRegister.js");
+    const panel = readProject("frontend/src/components/ui/pos/PosPromotionPanel.jsx");
 
     assert.doesNotMatch(register, /cartArray\.length\s*>=\s*3\s*\?\s*500/);
     assert.match(register, /previewPosPromotions\(request\)/);

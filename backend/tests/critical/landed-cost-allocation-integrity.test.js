@@ -24,11 +24,11 @@ const purchaseControllerSource = read(
   "backend/src/modules/purchase/purchase.controller.js"
 );
 const backupSource = read("backend/src/modules/backup/backup.controller.js");
-const appSource = read("src/App.jsx");
-const sidebarSource = read("src/data/SidebarData.js");
-const permissionSource = read("src/utils/permissions.js");
-const frontendServiceSource = read("src/services/landedCostService.js");
-const frontendPageSource = read("src/pages/purchase/LandedCostAllocation.jsx");
+const appSource = read("frontend/src/App.jsx");
+const sidebarSource = read("frontend/src/data/SidebarData.js");
+const permissionSource = read("frontend/src/utils/permissions.js");
+const frontendServiceSource = read("frontend/src/services/landedCostService.js");
+const frontendPageSource = read("frontend/src/pages/purchase/LandedCostAllocation.jsx");
 
 const loadService = () =>
   loadWithPrismaMock("src/modules/purchase/landedCost.service.js", {});

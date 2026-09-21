@@ -25,7 +25,7 @@ export default defineConfig([
   ]),
 
   {
-    files: ["src/**/*.{js,jsx}"],
+    files: ["frontend/src/**/*.{js,jsx}"],
     extends: [js.configs.recommended],
     plugins: {
       "react-hooks": reactHooks,
@@ -83,7 +83,7 @@ export default defineConfig([
   },
 
   {
-    files: ["public/**/*.js"],
+    files: ["frontend/public/**/*.js"],
     extends: [js.configs.recommended],
     languageOptions: {
       ecmaVersion: "latest",

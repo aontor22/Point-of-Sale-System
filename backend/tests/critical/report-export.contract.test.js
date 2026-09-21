@@ -42,9 +42,9 @@ test("report export supports all report types and three file formats", () => {
 });
 
 test("report page sends active filters and exposes PDF XLSX CSV buttons", () => {
-  const page = read("src/pages/reports/ReportsTablePage.jsx");
-  const buttons = read("src/components/ui/ExportButtonSale.jsx");
-  const service = read("src/services/reportService.js");
+  const page = read("frontend/src/pages/reports/ReportsTablePage.jsx");
+  const buttons = read("frontend/src/components/ui/ExportButtonSale.jsx");
+  const service = read("frontend/src/services/reportService.js");
 
   assert.match(page, /downloadReportExport\(config\.reportKey, format, filters\)/);
   assert.match(page, /onExportPdf=\{\(\) => handleExport\("pdf"\)\}/);

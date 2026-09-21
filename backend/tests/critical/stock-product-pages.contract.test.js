@@ -18,13 +18,13 @@ const stockControllerSource = read(
 const productControllerSource = read(
   "backend/src/modules/product/product.controller.js"
 );
-const serviceSource = read("src/services/stockService.js");
-const manageHookSource = read("src/pages/stock/logic/useManageStock.js");
+const serviceSource = read("frontend/src/services/stockService.js");
+const manageHookSource = read("frontend/src/pages/stock/logic/useManageStock.js");
 const valuationHookSource = read(
-  "src/pages/stock/logic/useStockValuation.js"
+  "frontend/src/pages/stock/logic/useStockValuation.js"
 );
 const valuationPageSource = read(
-  "src/pages/stock/StockValuationReport.jsx"
+  "frontend/src/pages/stock/StockValuationReport.jsx"
 );
 
 test("Manage Stock quantity changes create batch-backed adjustments", () => {

@@ -179,11 +179,11 @@ test("all Finance list controllers preserve authenticated tenant scope", () => {
 });
 
 test("Finance UI uses the shared shell, real CSV export and read-only report tables", () => {
-  const tablePage = read(path.join(frontendRoot, "src/pages/finance&accounts/FinanceTablePage.jsx"));
-  const configs = read(path.join(frontendRoot, "src/pages/finance&accounts/financeConfigs.jsx"));
-  const ledger = read(path.join(frontendRoot, "src/pages/finance&accounts/PartyLedger.jsx"));
-  const operations = read(path.join(frontendRoot, "src/pages/finance&accounts/FinanceOperations.jsx"));
-  const accounting = read(path.join(frontendRoot, "src/pages/finance&accounts/AccountingSetup.jsx"));
+  const tablePage = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/FinanceTablePage.jsx"));
+  const configs = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/financeConfigs.jsx"));
+  const ledger = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/PartyLedger.jsx"));
+  const operations = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/FinanceOperations.jsx"));
+  const accounting = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/AccountingSetup.jsx"));
 
   assert.match(tablePage, /new Blob/);
   assert.match(tablePage, /records exported/);
@@ -201,9 +201,9 @@ test("Finance UI uses the shared shell, real CSV export and read-only report tab
 });
 
 test("Finance UI explains operation prerequisites and constrains long tables", () => {
-  const tablePage = read(path.join(frontendRoot, "src/pages/finance&accounts/FinanceTablePage.jsx"));
-  const operations = read(path.join(frontendRoot, "src/pages/finance&accounts/FinanceOperations.jsx"));
-  const accounting = read(path.join(frontendRoot, "src/pages/finance&accounts/AccountingSetup.jsx"));
+  const tablePage = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/FinanceTablePage.jsx"));
+  const operations = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/FinanceOperations.jsx"));
+  const accounting = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/AccountingSetup.jsx"));
 
   assert.match(operations, /Enter a register name and unique code/);
   assert.match(operations, /Open a cash session before recording movement/);
@@ -225,7 +225,7 @@ test("Finance UI explains operation prerequisites and constrains long tables", (
 
 test("Finance writes reject invalid amounts and completed transfer actions stay hidden", () => {
   const controller = read(financeControllerPath);
-  const configs = read(path.join(frontendRoot, "src/pages/finance&accounts/financeConfigs.jsx"));
+  const configs = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/financeConfigs.jsx"));
 
   assert.match(controller, /Income amount must be greater than zero/);
   assert.match(controller, /Expense amount must be greater than zero/);

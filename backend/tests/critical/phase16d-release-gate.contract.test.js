@@ -71,8 +71,8 @@ test("Playwright UAT uses the repository dependency rather than installing a sec
 });
 
 test("Phase 16D runbook and go-live checklist document the manual non-deploying gate", () => {
-  const phase = read("PHASE_16D_CI_RELEASE_GATE.md");
-  const goLive = read("GO_LIVE_CHECKLIST.md");
+  const phase = read("docs/operations/PRODUCTION_OPERATIONS.md");
+  const goLive = read("docs/operations/GO_LIVE_CHECKLIST.md");
 
   assert.match(phase, /CI\/CD Production Release Gate/);
   assert.match(phase, /does \*\*not\*\* deploy/i);

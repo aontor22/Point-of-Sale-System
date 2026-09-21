@@ -90,6 +90,12 @@ const checkRequiredFiles = () => {
   const required = [
     "package.json",
     "package-lock.json",
+    "vite.config.js",
+    "vercel.json",
+    "frontend/index.html",
+    "frontend/public/sw.js",
+    "frontend/src/App.jsx",
+    "frontend/src/main.jsx",
     "backend/package.json",
     "backend/package-lock.json",
     "backend/prisma/schema.prisma",

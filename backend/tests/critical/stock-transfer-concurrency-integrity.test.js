@@ -39,9 +39,9 @@ const controllerSource = read(
   "backend/src/modules/stock/stock.controller.js"
 );
 const transferHookSource = read(
-  "src/pages/stock/logic/useStockTransfer.js"
+  "frontend/src/pages/stock/logic/useStockTransfer.js"
 );
-const transferPageSource = read("src/pages/stock/StockTransfer.jsx");
+const transferPageSource = read("frontend/src/pages/stock/StockTransfer.jsx");
 
 const callController = async (handler, req) => {
   const res = createResponse();

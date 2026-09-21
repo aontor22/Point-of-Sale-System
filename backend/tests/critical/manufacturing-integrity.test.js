@@ -38,11 +38,11 @@ const routesIndexSource = read("backend/src/routes/index.js");
 const backupSource = read("backend/src/modules/backup/backup.controller.js");
 const seedSource = read("backend/prisma/seed.js");
 const roleSeedSource = read("backend/src/scripts/role_permission_seed.sql");
-const appSource = read("src/App.jsx");
-const sidebarSource = read("src/data/SidebarData.js");
-const permissionSource = read("src/utils/permissions.js");
-const frontendServiceSource = read("src/services/manufacturingService.js");
-const frontendPageSource = read("src/pages/manufacturing/Manufacturing.jsx");
+const appSource = read("frontend/src/App.jsx");
+const sidebarSource = read("frontend/src/data/SidebarData.js");
+const permissionSource = read("frontend/src/utils/permissions.js");
+const frontendServiceSource = read("frontend/src/services/manufacturingService.js");
+const frontendPageSource = read("frontend/src/pages/manufacturing/Manufacturing.jsx");
 
 const loadService = (prisma = {}) =>
   loadWithPrismaMock("src/modules/manufacturing/manufacturing.service.js", prisma);

@@ -147,8 +147,8 @@ test("routes, docs, backup and frontend expose reconciled payment targets", () =
   const routes = read(path.join(backendRoot, "src/modules/finance/finance.routes.js"));
   const docs = read(path.join(backendRoot, "src/docs/api.docs.js"));
   const backup = read(path.join(backendRoot, "src/modules/backup/backup.controller.js"));
-  const page = read(path.join(frontendRoot, "src/pages/finance&accounts/PlanningControls.jsx"));
-  const client = read(path.join(frontendRoot, "src/services/accountingService.js"));
+  const page = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/PlanningControls.jsx"));
+  const client = read(path.join(frontendRoot, "frontend/src/services/accountingService.js"));
   for (const route of ["/fixed-assets", "/budgets", "/budget-variance", "/payroll-accounting"]) {
     assert.match(routes, new RegExp(route));
   }

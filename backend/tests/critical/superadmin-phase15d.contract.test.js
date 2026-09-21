@@ -115,9 +115,9 @@ test("lifecycle, reset and ownership routes are permission-protected", () => {
 });
 
 test("frontend exposes confirmed lifecycle, password reset, ownership transfer and archive actions", () => {
-  const companies = read("src/pages/superadmin/Companies.jsx");
-  const lifecycleModal = read("src/components/ui/superAdmin/Company/CompanyLifecycleModal.jsx");
-  const service = read("src/services/superAdminService.js");
+  const companies = read("frontend/src/pages/superadmin/Companies.jsx");
+  const lifecycleModal = read("frontend/src/components/ui/superAdmin/Company/CompanyLifecycleModal.jsx");
+  const service = read("frontend/src/services/superAdminService.js");
   assert.match(companies, /Reset Owner Password/);
   assert.match(companies, /Transfer Ownership/);
   assert.match(companies, /Suspend Company/);
@@ -132,14 +132,14 @@ test("frontend exposes confirmed lifecycle, password reset, ownership transfer a
 });
 
 test("ordinary edit form cannot silently send lifecycle status", () => {
-  const companies = read("src/pages/superadmin/Companies.jsx");
+  const companies = read("frontend/src/pages/superadmin/Companies.jsx");
   const editFields = companies.slice(companies.indexOf("const companyEditFields"), companies.indexOf("const ownerPasswordResetFields"));
   assert.doesNotMatch(editFields, /companyStatusField/);
   assert.match(companies, /if \(mode === "edit"\)[\s\S]*?delete requestPayload\.status/);
 });
 
 test("credential modal supports reset and transfer responses without inventing a password", () => {
-  const modal = read("src/components/ui/superAdmin/Company/CompanyProvisioningModal.jsx");
+  const modal = read("frontend/src/components/ui/superAdmin/Company/CompanyProvisioningModal.jsx");
   assert.match(modal, /password-reset/);
   assert.match(modal, /ownership-transfer/);
   assert.match(modal, /data\.temporaryPassword \?/);

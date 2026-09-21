@@ -11,8 +11,8 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const analytics = () => read("backend/src/modules/superAdmin/superAdmin.analytics.js");
 const controller = () => read("backend/src/modules/superAdmin/superAdmin.controller.js");
 const routes = () => read("backend/src/modules/superAdmin/superAdmin.routes.js");
-const service = () => read("src/services/superAdminService.js");
-const reportsPage = () => read("src/pages/superadmin/Reports.jsx");
+const service = () => read("frontend/src/services/superAdminService.js");
+const reportsPage = () => read("frontend/src/pages/superadmin/Reports.jsx");
 
 test("analytics supports bounded preset and custom date ranges with previous-period comparison", () => {
   const source = analytics();
@@ -100,9 +100,9 @@ test("frontend reports page uses shared date/currency filter, backend CSV export
 });
 
 test("dashboard and system overview share the same analytics filter contract", () => {
-  const dashboard = read("src/pages/superadmin/DashBoard.jsx");
-  const overview = read("src/pages/superadmin/SystemOverview.jsx");
-  const filter = read("src/components/ui/superAdmin/AnalyticsFilterBar.jsx");
+  const dashboard = read("frontend/src/pages/superadmin/DashBoard.jsx");
+  const overview = read("frontend/src/pages/superadmin/SystemOverview.jsx");
+  const filter = read("frontend/src/components/ui/superAdmin/AnalyticsFilterBar.jsx");
   for (const source of [dashboard, overview]) {
     assert.match(source, /AnalyticsFilterBar/);
     assert.match(source, /getSuperAdminReports/);
@@ -114,9 +114,9 @@ test("dashboard and system overview share the same analytics filter contract", (
 });
 
 test("super admin report route is wired into app, sidebar and permission map", () => {
-  assert.match(read("src/App.jsx"), /\/super-admin\/reports/);
-  assert.match(read("src/data/SidebarData.js"), /Analytics & Reports/);
-  assert.match(read("src/utils/permissions.js"), /"\/super-admin\/reports": "superadmin\.view"/);
+  assert.match(read("frontend/src/App.jsx"), /\/super-admin\/reports/);
+  assert.match(read("frontend/src/data/SidebarData.js"), /Analytics & Reports/);
+  assert.match(read("frontend/src/utils/permissions.js"), /"\/super-admin\/reports": "superadmin\.view"/);
 });
 
 test("service exposes analytics, company history and blob CSV helpers", () => {

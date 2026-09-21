@@ -19,7 +19,7 @@ const walk = (directory) => {
 };
 
 const sourceFiles = [
-  ...walk("src"),
+  ...walk("frontend/src"),
   ...walk("backend/src"),
   ...walk("scripts"),
   ...walk("backend/scripts"),
@@ -45,7 +45,7 @@ if (runtimeDdl.length) {
   notes.push("No runtime CREATE TABLE statements remain in backend application source");
 }
 
-const authService = read("src/services/authService.js");
+const authService = read("frontend/src/services/authService.js");
 if (/localStorage\.setItem\(\s*TOKEN_KEY/i.test(authService)) {
   errors.push("Frontend authService stores the authentication token in localStorage");
 } else {
@@ -117,7 +117,13 @@ if (!exists("vercel.json")) {
   if (!/"rewrites"/.test(vercel) || !/"destination"\s*:\s*"\/index\.html"/.test(vercel)) {
     errors.push("Vercel SPA rewrite to /index.html is missing");
   }
-  notes.push("Frontend deployment security headers and SPA rewrite are present");
+  if (!/"buildCommand"\s*:\s*"npm run build"/.test(vercel)) {
+    errors.push("Vercel build command is not pinned to npm run build");
+  }
+  if (!/"outputDirectory"\s*:\s*"dist"/.test(vercel)) {
+    errors.push("Vercel output directory is not pinned to dist");
+  }
+  notes.push("Frontend deployment security headers, build command, output directory, and SPA rewrite are present");
 }
 
 console.log("Production security check");

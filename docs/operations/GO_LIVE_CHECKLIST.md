@@ -57,7 +57,7 @@ Phase 16D also provides a manual GitHub Actions gate:
 Actions → POS Production Release Gate → Run workflow
 ```
 
-The workflow uses the protected `production` GitHub environment, verifies the latest stored backup by default, and runs the same `npm run release:ready` gate. A green workflow is release approval evidence only; it does not deploy either service. See `PHASE_16D_CI_RELEASE_GATE.md` for required environment secrets and protection settings.
+The workflow uses the protected `production` GitHub environment, verifies the latest stored backup by default, and runs the same `npm run release:ready` gate. A green workflow is release approval evidence only; it does not deploy either service. See `PRODUCTION_OPERATIONS.md` for required environment secrets and protection settings.
 
 ## 5. Backend deployment
 
@@ -135,7 +135,7 @@ Required environment secret:
 DATABASE_URL
 ```
 
-The free-plan workflow runs once daily at `02:27 UTC`, refuses non-default-branch production runs, and executes the existing `npm run subscriptions:reconcile` command. It may expire/cancel subscriptions, create `Renewal Due` records, and revoke affected tenant sessions according to the existing lifecycle rules; it never auto-charges or invents a paid renewal. Do not configure a second automatic subscription scheduler. See `PHASE_16H_GITHUB_SUBSCRIPTION_RECONCILIATION.md`.
+The free-plan workflow runs once daily at `02:27 UTC`, refuses non-default-branch production runs, and executes the existing `npm run subscriptions:reconcile` command. It may expire/cancel subscriptions, create `Renewal Due` records, and revoke affected tenant sessions according to the existing lifecycle rules; it never auto-charges or invents a paid renewal. Do not configure a second automatic subscription scheduler. See `PRODUCTION_OPERATIONS.md`.
 
 Overdue invoice payment reminders are automated separately by Phase 16I:
 
@@ -145,7 +145,7 @@ Environment secret: DATABASE_URL
 Actions → POS Production Payment Reminders
 ```
 
-The workflow runs once daily at `02:47 UTC` and executes the existing `npm run payments:remind -- --max-companies=100` command. It may create deduplicated in-app warning notifications and send tenant-admin reminder email when that tenant has valid SMTP/recipient settings. It never collects payment or changes invoice balances. Do not configure a second automatic payment-reminder scheduler. See `PHASE_16I_GITHUB_PAYMENT_REMINDER_AUTOMATION.md`.
+The workflow runs once daily at `02:47 UTC` and executes the existing `npm run payments:remind -- --max-companies=100` command. It may create deduplicated in-app warning notifications and send tenant-admin reminder email when that tenant has valid SMTP/recipient settings. It never collects payment or changes invoice balances. Do not configure a second automatic payment-reminder scheduler. See `PRODUCTION_OPERATIONS.md`.
 
 ## 9. Rollback readiness
 
@@ -167,7 +167,7 @@ After both services are deployed, Phase 16E provides a protected read-only verif
 Actions → POS Post-Deployment Verification → Run workflow
 ```
 
-Provide the deployed frontend and backend URLs. The workflow checks backend liveness/readiness, frontend reachability, the E2E route catalog and the existing read-only Playwright production UAT. Mutation UAT is forced off. See `PHASE_16E_POST_DEPLOY_VERIFICATION.md`.
+Provide the deployed frontend and backend URLs. The workflow checks backend liveness/readiness, frontend reachability, the E2E route catalog and the existing read-only Playwright production UAT. Mutation UAT is forced off. See `PRODUCTION_OPERATIONS.md`.
 
 ## 10. Ongoing production monitoring
 
@@ -186,7 +186,7 @@ PRODUCTION_BACKEND_URL
 DATABASE_URL (secret)
 ```
 
-The free-plan monitor checks deployed endpoint health every 6 hours. Scheduled recovery-readiness duplication is removed because the daily Phase 16G backup workflow already creates/verifies the backup and enforces recovery readiness. Manual monitoring can still include a read-only recovery-readiness check. No deployment, migration, restore or business-data mutation is performed. The `production-monitoring` environment should not require manual reviewers, otherwise scheduled runs will wait for approval. See `PHASE_16F_PRODUCTION_OPERATIONS_MONITORING.md`.
+The free-plan monitor checks deployed endpoint health every 6 hours. Scheduled recovery-readiness duplication is removed because the daily Phase 16G backup workflow already creates/verifies the backup and enforces recovery readiness. Manual monitoring can still include a read-only recovery-readiness check. No deployment, migration, restore or business-data mutation is performed. The `production-monitoring` environment should not require manual reviewers, otherwise scheduled runs will wait for approval. See `PRODUCTION_OPERATIONS.md`.
 
 When recovery readiness fails because the latest backup is stale or unverified, use Phase 16G instead of trying to run a shell on the production web service:
 
@@ -195,7 +195,7 @@ GitHub environment: production-backup
 Actions → POS Production Backup Automation → Run workflow
 ```
 
-Leave `force_backup` enabled for an explicit fresh-backup remediation. The workflow creates the backup, verifies the stored file, and enforces recovery readiness. See `PHASE_16G_GITHUB_PRODUCTION_BACKUP_AUTOMATION.md`.
+Leave `force_backup` enabled for an explicit fresh-backup remediation. The workflow creates the backup, verifies the stored file, and enforces recovery readiness. See `PRODUCTION_OPERATIONS.md`.
 
 ## 10A. GitHub Free Actions cost profile
 
@@ -210,7 +210,7 @@ Phase 16J reduces recurring GitHub-hosted runner usage without removing the prod
 
 The scheduled health job no longer installs frontend dependencies. CI keeps `cancel-in-progress: true` so obsolete same-ref runs are cancelled without weakening required branch checks, and Playwright artifact retention is reduced to 3 days. Manual release/UAT/post-deploy workflows remain manual and therefore consume no recurring minutes when not run.
 
-Repository workflow optimization cannot enforce account billing by itself. Configure a GitHub Actions hard budget with **Stop usage when budget limit is reached** if the account must never incur metered overage. See `PHASE_16J_GITHUB_FREE_ACTIONS_OPTIMIZATION.md`.
+Repository workflow optimization cannot enforce account billing by itself. Configure a GitHub Actions hard budget with **Stop usage when budget limit is reached** if the account must never incur metered overage. See `PRODUCTION_OPERATIONS.md`.
 
 ## 11. Release completion
 
@@ -223,4 +223,4 @@ Repository workflow optimization cannot enforce account billing by itself. Confi
 
 ## 10B. GitHub Actions runtime maintenance
 
-Phase 16K upgrades GitHub-maintained JavaScript actions to Node 24-capable majors so production and CI runs do not depend on deprecated Node.js 20 action runtimes. The POS application itself remains pinned to Node.js 22 in workflows. Checkout credentials are not persisted after checkout because repository workflows do not push commits. See `PHASE_16K_GITHUB_ACTIONS_NODE24_RUNTIME_MODERNIZATION.md`.
+Phase 16K upgrades GitHub-maintained JavaScript actions to Node 24-capable majors so production and CI runs do not depend on deprecated Node.js 20 action runtimes. The POS application itself remains pinned to Node.js 22 in workflows. Checkout credentials are not persisted after checkout because repository workflows do not push commits. See `PRODUCTION_OPERATIONS.md`.

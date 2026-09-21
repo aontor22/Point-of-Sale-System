@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "../../..");
-const appPath = path.join(projectRoot, "src/App.jsx");
+const appPath = path.join(projectRoot, "frontend/src/App.jsx");
 const source = fs.readFileSync(appPath, "utf8");
 
 test("application pages are route-level lazy loaded", () => {

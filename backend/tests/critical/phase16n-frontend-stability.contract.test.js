@@ -31,8 +31,8 @@ test('Phase 16N config recognizes intentional stable co-exports without disablin
 });
 
 test('scanner effects use stable callbacks and refs instead of stale callback closures', () => {
-  const modal = read('src/components/ui/pos/PosScannerModal.jsx');
-  const remote = read('src/pages/sales/RemoteScanner.jsx');
+  const modal = read('frontend/src/components/ui/pos/PosScannerModal.jsx');
+  const remote = read('frontend/src/pages/sales/RemoteScanner.jsx');
 
   assert.match(modal, /const handleDecodedText = useCallback/);
   assert.match(modal, /onScanSuccessRef\.current\?\.\(lastScan\.code\)/);
@@ -43,14 +43,14 @@ test('scanner effects use stable callbacks and refs instead of stale callback cl
 
 test('query loaders used by effects are dependency-safe callbacks', () => {
   const expectations = [
-    ['src/pages/hrm/Attendance.jsx', 'const loadAttendance = useCallback', '[loadAttendance]'],
-    ['src/pages/hrm/Employee.jsx', 'const loadEmployees = useCallback', '[loadEmployees]'],
-    ['src/pages/inventory/logic/useLowStockPage.js', 'const loadLowStockProducts = useCallback', '[loadLowStockProducts, refreshKey]'],
-    ['src/pages/profile/Profile.jsx', 'const loadProfile = useCallback', '[loadProfile]'],
-    ['src/pages/settings/AuditLog.jsx', 'const loadLogs = useCallback', '[loadLogs]'],
-    ['src/pages/stock/StockBatches.jsx', 'const loadBatches = useCallback', '[loadBatches]'],
-    ['src/pages/stock/logic/useStockAlertSetting.js', 'const loadSettings = useCallback', '[loadSettings]'],
-    ['src/pages/userManagement/RolesPermission.jsx', 'const loadData = useCallback', '[loadData]'],
+    ['frontend/src/pages/hrm/Attendance.jsx', 'const loadAttendance = useCallback', '[loadAttendance]'],
+    ['frontend/src/pages/hrm/Employee.jsx', 'const loadEmployees = useCallback', '[loadEmployees]'],
+    ['frontend/src/pages/inventory/logic/useLowStockPage.js', 'const loadLowStockProducts = useCallback', '[loadLowStockProducts, refreshKey]'],
+    ['frontend/src/pages/profile/Profile.jsx', 'const loadProfile = useCallback', '[loadProfile]'],
+    ['frontend/src/pages/settings/AuditLog.jsx', 'const loadLogs = useCallback', '[loadLogs]'],
+    ['frontend/src/pages/stock/StockBatches.jsx', 'const loadBatches = useCallback', '[loadBatches]'],
+    ['frontend/src/pages/stock/logic/useStockAlertSetting.js', 'const loadSettings = useCallback', '[loadSettings]'],
+    ['frontend/src/pages/userManagement/RolesPermission.jsx', 'const loadData = useCallback', '[loadData]'],
   ];
 
   for (const [file, callbackMarker, dependencyMarker] of expectations) {
@@ -61,12 +61,12 @@ test('query loaders used by effects are dependency-safe callbacks', () => {
 });
 
 test('known warning-only dead code and stale lint suppressions are removed', () => {
-  const productsLogic = read('src/pages/inventory/logic/useProductsPage.js');
-  const messages = read('src/pages/topbar/Messages.jsx');
-  const hrm = read('src/pages/hrm/HrmTablePage.jsx');
-  const reportCard = read('src/components/ui/ReportCard.jsx');
-  const statsGrid = read('src/components/ui/StatsGrid.jsx');
-  const salesCat = read('src/components/ui/SalesCat.jsx');
+  const productsLogic = read('frontend/src/pages/inventory/logic/useProductsPage.js');
+  const messages = read('frontend/src/pages/topbar/Messages.jsx');
+  const hrm = read('frontend/src/pages/hrm/HrmTablePage.jsx');
+  const reportCard = read('frontend/src/components/ui/ReportCard.jsx');
+  const statsGrid = read('frontend/src/components/ui/StatsGrid.jsx');
+  const salesCat = read('frontend/src/components/ui/SalesCat.jsx');
 
   assert.doesNotMatch(productsLogic, /Catalog\/settings hydration[\s\S]{0,120}eslint-disable-next-line/);
   assert.doesNotMatch(messages, /loadRecipientSuggestions\(\);\s*\/\/ eslint-disable-next-line react-hooks\/exhaustive-deps/);

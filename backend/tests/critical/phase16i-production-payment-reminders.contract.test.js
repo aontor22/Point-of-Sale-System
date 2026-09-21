@@ -9,8 +9,8 @@ const ROOT = path.resolve(__dirname, "../../..");
 const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), "utf8");
 
 const workflow = read(".github/workflows/production-payment-reminders.yml");
-const phase = read("PHASE_16I_GITHUB_PAYMENT_REMINDER_AUTOMATION.md");
-const checklist = read("GO_LIVE_CHECKLIST.md");
+const phase = read("docs/operations/PRODUCTION_OPERATIONS.md");
+const checklist = read("docs/operations/GO_LIVE_CHECKLIST.md");
 const readme = read("README.md");
 const backendPackage = JSON.parse(read("backend/package.json"));
 const runner = read("backend/scripts/run-payment-reminders.js");

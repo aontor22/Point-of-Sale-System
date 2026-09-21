@@ -82,9 +82,9 @@ test("company list and detail responses expose explicit owner account metadata",
 });
 
 test("frontend company forms collect owner login details and securely show one-time credentials", () => {
-  const companies = read("src/pages/superadmin/Companies.jsx");
-  const modal = read("src/components/ui/superAdmin/Company/CompanyProvisioningModal.jsx");
-  const service = read("src/services/superAdminService.js");
+  const companies = read("frontend/src/pages/superadmin/Companies.jsx");
+  const modal = read("frontend/src/components/ui/superAdmin/Company/CompanyProvisioningModal.jsx");
+  const service = read("frontend/src/services/superAdminService.js");
 
   assert.match(companies, /name: "ownerName"/);
   assert.match(companies, /name: "ownerEmail"/);
@@ -97,7 +97,7 @@ test("frontend company forms collect owner login details and securely show one-t
 });
 
 test("shared dynamic forms prevent duplicate async submissions", () => {
-  const source = read("src/components/common/DynamicFormModal.jsx");
+  const source = read("frontend/src/components/common/DynamicFormModal.jsx");
   assert.match(source, /const \[submitting, setSubmitting\]/);
   assert.match(source, /if \(!onSubmit \|\| submitting\) return/);
   assert.match(source, /disabled=\{submitting\}/);
@@ -120,7 +120,7 @@ test("company owner metadata uses the tenant Admin account and preserves the rea
   const source = controller();
   const includeBlock = source.slice(source.indexOf("const COMPANY_WITH_OWNER_INCLUDE"), source.indexOf("const normalizeOptionalText"));
   const formatter = source.slice(source.indexOf("const formatCompanyForSuperAdmin"), source.indexOf("const getDeletedCompanyIds"));
-  const companies = read("src/pages/superadmin/Companies.jsx");
+  const companies = read("frontend/src/pages/superadmin/Companies.jsx");
 
   assert.match(includeBlock, /where: \{ roleType: "ADMIN" \}/);
   assert.match(formatter, /companyEmail: company\.email \|\| ""/);
@@ -130,7 +130,7 @@ test("company owner metadata uses the tenant Admin account and preserves the rea
 test("ordinary company edits do not silently reactivate or re-provision an unchanged owner", () => {
   const source = controller();
   const ownerBlock = source.slice(source.indexOf("const provisionCompanyOwner"), source.indexOf("const mapCompanyProvisioningError"));
-  const companies = read("src/pages/superadmin/Companies.jsx");
+  const companies = read("frontend/src/pages/superadmin/Companies.jsx");
 
   assert.match(ownerBlock, /status: existingOwner\.status/);
   assert.match(companies, /const ownerChanged =/);
