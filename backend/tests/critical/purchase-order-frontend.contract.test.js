@@ -6,10 +6,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "../../..");
-const pagePath = path.join(projectRoot, "src/pages/purchase/PurchasesOrder.jsx");
+const pagePath = path.join(projectRoot, "frontend/src/pages/purchase/PurchasesOrder.jsx");
 const hookPath = path.join(
   projectRoot,
-  "src/pages/purchase/logic/usePurchasesOrder.js"
+  "frontend/src/pages/purchase/logic/usePurchasesOrder.js"
 );
 
 const pageSource = fs.readFileSync(pagePath, "utf8");

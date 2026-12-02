@@ -35,9 +35,9 @@ test("Cloudinary Admin API reads have timeout, cache and scan bounds", () => {
 });
 
 test("Settings UI exposes a refreshable Cloudinary usage dashboard", () => {
-  const config = read("src/pages/settings/settingsConfigs.js");
-  const page = read("src/pages/settings/SettingsPage.jsx");
-  const service = read("src/services/settingsService.js");
+  const config = read("frontend/src/pages/settings/settingsConfigs.js");
+  const page = read("frontend/src/pages/settings/SettingsPage.jsx");
+  const service = read("frontend/src/services/settingsService.js");
   assert.match(config, /key:\s*"cloudinary-usage"/);
   assert.match(page, /CloudinaryUsagePanel/);
   assert.match(page, /Usage by Folder/);

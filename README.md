@@ -144,7 +144,6 @@ HttpOnly cookies reduce the risk of JavaScript stealing the JWT, but they do not
 Point-of-Sale-System-main/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml
 ├── backend/
 │   ├── prisma/
 │   │   ├── migrations/
@@ -157,7 +156,6 @@ Point-of-Sale-System-main/
 │   │   ├── middleware/
 │   │   ├── modules/
 │   │   ├── routes/
-│   │   ├── scripts/
 │   │   ├── utils/
 │   │   ├── validators/
 │   │   ├── app.js
@@ -165,31 +163,41 @@ Point-of-Sale-System-main/
 │   ├── tests/
 │   │   ├── critical/
 │   │   └── helpers/
-│   ├── package.json
-│   └── prisma.config.js
-├── public/
-│   ├── icons/
-│   ├── manifest.webmanifest
-│   └── sw.js
+│   └── package.json
+├── frontend/
+│   ├── public/
+│   │   ├── icons/
+│   │   ├── manifest.webmanifest
+│   │   └── sw.js
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── data/
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   ├── pages/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   └── utils/
+│   ├── components.json
+│   ├── index.html
+│   └── jsconfig.json
+├── docs/
+│   ├── API_DOCUMENTATION.md
+│   ├── migrations/
+│   └── operations/
 ├── scripts/
-├── src/
-│   ├── assets/
-│   ├── components/
-│   ├── context/
-│   ├── data/
-│   ├── hooks/
-│   ├── lib/
-│   ├── pages/
-│   ├── routes/
-│   ├── services/
-│   ├── utils/
-│   ├── App.jsx
-│   └── main.jsx
+├── tests/
+│   └── e2e/
 ├── .env.example
-├── API_DOCUMENTATION.md
 ├── package.json
+├── vite.config.js
+├── vercel.json
 └── README.md
 ~~~
+
+The root package remains the frontend build/orchestration package, while all browser application files live under `frontend/`. Vite is configured with `frontend/` as its application root and still emits the production build to the repository-level `dist/` directory, so the existing Vercel output path remains unchanged.
 
 ## Prerequisites
 
@@ -457,7 +465,7 @@ The preview endpoint validates the current cart, coupon/configured discount, and
 /api/backup
 ~~~
 
-See API_DOCUMENTATION.md or local Swagger for request and response details.
+See `docs/API_DOCUMENTATION.md` or local Swagger for request and response details.
 
 ## Health Monitoring
 
@@ -698,9 +706,9 @@ Secret: DATABASE_URL
 Schedule: daily at 02:47 UTC
 ```
 
-The reminder workflow invokes the existing `npm run payments:remind -- --max-companies=100` runner. It preserves the existing 24-hour in-app deduplication and runs daily so optional tenant-admin email reminders are not repeated hourly. Do not configure a second automatic payment-reminder scheduler. See `PHASE_16I_GITHUB_PAYMENT_REMINDER_AUTOMATION.md`.
+The reminder workflow invokes the existing `npm run payments:remind -- --max-companies=100` runner. It preserves the existing 24-hour in-app deduplication and runs daily so optional tenant-admin email reminders are not repeated hourly. Do not configure a second automatic payment-reminder scheduler. See `docs/operations/PRODUCTION_OPERATIONS.md`.
 
-GitHub Actions free-plan optimization is documented in `PHASE_16J_GITHUB_FREE_ACTIONS_OPTIMIZATION.md`: endpoint health runs every 6 hours, dependency installation is removed from that health job, existing CI cancellation remains enabled, and manual Playwright artifacts are retained for 3 days.
+GitHub Actions free-plan optimization is documented in `docs/operations/PRODUCTION_OPERATIONS.md`: endpoint health runs every 6 hours, dependency installation is removed from that health job, existing CI cancellation remains enabled, and manual Playwright artifacts are retained for 3 days.
 
 ## Production Smoke Test
 
@@ -759,13 +767,12 @@ This is expected when ENABLE_API_DOCS=false. Use local Swagger or temporarily en
 
 ## Additional Documentation
 
-- [API_DOCUMENTATION.md](API_DOCUMENTATION.md) — API groups and request guidance
-- [PRODUCTION_HEALTH_MONITORING.md](PRODUCTION_HEALTH_MONITORING.md) — health endpoints and Render monitoring
-- [AUTOMATED_BACKUP_SCHEDULING.md](AUTOMATED_BACKUP_SCHEDULING.md) — scheduled backup setup
-- [CLOUDINARY_LEGACY_MIGRATION.md](CLOUDINARY_LEGACY_MIGRATION.md) — Base64 migration
-- [CLOUDINARY_EXTERNAL_URL_MIGRATION.md](CLOUDINARY_EXTERNAL_URL_MIGRATION.md) — external URL migration
-- [CLOUDINARY_USER_EMPLOYEE_MEDIA.md](CLOUDINARY_USER_EMPLOYEE_MEDIA.md) — avatar and employee photo support
-- [CURRENCY_UPDATE_NOTES.md](CURRENCY_UPDATE_NOTES.md) — currency update notes
+- [API documentation](docs/API_DOCUMENTATION.md) — API groups and request guidance
+- [Production operations](docs/operations/PRODUCTION_OPERATIONS.md) — release gates, post-deploy verification, monitoring, GitHub automation, scheduler ownership, and runtime guidance
+- [Go-live checklist](docs/operations/GO_LIVE_CHECKLIST.md) — production readiness checklist
+- [Disaster recovery runbook](docs/operations/DISASTER_RECOVERY_RUNBOOK.md) — recovery readiness and restore-safety procedures
+- [Backup scheduling](docs/operations/BACKUP_SCHEDULING.md) — scheduled backup configuration
+- [Cloudinary image migration](docs/migrations/CLOUDINARY_IMAGE_MIGRATION.md) — Base64, external URL, avatar, and employee-photo migration guidance
 
 ## Security Reporting
 
@@ -779,4 +786,4 @@ Designed and developed by **Zensoft Lab**.
 
 ### GitHub Actions runtime baseline
 
-Phase 16K uses Node 24-capable GitHub-maintained action majors (`actions/checkout@v6`, `actions/setup-node@v6`, and `actions/upload-artifact@v6`) while continuing to execute this project on Node.js 22. See `PHASE_16K_GITHUB_ACTIONS_NODE24_RUNTIME_MODERNIZATION.md`.
+GitHub Actions use Node 24-capable GitHub-maintained action majors (`actions/checkout@v6`, `actions/setup-node@v6`, and `actions/upload-artifact@v6`) while continuing to execute this project on Node.js 22. See `docs/operations/PRODUCTION_OPERATIONS.md`.

@@ -20,11 +20,11 @@ const controllerSource = read(
   "backend/src/modules/stock/stockCount.controller.js"
 );
 const serviceSource = read("backend/src/modules/stock/stockCount.service.js");
-const frontendServiceSource = read("src/services/stockCountService.js");
-const frontendPageSource = read("src/pages/stock/PhysicalStockCount.jsx");
-const appSource = read("src/App.jsx");
-const sidebarSource = read("src/data/SidebarData.js");
-const permissionSource = read("src/utils/permissions.js");
+const frontendServiceSource = read("frontend/src/services/stockCountService.js");
+const frontendPageSource = read("frontend/src/pages/stock/PhysicalStockCount.jsx");
+const appSource = read("frontend/src/App.jsx");
+const sidebarSource = read("frontend/src/data/SidebarData.js");
+const permissionSource = read("frontend/src/utils/permissions.js");
 const backupSource = read("backend/src/modules/backup/backup.controller.js");
 
 const loadService = (prisma) =>

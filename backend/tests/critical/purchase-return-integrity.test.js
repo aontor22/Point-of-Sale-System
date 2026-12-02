@@ -289,13 +289,13 @@ test("dashboard, reports and backups use completed net purchase return values", 
 test("frontend selects exact purchase lines and provides reconciliation inputs", () => {
   const page = read(path.join(
     frontendRoot,
-    "src/pages/purchase/PurchasesReturn.jsx"
+    "frontend/src/pages/purchase/PurchasesReturn.jsx"
   ));
   const hook = read(path.join(
     frontendRoot,
-    "src/pages/purchase/logic/usePurchasesReturn.js"
+    "frontend/src/pages/purchase/logic/usePurchasesReturn.js"
   ));
-  const service = read(path.join(frontendRoot, "src/services/purchaseService.js"));
+  const service = read(path.join(frontendRoot, "frontend/src/services/purchaseService.js"));
 
   assert.match(page, /Purchase Product Line/);
   assert.match(page, /returnableQuantity/);
@@ -315,11 +315,11 @@ test("legacy purchase returns require and validate an explicit received purchase
   ));
   const page = read(path.join(
     frontendRoot,
-    "src/pages/purchase/PurchasesReturn.jsx"
+    "frontend/src/pages/purchase/PurchasesReturn.jsx"
   ));
   const hook = read(path.join(
     frontendRoot,
-    "src/pages/purchase/logic/usePurchasesReturn.js"
+    "frontend/src/pages/purchase/logic/usePurchasesReturn.js"
   ));
 
   assert.match(service, /resolvePurchaseLink/);

@@ -48,10 +48,10 @@ test("SaaS totals preserve currency boundaries", () => {
 });
 
 test("all super-admin list pages export selected rows or all filtered pages", () => {
-  const companies = read("src/pages/superadmin/Companies.jsx");
-  const subscriptions = read("src/pages/superadmin/Subscriptions.jsx");
-  const generic = read("src/pages/superadmin/SuperAdminTablePage.jsx");
-  const exporter = read("src/utils/superAdminExport.js");
+  const companies = read("frontend/src/pages/superadmin/Companies.jsx");
+  const subscriptions = read("frontend/src/pages/superadmin/Subscriptions.jsx");
+  const generic = read("frontend/src/pages/superadmin/SuperAdminTablePage.jsx");
+  const exporter = read("frontend/src/utils/superAdminExport.js");
 
   for (const source of [companies, subscriptions, generic]) {
     assert.match(source, /fetchAllSuperAdminRows/);
@@ -68,8 +68,8 @@ test("all super-admin list pages export selected rows or all filtered pages", ()
 
 test("generic packages, domains, transactions and activity pages expose real server filters", () => {
   const source = controller();
-  const configs = read("src/pages/superadmin/superAdminConfigs.jsx");
-  const generic = read("src/pages/superadmin/SuperAdminTablePage.jsx");
+  const configs = read("frontend/src/pages/superadmin/superAdminConfigs.jsx");
+  const generic = read("frontend/src/pages/superadmin/SuperAdminTablePage.jsx");
 
   assert.match(source, /filterFields: \{ billingCycle: "billingCycle" \}/);
   assert.match(source, /filterFields: \{ provider: "provider", plan: "plan", sslStatus: "sslStatus" \}/);
@@ -85,9 +85,9 @@ test("generic packages, domains, transactions and activity pages expose real ser
 
 test("date range parameters are calendar-date safe", () => {
   const source = controller();
-  const companies = read("src/pages/superadmin/Companies.jsx");
-  const subscriptions = read("src/pages/superadmin/Subscriptions.jsx");
-  const generic = read("src/pages/superadmin/SuperAdminTablePage.jsx");
+  const companies = read("frontend/src/pages/superadmin/Companies.jsx");
+  const subscriptions = read("frontend/src/pages/superadmin/Subscriptions.jsx");
+  const generic = read("frontend/src/pages/superadmin/SuperAdminTablePage.jsx");
 
   assert.match(source, /isDateOnly = \/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\//);
   assert.match(source, /date\.setUTCHours\(23, 59, 59, 999\)/);

@@ -107,7 +107,7 @@ test("editing billing history preserves entitlement snapshots and protects curre
   const source = controller();
   const resolver = between(source, "const resolveTransactionReferences", "const validatePayload");
   const updater = between(source, "const assertTransactionUpdateIntegrity", "const validatePayload");
-  const frontend = read("src/pages/superadmin/Subscriptions.jsx");
+  const frontend = read("frontend/src/pages/superadmin/Subscriptions.jsx");
   assert.match(resolver, /existing\.maxUsersSnapshot/);
   assert.match(resolver, /existing\.maxStoresSnapshot/);
   assert.match(resolver, /existing\.featuresSnapshot/);
@@ -201,14 +201,14 @@ test("package API accepts a bounded grace period", () => {
   const source = controller();
   assert.match(source, /gracePeriodDays/);
   assert.match(source, /Math\.min\(90/);
-  const frontend = read("src/pages/superadmin/superAdminConfigs.jsx");
+  const frontend = read("frontend/src/pages/superadmin/superAdminConfigs.jsx");
   assert.match(frontend, /Grace Period \(Days\)/);
   assert.match(frontend, /gracePeriodDays: 7/);
 });
 
 test("frontend exposes activation, renewal, cancellation and safe reconciliation actions", () => {
-  const page = read("src/pages/superadmin/Subscriptions.jsx");
-  const service = read("src/services/superAdminService.js");
+  const page = read("frontend/src/pages/superadmin/Subscriptions.jsx");
+  const service = read("frontend/src/services/superAdminService.js");
   for (const token of ["handleActivateSubscription", "handleRenewSubscription", "handleCancelSubscription", "handleReconcileSubscriptions"]) {
     assert.match(page, new RegExp(token));
   }
@@ -232,10 +232,10 @@ test("public POS scanner tokens still enforce company subscription and POS entit
 });
 
 test("tenant frontend redirects blocked accounts and hides or rejects unentitled feature routes", () => {
-  const api = read("src/lib/api.js");
-  const permissions = read("src/utils/permissions.js");
-  const route = read("src/routes/PermissionRoute.jsx");
-  const app = read("src/App.jsx");
+  const api = read("frontend/src/lib/api.js");
+  const permissions = read("frontend/src/utils/permissions.js");
+  const route = read("frontend/src/routes/PermissionRoute.jsx");
+  const app = read("frontend/src/App.jsx");
   assert.match(api, /status === 402/);
   assert.match(api, /zensoft:subscription-block/);
   assert.match(api, /subscription-required/);
@@ -248,9 +248,9 @@ test("tenant frontend redirects blocked accounts and hides or rejects unentitled
 
 
 test("subscription blocking cannot fall back to an offline authenticated session", () => {
-  const authService = read("src/services/authService.js");
-  const requiredPage = read("src/pages/SubscriptionRequired.jsx");
-  const protectedRoute = read("src/routes/ProtectedRoute.jsx");
+  const authService = read("frontend/src/services/authService.js");
+  const requiredPage = read("frontend/src/pages/SubscriptionRequired.jsx");
+  const protectedRoute = read("frontend/src/routes/ProtectedRoute.jsx");
   assert.match(authService, /error\.response\?\.status/);
   assert.match(authService, /status === 402/);
   assert.match(authService, /return false/);
@@ -520,9 +520,9 @@ test("active user and store limits are enforced on create and reactivation", () 
   const middlewareSource = authMiddleware();
   const users = read("backend/src/modules/user/user.controller.js");
   const stores = read("backend/src/modules/store/store.controller.js");
-  const frontendPermissions = read("src/utils/permissions.js");
-  const usersPage = read("src/pages/userManagement/Users.jsx");
-  const storesPage = read("src/pages/people/Store.jsx");
+  const frontendPermissions = read("frontend/src/utils/permissions.js");
+  const usersPage = read("frontend/src/pages/userManagement/Users.jsx");
+  const storesPage = read("frontend/src/pages/people/Store.jsx");
 
   assert.match(policySource, /activeWhere: \{ status: "ACTIVE" \}/);
   assert.match(policySource, /activeWhere: \{ status: true \}/);

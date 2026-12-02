@@ -9,10 +9,10 @@ const ROOT = path.resolve(__dirname, "../../..");
 const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), "utf8");
 
 const workflow = read(".github/workflows/production-backup.yml");
-const phase = read("PHASE_16G_GITHUB_PRODUCTION_BACKUP_AUTOMATION.md");
-const scheduling = read("AUTOMATED_BACKUP_SCHEDULING.md");
-const checklist = read("GO_LIVE_CHECKLIST.md");
-const phase16f = read("PHASE_16F_PRODUCTION_OPERATIONS_MONITORING.md");
+const phase = read("docs/operations/PRODUCTION_OPERATIONS.md");
+const scheduling = read("docs/operations/BACKUP_SCHEDULING.md");
+const checklist = read("docs/operations/GO_LIVE_CHECKLIST.md");
+const phase16f = read("docs/operations/PRODUCTION_OPERATIONS.md");
 
 test("Phase 16G schedules a non-overlapping production backup runner and supports manual force", () => {
   assert.match(workflow, /cron:\s*["']7 2 \* \* \*["']/);

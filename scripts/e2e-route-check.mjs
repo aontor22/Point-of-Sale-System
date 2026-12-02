@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import { APP_ROUTE_PATTERNS, PROTECTED_SMOKE_ROUTES } from "../tests/e2e/route-catalog.js";
 
 const root = resolve(import.meta.dirname, "..");
-const appSource = readFileSync(resolve(root, "src/App.jsx"), "utf8");
-const sidebarSource = readFileSync(resolve(root, "src/data/SidebarData.js"), "utf8");
+const appSource = readFileSync(resolve(root, "frontend/src/App.jsx"), "utf8");
+const sidebarSource = readFileSync(resolve(root, "frontend/src/data/SidebarData.js"), "utf8");
 
 const registered = [];
 const routePattern = /<Route\s+(?:[^>]*?\s)?path=["']([^"']+)["']/gs;

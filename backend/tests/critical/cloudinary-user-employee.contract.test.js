@@ -41,9 +41,9 @@ test("user, profile and employee routes accept in-memory image files", () => {
 
 test("frontend user, profile and employee services send multipart files", () => {
   const expectations = [
-    ["src/services/userService.js", "avatarFile", "avatar"],
-    ["src/services/profileService.js", "avatarFile", "avatar"],
-    ["src/services/hrmService.js", "photoFile", "photo"],
+    ["frontend/src/services/userService.js", "avatarFile", "avatar"],
+    ["frontend/src/services/profileService.js", "avatarFile", "avatar"],
+    ["frontend/src/services/hrmService.js", "photoFile", "photo"],
   ];
 
   for (const [file, fileKey, uploadField] of expectations) {
@@ -56,9 +56,9 @@ test("frontend user, profile and employee services send multipart files", () => 
 
 test("new user and employee image selection no longer stores base64 payloads", () => {
   for (const file of [
-    "src/pages/userManagement/Users.jsx",
-    "src/pages/profile/Profile.jsx",
-    "src/components/ui/employee/EmployeePhotoCard.jsx",
+    "frontend/src/pages/userManagement/Users.jsx",
+    "frontend/src/pages/profile/Profile.jsx",
+    "frontend/src/components/ui/employee/EmployeePhotoCard.jsx",
   ]) {
     const source = read(file);
     assert.doesNotMatch(source, /toDataURL\(/);

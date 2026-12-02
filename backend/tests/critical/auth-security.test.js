@@ -388,11 +388,11 @@ test("cookie authentication keeps bearer fallback and enforces trusted origins",
     "utf8"
   );
   const apiClient = fs.readFileSync(
-    path.resolve(backendRoot, "../src/lib/api.js"),
+    path.resolve(backendRoot, "../frontend/src/lib/api.js"),
     "utf8"
   );
   const authService = fs.readFileSync(
-    path.resolve(backendRoot, "../src/services/authService.js"),
+    path.resolve(backendRoot, "../frontend/src/services/authService.js"),
     "utf8"
   );
 

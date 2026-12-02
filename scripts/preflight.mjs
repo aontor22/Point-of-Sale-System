@@ -4,9 +4,9 @@ import path from "node:path";
 const root = process.cwd();
 const requiredFiles = [
   "package.json",
-  "src/App.jsx",
-  "src/lib/api.js",
-  "src/services/authService.js",
+  "frontend/src/App.jsx",
+  "frontend/src/lib/api.js",
+  "frontend/src/services/authService.js",
 ];
 
 const warnings = [];
@@ -35,15 +35,15 @@ for (const dep of requiredDependencies) {
   }
 }
 
-if (exists("src/context/LanguageContext.jsx")) {
-  const languageText = fs.readFileSync(path.join(root, "src/context/LanguageContext.jsx"), "utf8");
+if (exists("frontend/src/context/LanguageContext.jsx")) {
+  const languageText = fs.readFileSync(path.join(root, "frontend/src/context/LanguageContext.jsx"), "utf8");
   if (/MutationObserver/.test(languageText)) {
     warnings.push("LanguageContext still contains MutationObserver based DOM translation. Prefer key-based t() translations.");
   }
 }
 
-if (exists("src/lib/api.js")) {
-  const apiText = fs.readFileSync(path.join(root, "src/lib/api.js"), "utf8");
+if (exists("frontend/src/lib/api.js")) {
+  const apiText = fs.readFileSync(path.join(root, "frontend/src/lib/api.js"), "utf8");
   if (!/401/.test(apiText)) warnings.push("API interceptor does not appear to handle 401 responses.");
 }
 

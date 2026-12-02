@@ -9,9 +9,9 @@ const ROOT = path.resolve(__dirname, "../../..");
 const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), "utf8");
 
 const workflow = read(".github/workflows/production-monitor.yml");
-const phase = read("PHASE_16F_PRODUCTION_OPERATIONS_MONITORING.md");
-const monitoring = read("PRODUCTION_HEALTH_MONITORING.md");
-const checklist = read("GO_LIVE_CHECKLIST.md");
+const phase = read("docs/operations/PRODUCTION_OPERATIONS.md");
+const monitoring = read("docs/operations/PRODUCTION_OPERATIONS.md");
+const checklist = read("docs/operations/GO_LIVE_CHECKLIST.md");
 const rootPackage = JSON.parse(read("package.json"));
 
 test("Phase 16F schedules free-plan health monitoring and manual recovery checks", () => {

@@ -15,7 +15,7 @@ const reminders = read(".github/workflows/production-payment-reminders.yml");
 const ci = read(".github/workflows/ci.yml");
 const uat = read(".github/workflows/e2e-uat.yml");
 const postDeploy = read(".github/workflows/post-deploy-verify.yml");
-const phase = read("PHASE_16J_GITHUB_FREE_ACTIONS_OPTIMIZATION.md");
+const phase = read("docs/operations/PRODUCTION_OPERATIONS.md");
 
 
 test("Phase 16J caps recurring production schedules for free-plan mode", () => {

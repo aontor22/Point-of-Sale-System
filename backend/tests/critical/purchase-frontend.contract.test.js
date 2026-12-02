@@ -6,13 +6,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "../../..");
-const appSource = fs.readFileSync(path.join(projectRoot, "src/App.jsx"), "utf8");
+const appSource = fs.readFileSync(path.join(projectRoot, "frontend/src/App.jsx"), "utf8");
 const pageSource = fs.readFileSync(
-  path.join(projectRoot, "src/pages/purchase/Purchases.jsx"),
+  path.join(projectRoot, "frontend/src/pages/purchase/Purchases.jsx"),
   "utf8"
 );
 const hookSource = fs.readFileSync(
-  path.join(projectRoot, "src/pages/purchase/logic/usePurchases.js"),
+  path.join(projectRoot, "frontend/src/pages/purchase/logic/usePurchases.js"),
   "utf8"
 );
 

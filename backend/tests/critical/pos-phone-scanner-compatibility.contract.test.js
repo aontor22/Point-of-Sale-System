@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, "../../..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 test("printed barcode and QR payloads remain directly matchable by POS", () => {
-  const source = read("src/components/view/PrintBarcodeQRView.jsx");
+  const source = read("frontend/src/components/view/PrintBarcodeQRView.jsx");
 
   assert.match(source, /return getProductScanValue\(product\);/);
   assert.match(source, /const generateQrValue = \(product\) => getProductScanValue\(product\);/);
@@ -19,7 +19,7 @@ test("printed barcode and QR payloads remain directly matchable by POS", () => {
 });
 
 test("POS matching accepts legacy prefixed and JSON labels without fuzzy first-result fallback", () => {
-  const source = read("src/pages/sales/logic/usePosRegister.js");
+  const source = read("frontend/src/pages/sales/logic/usePosRegister.js");
 
   assert.match(source, /LEGACY_SCAN_PREFIXES/);
   assert.match(source, /legacyPrefixed\[2\]/);
@@ -28,7 +28,7 @@ test("POS matching accepts legacy prefixed and JSON labels without fuzzy first-r
 });
 
 test("phone scanner uses a QR-friendly ROI and reports plan rejection accurately", () => {
-  const source = read("src/pages/sales/RemoteScanner.jsx");
+  const source = read("frontend/src/pages/sales/RemoteScanner.jsx");
 
   assert.match(source, /width: Math\.max\(180, size\)/);
   assert.match(source, /height: Math\.max\(180, size\)/);

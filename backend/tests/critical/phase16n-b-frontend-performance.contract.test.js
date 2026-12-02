@@ -28,7 +28,7 @@ test('Vite splits stable shell dependencies without hiding oversized chunk warni
 });
 
 test('authentication animation code and payload are deferred until the loader is rendered', () => {
-  const loader = read('src/components/ui/AuthLoader.jsx');
+  const loader = read('frontend/src/components/ui/AuthLoader.jsx');
 
   assert.match(loader, /lazy\(async \(\) =>/);
   assert.match(loader, /import\("lottie-react"\)/);
@@ -40,28 +40,28 @@ test('authentication animation code and payload are deferred until the loader is
 
 test('large embedded raster SVG fallbacks are replaced by compact WebP assets', () => {
   const optimized = [
-    'src/assets/user.webp',
-    'src/assets/products/tc1.webp',
-    'src/assets/products/tc2.webp',
-    'src/assets/products/tc3.webp',
-    'src/assets/products/tc4.webp',
-    'src/assets/products/tc5.webp',
-    'src/assets/products/rcs1.webp',
-    'src/assets/products/rcs2.webp',
-    'src/assets/products/rcs3.webp',
-    'src/assets/products/rcs4.webp',
+    'frontend/src/assets/user.webp',
+    'frontend/src/assets/products/tc1.webp',
+    'frontend/src/assets/products/tc2.webp',
+    'frontend/src/assets/products/tc3.webp',
+    'frontend/src/assets/products/tc4.webp',
+    'frontend/src/assets/products/tc5.webp',
+    'frontend/src/assets/products/rcs1.webp',
+    'frontend/src/assets/products/rcs2.webp',
+    'frontend/src/assets/products/rcs3.webp',
+    'frontend/src/assets/products/rcs4.webp',
   ];
   const removed = [
-    'src/assets/user.svg',
-    'src/assets/products/tc1.svg',
-    'src/assets/products/tc2.svg',
-    'src/assets/products/tc3.svg',
-    'src/assets/products/tc4.svg',
-    'src/assets/products/tc5.svg',
-    'src/assets/products/rcs1.svg',
-    'src/assets/products/rcs2.svg',
-    'src/assets/products/rcs3.svg',
-    'src/assets/products/rcs4.svg',
+    'frontend/src/assets/user.svg',
+    'frontend/src/assets/products/tc1.svg',
+    'frontend/src/assets/products/tc2.svg',
+    'frontend/src/assets/products/tc3.svg',
+    'frontend/src/assets/products/tc4.svg',
+    'frontend/src/assets/products/tc5.svg',
+    'frontend/src/assets/products/rcs1.svg',
+    'frontend/src/assets/products/rcs2.svg',
+    'frontend/src/assets/products/rcs3.svg',
+    'frontend/src/assets/products/rcs4.svg',
   ];
 
   for (const file of optimized) {
@@ -74,9 +74,9 @@ test('large embedded raster SVG fallbacks are replaced by compact WebP assets', 
   const optimizedBytes = optimized.reduce((total, file) => total + size(file), 0);
   assert.ok(optimizedBytes < 100 * 1024, `optimized fallback assets are unexpectedly large: ${optimizedBytes} bytes`);
 
-  const bestSellers = read('src/components/ui/BestSellers.jsx');
-  const transactions = read('src/components/ui/RecentTransactionsCard.jsx');
-  const login = read('src/pages/UserLogin.jsx');
+  const bestSellers = read('frontend/src/components/ui/BestSellers.jsx');
+  const transactions = read('frontend/src/components/ui/RecentTransactionsCard.jsx');
+  const login = read('frontend/src/pages/UserLogin.jsx');
   assert.doesNotMatch(bestSellers, /tc[1-5]\.svg/);
   assert.doesNotMatch(transactions, /rcs[1-4]\.svg/);
   assert.doesNotMatch(login, /user\.svg/);
@@ -86,7 +86,7 @@ test('large embedded raster SVG fallbacks are replaced by compact WebP assets', 
 });
 
 test('performance hardening does not change route, API, database, or security contracts', () => {
-  const app = read('src/App.jsx');
+  const app = read('frontend/src/App.jsx');
   const packageJson = JSON.parse(read('package.json'));
   const schema = read('backend/prisma/schema.prisma');
 

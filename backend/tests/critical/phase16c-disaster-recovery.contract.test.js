@@ -64,8 +64,8 @@ test("release readiness scripts require preflight migrations and recovery readin
 });
 
 test("backup settings UI exposes recovery readiness and stored verification without destructive restore", () => {
-  const service = read("src/services/backupService.js");
-  const page = read("src/pages/settings/SettingsPage.jsx");
+  const service = read("frontend/src/services/backupService.js");
+  const page = read("frontend/src/pages/settings/SettingsPage.jsx");
 
   assert.match(service, /\/backup\/recovery-status/);
   assert.match(service, /\/backup\/history\/\$\{encodeURIComponent\(backupId\)\}\/verify/);
@@ -76,8 +76,8 @@ test("backup settings UI exposes recovery readiness and stored verification with
 });
 
 test("disaster recovery and go-live runbooks make destructive restore limitations explicit", () => {
-  const dr = read("DISASTER_RECOVERY_RUNBOOK.md");
-  const goLive = read("GO_LIVE_CHECKLIST.md");
+  const dr = read("docs/operations/DISASTER_RECOVERY_RUNBOOK.md");
+  const goLive = read("docs/operations/GO_LIVE_CHECKLIST.md");
 
   assert.match(dr, /does \*\*not\*\* automatically overwrite production business data/i);
   assert.match(dr, /isolated recovery database\/environment/i);

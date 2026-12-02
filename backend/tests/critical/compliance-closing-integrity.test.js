@@ -79,9 +79,9 @@ test("phase 12 API, docs, backups and frontend are connected", () => {
   const routes = read(path.join(backendRoot, "src/modules/finance/finance.routes.js"));
   const docs = read(path.join(backendRoot, "src/docs/api.docs.js"));
   const backup = read(path.join(backendRoot, "src/modules/backup/backup.controller.js"));
-  const page = read(path.join(frontendRoot, "src/pages/finance&accounts/AccountingSetup.jsx"));
-  const controls = read(path.join(frontendRoot, "src/pages/finance&accounts/ComplianceControls.jsx"));
-  const client = read(path.join(frontendRoot, "src/services/accountingService.js"));
+  const page = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/AccountingSetup.jsx"));
+  const controls = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/ComplianceControls.jsx"));
+  const client = read(path.join(frontendRoot, "frontend/src/services/accountingService.js"));
   for (const route of ["/tax-codes", "/tax-adjustments", "/bank-reconciliations", "/fiscal-periods/:id/close-preview"]) assert.match(routes, new RegExp(route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(docs, /"\/finance\/bank-reconciliations\/\{id\}\/complete"/);
   assert.match(docs, /"\/finance\/tax-accounting\/sync"/);

@@ -7,14 +7,14 @@ const projectRoot = path.resolve(__dirname, "../../..");
 const read = (file) => fs.readFileSync(path.join(projectRoot, file), "utf8");
 
 test("user list service has a finite timeout and supports cancellation", () => {
-  const source = read("src/services/userService.js");
+  const source = read("frontend/src/services/userService.js");
   assert.match(source, /USER_LIST_TIMEOUT_MS\s*=\s*20000/);
   assert.match(source, /signal:\s*options\.signal/);
   assert.match(source, /timeout:\s*USER_LIST_TIMEOUT_MS/);
 });
 
 test("user page aborts stale requests and exposes a retry state", () => {
-  const source = read("src/pages/userManagement/Users.jsx");
+  const source = read("frontend/src/pages/userManagement/Users.jsx");
   assert.match(source, /new AbortController\(\)/);
   assert.match(source, /\.abort\(\)/);
   assert.match(source, /loadError/);

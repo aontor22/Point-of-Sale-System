@@ -145,8 +145,8 @@ test("endpoint verifier blocks a non-ready backend", async () => {
 });
 
 test("Phase 16E runbook and go-live checklist document the read-only post-deploy gate", () => {
-  const phase = read("PHASE_16E_POST_DEPLOY_VERIFICATION.md");
-  const goLive = read("GO_LIVE_CHECKLIST.md");
+  const phase = read("docs/operations/PRODUCTION_OPERATIONS.md");
+  const goLive = read("docs/operations/GO_LIVE_CHECKLIST.md");
   const e2eReadme = read("tests/e2e/README.md");
 
   assert.match(phase, /Post-Deployment Production Verification Gate/);

@@ -7,11 +7,11 @@ const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "../../..");
 const read = (file) => fs.readFileSync(path.join(projectRoot, file), "utf8");
-const appSource = read("src/App.jsx");
-const pageSource = read("src/pages/purchase/PurchasesReturn.jsx");
-const hookSource = read("src/pages/purchase/logic/usePurchasesReturn.js");
-const serviceSource = read("src/services/purchaseService.js");
-const dynamicFormSource = read("src/components/common/DynamicFormModal.jsx");
+const appSource = read("frontend/src/App.jsx");
+const pageSource = read("frontend/src/pages/purchase/PurchasesReturn.jsx");
+const hookSource = read("frontend/src/pages/purchase/logic/usePurchasesReturn.js");
+const serviceSource = read("frontend/src/services/purchaseService.js");
+const dynamicFormSource = read("frontend/src/components/common/DynamicFormModal.jsx");
 
 test("purchase return route uses the connected page and real API hook", () => {
   assert.match(appSource, /import\(["']\.\/pages\/purchase\/PurchasesReturn["']\)/);

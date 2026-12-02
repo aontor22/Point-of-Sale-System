@@ -165,9 +165,9 @@ test("protected APIs expose context and atomic processing", () => {
 });
 
 test("frontend provides quantity selection, exchanges and reconciliation inputs", () => {
-  const modal = read(path.join(frontendRoot, "src/pages/sales/ReturnExchangeModal.jsx"));
-  const page = read(path.join(frontendRoot, "src/pages/sales/SalesTablePage.jsx"));
-  const serviceSource = read(path.join(frontendRoot, "src/services/salesService.js"));
+  const modal = read(path.join(frontendRoot, "frontend/src/pages/sales/ReturnExchangeModal.jsx"));
+  const page = read(path.join(frontendRoot, "frontend/src/pages/sales/SalesTablePage.jsx"));
+  const serviceSource = read(path.join(frontendRoot, "frontend/src/services/salesService.js"));
 
   assert.match(modal, /returnableQuantity/);
   assert.match(modal, /exchangeItems/);

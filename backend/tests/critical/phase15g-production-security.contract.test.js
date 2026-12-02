@@ -89,7 +89,7 @@ test("audit logging redacts compound secret field names", () => {
 test("login preview is opt-in in production on both backend and frontend", () => {
   const controller = readBackend("src/modules/auth/auth.controller.js");
   const security = readBackend("src/config/security.js");
-  const loginPage = readProject("src/pages/UserLogin.jsx");
+  const loginPage = readProject("frontend/src/pages/UserLogin.jsx");
 
   assert.match(controller, /isLoginPreviewEnabled/);
   assert.match(controller, /Login user preview is disabled/);

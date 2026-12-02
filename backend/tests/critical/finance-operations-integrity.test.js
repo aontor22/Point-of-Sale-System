@@ -82,10 +82,10 @@ test("phase 10 API, backup and frontend expose the complete workflow", () => {
   const financeController = read(path.join(backendRoot, "src/modules/finance/finance.controller.js"));
   const docs = read(path.join(backendRoot, "src/docs/api.docs.js"));
   const backup = read(path.join(backendRoot, "src/modules/backup/backup.controller.js"));
-  const app = read(path.join(frontendRoot, "src/App.jsx"));
-  const sidebar = read(path.join(frontendRoot, "src/data/SidebarData.js"));
-  const page = read(path.join(frontendRoot, "src/pages/finance&accounts/FinanceOperations.jsx"));
-  const frontendService = read(path.join(frontendRoot, "src/services/financeOperationsService.js"));
+  const app = read(path.join(frontendRoot, "frontend/src/App.jsx"));
+  const sidebar = read(path.join(frontendRoot, "frontend/src/data/SidebarData.js"));
+  const page = read(path.join(frontendRoot, "frontend/src/pages/finance&accounts/FinanceOperations.jsx"));
+  const frontendService = read(path.join(frontendRoot, "frontend/src/services/financeOperationsService.js"));
 
   assert.match(routes, /"\/cash-sessions\/:id\/close"/);
   assert.match(routes, /"\/journal-entries\/:id\/post"/);

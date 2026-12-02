@@ -85,9 +85,9 @@ test("transaction and subscription list responses include relation choices and t
 });
 
 test("frontend forms submit company and package IDs with billing cycle and auto-renew", () => {
-  const generic = read("src/pages/superadmin/SuperAdminTablePage.jsx");
-  const configs = read("src/pages/superadmin/superAdminConfigs.jsx");
-  const subscriptions = read("src/pages/superadmin/Subscriptions.jsx");
+  const generic = read("frontend/src/pages/superadmin/SuperAdminTablePage.jsx");
+  const configs = read("frontend/src/pages/superadmin/superAdminConfigs.jsx");
+  const subscriptions = read("frontend/src/pages/superadmin/Subscriptions.jsx");
 
   assert.match(generic, /referenceOptions/);
   assert.match(generic, /config\.getFormFields \? config\.getFormFields\(referenceOptions\)/);
@@ -141,9 +141,9 @@ test("company and package relations are authoritative across renames and legacy 
 
 test("subscription lists exclude soft-deleted related companies and forms wait for reference data", () => {
   const source = controller();
-  const subscriptions = read("src/pages/superadmin/Subscriptions.jsx");
-  const generic = read("src/pages/superadmin/SuperAdminTablePage.jsx");
-  const configs = read("src/pages/superadmin/superAdminConfigs.jsx");
+  const subscriptions = read("frontend/src/pages/superadmin/Subscriptions.jsx");
+  const generic = read("frontend/src/pages/superadmin/SuperAdminTablePage.jsx");
+  const configs = read("frontend/src/pages/superadmin/superAdminConfigs.jsx");
   const whereBlock = source.slice(source.indexOf("const buildSubscriptionWhere"), source.indexOf("const getSubscriptionCurrencySummary"));
   assert.match(whereBlock, /SuperAdminDeletedCompany/);
   assert.match(whereBlock, /deleted\."companyId" = t\."companyId"/);
