@@ -20,6 +20,7 @@ export default function EmployeeJobInfoCard({
   update = () => {},
   departments = [],
   positions = [],
+  shifts = [],
 }) {
   const [collapsed, setCollapsed] = React.useState(false);
   const toggle = () => setCollapsed((v) => !v);
@@ -69,6 +70,26 @@ export default function EmployeeJobInfoCard({
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="employee-shift">Assigned Shift</Label>
+            <Select value={form.shiftId || "none"} onValueChange={(value) => update("shiftId", value)}>
+              <SelectTrigger id="employee-shift" className="h-10 w-full">
+                <SelectValue placeholder="Select shift" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No Shift Assigned</SelectItem>
+                {shifts.map((shift) => (
+                  <SelectItem key={shift.id} value={shift.id}>
+                    {shift.name} ({shift.startTime} – {shift.endTime})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {shifts.length ? "Optional. The assigned shift determines attendance hours." : "No active shifts available. You can assign a shift later."}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

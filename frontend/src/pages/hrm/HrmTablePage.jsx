@@ -99,7 +99,7 @@ const mapFieldValue = (row, field, formatMoney) => {
   return value ?? "-";
 };
 
-export default function HrmTablePage({ config }) {
+export default function HrmTablePage({ config, renderExtraRowAction, refreshVersion = 0, isRowLocked }) {
   const { formatMoney } = useCurrency();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -121,7 +121,10 @@ export default function HrmTablePage({ config }) {
   const [options, setOptions] = useState({ departments: [], positions: [], employees: [], shifts: [] });
   const [dateRange, setDateRange] = useState([null, null]);
   const [startDate, endDate] = dateRange;
-  const searchTimer = useRef(null);
+  const loadSequence = useRef(0);
+  const invalidateLoadSequence = useCallback(() => {
+    loadSequence.current++;
+  }, []);
 
   const params = useMemo(() => {
     const query = { search, page, limit: rowsPerPage };
@@ -145,18 +148,21 @@ export default function HrmTablePage({ config }) {
   }, [config]);
 
   const loadData = useCallback(async () => {
+    const sequence = ++loadSequence.current;
     try {
       setLoading(true);
       const data = await config.getList(params);
+      if (sequence !== loadSequence.current) return;
       setRows(data[config.dataKey] || data.items || []);
       setSummary(data.summary || {});
       setPagination(data.pagination || { page, limit: rowsPerPage, total: 0, totalPages: 1 });
     } catch (error) {
+      if (sequence !== loadSequence.current) return;
       console.error(`Failed to load ${config.title}`, error);
       setRows([]);
       appToast.error(error?.response?.data?.message || `Failed to load ${config.title}`);
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }, [config, page, params, rowsPerPage]);
 
@@ -165,10 +171,12 @@ export default function HrmTablePage({ config }) {
   }, [loadOptions]);
 
   useEffect(() => {
-    clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(loadData, 250);
-    return () => clearTimeout(searchTimer.current);
-  }, [loadData]);
+    const timer = setTimeout(loadData, 250);
+    return () => {
+      clearTimeout(timer);
+      invalidateLoadSequence();
+    };
+  }, [loadData, refreshVersion, invalidateLoadSequence]);
 
   const totalPages = Math.max(1, pagination.totalPages || 1);
   const currentPage = Math.min(page, totalPages);
@@ -199,6 +207,10 @@ export default function HrmTablePage({ config }) {
   const handleSave = async (payload, mode) => {
     if (!config.createItem && mode === "add") return;
     if (!config.updateItem && mode === "edit") return;
+    if (mode === "edit" && (isRowLocked?.(selectedItem) || isRowLocked?.(rows.find(row => row.id === selectedItem?.id)))) {
+      appToast.error("Applied overtime payroll is read-only");
+      return;
+    }
 
     try {
       if (mode === "add") {
@@ -219,7 +231,7 @@ export default function HrmTablePage({ config }) {
   };
 
   const handleDelete = async (item) => {
-    if (!config.deleteItem) return;
+    if (!config.deleteItem || isRowLocked?.(item)) return;
     if (!window.confirm(`Delete this ${config.singleTitle}?`)) return;
 
     try {
@@ -416,8 +428,9 @@ export default function HrmTablePage({ config }) {
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setViewOpen(true); }}><Eye className="h-4 w-4" /> View</DropdownMenuItem>
-                          {config.updateItem && <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setEditOpen(true); }}><Edit className="h-4 w-4" /> Edit</DropdownMenuItem>}
-                          {config.deleteItem && <DropdownMenuItem className="gap-2 text-destructive" disabled={deletingId === row.id} onClick={() => handleDelete(row)}><Trash2 className="h-4 w-4" /> {deletingId === row.id ? "Deleting..." : "Delete"}</DropdownMenuItem>}
+                          {renderExtraRowAction?.(row)}
+                          {config.updateItem && !isRowLocked?.(row) && <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setEditOpen(true); }}><Edit className="h-4 w-4" /> Edit</DropdownMenuItem>}
+                          {config.deleteItem && !isRowLocked?.(row) && <DropdownMenuItem className="gap-2 text-destructive" disabled={deletingId === row.id} onClick={() => handleDelete(row)}><Trash2 className="h-4 w-4" /> {deletingId === row.id ? "Deleting..." : "Delete"}</DropdownMenuItem>}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

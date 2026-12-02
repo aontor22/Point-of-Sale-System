@@ -12,6 +12,7 @@ export const APP_ROUTE_PATTERNS = [
   "/messages",
   "/notifications",
   "/profile",
+  "/hrm/my-attendance",
   "/super-admin/dashboard",
   "/super-admin/companies",
   "/super-admin/subscriptions",
@@ -123,6 +124,7 @@ export const PROTECTED_ROUTE_GROUPS = [
       "/messages",
       "/notifications",
       "/profile",
+      "/hrm/my-attendance",
     ],
   },
   {

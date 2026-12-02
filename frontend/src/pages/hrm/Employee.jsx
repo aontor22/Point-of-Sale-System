@@ -1,5 +1,5 @@
 import EmployeeView from '@/components/view/EmployeeView'
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,10 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { appToast } from "@/components/ui/AppToast";
+import { hasPermission } from "@/utils/permissions";
 
 import {
     Loader2,
@@ -34,7 +38,7 @@ import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 import ButtonComponent from '@/components/ui/ChangeButton'
 import { useNavigate } from 'react-router-dom';
-import { getEmployees, getHrmOptions } from '@/services/hrmService';
+import { getEmployees, getHrmOptions, updateEmployee } from '@/services/hrmService';
 import { resolveAssetUrl } from "@/lib/api";
 
 const formatDate = (value) => {
@@ -82,6 +86,13 @@ export default function Employee() {
     const [summary, setSummary] = React.useState({});
     const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 10, totalPages: 1 });
     const [departments, setDepartments] = React.useState([]);
+    const [shifts, setShifts] = useState([]);
+    const [shiftOptionsReady, setShiftOptionsReady] = useState(false);
+    const [shiftEmployee, setShiftEmployee] = useState(null);
+    const [selectedShiftId, setSelectedShiftId] = useState("none");
+    const [savingShift, setSavingShift] = useState(false);
+    const shiftSaveLock = useRef(false);
+    const canUpdateShift = hasPermission("hrm.update");
 
     const [isInventoryReportVisible] = useState(true);
     const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -108,6 +119,8 @@ export default function Employee() {
         try {
             const data = await getHrmOptions();
             setDepartments(data.departments || []);
+            setShifts((data.shifts || []).filter((shift) => shift.status === true && Number.isInteger(shift.lateGraceMinutes)));
+            setShiftOptionsReady(true);
         } catch (error) {
             console.error("Failed to load HRM options", error);
         }
@@ -142,6 +155,40 @@ export default function Employee() {
         const timer = setTimeout(loadEmployees, 250);
         return () => clearTimeout(timer);
     }, [loadEmployees]);
+
+    const openShiftEditor = (employee) => {
+        if (!canUpdateShift || !shiftOptionsReady || shiftSaveLock.current) return;
+        setShiftEmployee(employee);
+        setSelectedShiftId(employee.raw.shiftId || "none");
+    };
+
+    const closeShiftEditor = () => {
+        if (!shiftSaveLock.current) setShiftEmployee(null);
+    };
+
+    const saveEmployeeShift = async () => {
+        if (!shiftEmployee || !hasPermission("hrm.update") || shiftSaveLock.current) return;
+        const shiftId = selectedShiftId === "none" ? null : selectedShiftId;
+        if (shiftId === (shiftEmployee.raw.shiftId || null)) return;
+        if (shiftId && !shifts.some((shift) => shift.id === shiftId)) return;
+        shiftSaveLock.current = true;
+        setSavingShift(true);
+        try {
+            const updated = await updateEmployee(shiftEmployee.empID, { shiftId });
+            if (!updated || updated.shiftId !== shiftId) {
+                throw new Error("Shift assignment was not confirmed by the server");
+            }
+            setRows((previous) => previous.map((row) => row.empID === updated.id ? mapEmployee(updated) : row));
+            setShiftEmployee(null);
+            appToast.success("Employee shift updated successfully");
+            await loadEmployees();
+        } catch (error) {
+            appToast.error(error?.response?.data?.message || error?.message || "Failed to update employee shift");
+        } finally {
+            shiftSaveLock.current = false;
+            setSavingShift(false);
+        }
+    };
 
     const totalPages = Math.max(1, Number(pagination.totalPages || 1));
     const currentPage = Math.min(page, totalPages);
@@ -278,6 +325,7 @@ export default function Employee() {
                                 <TableHead>Employee ID</TableHead>
                                 <TableHead>Department</TableHead>
                                 <TableHead>Position</TableHead>
+                                <TableHead>Shift</TableHead>
                                 <TableHead>Contact</TableHead>
                                 <TableHead>Join Date</TableHead>
                                 <TableHead>Status</TableHead>
@@ -288,7 +336,7 @@ export default function Employee() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={9} className="h-24 text-center">
+                                    <TableCell colSpan={10} className="h-24 text-center">
                                         <div className="inline-flex items-center gap-2 text-muted-foreground">
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                             Loading employees…
@@ -298,7 +346,7 @@ export default function Employee() {
                             ) : paginatedRows.length === 0 ? (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={9}
+                                        colSpan={10}
                                         className="h-24 text-center text-muted-foreground"
                                     >
                                         No employees found
@@ -341,6 +389,16 @@ export default function Employee() {
                                         </TableCell>
                                         <TableCell>{r.empRole}</TableCell>
                                         <TableCell>
+                                            {r.raw.shift ? (
+                                                <div className="flex flex-col">
+                                                    <span className="font-medium">{r.raw.shift.name}</span>
+                                                    <span className="text-xs text-muted-foreground">{r.raw.shift.startTime} – {r.raw.shift.endTime}{r.raw.shift.status === false ? " (Inactive)" : ""}</span>
+                                                </div>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">No Shift Assigned</span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
                                             <div className="flex flex-col text-slate-600">
                                                 <span className="flex items-center font-medium text-muted-foreground gap-1"><Mail size={14} />{r.empEmail}</span>
                                                 <span className="flex items-center text-xs text-muted-foreground gap-1 "><PhoneCall size={12} /> {r.empPhone}</span>
@@ -352,7 +410,13 @@ export default function Employee() {
                                                 {r.empStatus}
                                             </div>
                                         </TableCell>
-                                        <TableCell></TableCell>
+                                        <TableCell>
+                                            {canUpdateShift && Object.hasOwn(r.raw, "shiftId") && (
+                                                <Button type="button" variant="outline" size="sm" disabled={!shiftOptionsReady || savingShift} onClick={() => openShiftEditor(r)}>
+                                                    {r.raw.shiftId ? "Change Shift" : "Assign Shift"}
+                                                </Button>
+                                            )}
+                                        </TableCell>
                                     </TableRow>
                                 ))
                             )}
@@ -424,6 +488,41 @@ export default function Employee() {
                     </div>
                 </div>
             </div>
+
+            <Dialog open={Boolean(shiftEmployee)} onOpenChange={(open) => { if (!open) closeShiftEditor(); }}>
+                <DialogContent showCloseButton={!savingShift}>
+                    <DialogHeader>
+                        <DialogTitle>Assign Employee Shift</DialogTitle>
+                        <DialogDescription>{shiftEmployee?.empName} — {shiftEmployee?.empCode}</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-2">
+                        <Label htmlFor="assigned-shift">Assigned Shift</Label>
+                        <Select value={selectedShiftId} onValueChange={setSelectedShiftId} disabled={savingShift}>
+                            <SelectTrigger id="assigned-shift" className="w-full">
+                                <SelectValue placeholder="Select shift" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">No Shift Assigned</SelectItem>
+                                {shiftEmployee?.raw.shiftId && !shifts.some((shift) => shift.id === shiftEmployee.raw.shiftId) && (
+                                    <SelectItem value={shiftEmployee.raw.shiftId} disabled>
+                                        {shiftEmployee.raw.shift?.name || "Current shift"} (Unavailable)
+                                    </SelectItem>
+                                )}
+                                {shifts.map((shift) => (
+                                    <SelectItem key={shift.id} value={shift.id}>{shift.name} ({shift.startTime} – {shift.endTime})</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">Select No Shift Assigned to remove the current assignment.</p>
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={closeShiftEditor} disabled={savingShift}>Cancel</Button>
+                        <Button type="button" onClick={saveEmployeeShift} disabled={savingShift || !shiftEmployee || selectedShiftId === (shiftEmployee.raw.shiftId || "none")}>
+                            {savingShift ? "Saving..." : "Save Shift"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Footer />
         </div>

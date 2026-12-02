@@ -63,8 +63,8 @@ export function AttendanceHeader({ attendanceRate = 0, date: controlledDate, onD
     return (
         <div className="w-full mb-6">
             <Card className="rounded-2xl shadow-md border border-slate-100 bg-white dark:bg-slate-800">
-                <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between py-4 px-6">
-                    <div className="flex items-center gap-3">
+                <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between py-4 px-3 sm:px-6">
+                    <div className="flex flex-wrap min-w-0 items-center gap-3">
                         <Button
                             type="button"
                             variant="outline"

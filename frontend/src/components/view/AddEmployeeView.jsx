@@ -28,6 +28,7 @@ const defaultForm = {
   otherId: "",
   departmentId: "none",
   positionId: "none",
+  shiftId: "none",
   monthlySalary: "",
   employmentType: "FULL_TIME",
   streetAddress: "",
@@ -47,6 +48,7 @@ export default function AddEmployeeForm() {
   const [saving, setSaving] = useState(false);
   const [departments, setDepartments] = useState([]);
   const [positions, setPositions] = useState([]);
+  const [shifts, setShifts] = useState([]);
   const [form, setForm] = useState(defaultForm);
 
   const update = (key, value) => {
@@ -60,6 +62,7 @@ export default function AddEmployeeForm() {
       const data = await getHrmOptions();
       setDepartments(data.departments || []);
       setPositions(data.positions || []);
+      setShifts((data.shifts || []).filter((shift) => shift.status === true && Number.isInteger(shift.lateGraceMinutes)));
     } catch (error) {
       console.error("Failed to load HRM options", error);
     }
@@ -96,6 +99,7 @@ export default function AddEmployeeForm() {
         startDate: form.startDate,
         departmentId: form.departmentId === "none" ? null : form.departmentId,
         positionId: form.positionId === "none" ? null : form.positionId,
+        ...(form.shiftId !== "none" && { shiftId: form.shiftId }),
         monthlySalary: form.monthlySalary ? Number(form.monthlySalary) : null,
         employmentType: form.employmentType || "FULL_TIME",
         streetAddress: form.streetAddress || null,
@@ -151,6 +155,7 @@ export default function AddEmployeeForm() {
             update={update}
             departments={departments}
             positions={positions}
+            shifts={shifts}
           />
           <EmployeeAddressInfoCard form={form} update={update} />
           <EmployeeEmergencyContactCard form={form} update={update} />

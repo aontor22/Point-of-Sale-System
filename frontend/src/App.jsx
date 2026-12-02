@@ -96,6 +96,7 @@ const FinanceOperations = lazyPage(() => import("./pages/finance&accounts/Financ
 const AccountingSetup = lazyPage(() => import("./pages/finance&accounts/AccountingSetup"));
 const Employee = lazyPage(() => import("./pages/hrm/Employee"));
 const Attendance = lazyPage(() => import("./pages/hrm/Attendance"));
+const MyAttendance = lazyPage(() => import("./pages/hrm/MyAttendance"));
 const AddEmployee = lazyPage(() => import("./pages/hrm/AddEmployee"));
 const Departments = lazyPage(() => import("./pages/hrm/Departments"));
 const Designation = lazyPage(() => import("./pages/hrm/Designation"));
@@ -439,6 +440,7 @@ function App() {
             <Route path="/messages" element={<Messages />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/hrm/my-attendance" element={<MyAttendance />} />
 
             <Route path="/super-admin/dashboard" element={withPermission("superadmin.view", <DashBoard />)} />
             <Route path="/super-admin/companies" element={withPermission("superadmin.manage", <Companies />)} />

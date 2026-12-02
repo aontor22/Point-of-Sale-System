@@ -1,3 +1,7 @@
+import { OvertimeReviewDialog } from "./AttendanceReviewDialogs";
+import { canAll } from "@/utils/permissions";
+import { REVIEW_READ } from "@/utils/attendanceReview";
+import { attendanceDisplay, attendancePageCsv, dashboardCards, formatDashboardPunch, isProtectedAttendance, pageDashboard } from "@/utils/attendanceDashboard";
 import EmployeeView from "@/components/view/AttendanceView";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -167,6 +171,7 @@ const isLatLngLocation = (value = "") => /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.t
 const mapAttendance = (item) => {
     const employee = item.employee || {};
     const workMinutes = Number(item.workMinutes || 0);
+    const details = attendanceDisplay(item);
 
     return {
         id: item.id,
@@ -176,10 +181,11 @@ const mapAttendance = (item) => {
         empCode: employee.employeeNo || "-",
         empDepartment: employee.department?.name || "-",
         empRole: employee.position?.title || "-",
-        empDate: formatDate(item.date),
-        empCheckIn: formatTime(item.checkIn),
-        empCheckOut: formatTime(item.checkOut),
-        empWorkHours: workMinutes ? formatWorkMinutes(workMinutes) : "-",
+        empDate: details.protected ? details.workDate || "—" : formatDate(item.date),
+        empCheckIn: details.protected ? formatDashboardPunch(item.checkIn, details.timeZone) : formatTime(item.checkIn),
+        empCheckOut: details.protected ? formatDashboardPunch(item.checkOut, details.timeZone) : formatTime(item.checkOut),
+        empWorkHours: details.protected ? details.net : workMinutes ? formatWorkMinutes(workMinutes) : "-",
+        details,
         empLocation: item.location || "-",
         empAttendanceStatus: statusLabel(item.status),
         raw: item,
@@ -409,7 +415,7 @@ function AttendanceViewModal({ open, onOpenChange, data }) {
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-lg dark:bg-slate-900">
+            <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto dark:bg-slate-900">
                 <DialogHeader>
                     <DialogTitle>Attendance details</DialogTitle>
                     <DialogDescription>Quick view of this attendance record.</DialogDescription>
@@ -455,6 +461,18 @@ function AttendanceViewModal({ open, onOpenChange, data }) {
                         </div>
                     </div>
 
+                    {data?.details && <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                        {[["Record state", data.details.state], ["Attendance source", data.details.source],
+                            ["Historical shift", data.details.shift], ["Shift timezone", data.details.timeZone || "—"],
+                            ["Late", data.details.late], ["Early exit", data.details.early],
+                            ["Overtime candidate (not approved)", data.details.overtime],
+                            ["Checkout deadline", formatDashboardPunch(data.details.deadline, data.details.timeZone)],
+                            ["Check-in device verified", data.details.checkInVerified ? "Yes" : "Not verified"],
+                            ["Check-out device verified", data.details.checkOutVerified ? "Yes" : "Not verified"]].map(([label, value]) => (
+                                <div key={label}><p className="text-muted-foreground">{label}</p><p className="font-medium break-words">{value}</p></div>
+                            ))}
+                        {data.details.protected && <p className="col-span-2 text-xs text-muted-foreground">Calculated history is protected. Device verification does not establish physical location.</p>}
+                    </div>}
                     <div className="mt-4 text-sm">
                         <p className="text-muted-foreground">Location</p>
                         {isLatLngLocation(location) ? (
@@ -484,12 +502,19 @@ export default function Attendance() {
     const [loading, setLoading] = React.useState(false);
     const [rows, setRows] = React.useState([]);
     const [summary, setSummary] = React.useState({});
+    const [dashboardPage, setDashboardPage] = useState(null);
+    const [asOf, setAsOf] = useState(null);
+    const [loadError, setLoadError] = useState(false);
+    const [loadedQuery, setLoadedQuery] = useState(null);
+    const [reloadVersion, setReloadVersion] = useState(0);
+    const requestVersion = React.useRef(0);
     const [pagination, setPagination] = React.useState({ total: 0, page: 1, limit: 10, totalPages: 1 });
     const [employees, setEmployees] = React.useState([]);
     const [deletingId, setDeletingId] = React.useState(null);
 
     const [selectedItem, setSelectedItem] = useState(null);
     const [viewOpen, setViewOpen] = useState(false);
+    const [overtimeItem, setOvertimeItem] = useState(null);
     const [addOpen, setAddOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
 
@@ -517,9 +542,12 @@ export default function Attendance() {
         }
     };
 
+    const queryKey = JSON.stringify([search, employeeId, status, selectedDate, page, rowsPerPage, reloadVersion]);
     const loadAttendance = useCallback(async () => {
+        const version = ++requestVersion.current;
         try {
             setLoading(true);
+            setLoadError(false);
             const data = await getAttendance({
                 search,
                 employeeId,
@@ -529,31 +557,46 @@ export default function Attendance() {
                 page,
                 limit: rowsPerPage,
             });
+            if (version !== requestVersion.current) return;
             setRows((data.attendance || data.items || []).map(mapAttendance));
+            setDashboardPage(pageDashboard(data.dashboardPage));
+            setAsOf(data.asOf || null);
+            setLoadedQuery(queryKey);
             setSummary(data.summary || {});
             setPagination(data.pagination || { total: 0, page, limit: rowsPerPage, totalPages: 1 });
         } catch (error) {
+            if (version !== requestVersion.current) return;
             console.error("Failed to load attendance", error);
             setRows([]);
+            setSummary({});
+            setDashboardPage(null);
+            setAsOf(null);
+            setLoadedQuery(queryKey);
+            setPagination({ total: 0, page, limit: rowsPerPage, totalPages: 1 });
+            setLoadError(true);
         } finally {
-            setLoading(false);
+            if (version === requestVersion.current) setLoading(false);
         }
-    }, [search, employeeId, status, selectedDate, page, rowsPerPage]);
+    }, [search, employeeId, status, selectedDate, page, rowsPerPage, queryKey]);
 
     useEffect(() => {
         loadOptions();
     }, []);
 
+    const invalidateAttendanceRequest = useCallback(() => {
+        requestVersion.current++;
+    }, []);
+
     useEffect(() => {
         const timer = setTimeout(loadAttendance, 250);
-        return () => clearTimeout(timer);
-    }, [loadAttendance]);
+        return () => { clearTimeout(timer); invalidateAttendanceRequest(); };
+    }, [loadAttendance, invalidateAttendanceRequest]);
 
     const handleAddSave = async (payload) => {
         try {
             await createAttendance(payload);
             setAddOpen(false);
-            await loadAttendance();
+            setReloadVersion(version => version + 1);
         } catch (error) {
             console.error("Failed to create attendance", error);
             alert(error?.response?.data?.message || "Failed to create attendance.");
@@ -561,13 +604,13 @@ export default function Attendance() {
     };
 
     const handleEditSave = async (payload) => {
-        if (!selectedItem?.id) return;
+        if (!selectedItem?.id || isProtectedAttendance(selectedItem.raw)) return;
 
         try {
             await updateAttendance(selectedItem.id, payload);
             setEditOpen(false);
             setSelectedItem(null);
-            await loadAttendance();
+            setReloadVersion(version => version + 1);
         } catch (error) {
             console.error("Failed to update attendance", error);
             alert(error?.response?.data?.message || "Failed to update attendance.");
@@ -575,12 +618,12 @@ export default function Attendance() {
     };
 
     const handleDelete = async (row) => {
-        if (!row?.id) return;
+        if (!row?.id || isProtectedAttendance(row.raw)) return;
         if (!window.confirm("Delete this attendance record?")) return;
         try {
             setDeletingId(row.id);
             await deleteAttendance(row.id);
-            await loadAttendance();
+            setReloadVersion(version => version + 1);
         } catch (error) {
             console.error("Failed to delete attendance", error);
         } finally {
@@ -588,9 +631,23 @@ export default function Attendance() {
         }
     };
 
+    const awaitingPage = loading || loadedQuery !== queryKey;
+    const exportCurrentPage = () => {
+        if (awaitingPage || loadError || !rows.length) return;
+        const blob = new Blob(["\uFEFF", attendancePageCsv(rows)], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `attendance-${selectedDate}-page-${pagination.page || page}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
     const totalPages = Math.max(1, Number(pagination.totalPages || 1));
     const currentPage = Math.min(page, totalPages);
-    const paginatedRows = rows;
+    const paginatedRows = awaitingPage ? [] : rows;
 
     const makePageList = () => {
         const pages = [];
@@ -642,23 +699,36 @@ export default function Attendance() {
     };
 
     return (
-        <div className="space-y-4">
+        <div className="w-full min-w-0 [contain:inline-size] space-y-4">
             <ProductsDate />
 
             <div className="w-full">
                 <AttendanceHeader
-                    attendanceRate={summary.attendanceRate || 0}
+                    attendanceRate={awaitingPage ? 0 : summary.attendanceRate || 0}
                     date={selectedDate}
                     onDateChange={(value) => {
                         setSelectedDate(value);
                         setPage(1);
                     }}
                 />
-                <EmployeeView summary={{ ...summary, totalEmployees: summary.totalEmployees ?? employees.length }} />
+                <EmployeeView summary={awaitingPage ? {} : { ...summary, totalEmployees: summary.totalEmployees ?? employees.length }} />
+                <section aria-label="Attendance details current page" className="mb-4 rounded-lg border bg-white p-4 dark:bg-slate-900">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div><h2 className="font-semibold">Attendance details — current page</h2>
+                            <p className="text-xs text-muted-foreground">Counts are for this page only. Overtime candidates are not approved overtime.</p></div>
+                        <Button variant="outline" size="sm" onClick={loadAttendance} disabled={awaitingPage}>Refresh attendance</Button>
+                    </div>
+                    {awaitingPage ? <p className="mt-3 text-sm text-muted-foreground">Loading details…</p> : loadError ? <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-300">Unable to load attendance. Please refresh.</p> : dashboardPage ? <>
+                        <p className="mt-2 text-xs text-muted-foreground">{`${dashboardPage.records} records · Server snapshot (UTC): ${formatDashboardPunch(asOf, "UTC")}`}</p>
+                        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                            {dashboardCards.map(([label, key]) => <div key={key} className="rounded-md bg-slate-50 p-3 dark:bg-slate-800"><p className="text-xs text-muted-foreground">{label}</p><p className="text-xl font-semibold">{dashboardPage[key]}</p></div>)}
+                        </div>
+                    </> : <p className="mt-3 text-sm text-muted-foreground">Detailed summary unavailable.</p>}
+                </section>
             </div>
 
             <div className="w-full flex flex-col flex-wrap items-center justify-between gap-3 rounded-md border bg-white dark:bg-slate-900">
-                <div className="flex w-full items-center p-3 gap-2">
+                <div className="flex w-full flex-wrap items-center p-3 gap-2">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
@@ -672,7 +742,7 @@ export default function Attendance() {
                         />
                     </div>
 
-                    <div className="ml-auto gap-3 flex">
+                    <div className="ml-auto gap-3 flex flex-wrap">
                         <Select value={employeeId} onValueChange={(value) => { setEmployeeId(value); setPage(1); }}>
                             <SelectTrigger className="w-42.5">
                                 <SelectValue placeholder="Employee" />
@@ -700,7 +770,9 @@ export default function Attendance() {
                     </div>
 
                     <ButtonComponent
-                        title="Export"
+                        title="Export current page"
+                        onClick={exportCurrentPage}
+                        disabled={awaitingPage || loadError || !rows.length}
                         isVisible={isInventoryReportVisible}
                         className="bg-green-600 text-white gap-2 hover:bg-orange-600"
                         icon={<Download size={16} />}
@@ -722,7 +794,7 @@ export default function Attendance() {
                     </ButtonComponent>
                 </div>
 
-                <div className="w-full overflow-x-auto">
+                <div className="w-full min-w-0">
                     <Table className="min-w-full">
                         <TableHeader>
                             <TableRow className="bg-slate-200 dark:bg-slate-800">
@@ -747,6 +819,10 @@ export default function Attendance() {
                                 <TableHead>Check In</TableHead>
                                 <TableHead>Check Out</TableHead>
                                 <TableHead>Work Hours</TableHead>
+                                <TableHead>Shift / Timezone</TableHead>
+                                <TableHead>Late / Early exit</TableHead>
+                                <TableHead>Overtime candidate</TableHead>
+                                <TableHead>Source / Record state</TableHead>
                                 <TableHead>Location</TableHead>
                                 <TableHead>Status</TableHead>
                                 <TableHead>Action</TableHead>
@@ -754,9 +830,9 @@ export default function Attendance() {
                         </TableHeader>
 
                         <TableBody>
-                            {loading ? (
+                            {awaitingPage ? (
                                 <TableRow>
-                                    <TableCell colSpan={11} className="h-24 text-center">
+                                    <TableCell colSpan={15} className="h-24 text-center">
                                         <div className="inline-flex items-center gap-2 text-muted-foreground">
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                             Loading attendance…
@@ -766,10 +842,10 @@ export default function Attendance() {
                             ) : paginatedRows.length === 0 ? (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={11}
+                                        colSpan={15}
                                         className="h-24 text-center text-muted-foreground"
                                     >
-                                        No attendance found
+                                        {loadError ? "Attendance unavailable" : "No attendance found"}
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -827,6 +903,10 @@ export default function Attendance() {
                                         </TableCell>
 
                                         <TableCell>{r.empWorkHours}</TableCell>
+                                        <TableCell><div>{r.details.shift}</div><div className="text-xs text-muted-foreground">{r.details.timeZone || "—"}</div></TableCell>
+                                        <TableCell><div>Late: {r.details.late}</div><div className="text-xs text-muted-foreground">Early: {r.details.early}</div></TableCell>
+                                        <TableCell>{r.details.overtime}</TableCell>
+                                        <TableCell><div className="font-medium">{r.details.source}</div><div className={`text-xs ${["Missing checkout", "Review required"].includes(r.details.state) ? "text-red-600 dark:text-red-300" : "text-muted-foreground"}`}>{r.details.state}</div></TableCell>
                                         <TableCell>
                                             {r.empLocation && r.empLocation !== "-" ? (
                                                 <div className="flex items-center gap-1">
@@ -872,6 +952,10 @@ export default function Attendance() {
                                                     >
                                                         <Eye className="h-4 w-4" /> View
                                                     </DropdownMenuItem>
+                                                    {r.raw?.dashboard?.state === "COMPLETED" && r.raw.dashboard.overtimeCandidateMinutes > 0 && canAll(REVIEW_READ) && (
+                                                        <DropdownMenuItem className="gap-2" onClick={() => setOvertimeItem(r)}><Clock className="h-4 w-4" /> Overtime review</DropdownMenuItem>
+                                                    )}
+                                                    {!r.details.protected && <>
                                                     <DropdownMenuItem
                                                         className="gap-2"
                                                         onClick={() => {
@@ -884,6 +968,8 @@ export default function Attendance() {
                                                     <DropdownMenuItem className="gap-2 text-destructive" disabled={deletingId === r.id} onClick={() => handleDelete(r)}>
                                                         <Trash2 className="h-4 w-4" /> {deletingId === r.id ? "Deleting..." : "Delete"}
                                                     </DropdownMenuItem>
+                                                    </>}
+                                                    {r.details.protected && <DropdownMenuItem disabled>Protected record</DropdownMenuItem>}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -921,7 +1007,7 @@ export default function Attendance() {
                         <Button
                             variant="ghost"
                             size="sm"
-                            disabled={currentPage === 1}
+                            disabled={awaitingPage || currentPage === 1}
                             onClick={() => setPage((p) => Math.max(1, p - 1))}
                         >
                             Prev
@@ -937,6 +1023,7 @@ export default function Attendance() {
                                             : "bg-white dark:bg-slate-700 dark:text-white hover:bg-gray-200 dark:hover:bg-slate-600 text-slate-800"
                                     }
                                     size="sm"
+                                    disabled={awaitingPage}
                                     onClick={() => setPage(item)}
                                 >
                                     {item}
@@ -951,7 +1038,7 @@ export default function Attendance() {
                         <Button
                             variant="ghost"
                             size="sm"
-                            disabled={currentPage === totalPages}
+                            disabled={awaitingPage || currentPage === totalPages}
                             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                         >
                             Next
@@ -959,6 +1046,8 @@ export default function Attendance() {
                     </div>
                 </div>
             </div>
+
+            {overtimeItem && <OvertimeReviewDialog key={overtimeItem.id} item={overtimeItem} onClose={() => setOvertimeItem(null)} />}
 
             <AttendanceViewModal
                 open={viewOpen}
