@@ -38,6 +38,24 @@ const {
   deletePayroll,
 } = require("./hrm.controller");
 
+const { createRateLimiter } = require("../../middleware/rateLimit.middleware");
+const { registrationOptions, registrationVerify } = require("./attendance-passkey-registration.service");
+const registrationIpLimit = createRateLimiter({ name: "attendance-register-ip", windowMs: 300000, max: 60 });
+const registrationUserLimit = createRateLimiter({ name: "attendance-register-user", windowMs: 300000, max: 10,
+  keyGenerator: req => `${req.user.companyId}:${req.user.id}` });
+
+const { punchOptions, punchVerify, selfStatus, selfRevoke } = require("./attendance-passkey-punch.service");
+const punchIpLimit = createRateLimiter({ name: "attendance-punch-ip", windowMs: 300000, max: 300 });
+const punchUserLimit = createRateLimiter({ name: "attendance-punch-user", windowMs: 300000, max: 20,
+  keyGenerator: req => `${req.user.companyId}:${req.user.id}` });
+
+const selfStatusIpLimit = createRateLimiter({ name: "attendance-self-status-ip", windowMs: 300000, max: 300 });
+const selfStatusUserLimit = createRateLimiter({ name: "attendance-self-status-user", windowMs: 300000, max: 60,
+  keyGenerator: req => `${req.user.companyId}:${req.user.id}` });
+const selfRevokeIpLimit = createRateLimiter({ name: "attendance-self-revoke-ip", windowMs: 300000, max: 60 });
+const selfRevokeUserLimit = createRateLimiter({ name: "attendance-self-revoke-user", windowMs: 300000, max: 10,
+  keyGenerator: req => `${req.user.companyId}:${req.user.id}` });
+
 const router = express.Router();
 const employeePhotoUpload = createImageUpload({
   fieldName: "photo",
@@ -63,7 +81,20 @@ router.put(
 );
 router.delete("/employees/:id", auth, permission("hrm.delete"), deleteEmployee);
 
+// Self-service only: identity is taken from authenticated user, not the request body.
+router.post("/attendance/passkeys/register/options", registrationIpLimit, auth, registrationUserLimit, registrationOptions);
+router.post("/attendance/passkeys/register/verify", registrationIpLimit, auth, registrationUserLimit, registrationVerify);
+
+router.post("/attendance/passkeys/punch/options", punchIpLimit, auth, punchUserLimit, punchOptions);
+router.post("/attendance/passkeys/punch/verify", punchIpLimit, auth, punchUserLimit, punchVerify);
+
+router.post("/attendance/passkeys/self/status", selfStatusIpLimit, auth, selfStatusUserLimit, selfStatus);
+router.post("/attendance/passkeys/self/revoke", selfRevokeIpLimit, auth, selfRevokeUserLimit, selfRevoke);
+
 router.get("/attendance", auth, permission("hrm.view"), getAttendance);
+const { getOvertimeDecision, createOvertimeDecision } = require("./attendance-overtime-decision.service");
+router.get("/attendance/:id/overtime-decision", auth, permission("hrm.view"), permission("hrm.payroll.view"), getOvertimeDecision);
+router.post("/attendance/:id/overtime-decision", auth, permission("hrm.view"), permission("hrm.payroll.view"), permission("hrm.attendance.manage"), permission("hrm.payroll.manage"), createOvertimeDecision);
 router.post(
   "/attendance",
   auth,
@@ -108,7 +139,26 @@ router.post("/holidays", auth, permission("hrm.create"), createHoliday);
 router.put("/holidays/:id", auth, permission("hrm.update"), updateHoliday);
 router.delete("/holidays/:id", auth, permission("hrm.delete"), deleteHoliday);
 
+const { getPayrollOvertimeSummary } = require("./payroll-overtime-summary.service");
+const { getPayrollAttendancePreview } = require("./payroll-attendance-preview.service");
+
 router.get("/payroll", auth, permission("hrm.payroll.view"), getPayrolls);
+router.get("/payroll/:id/attendance-preview", auth, permission("hrm.payroll.view"), permission("hrm.view"), getPayrollAttendancePreview);
+router.get("/payroll/:id/overtime-summary", auth, permission("hrm.payroll.view"), permission("hrm.view"), getPayrollOvertimeSummary);
+const { getPayrollOvertimeApplication, quotePayrollOvertimeApplication, applyPayrollOvertimeApplication } = require("./payroll-overtime-application.service");
+router.get("/payroll/:id/overtime-application", auth, permission("hrm.payroll.view"), permission("hrm.view"), getPayrollOvertimeApplication);
+router.post("/payroll/:id/overtime-application/quote", auth, permission("hrm.payroll.view"), permission("hrm.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), quotePayrollOvertimeApplication);
+router.post("/payroll/:id/overtime-application", auth, permission("hrm.payroll.view"), permission("hrm.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), applyPayrollOvertimeApplication);
+const {
+  getPayrollOvertimeCorrections,
+  requestPayrollOvertimeCorrection,
+  reviewPayrollOvertimeCorrection,
+  applyPayrollOvertimeCorrection,
+} = require("./payroll-overtime-correction.service");
+router.get("/payroll/:id/overtime-corrections", auth, permission("hrm.payroll.view"), permission("hrm.view"), getPayrollOvertimeCorrections);
+router.post("/payroll/:id/overtime-corrections", auth, permission("hrm.payroll.view"), permission("hrm.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), requestPayrollOvertimeCorrection);
+router.post("/payroll/overtime-corrections/:correctionId/review", auth, permission("hrm.payroll.view"), permission("hrm.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), reviewPayrollOvertimeCorrection);
+router.post("/payroll/overtime-corrections/:correctionId/apply", auth, permission("hrm.payroll.view"), permission("hrm.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), applyPayrollOvertimeCorrection);
 router.post("/payroll", auth, permission("hrm.payroll.manage"), createPayroll);
 router.put("/payroll/:id", auth, permission("hrm.payroll.manage"), updatePayroll);
 router.delete("/payroll/:id", auth, permission("hrm.payroll.manage"), deletePayroll);

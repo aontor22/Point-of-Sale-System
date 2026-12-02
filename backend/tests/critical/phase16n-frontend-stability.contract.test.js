@@ -43,7 +43,7 @@ test('scanner effects use stable callbacks and refs instead of stale callback cl
 
 test('query loaders used by effects are dependency-safe callbacks', () => {
   const expectations = [
-    ['frontend/src/pages/hrm/Attendance.jsx', 'const loadAttendance = useCallback', '[loadAttendance]'],
+    ['frontend/src/pages/hrm/Attendance.jsx', 'const loadAttendance = useCallback', '[loadAttendance, invalidateAttendanceRequest]'],
     ['frontend/src/pages/hrm/Employee.jsx', 'const loadEmployees = useCallback', '[loadEmployees]'],
     ['frontend/src/pages/inventory/logic/useLowStockPage.js', 'const loadLowStockProducts = useCallback', '[loadLowStockProducts, refreshKey]'],
     ['frontend/src/pages/profile/Profile.jsx', 'const loadProfile = useCallback', '[loadProfile]'],

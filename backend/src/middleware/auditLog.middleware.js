@@ -18,6 +18,10 @@ const shouldSkip = (req) => {
   const path = req.originalUrl || req.url || "";
   if (SKIP_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
   if (path.includes("/login-preview")) return true;
+  // This POST uses the same exact-Origin guard as other passkey endpoints but
+  // only reads the caller's own status; avoid generating mutation audit rows.
+  if (String(req.method || "").toUpperCase() === "POST" &&
+      /^\/api\/hrm\/attendance\/passkeys\/self\/status\/?$/i.test(path.split("?")[0])) return true;
   return !MUTATION_METHODS.has(String(req.method || "").toUpperCase());
 };
 
@@ -36,6 +40,7 @@ const auditLogMiddleware = (req, res, next) => {
   const startedAt = Date.now();
 
   res.on("finish", () => {
+    const privatePasskeyRequest = /^\/api\/hrm\/attendance\/passkeys(?:\/|$)/i.test(String(req.originalUrl || req.url || "").split("?")[0]);
     const statusCode = Number(res.statusCode || 0);
     const { entityType, entityId } = getEntityInfo(req);
     const module = inferModuleFromPath(req.originalUrl || req.url || "");
@@ -43,7 +48,10 @@ const auditLogMiddleware = (req, res, next) => {
     const status = statusCode >= 200 && statusCode < 400 ? "SUCCESS" : "FAILED";
 
     createAuditLog({
-      req,
+      req: privatePasskeyRequest ? {
+        user: req.user, method: req.method, headers: req.headers, ip: req.ip,
+        originalUrl: String(req.originalUrl || req.url || "").split("?")[0],
+      } : req,
       module,
       action,
       status,
@@ -55,8 +63,8 @@ const auditLogMiddleware = (req, res, next) => {
       metadata: {
         durationMs: Date.now() - startedAt,
         params: sanitizeValue(req.params || {}),
-        query: sanitizeValue(req.query || {}),
-        body: sanitizeValue(req.body || {}),
+        query: privatePasskeyRequest ? {} : sanitizeValue(req.query || {}),
+        body: privatePasskeyRequest ? { redacted: true } : sanitizeValue(req.body || {}),
       },
     });
   });

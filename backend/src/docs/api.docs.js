@@ -1007,7 +1007,13 @@ const apiDocs = {
       },
       "HrmAttendancePayload": {
         "type": "object",
+        "description": "Existing manual mode is the default. SHIFT is an authorized admin-recording mode, not employee self-attendance. New SHIFT records use the currently assigned shift and company timezone, require a work date and offset-bearing check-in, and do not overwrite existing records. On SHIFT update omit checkIn, employeeId and date; supply checkOut once. Client status and workMinutes are ignored in SHIFT mode.",
         "properties": {
+          "calculationMode": {
+            "type": "string",
+            "enum": ["MANUAL", "SHIFT"],
+            "default": "MANUAL"
+          },
           "employeeId": {
             "type": "string",
             "example": "employee-id"
@@ -1110,6 +1116,12 @@ const apiDocs = {
           "positionId": {
             "type": "string",
             "example": "position-id"
+          },
+          "shiftId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Active shift in the authenticated company. Omit to preserve the assignment on update; null or empty string removes it. Invalid, inactive or foreign shifts are rejected.",
+            "example": "shift-id"
           },
           "designationId": {
             "type": "string",
@@ -1261,6 +1273,46 @@ const apiDocs = {
           "breakMinutes": {
             "type": "number",
             "example": 60
+          },
+          "lateGraceMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "default": 30,
+            "example": 30,
+            "description": "Late entry grace in minutes. Omit on update to preserve the existing value."
+          },
+          "earlyCheckInMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "default": 30,
+            "example": 30,
+            "description": "Early check-in allowance in minutes. Omit on update to preserve the existing value."
+          },
+          "maxLateCheckInMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 720,
+            "default": 120,
+            "example": 120,
+            "description": "Maximum late check-in in minutes. Omit on update to preserve the existing value. Must be at least lateGraceMinutes."
+          },
+          "earlyExitGraceMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "default": 0,
+            "example": 0,
+            "description": "Early exit grace period in minutes. Omit on update to preserve the existing value."
+          },
+          "maxLateCheckOutMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 720,
+            "default": 120,
+            "example": 120,
+            "description": "Maximum late check-out in minutes. Omit on update to preserve the existing value."
           },
           "status": {
             "type": "string",
@@ -7557,6 +7609,7 @@ const apiDocs = {
     "/hrm/attendance": {
       "get": {
         "summary": "Get attendance records",
+        "description": "Tenant-scoped attendance records. The response adds data.asOf (server time), per-record dashboard metadata including read-only missing-checkout state, historical shift and verified-punch source, and data.dashboardPage (current page only). Stored status, legacy summary, and payroll values are unchanged. Calendar date filters use UTC work dates for calculated records and retain legacy behavior for manual records.",
         "tags": [
           "HRM"
         ],
@@ -7686,6 +7739,9 @@ const apiDocs = {
               }
             }
           },
+          "409": {
+            "description": "Attendance conflict; existing or protected calculated record, or concurrent change"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -7743,6 +7799,9 @@ const apiDocs = {
               }
             }
           },
+          "409": {
+            "description": "Attendance conflict; existing or protected calculated record, or concurrent change"
+          },
           "401": {
             "description": "Unauthorized"
           },
@@ -7787,6 +7846,9 @@ const apiDocs = {
                 }
               }
             }
+          },
+          "409": {
+            "description": "Attendance conflict; existing or protected calculated record, or concurrent change"
           },
           "401": {
             "description": "Unauthorized"
@@ -9128,6 +9190,12 @@ const apiDocs = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "404": {
+            "description": "Employee not found in the authenticated company"
+          },
+          "409": {
+            "description": "Payroll already exists or changed concurrently; refresh and retry"
           }
         }
       }
@@ -9448,6 +9516,9 @@ const apiDocs = {
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "Shift is assigned to employees and cannot be deleted"
           },
           "404": {
             "description": "Record not found",
@@ -21494,4 +21565,102 @@ apiDocs["x-documentation-audit"].notes.push(
   "BOM revisions, cycle-safe activation, FEFO/FIFO material planning, atomic manufacturing completion, weighted output costing, inventory journals and exports are documented."
 );
 
+const attendanceRegistrationResponses = {
+  "200": { description: "Registration options" }, "201": { description: "Credential registered" },
+  "400": { description: "Invalid password input or registration response" }, "401": { description: "Authentication required" },
+  "402": { description: "Subscription unavailable" }, "403": { description: "Forbidden origin, account or password" },
+  "404": { description: "Passkey feature disabled" }, "409": { description: "Expired, consumed or conflicting registration" },
+  "429": { description: "Registration rate limit" }, "503": { description: "Passkey configuration unavailable" },
+};
+apiDocs.paths["/hrm/attendance/passkeys/register/options"] = { post: {
+  summary: "Begin employee attendance passkey registration", tags: ["HRM"],
+  description: "Authenticated active linked employee only. Requires the current account password and configured frontend Origin. Returns platform registration options with required user verification, a five-minute challenge, and challengeId. No attendance is recorded.",
+  requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["password"], properties: { password: { type: "string", format: "password" } } } } } },
+  responses: attendanceRegistrationResponses,
+} };
+apiDocs.paths["/hrm/attendance/passkeys/register/verify"] = { post: {
+  summary: "Complete employee attendance passkey registration", tags: ["HRM"],
+  description: "Verifies the WebAuthn registration against the stored challenge digest, exact origin and RP ID with user verification required. Consumes challenge and persists credential atomically. Does not issue a login token or record attendance.",
+  requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["challengeId", "response"], properties: { challengeId: { type: "string" }, response: { type: "object", additionalProperties: true } } } } } },
+  responses: attendanceRegistrationResponses,
+} };
+const attendancePunchResponses = {
+  "200": { description: "Attendance authentication options or verified punch" }, "400": { description: "Invalid assertion, work date or attendance window" },
+  "401": { description: "Authentication required" }, "402": { description: "Subscription unavailable" }, "403": { description: "Forbidden origin, account or credential" },
+  "404": { description: "Passkey feature disabled" }, "409": { description: "Expired challenge, conflicting punch or missing passkey" },
+  "429": { description: "Attendance challenge or request limit" }, "503": { description: "Passkey configuration unavailable" },
+};
+apiDocs.paths["/hrm/attendance/passkeys/punch/options"] = { post: {
+  summary: "Begin employee attendance passkey verification", tags: ["HRM"],
+  description: "Authenticated active linked employee only. Work date and purpose are bound to a one-use challenge. If workDate is omitted, the server resolves the current eligible date, prioritizing an open historical checkout. Server validates the current shift window and registered credentials.",
+  requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["purpose"], properties: { purpose: { type: "string", enum: ["CHECK_IN", "CHECK_OUT"] }, workDate: { type: "string", format: "date" } } } } } },
+  responses: attendancePunchResponses,
+} };
+apiDocs.paths["/hrm/attendance/passkeys/punch/verify"] = { post: {
+  summary: "Verify passkey and record employee attendance", tags: ["HRM"],
+  description: "Requires user verification and an active credential. Uses server timestamps and challenge-bound purpose and work date. Challenge, credential counter and attendance write commit atomically. Never trusts client employee ID or timestamps.",
+  requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["challengeId", "response"], properties: { challengeId: { type: "string" }, response: { type: "object", additionalProperties: true } } } } } },
+  responses: attendancePunchResponses,
+} };
+apiDocs.paths["/hrm/attendance/passkeys/self/status"] = { post: {
+  summary: "Get own attendance status, work date and active passkeys", tags: ["HRM"],
+  description: "Authenticated active linked employee only; requires configured frontend Origin. Read-only. Returns server time, eligible next action and work date, current or historical shift window, up to 30 own attendance records and safe active passkey metadata. Calendar context for the resolved work date is read-only: calendar is null if no date is resolved, otherwise workDate, holiday (boolean), leave (NONE, APPROVED_FULL_DAY or REVIEW_REQUIRED), reviewRequired and expectation (HOLIDAY, APPROVED_LEAVE, NO_CALENDAR_EXEMPTION or REVIEW_REQUIRED). Only active holidays and approved employee leave are considered. Fractional or inconsistent leave and ambiguous calendar records require review. Calendar context does not block actual punches, mark absence, change historical records or authorize payroll. Legacy recorded dates are not reinterpreted.",
+  responses: attendancePunchResponses,
+} };
+apiDocs.paths["/hrm/attendance/passkeys/self/revoke"] = { post: {
+  summary: "Revoke own attendance passkey", tags: ["HRM"],
+  description: "Authenticated active linked employee only; requires current password and configured frontend Origin. Revokes only an owned active credential, atomically invalidates outstanding challenges for this identity, and preserves attendance history. This does not revoke the login session.",
+  requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["passkeyId", "password"], properties: { passkeyId: { type: "string" }, password: { type: "string", format: "password" } } } } } },
+  responses: { ...attendancePunchResponses, "404": { description: "Feature disabled or owned active passkey not found" } },
+} };
+apiDocs.paths["/hrm/payroll/{id}/attendance-preview"] = { get: {
+  summary: "Preview recorded attendance and overtime candidates for an existing payroll month", tags: ["HRM"],
+  description: "Requires hrm.payroll.view and hrm.view. Company and employee scoped to the stored payroll. Read-only repeatable-read snapshot of recorded attendance dates in the UTC month; legacy dates are not reassigned. Completed shift metrics are checked against original snapshots and punches; inconsistent records require review. Up to 128 records, otherwise 409; no partial totals. Missing days are not inferred as absence. Calendar exemptions, overtime approval, payable amounts and deductions are not calculated. Posted or non-pending payroll is flagged as locked; no financial writes.",
+  parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", maxLength: 128 } }],
+  responses: { "200": { description: "Read-only attendance and candidate totals with record states, known minutes and payroll lock flag" },
+    "400": { description: "Invalid payroll ID" }, "401": { description: "Authentication required" },
+    "403": { description: "Company context or permission required" }, "404": { description: "Payroll not found" },
+    "409": { description: "Invalid payroll period, employee scope or excessive records requiring review" } },
+} };
+const overtimeDecisionResponses = { "200": { description: "Current decision or exact replay; time-only, not payable" }, "400": { description: "Invalid input" }, "401": { description: "Authentication required" }, "403": { description: "Permission, company or reviewer denied" }, "404": { description: "Attendance not found" }, "409": { description: "Final decision, invalid candidate or concurrent change" } };
+const overtimeDecisionParams = [{ name: "id", in: "path", required: true, schema: { type: "string", maxLength: 128 } }];
+apiDocs.paths["/hrm/attendance/{id}/overtime-decision"] = {
+  get: { summary: "Read attendance overtime decision", tags: ["HRM"], description: "Requires hrm.view and hrm.payroll.view. Tenant-scoped read of validated historical candidate and existing final decision, if any. No payable amount or financial changes.", parameters: overtimeDecisionParams, responses: overtimeDecisionResponses },
+  post: { summary: "Record a final overtime time decision", tags: ["HRM"], description: "Requires hrm.view, hrm.payroll.view, hrm.attendance.manage and hrm.payroll.manage. An active reviewer cannot decide their own attendance. Only valid completed positive candidates qualify. APPROVED minutes must be positive and no greater than the candidate; REJECTED requires zero. Reason is required. One final decision per attendance; exact same reviewer and payload replay returns the existing decision. Time-only, not payroll posting or salary modification; no correction endpoint in this stage.", parameters: overtimeDecisionParams,
+    requestBody: { required: true, content: { "application/json": { schema: { type: "object", additionalProperties: false, required: ["decision", "approvedMinutes", "reason"], properties: { decision: { type: "string", enum: ["APPROVED", "REJECTED"] }, approvedMinutes: { type: "integer", minimum: 0, maximum: 720 }, reason: { type: "string", minLength: 1, maxLength: 500 } } } } } },
+    responses: { ...overtimeDecisionResponses, "201": { description: "Final time-only decision created" } } },
+};
+apiDocs.paths["/hrm/payroll/{id}/overtime-summary"] = { get: {
+  summary: "Read approved, rejected and pending overtime minutes for a payroll month", tags: ["HRM"],
+  description: "Requires hrm.payroll.view and hrm.view. Uses the stored payroll employee/month, validated historical attendance and final decisions in one repeatable-read transaction. Partial approval leaves the remainder unapproved (included in rejectedMinutes). Pending decisions have null approvedMinutes. Review-required or conflicting decisions are never converted into financial amounts. Time-only, no automatic payment or deductions.",
+  parameters: overtimeDecisionParams, responses: { ...overtimeDecisionResponses, "200": { description: "Read-only monthly decision totals; payable is false" }, "404": { description: "Payroll not found" } },
+} };
+for (const method of ["put", "delete"]) {
+  apiDocs.paths["/hrm/payroll/{id}"][method].responses["409"] = { description: "Posted payroll, existing accounting references or concurrent mutation" };
+}
+apiDocs.paths["/hrm/payroll"].post.responses["409"] = { description: "Duplicate payroll or concurrent mutation" };
+apiDocs.paths["/hrm/payroll"].post.responses["404"] = { description: "Employee not found in authenticated company" };
+const overtimeApplicationPermissions = "Requires hrm.payroll.view, hrm.view, hrm.payroll.manage and hrm.attendance.manage.";
+const overtimeRateSchema = { type: "string", pattern: "^(0|[1-9][0-9]{0,9})([.][0-9]{1,2})?$", description: "Explicit authorized hourly rate in existing payroll currency; positive, at most 9999999.99; no default rate." };
+const overtimeApplicationResponses = { ...overtimeDecisionResponses, "200": { description: "Current application, calculated quote or exact replay" }, "404": { description: "Payroll not found" }, "409": { description: "Locked payroll, stale quote, inconsistent totals, incomplete review or concurrent change" } };
+const overtimeBody = (properties,required) => ({ required:true,content:{ "application/json":{ schema:{ type:"object",additionalProperties:false,properties,required } } } });
+apiDocs.paths["/hrm/payroll/{id}/overtime-application"] = {
+  get:{summary:"Read saved payroll overtime application",tags:["HRM"],description:"Requires hrm.payroll.view and hrm.view. Returns immutable monetary snapshot or null; no writes.",parameters:overtimeDecisionParams,responses:overtimeApplicationResponses},
+  post:{summary:"Apply an explicitly confirmed overtime quote once",tags:["HRM"],description:overtimeApplicationPermissions+" Active non-self reviewer, ended month, all recorded attendance and candidates reviewed, unposted pending payroll. Server revalidates quote and adds approved overtime to existing allowances and net salary once. Base must exclude previously included overtime. No automatic payment or journal. Applied payroll is protected against edits and deletion; corrections are handled only through the audited overtime-correction workflow.",parameters:overtimeDecisionParams,requestBody:overtimeBody({hourlyRate:overtimeRateSchema,quoteToken:{type:"string",pattern:"^[a-f0-9]{64}$"},reason:{type:"string",minLength:1,maxLength:500},confirmBaseExcludesOvertime:{type:"boolean",enum:[true]}},["hourlyRate","quoteToken","reason","confirmBaseExcludesOvertime"]),responses:{...overtimeApplicationResponses,"201":{description:"Overtime applied to draft payroll"}}}
+};
+apiDocs.paths["/hrm/payroll/{id}/overtime-application/quote"] = {post:{summary:"Calculate a read-only overtime monetary quote",tags:["HRM"],description:overtimeApplicationPermissions+" No monetary writes. Computes approved minutes times explicit hourly rate divided by 60, rounded once to two decimals. Quote token binds stored financial base and monthly decisions; not a payment.",parameters:overtimeDecisionParams,requestBody:overtimeBody({hourlyRate:overtimeRateSchema},["hourlyRate"]),responses:overtimeApplicationResponses}};
+const overtimeCorrectionPermissions = "Requires hrm.payroll.view, hrm.view, hrm.payroll.manage and hrm.attendance.manage. The requester, reviewer and employee must be distinct where applicable; reviewer must be active and tenant-scoped.";
+const overtimeCorrectionResponses = { "200": { description: "Correction history or saved correction state" }, "201": { description: "Correction request created" }, "400": { description: "Invalid corrected minutes, rate or reason" }, "403": { description: "Missing permission, inactive reviewer or self-review" }, "404": { description: "Payroll or correction not found" }, "409": { description: "Open correction, stale state, no later unposted payroll or concurrent change" } };
+const correctionIdParams = [{ in: "path", name: "correctionId", required: true, schema: { type: "string", minLength: 1, maxLength: 128 } }];
+apiDocs.paths["/hrm/payroll/{id}/overtime-corrections"] = {
+  get: { summary: "Read immutable overtime correction history", tags: ["HRM"], description: "Requires hrm.payroll.view and hrm.view. Returns source and received correction history plus the next eligible payroll; never exposes internal quote tokens or before/after database snapshots.", parameters: overtimeDecisionParams, responses: overtimeCorrectionResponses },
+  post: { summary: "Request an audited overtime correction", tags: ["HRM"], description: overtimeCorrectionPermissions + " Requires a saved overtime application. Records corrected approved minutes, corrected hourly rate and mandatory reason. Does not edit the source payroll or attendance decision. A second active request for the same source payroll is blocked.", parameters: overtimeDecisionParams, requestBody: overtimeBody({ correctedApprovedMinutes: { type: "integer", minimum: 0, maximum: 92160 }, correctedHourlyRate: overtimeRateSchema, reason: { type: "string", minLength: 1, maxLength: 500 } }, ["correctedApprovedMinutes", "correctedHourlyRate", "reason"]), responses: overtimeCorrectionResponses }
+};
+apiDocs.paths["/hrm/payroll/overtime-corrections/{correctionId}/review"] = {
+  post: { summary: "Approve or reject an overtime correction request", tags: ["HRM"], description: overtimeCorrectionPermissions + " Requester cannot approve their own request. Decision and reason are immutable audit events.", parameters: correctionIdParams, requestBody: overtimeBody({ decision: { type: "string", enum: ["APPROVE", "REJECT"] }, reason: { type: "string", minLength: 1, maxLength: 500 } }, ["decision", "reason"]), responses: overtimeCorrectionResponses }
+};
+apiDocs.paths["/hrm/payroll/overtime-corrections/{correctionId}/apply"] = {
+  post: { summary: "Apply an approved correction to the next unposted payroll", tags: ["HRM"], description: overtimeCorrectionPermissions + " The approving reviewer applies the immutable signed adjustment to the earliest later unposted payroll for the same employee that can safely absorb the signed adjustment. Positive adjustments increase allowances and net salary; negative adjustments reduce the overtime allowance and net salary without changing statutory deductions. If no eligible payroll exists, the approved correction remains waiting. Original payroll and accounting journals are never overwritten.", parameters: correctionIdParams, responses: overtimeCorrectionResponses }
+};
+for (const method of ["put", "delete"]) apiDocs.paths["/hrm/payroll/{id}"][method].responses["409"] = { description: "Posted payroll, existing accounting references, applied overtime, applied overtime correction or concurrent mutation" };
 module.exports = apiDocs;

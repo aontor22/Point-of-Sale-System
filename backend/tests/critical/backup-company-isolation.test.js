@@ -54,6 +54,8 @@ const emptyBackupData = (companyId = "company-a") => ({
     positions: [],
     employees: [],
     attendance: [],
+    payrollOvertimeCorrections: [],
+    payrollOvertimeCorrectionEvents: [],
     shifts: [],
     leaveRequests: [],
     holidays: [],
@@ -98,6 +100,8 @@ const emptyRecordCounts = () => ({
   positions: 0,
   employees: 0,
   attendance: 0,
+  payrollOvertimeCorrections: 0,
+  payrollOvertimeCorrectionEvents: 0,
   shifts: 0,
   leaveRequests: 0,
   holidays: 0,
@@ -250,6 +254,29 @@ test("restore preview accepts an intact same-company Version 2 backup", async ()
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.data.canRestore, true);
   assert.equal(res.body.data.integrity.status, "valid");
+  assert.deepEqual(res.body.data.warnings, []);
+});
+
+
+test("restore preview remains compatible with older version 2 backups without overtime correction fields", async () => {
+  const file = createBackupFile();
+  const backup = JSON.parse(file.buffer.toString("utf8"));
+  delete backup.data.hrm.payrollOvertimeCorrections;
+  delete backup.data.hrm.payrollOvertimeCorrectionEvents;
+  delete backup.recordCounts.payrollOvertimeCorrections;
+  delete backup.recordCounts.payrollOvertimeCorrectionEvents;
+  backup.integrity.sha256 = createHash("sha256").update(JSON.stringify(backup.data)).digest("hex");
+  file.buffer = Buffer.from(JSON.stringify(backup), "utf8");
+  file.size = file.buffer.length;
+
+  const { previewBackupRestore } = loadController();
+  const res = await callController(previewBackupRestore, {
+    user: { id: "user-a", companyId: "company-a", roleType: "USER" },
+    file,
+  });
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.data.canRestore, true);
   assert.deepEqual(res.body.data.warnings, []);
 });
 

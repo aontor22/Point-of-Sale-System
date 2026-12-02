@@ -1,5 +1,9 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const { payrollMutation, lockEditablePayroll } = require("./payroll-mutation-guard.service");
+const { publicPayroll } = require("./payroll-overtime-application.service");
+const { attendanceDashboard, dashboardPageSummary, dashboardDateWhere } = require("./attendance-dashboard.service");
+const { validateMode, attendanceTransaction, requireEmployee, guardManualTarget, createCalculated, updateCalculated } = require("./attendance-persistence.service");
 const {
   deleteManagedImageAfterRecordDelete,
   getBodyImageValue,
@@ -327,7 +331,7 @@ const getEmployees = async (req, res, next) => {
     };
 
     const [employees, total, active, inactive, terminated] = await Promise.all([
-      prisma.employee.findMany({ where, skip: (safePage - 1) * safeLimit, take: safeLimit, orderBy: { createdAt: "desc" }, include: { department: true, position: true } }),
+      prisma.employee.findMany({ where, skip: (safePage - 1) * safeLimit, take: safeLimit, orderBy: { createdAt: "desc" }, include: employeeRelations }),
       prisma.employee.count({ where }),
       prisma.employee.count({ where: { companyId: req.user.companyId, status: "ACTIVE" } }),
       prisma.employee.count({ where: { companyId: req.user.companyId, status: "INACTIVE" } }),
@@ -340,8 +344,45 @@ const getEmployees = async (req, res, next) => {
   }
 };
 
+// An omitted shift preserves legacy behavior; null/empty clears the assignment.
+const normalizeEmployeeShiftId = (value) => {
+  if (value === undefined || value === null) return value;
+  if (typeof value !== "string" || value.length > 200) {
+    const error = new Error("Invalid shift ID");
+    error.statusCode = 400;
+    throw error;
+  }
+  return value.trim() || null;
+};
+
+// Lock the selected shift until the employee write completes. The database
+// composite foreign key independently enforces company isolation.
+const persistEmployeeWithShift = (companyId, shiftId, persist) => {
+  if (!shiftId) return persist(prisma);
+  return prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRawUnsafe(
+      `SELECT "id" FROM "Shift" WHERE "companyId" = $1 AND "id" = $2 AND "status" = TRUE FOR SHARE`,
+      companyId,
+      shiftId
+    );
+    if (!rows.length) {
+      const error = new Error("Active shift not found for this company");
+      error.statusCode = 400;
+      throw error;
+    }
+    return persist(tx);
+  });
+};
+
+const employeeRelations = {
+  department: true,
+  position: true,
+  shift: { select: { id: true, name: true, startTime: true, endTime: true, status: true, lateGraceMinutes: true } },
+};
+
 const createEmployee = async (req, res, next) => {
   try {
+    const shiftId = normalizeEmployeeShiftId(req.body.shiftId);
     const employeeNo = req.body.employeeNo || `EMP-${Date.now().toString().slice(-6)}`;
     const employee = await persistWithManagedImage({
       file: getUploadedFile(req, ["photo"]),
@@ -350,7 +391,7 @@ const createEmployee = async (req, res, next) => {
       entity: "employees",
       context: { employeeNo, employeeName: req.body.fullName },
       persist: ({ image: photoValue }) =>
-        prisma.employee.create({
+        persistEmployeeWithShift(req.user.companyId, shiftId, (db) => db.employee.create({
           data: {
             companyId: req.user.companyId,
             employeeNo,
@@ -361,6 +402,7 @@ const createEmployee = async (req, res, next) => {
             startDate: toDate(req.body.startDate),
             departmentId: req.body.departmentId || null,
             positionId: req.body.positionId || null,
+            ...(shiftId !== undefined && { shiftId }),
             monthlySalary: req.body.monthlySalary ? Number(req.body.monthlySalary) : null,
             employmentType: normalizeEnum(req.body.employmentType, EMPLOYMENT_TYPES, "FULL_TIME"),
             streetAddress: req.body.streetAddress || null,
@@ -374,8 +416,8 @@ const createEmployee = async (req, res, next) => {
             notes: req.body.notes || null,
             status: normalizeEnum(req.body.status, EMPLOYEE_STATUSES, "ACTIVE"),
           },
-          include: { department: true, position: true },
-        }),
+          include: employeeRelations,
+        })),
     });
     return res.status(201).json({ success: true, message: "Employee created successfully", data: { employee: normalizeDecimalRow(employee) } });
   } catch (error) {
@@ -387,7 +429,9 @@ const updateEmployee = async (req, res, next) => {
   try {
     const existing = await prisma.employee.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Employee not found" });
+    const shiftId = normalizeEmployeeShiftId(req.body.shiftId);
     const data = {
+      ...(shiftId !== undefined && { shiftId }),
       ...(req.body.employeeNo !== undefined && { employeeNo: req.body.employeeNo }),
       ...(req.body.fullName !== undefined && { fullName: req.body.fullName }),
       ...(req.body.email !== undefined && { email: req.body.email || null }),
@@ -421,14 +465,14 @@ const updateEmployee = async (req, res, next) => {
         employeeNo: data.employeeNo || existing.employeeNo,
       },
       persist: ({ image: photoValue, imageChanged }) =>
-        prisma.employee.update({
-          where: { id: req.params.id },
+        persistEmployeeWithShift(req.user.companyId, shiftId, (db) => db.employee.update({
+          where: { id: req.params.id, companyId: req.user.companyId },
           data: {
             ...data,
             ...(imageChanged && { photo: photoValue }),
           },
-          include: { department: true, position: true },
-        }),
+          include: employeeRelations,
+        })),
     });
     return res.status(200).json({ success: true, message: "Employee updated successfully", data: { employee: normalizeDecimalRow(employee) } });
   } catch (error) {
@@ -455,7 +499,7 @@ const getAttendance = async (req, res, next) => {
     const safeLimit = Math.max(Number(limit), 1);
 
     const companyId = req.user.companyId;
-    const dateWhere = getDateWhere(startDate, endDate, "date");
+    const dateWhere = dashboardDateWhere(startDate, endDate, getDateWhere(startDate, endDate, "date"));
 
     const baseWhere = {
       companyId,
@@ -474,7 +518,7 @@ const getAttendance = async (req, res, next) => {
         where,
         skip: (safePage - 1) * safeLimit,
         take: safeLimit,
-        orderBy: { date: "desc" },
+        orderBy: [{ date: "desc" }, { id: "asc" }],
         include: { employee: { include: { department: true, position: true } } },
       }),
       prisma.attendance.count({ where }),
@@ -492,12 +536,15 @@ const getAttendance = async (req, res, next) => {
     ]);
 
     const attendanceRate = totalEmployees ? present / totalEmployees : 0;
-    const mappedAttendance = attendance.map(normalizeDecimalRow);
+    const asOf = new Date();
+    const mappedAttendance = attendance.map(row => ({ ...normalizeDecimalRow(row), dashboard: attendanceDashboard(row, asOf) }));
 
     return res.status(200).json({
       success: true,
       message: "Attendance fetched successfully",
       data: {
+        asOf: asOf.toISOString(),
+        dashboardPage: dashboardPageSummary(mappedAttendance),
         attendance: mappedAttendance,
         items: mappedAttendance,
         summary: {
@@ -520,27 +567,33 @@ const getAttendance = async (req, res, next) => {
 
 const createAttendance = async (req, res, next) => {
   try {
-    const date = formatDateOnly(req.body.date);
-    const attendance = await prisma.attendance.upsert({
-      where: { companyId_employeeId_date: { companyId: req.user.companyId, employeeId: req.body.employeeId, date } },
-      update: {
-        checkIn: toDateOrNull(req.body.checkIn),
-        checkOut: toDateOrNull(req.body.checkOut),
-        workMinutes: resolveWorkMinutes(req.body),
-        location: req.body.location || null,
-        status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT"),
-      },
-      create: {
-        companyId: req.user.companyId,
-        employeeId: req.body.employeeId,
-        date,
-        checkIn: toDateOrNull(req.body.checkIn),
-        checkOut: toDateOrNull(req.body.checkOut),
-        workMinutes: resolveWorkMinutes(req.body),
-        location: req.body.location || null,
-        status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT"),
-      },
-      include: { employee: true },
+    validateMode(req.body);
+    const attendance = await attendanceTransaction(prisma, async db => {
+      if (req.body.calculationMode === "SHIFT") return createCalculated(db, req.user.companyId, req.body, new Date());
+      const date = formatDateOnly(req.body.date);
+      await requireEmployee(db, req.user.companyId, req.body.employeeId);
+      await guardManualTarget(db, req.user.companyId, req.body.employeeId, date, req.body.date);
+      return db.attendance.upsert({
+        where: { companyId_employeeId_date: { companyId: req.user.companyId, employeeId: req.body.employeeId, date } },
+        update: {
+          checkIn: toDateOrNull(req.body.checkIn),
+          checkOut: toDateOrNull(req.body.checkOut),
+          workMinutes: resolveWorkMinutes(req.body),
+          location: req.body.location || null,
+          status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT"),
+        },
+        create: {
+          companyId: req.user.companyId,
+          employeeId: req.body.employeeId,
+          date,
+          checkIn: toDateOrNull(req.body.checkIn),
+          checkOut: toDateOrNull(req.body.checkOut),
+          workMinutes: resolveWorkMinutes(req.body),
+          location: req.body.location || null,
+          status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT"),
+        },
+        include: { employee: true },
+      });
     });
     return res.status(201).json({ success: true, message: "Attendance saved successfully", data: { attendance } });
   } catch (error) {
@@ -550,35 +603,44 @@ const createAttendance = async (req, res, next) => {
 
 const updateAttendance = async (req, res, next) => {
   try {
-    const existing = await prisma.attendance.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
-    if (!existing) return res.status(404).json({ success: false, message: "Attendance not found" });
+    validateMode(req.body);
+    const attendance = await attendanceTransaction(prisma, async db => {
+      const existing = await db.attendance.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+      if (!existing) return null;
+      if (existing.shiftSnapshot) return updateCalculated(db, req.user.companyId, existing, req.body, new Date());
+      if (req.body.calculationMode === "SHIFT") throw Object.assign(new Error("Legacy attendance cannot be converted without historical shift evidence"), { statusCode: 409 });
+      const employeeId = req.body.employeeId !== undefined ? req.body.employeeId : existing.employeeId;
+      const date = req.body.date !== undefined ? formatDateOnly(req.body.date) : existing.date;
+      await requireEmployee(db, req.user.companyId, employeeId);
+      if (req.body.date !== undefined || req.body.employeeId !== undefined) await guardManualTarget(db, req.user.companyId, employeeId, date, req.body.date);
+      const nextCheckIn = req.body.checkIn !== undefined ? req.body.checkIn : existing.checkIn;
+      const nextCheckOut = req.body.checkOut !== undefined ? req.body.checkOut : existing.checkOut;
+      const shouldUpdateWorkMinutes =
+        req.body.workMinutes !== undefined ||
+        req.body.checkIn !== undefined ||
+        req.body.checkOut !== undefined;
 
-    const nextCheckIn = req.body.checkIn !== undefined ? req.body.checkIn : existing.checkIn;
-    const nextCheckOut = req.body.checkOut !== undefined ? req.body.checkOut : existing.checkOut;
-    const shouldUpdateWorkMinutes =
-      req.body.workMinutes !== undefined ||
-      req.body.checkIn !== undefined ||
-      req.body.checkOut !== undefined;
-
-    const attendance = await prisma.attendance.update({
-      where: { id: req.params.id },
-      data: {
-        ...(req.body.employeeId !== undefined && { employeeId: req.body.employeeId }),
-        ...(req.body.date !== undefined && { date: formatDateOnly(req.body.date) }),
-        ...(req.body.checkIn !== undefined && { checkIn: toDateOrNull(req.body.checkIn) }),
-        ...(req.body.checkOut !== undefined && { checkOut: toDateOrNull(req.body.checkOut) }),
-        ...(shouldUpdateWorkMinutes && {
-          workMinutes: resolveWorkMinutes({
-            checkIn: nextCheckIn,
-            checkOut: nextCheckOut,
-            workMinutes: req.body.workMinutes,
+      return db.attendance.update({
+        where: { id: req.params.id, companyId: req.user.companyId },
+        data: {
+          ...(req.body.employeeId !== undefined && { employeeId: req.body.employeeId }),
+          ...(req.body.date !== undefined && { date: formatDateOnly(req.body.date) }),
+          ...(req.body.checkIn !== undefined && { checkIn: toDateOrNull(req.body.checkIn) }),
+          ...(req.body.checkOut !== undefined && { checkOut: toDateOrNull(req.body.checkOut) }),
+          ...(shouldUpdateWorkMinutes && {
+            workMinutes: resolveWorkMinutes({
+              checkIn: nextCheckIn,
+              checkOut: nextCheckOut,
+              workMinutes: req.body.workMinutes,
+            }),
           }),
-        }),
-        ...(req.body.location !== undefined && { location: req.body.location || null }),
-        ...(req.body.status !== undefined && { status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT") }),
-      },
-      include: { employee: true },
+          ...(req.body.location !== undefined && { location: req.body.location || null }),
+          ...(req.body.status !== undefined && { status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT") }),
+        },
+        include: { employee: true },
+      });
     });
+    if (!attendance) return res.status(404).json({ success: false, message: "Attendance not found" });
     return res.status(200).json({ success: true, message: "Attendance updated successfully", data: { attendance } });
   } catch (error) {
     next(error);
@@ -587,9 +649,14 @@ const updateAttendance = async (req, res, next) => {
 
 const deleteAttendance = async (req, res, next) => {
   try {
-    const existing = await prisma.attendance.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
-    if (!existing) return res.status(404).json({ success: false, message: "Attendance not found" });
-    await prisma.attendance.delete({ where: { id: req.params.id } });
+    const deleted = await attendanceTransaction(prisma, async db => {
+      const existing = await db.attendance.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
+      if (!existing) return false;
+      if (existing.shiftSnapshot) throw Object.assign(new Error("Calculated attendance requires an audited correction"), { statusCode: 409 });
+      await db.attendance.delete({ where: { id: req.params.id, companyId: req.user.companyId } });
+      return true;
+    });
+    if (!deleted) return res.status(404).json({ success: false, message: "Attendance not found" });
     return res.status(200).json({ success: true, message: "Attendance deleted successfully" });
   } catch (error) {
     next(error);
@@ -608,13 +675,44 @@ const getShifts = async (req, res, next) => {
   }
 };
 
+// Accept JSON numbers and decimal digit strings from the existing HRM form.
+const parseShiftMinutes = (value, fallback, label, max) => {
+  if (value === undefined) return fallback;
+  const numeric = typeof value === "number" ? value
+    : typeof value === "string" && /^[0-9]+$/.test(value.trim()) ? Number(value.trim()) : NaN;
+  if (!Number.isInteger(numeric) || numeric < 0 || numeric > max) {
+    const error = new Error(`${label} must be a whole number from 0 to ${max} minutes`);
+    error.statusCode = 400;
+    throw error;
+  }
+  return numeric;
+};
+
+const parseLateGraceMinutes = (value, fallback) => parseShiftMinutes(value, fallback, "Late entry grace period", 120);
+
+const parseAttendanceWindows = (body, creating) => ({
+  earlyCheckInMinutes: parseShiftMinutes(body.earlyCheckInMinutes, creating ? 30 : null, "Early check-in allowance", 120),
+  maxLateCheckInMinutes: parseShiftMinutes(body.maxLateCheckInMinutes, creating ? 120 : null, "Maximum late check-in", 720),
+  earlyExitGraceMinutes: parseShiftMinutes(body.earlyExitGraceMinutes, creating ? 0 : null, "Early exit grace period", 120),
+  maxLateCheckOutMinutes: parseShiftMinutes(body.maxLateCheckOutMinutes, creating ? 120 : null, "Maximum late check-out", 720),
+});
+
+const invalidCheckInWindow = () => {
+  const error = new Error("Maximum late check-in must be at least the entry grace period");
+  error.statusCode = 400;
+  return error;
+};
+
 const createShift = async (req, res, next) => {
   try {
     await ensureHrmTables();
     const id = randomUUID();
     const workingHours = req.body.workingHours || 8;
+    const lateGraceMinutes = parseLateGraceMinutes(req.body.lateGraceMinutes, 30);
+    const windows = parseAttendanceWindows(req.body, true);
+    if (windows.maxLateCheckInMinutes < lateGraceMinutes) throw invalidCheckInWindow();
     const rows = await prisma.$queryRawUnsafe(
-      `INSERT INTO "Shift" ("id", "companyId", "name", "startTime", "endTime", "breakMinutes", "workingHours", "status", "createdById") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      `INSERT INTO "Shift" ("id", "companyId", "name", "startTime", "endTime", "breakMinutes", "workingHours", "status", "createdById", "earlyCheckInMinutes", "maxLateCheckInMinutes", "earlyExitGraceMinutes", "maxLateCheckOutMinutes", "lateGraceMinutes") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
       id,
       req.user.companyId,
       req.body.name,
@@ -623,7 +721,12 @@ const createShift = async (req, res, next) => {
       Number(req.body.breakMinutes || 60),
       Number(workingHours),
       boolValue(req.body.status, true),
-      req.user.id
+      req.user.id,
+      windows.earlyCheckInMinutes,
+      windows.maxLateCheckInMinutes,
+      windows.earlyExitGraceMinutes,
+      windows.maxLateCheckOutMinutes,
+      lateGraceMinutes
     );
     return res.status(201).json({ success: true, message: "Shift created successfully", data: { shift: normalizeDecimalRow(rows[0]) } });
   } catch (error) {
@@ -634,8 +737,11 @@ const createShift = async (req, res, next) => {
 const updateShift = async (req, res, next) => {
   try {
     await ensureHrmTables();
+    const lateGraceMinutes = parseLateGraceMinutes(req.body.lateGraceMinutes, null);
+    const windows = parseAttendanceWindows(req.body, false);
+    if (windows.maxLateCheckInMinutes !== null && lateGraceMinutes !== null && windows.maxLateCheckInMinutes < lateGraceMinutes) throw invalidCheckInWindow();
     const rows = await prisma.$queryRawUnsafe(
-      `UPDATE "Shift" SET "name"=COALESCE($3,"name"), "startTime"=COALESCE($4,"startTime"), "endTime"=COALESCE($5,"endTime"), "breakMinutes"=COALESCE($6,"breakMinutes"), "workingHours"=COALESCE($7,"workingHours"), "status"=COALESCE($8,"status"), "updatedAt"=NOW() WHERE "id"=$1 AND "companyId"=$2 RETURNING *`,
+      `UPDATE "Shift" SET "name"=COALESCE($3,"name"), "startTime"=COALESCE($4,"startTime"), "endTime"=COALESCE($5,"endTime"), "breakMinutes"=COALESCE($6,"breakMinutes"), "workingHours"=COALESCE($7,"workingHours"), "status"=COALESCE($8,"status"), "earlyCheckInMinutes"=COALESCE($9,"earlyCheckInMinutes"), "maxLateCheckInMinutes"=COALESCE($10,"maxLateCheckInMinutes"), "earlyExitGraceMinutes"=COALESCE($11,"earlyExitGraceMinutes"), "maxLateCheckOutMinutes"=COALESCE($12,"maxLateCheckOutMinutes"), "lateGraceMinutes"=COALESCE($13,"lateGraceMinutes"), "updatedAt"=NOW() WHERE "id"=$1 AND "companyId"=$2 AND COALESCE($10,"maxLateCheckInMinutes") >= COALESCE($13,"lateGraceMinutes") RETURNING *`,
       req.params.id,
       req.user.companyId,
       req.body.name ?? null,
@@ -643,11 +749,35 @@ const updateShift = async (req, res, next) => {
       req.body.endTime ?? null,
       req.body.breakMinutes !== undefined ? Number(req.body.breakMinutes) : null,
       req.body.workingHours !== undefined ? Number(req.body.workingHours) : null,
-      req.body.status !== undefined ? boolValue(req.body.status) : null
+      req.body.status !== undefined ? boolValue(req.body.status) : null,
+      windows.earlyCheckInMinutes,
+      windows.maxLateCheckInMinutes,
+      windows.earlyExitGraceMinutes,
+      windows.maxLateCheckOutMinutes,
+      lateGraceMinutes
     );
-    if (!rows.length) return res.status(404).json({ success: false, message: "Shift not found" });
+    if (!rows.length) {
+      const existing = await prisma.$queryRawUnsafe(`SELECT "id" FROM "Shift" WHERE "id"=$1 AND "companyId"=$2`, req.params.id, req.user.companyId);
+      if (existing.length) throw invalidCheckInWindow();
+      return res.status(404).json({ success: false, message: "Shift not found" });
+    }
     return res.status(200).json({ success: true, message: "Shift updated successfully", data: { shift: normalizeDecimalRow(rows[0]) } });
   } catch (error) {
+    next(error);
+  }
+};
+
+const deleteShift = async (req, res, next) => {
+  try {
+    const result = await prisma.shift.deleteMany({
+      where: { id: req.params.id, companyId: req.user.companyId },
+    });
+    if (!result.count) return res.status(404).json({ success: false, message: "Shift not found" });
+    return res.status(200).json({ success: true, message: "Shift deleted successfully" });
+  } catch (error) {
+    if (error.code === "P2003") {
+      return res.status(409).json({ success: false, message: "Shift is assigned to employees; unassign them first" });
+    }
     next(error);
   }
 };
@@ -787,7 +917,7 @@ const getPayrolls = async (req, res, next) => {
     const result = await rawList({ table: "Payroll", companyId: req.user.companyId, search: req.query.search, searchFields: ["payrollMonth", "paymentStatus", "note"], status: req.query.status, statusField: "paymentStatus", page, limit, extraWhere, orderBy: '"createdAt" DESC' });
     const employees = await prisma.employee.findMany({ where: { companyId: req.user.companyId }, select: { id: true, fullName: true, employeeNo: true } });
     const employeeMap = new Map(employees.map((e) => [e.id, e]));
-    const payrolls = result.rows.map((row) => ({ ...row, employee: employeeMap.get(row.employeeId) || null }));
+    const payrolls = result.rows.map((row) => ({ ...publicPayroll(row), employee: employeeMap.get(row.employeeId) || null }));
     const totalNetSalary = payrolls.reduce((sum, item) => sum + toNumber(item.netSalary), 0);
     const paid = payrolls.filter((item) => item.paymentStatus === "PAID").length;
     return res.status(200).json({ success: true, message: "Payroll fetched successfully", data: { payrolls, items: payrolls, summary: { totalPayrolls: result.total, paidPayrolls: paid, totalNetSalary }, pagination: getPagination(page, limit, result.total) } });
@@ -804,22 +934,25 @@ const createPayroll = async (req, res, next) => {
     const allowances = Number(req.body.allowances || 0);
     const deductions = Number(req.body.deductions || 0);
     const netSalary = req.body.netSalary !== undefined ? Number(req.body.netSalary) : basicSalary + allowances - deductions;
-    const rows = await prisma.$queryRawUnsafe(
-      `INSERT INTO "Payroll" ("id", "companyId", "employeeId", "payrollMonth", "basicSalary", "allowances", "deductions", "netSalary", "paymentStatus", "paymentDate", "note", "createdById") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
-      id,
-      req.user.companyId,
-      req.body.employeeId,
-      req.body.payrollMonth,
-      basicSalary,
-      allowances,
-      deductions,
-      netSalary,
-      normalizeEnum(req.body.paymentStatus, PAYROLL_STATUSES, "PENDING"),
-      toDateOrNull(req.body.paymentDate),
-      req.body.note || null,
-      req.user.id
-    );
-    return res.status(201).json({ success: true, message: "Payroll created successfully", data: { payroll: normalizeDecimalRow(rows[0]) } });
+    const rows = await payrollMutation(prisma, async tx => {
+      await requireEmployee(tx, req.user.companyId, req.body.employeeId);
+      return tx.$queryRawUnsafe(
+        `INSERT INTO "Payroll" ("id", "companyId", "employeeId", "payrollMonth", "basicSalary", "allowances", "deductions", "netSalary", "paymentStatus", "paymentDate", "note", "createdById") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+        id,
+        req.user.companyId,
+        req.body.employeeId,
+        req.body.payrollMonth,
+        basicSalary,
+        allowances,
+        deductions,
+        netSalary,
+        normalizeEnum(req.body.paymentStatus, PAYROLL_STATUSES, "PENDING"),
+        toDateOrNull(req.body.paymentDate),
+        req.body.note || null,
+        req.user.id
+      );
+    });
+    return res.status(201).json({ success: true, message: "Payroll created successfully", data: { payroll: normalizeDecimalRow(publicPayroll(rows[0])) } });
   } catch (error) {
     next(error);
   }
@@ -828,29 +961,30 @@ const createPayroll = async (req, res, next) => {
 const updatePayroll = async (req, res, next) => {
   try {
     await ensureHrmTables();
-    const existingRows = await prisma.$queryRawUnsafe(`SELECT "accountingStatus" FROM "Payroll" WHERE "id"=$1 AND "companyId"=$2 LIMIT 1`, req.params.id, req.user.companyId);
-    if (!existingRows.length) return res.status(404).json({ success: false, message: "Payroll not found" });
-    if (existingRows[0].accountingStatus && existingRows[0].accountingStatus !== "UNPOSTED") return res.status(409).json({ success: false, message: "Posted payroll cannot be edited; use accounting reversal instead" });
     const basicSalary = req.body.basicSalary !== undefined ? Number(req.body.basicSalary) : null;
     const allowances = req.body.allowances !== undefined ? Number(req.body.allowances) : null;
     const deductions = req.body.deductions !== undefined ? Number(req.body.deductions) : null;
     const netSalary = req.body.netSalary !== undefined ? Number(req.body.netSalary) : null;
-    const rows = await prisma.$queryRawUnsafe(
-      `UPDATE "Payroll" SET "employeeId"=COALESCE($3,"employeeId"), "payrollMonth"=COALESCE($4,"payrollMonth"), "basicSalary"=COALESCE($5,"basicSalary"), "allowances"=COALESCE($6,"allowances"), "deductions"=COALESCE($7,"deductions"), "netSalary"=COALESCE($8,"netSalary"), "paymentStatus"=COALESCE($9,"paymentStatus"), "paymentDate"=COALESCE($10,"paymentDate"), "note"=COALESCE($11,"note"), "updatedAt"=NOW() WHERE "id"=$1 AND "companyId"=$2 RETURNING *`,
-      req.params.id,
-      req.user.companyId,
-      req.body.employeeId ?? null,
-      req.body.payrollMonth ?? null,
-      basicSalary,
-      allowances,
-      deductions,
-      netSalary,
-      req.body.paymentStatus !== undefined ? normalizeEnum(req.body.paymentStatus, PAYROLL_STATUSES, "PENDING") : null,
-      req.body.paymentDate ? toDate(req.body.paymentDate) : null,
-      req.body.note ?? null
-    );
+    const rows = await payrollMutation(prisma, async tx => {
+      const existing = await lockEditablePayroll(tx, req.user.companyId, req.params.id, "Posted payroll cannot be edited; use accounting reversal instead");
+      await requireEmployee(tx, req.user.companyId, req.body.employeeId ?? existing.employeeId);
+      return tx.$queryRawUnsafe(
+        `UPDATE "Payroll" SET "employeeId"=COALESCE($3,"employeeId"), "payrollMonth"=COALESCE($4,"payrollMonth"), "basicSalary"=COALESCE($5,"basicSalary"), "allowances"=COALESCE($6,"allowances"), "deductions"=COALESCE($7,"deductions"), "netSalary"=COALESCE($8,"netSalary"), "paymentStatus"=COALESCE($9,"paymentStatus"), "paymentDate"=COALESCE($10,"paymentDate"), "note"=COALESCE($11,"note"), "updatedAt"=NOW() WHERE "id"=$1 AND "companyId"=$2 RETURNING *`,
+        req.params.id,
+        req.user.companyId,
+        req.body.employeeId ?? null,
+        req.body.payrollMonth ?? null,
+        basicSalary,
+        allowances,
+        deductions,
+        netSalary,
+        req.body.paymentStatus !== undefined ? normalizeEnum(req.body.paymentStatus, PAYROLL_STATUSES, "PENDING") : null,
+        req.body.paymentDate ? toDate(req.body.paymentDate) : null,
+        req.body.note ?? null
+      );
+    });
     if (!rows.length) return res.status(404).json({ success: false, message: "Payroll not found" });
-    return res.status(200).json({ success: true, message: "Payroll updated successfully", data: { payroll: normalizeDecimalRow(rows[0]) } });
+    return res.status(200).json({ success: true, message: "Payroll updated successfully", data: { payroll: normalizeDecimalRow(publicPayroll(rows[0])) } });
   } catch (error) {
     next(error);
   }
@@ -859,10 +993,10 @@ const updatePayroll = async (req, res, next) => {
 const deletePayroll = async (req, res, next) => {
   try {
     await ensureHrmTables();
-    const rows = await prisma.$queryRawUnsafe(`SELECT "accountingStatus" FROM "Payroll" WHERE "id"=$1 AND "companyId"=$2 LIMIT 1`, req.params.id, req.user.companyId);
-    if (!rows.length) return res.status(404).json({ success: false, message: "Payroll not found" });
-    if (rows[0].accountingStatus && rows[0].accountingStatus !== "UNPOSTED") return res.status(409).json({ success: false, message: "Posted payroll cannot be deleted" });
-    await prisma.$executeRawUnsafe(`DELETE FROM "Payroll" WHERE "id"=$1 AND "companyId"=$2`, req.params.id, req.user.companyId);
+    await payrollMutation(prisma, async tx => {
+      await lockEditablePayroll(tx, req.user.companyId, req.params.id, "Posted payroll cannot be deleted");
+      await tx.$executeRawUnsafe(`DELETE FROM "Payroll" WHERE "id"=$1 AND "companyId"=$2`, req.params.id, req.user.companyId);
+    });
     return res.status(200).json({ success: true, message: "Payroll deleted successfully" });
   } catch (error) { next(error); }
 };
@@ -888,7 +1022,7 @@ module.exports = {
   getShifts,
   createShift,
   updateShift,
-  deleteShift: deleteRaw("Shift", "Shift"),
+  deleteShift,
   getLeaves,
   createLeave,
   updateLeave,
