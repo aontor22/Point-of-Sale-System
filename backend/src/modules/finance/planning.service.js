@@ -1,6 +1,7 @@
 const crypto = require("node:crypto");
 const prisma = require("../../config/prisma");
 const accounting = require("./accounting.service");
+const { publicPayroll, validateAppliedPayroll, assertAppliedOvertimeReadyForAccrual } = require("../hrm/payroll-overtime-application.service");
 
 const money = accounting.money;
 const httpError = (statusCode, message) => Object.assign(new Error(message), { statusCode });
@@ -821,7 +822,7 @@ const listPayrollAccounting = async ({ companyId, payrollMonth, status }) => {
     take: 500,
   });
   return {
-    items,
+    items: items.map(publicPayroll),
     summary: {
       total: items.length,
       unposted: items.filter((item) => item.accountingStatus === "UNPOSTED").length,
@@ -835,7 +836,10 @@ const listPayrollAccounting = async ({ companyId, payrollMonth, status }) => {
 const accruePayroll = async ({ companyId, userId, id, payload }) => runSerializable(async (tx) => {
   const payroll = await tx.payroll.findFirst({ where: { id, companyId }, include: { employee: true } });
   if (!payroll) throw httpError(404, "Payroll not found");
-  if (["ACCRUED", "PAID"].includes(payroll.accountingStatus)) return { payroll, duplicate: true };
+  if (payroll.employee?.companyId !== companyId) throw httpError(409, "Payroll employee requires company-scope review");
+  validateAppliedPayroll(payroll);
+  if (["ACCRUED", "PAID"].includes(payroll.accountingStatus)) return { payroll: publicPayroll(payroll), duplicate: true };
+  await assertAppliedOvertimeReadyForAccrual(tx, payroll, new Date());
   const entryDate = dateOnly(payload.entryDate || `${payroll.payrollMonth}-28`);
   await assertBudgetAvailable({
     companyId,
@@ -877,13 +881,16 @@ const accruePayroll = async ({ companyId, userId, id, payload }) => runSerializa
     },
     include: { employee: true },
   });
-  return { payroll: updated, duplicate: false };
+  return { payroll: publicPayroll(updated), duplicate: false };
 });
 
 const payPayroll = async ({ companyId, userId, id, payload }) => runSerializable(async (tx) => {
   const payroll = await tx.payroll.findFirst({ where: { id, companyId }, include: { employee: true } });
   if (!payroll) throw httpError(404, "Payroll not found");
-  if (payroll.accountingStatus === "PAID") return { payroll, duplicate: true };
+  if (payroll.employee?.companyId !== companyId) throw httpError(409, "Payroll employee requires company-scope review");
+  const application = validateAppliedPayroll(payroll);
+  if (payroll.accountingStatus === "PAID") return { payroll: publicPayroll(payroll), duplicate: true };
+  if (application && (!payroll.accrualJournalId || !payroll.accruedAt || payroll.paymentJournalId != null || payroll.accountingPaidAt != null || payroll.paymentStatus !== "PENDING")) throw httpError(409, "Applied overtime payroll accounting references require review");
   if (payroll.accountingStatus !== "ACCRUED") throw httpError(409, "Payroll must be accrued before payment");
 
   const paymentDate = dateOnly(payload.paymentDate || new Date());
@@ -932,7 +939,7 @@ const payPayroll = async ({ companyId, userId, id, payload }) => runSerializable
     },
     include: { employee: true },
   });
-  return { payroll: updated, duplicate: false };
+  return { payroll: publicPayroll(updated), duplicate: false };
 });
 
 module.exports = {

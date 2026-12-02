@@ -174,6 +174,9 @@ const getActualRecordCounts = (data = {}) => ({
   positions: Array.isArray(data?.hrm?.positions) ? data.hrm.positions.length : 0,
   employees: Array.isArray(data?.hrm?.employees) ? data.hrm.employees.length : 0,
   attendance: Array.isArray(data?.hrm?.attendance) ? data.hrm.attendance.length : 0,
+  attendanceOvertimeDecisions: Array.isArray(data?.hrm?.attendanceOvertimeDecisions) ? data.hrm.attendanceOvertimeDecisions.length : 0,
+  payrollOvertimeCorrections: Array.isArray(data?.hrm?.payrollOvertimeCorrections) ? data.hrm.payrollOvertimeCorrections.length : 0,
+  payrollOvertimeCorrectionEvents: Array.isArray(data?.hrm?.payrollOvertimeCorrectionEvents) ? data.hrm.payrollOvertimeCorrectionEvents.length : 0,
   shifts: Array.isArray(data?.hrm?.shifts) ? data.hrm.shifts.length : 0,
   leaveRequests: Array.isArray(data?.hrm?.leaveRequests) ? data.hrm.leaveRequests.length : 0,
   holidays: Array.isArray(data?.hrm?.holidays) ? data.hrm.holidays.length : 0,
@@ -194,7 +197,7 @@ const getRecordCountMismatches = (declared = {}, actual = {}) =>
   Object.keys(actual).reduce((items, key) => {
     if (declared?.[key] === undefined || declared?.[key] === null) return items;
 
-    if (Number(declared[key]) !== Number(actual[key])) {
+    if (Number(declared[key] ?? 0) !== Number(actual[key] ?? 0)) {
       items.push({
         key,
         declared: Number(declared[key] || 0),
@@ -593,6 +596,9 @@ const exportCompanyBackup = async (req, res, next) => {
       positions,
       employees,
       attendance,
+      attendanceOvertimeDecisions,
+      payrollOvertimeCorrections,
+      payrollOvertimeCorrectionEvents,
       shifts,
       leaveRequests,
       holidays,
@@ -756,6 +762,9 @@ const exportCompanyBackup = async (req, res, next) => {
       prisma.position.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.employee.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.attendance.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.attendanceOvertimeDecision.findMany({ where: { companyId }, orderBy: { decidedAt: "asc" } }),
+      prisma.payrollOvertimeCorrection.findMany({ where: { companyId }, orderBy: { requestedAt: "asc" } }),
+      prisma.payrollOvertimeCorrectionEvent.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.shift.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
       prisma.leaveRequest.findMany({
         where: { companyId },
@@ -849,6 +858,9 @@ const exportCompanyBackup = async (req, res, next) => {
         positions,
         employees,
         attendance,
+        attendanceOvertimeDecisions,
+        payrollOvertimeCorrections,
+        payrollOvertimeCorrectionEvents,
         shifts,
         leaveRequests,
         holidays,
