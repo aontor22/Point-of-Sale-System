@@ -7624,7 +7624,7 @@ const apiDocs = {
     "/hrm/attendance": {
       "get": {
         "summary": "Get attendance records",
-        "description": "Tenant-scoped attendance records. The response adds data.asOf (server time), per-record dashboard metadata including read-only missing-checkout state, historical shift and verified-punch source, and data.dashboardPage (current page only). Stored status, legacy summary, and payroll values are unchanged. Calendar date filters use UTC work dates for calculated records and retain legacy behavior for manual records.",
+        "description": "Tenant-scoped attendance records. The response adds data.asOf (server time), per-record dashboard metadata including read-only missing-checkout state, historical shift and verified-punch source, and data.dashboardPage (current page only). Stored status and payroll values are unchanged. Summary counts distinct matched staff with recorded attendance statuses across the requested dates, independent of table status filter and pagination. Present includes PRESENT, LATE and HALF_DAY; attendanceRate is present divided by total matched staff, not a scheduled-work rate. Unrecorded staff are not assumed absent. On leave means recorded ON_LEAVE status, not a live leave-calendar count. Calendar date filters use UTC work dates for calculated records and retain legacy behavior for manual records.",
         "tags": [
           "HRM"
         ],

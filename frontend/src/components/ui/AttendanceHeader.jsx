@@ -20,7 +20,7 @@ const fromInputValue = (value) => {
     return new Date(year, month - 1, day);
 };
 
-export function AttendanceHeader({ attendanceRate = 0, date: controlledDate, onDateChange }) {
+export function AttendanceHeader({ attendanceRate = null, rateBasis, date: controlledDate, onDateChange }) {
     const [localDate, setLocalDate] = useState(controlledDate ? fromInputValue(controlledDate) : new Date());
 
     useEffect(() => {
@@ -58,7 +58,7 @@ export function AttendanceHeader({ attendanceRate = 0, date: controlledDate, onD
 
     const inputValue = toInputValue(date);
     const formattedDate = format(date, "EEEE, MMMM d, yyyy");
-    const safeAttendanceRate = Number(attendanceRate || 0);
+    const safeAttendanceRate = typeof attendanceRate === "number" && Number.isFinite(attendanceRate) && attendanceRate >= 0 && attendanceRate <= 1 ? attendanceRate : null;
 
     return (
         <div className="w-full mb-6">
@@ -113,8 +113,9 @@ export function AttendanceHeader({ attendanceRate = 0, date: controlledDate, onD
                     <div className="text-right">
                         <p className="text-xs font-medium text-slate-500">Attendance Rate</p>
                         <p className="text-2xl font-semibold text-emerald-500">
-                            {(safeAttendanceRate * 100).toFixed(1)}%
+                            {safeAttendanceRate == null ? "—" : `${(safeAttendanceRate * 100).toFixed(1)}%`}
                         </p>
+                        {rateBasis === "MATCHED_STAFF_RECORDED_ATTENDANCE" && <p className="text-xs text-slate-500">Recorded presence / matched staff</p>}
                     </div>
                 </CardContent>
             </Card>
