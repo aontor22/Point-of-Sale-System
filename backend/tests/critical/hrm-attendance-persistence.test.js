@@ -10,7 +10,7 @@ const workDate = "2026-01-15";
 const payload = { calculationMode: "SHIFT", employeeId: "emp", date: workDate, checkIn: `${workDate}T03:31:00Z` };
 const legacy = { id: "legacy", companyId: "a", employeeId: "emp", date: new Date(`${workDate}T00:00:00Z`), checkIn: null, checkOut: null, status: "PRESENT", workMinutes: null };
 
-function load({ rows = [], employeeShift = shift, employeeStatus = "ACTIVE", timezone = "Asia/Dhaka", errorCode } = {}) {
+function load({ rows = [], employeeShift = shift, employeeStatus = "ACTIVE", timezone = "Asia/Dhaka", errorCode, grants = ["hrm.attendance.view", "hrm.attendance.create", "hrm.attendance.update", "hrm.attendance.delete"] } = {}) {
   const calls = [];
   const records = structuredClone(rows);
   const match = (r, w) => {
@@ -18,6 +18,7 @@ function load({ rows = [], employeeShift = shift, employeeStatus = "ACTIVE", tim
     if (w.companyId !== undefined && r.companyId !== w.companyId) return false;
     if (w.employeeId !== undefined && r.employeeId !== w.employeeId) return false;
     if (w.calculationState?.not === null && r.calculationState == null) return false;
+    if (w.date instanceof Date && +w.date !== +r.date) return false;
     if (w.date?.in && !w.date.in.some(d => +d === +r.date)) return false;
     if (w.date?.gte && +r.date < +w.date.gte) return false;
     if (w.date?.lte && +r.date > +w.date.lte) return false;
@@ -43,7 +44,7 @@ function load({ rows = [], employeeShift = shift, employeeStatus = "ACTIVE", tim
   finally { if (prior) require.cache[imagePath] = prior; else delete require.cache[imagePath]; }
   async function invoke(action, body = {}, id = "new") {
     const res = createResponse(), next = createNext();
-    await controller[action]({ user: { companyId: "a" }, params: { id }, body }, res, next);
+    await controller[action]({ user: { companyId: "a", role: {companyId: "a", status: true, permissions: grants.map(key => ({permission:{key}}))} }, params: { id }, body }, res, next);
     return { status: next.calls[0]?.statusCode || res.statusCode, data: res.body?.data?.attendance, error: next.calls[0] };
   }
   return { invoke, records, calls };
@@ -139,4 +140,36 @@ test("serialization and unique conflicts return 409 instead of silently retrying
   for (const errorCode of ["P2034","P2002"]) {
     const {invoke,calls}=load({errorCode}); assert.equal((await invoke("createAttendance",payload)).status,409); assert.equal(writes(calls).length,0);
   }
+});
+
+
+test("create-only manual POST inserts, rejects duplicates and never upserts", async () => {
+  const body={employeeId:"emp",date:workDate,status:"ABSENT"};
+  const grants=["hrm.attendance.create"];
+  const existing=load({rows:[legacy],grants});
+  assert.equal((await existing.invoke("createAttendance",body)).status,409);
+  assert.equal(writes(existing.calls).length,0);
+  assert.equal(existing.records[0].status,"PRESENT");
+  const fresh=load({grants});
+  const result=await fresh.invoke("createAttendance",body);
+  assert.equal(result.status,201);assert.deepEqual(result.data,{id:"new"});
+  assert.deepEqual(writes(fresh.calls).map(c=>c[0]),["create"]);
+  assert.equal((await fresh.invoke("createAttendance",body)).status,409);
+  assert.equal(writes(fresh.calls).length,1);
+});
+test("update-only success does not return attendance details without read permission", async () => {
+  const ctx=load({rows:[legacy],grants:["hrm.attendance.update"]});
+  const result=await ctx.invoke("updateAttendance",{status:"LATE"},"legacy");
+  assert.equal(result.status,200);assert.deepEqual(result.data,{id:"legacy"});
+});
+
+
+test("direct driver serialization conflicts return 409, unrelated errors propagate", async () => {
+  const {attendanceTransaction}=require("../../src/modules/hrm/attendance-persistence.service");
+  for(const error of [Object.assign(new Error("TransactionWriteConflict"),{name:"DriverAdapterError"}),Object.assign(new Error("unique conflict"),{code:"23505"}),Object.assign(new Error("raw conflict"),{code:"P2010",meta:{code:"40001"}})]) {
+    let attempts=0;
+    await assert.rejects(attendanceTransaction({$transaction:async()=>{attempts++;throw error;}},()=>{}),{statusCode:409});assert.equal(attempts,1);
+  }
+  const unrelated=Object.assign(new Error("connection error"),{code:"08006"});
+  await assert.rejects(attendanceTransaction({$transaction:async()=>{throw unrelated;}},()=>{}),error=>error===unrelated);
 });

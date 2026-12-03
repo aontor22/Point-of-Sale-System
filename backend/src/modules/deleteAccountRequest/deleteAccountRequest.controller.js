@@ -1,5 +1,6 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const { userTransaction, checkedTarget, deactivateAccount } = require("../user/user-security.service");
 
 const REQUEST_STATUSES = new Set([
   "PENDING",
@@ -192,55 +193,21 @@ const createDeleteAccountRequest = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "User is required" });
     }
 
-    const user = await prisma.user.findFirst({
-      where: {
-        id: userId,
-        companyId: req.user.companyId || null,
-      },
-      include: { role: true },
+    const request = await userTransaction(prisma, req.user, "users.delete", async (tx, actor) => {
+      const user = await checkedTarget(tx, actor, userId);
+      const duplicate = await tx.deleteAccountRequest.findFirst({ where: { userId: user.id, companyId: actor.companyId || null, status: { in: ["PENDING", "APPROVED"] } } });
+      if (duplicate) throw Object.assign(new Error("This user already has an active delete account request"), { statusCode: 409 });
+      return tx.deleteAccountRequest.create({ data: {
+        id: randomUUID(), companyId: actor.companyId || null, userId: user.id,
+        userName: user.fullName || "", userEmail: user.email || "", roleName: user.role?.name || user.roleType || "",
+        reason: reason || null, status: normalizeStatus(status),
+      } });
     });
-
-    if (!user) {
-      return res.status(404).json({ success: false, message: "Selected user not found" });
-    }
-
-    const duplicate = await prisma.$queryRawUnsafe(
-      `SELECT "id" FROM "DeleteAccountRequest"
-       WHERE "userId" = $1 AND "companyId" ${req.user.companyId ? "= $2" : "IS NULL"}
-       AND "status" IN ('PENDING','APPROVED')
-       LIMIT 1`,
-      ...(req.user.companyId ? [user.id, req.user.companyId] : [user.id])
-    );
-
-    if (duplicate?.[0]) {
-      return res.status(409).json({
-        success: false,
-        message: "This user already has an active delete account request",
-      });
-    }
-
-    const id = randomUUID();
-    const finalStatus = normalizeStatus(status);
-
-    const rows = await prisma.$queryRawUnsafe(
-      `INSERT INTO "DeleteAccountRequest" (
-        "id", "companyId", "userId", "userName", "userEmail", "roleName", "reason", "status", "requestedAt", "createdAt", "updatedAt"
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
-      RETURNING *`,
-      id,
-      req.user.companyId || null,
-      user.id,
-      user.fullName || "",
-      user.email || "",
-      user.role?.name || user.roleType || "",
-      reason || null,
-      finalStatus
-    );
 
     return res.status(201).json({
       success: true,
       message: "Delete account request created successfully",
-      data: { request: normalizeRow(rows?.[0]) },
+      data: { request: normalizeRow(request) },
     });
   } catch (error) {
     next(error);
@@ -254,49 +221,20 @@ const updateDeleteAccountRequestStatus = async (req, res, next) => {
     const { status, reviewNote, deactivateUser = true } = req.body;
     const finalStatus = normalizeStatus(status);
 
-    const params = [];
-    const companyWhere = getCompanyWhere(req.user.companyId || null, params);
-    params.push(req.params.id);
-
-    const existingRows = await prisma.$queryRawUnsafe(
-      `SELECT * FROM "DeleteAccountRequest" WHERE ${companyWhere} AND "id" = $${params.length} LIMIT 1`,
-      ...params
-    );
-
-    const existing = existingRows?.[0];
-    if (!existing) {
-      return res.status(404).json({ success: false, message: "Delete account request not found" });
-    }
-
-    const rows = await prisma.$queryRawUnsafe(
-      `UPDATE "DeleteAccountRequest"
-       SET "status" = $1,
-           "reviewNote" = $2,
-           "reviewedById" = $3,
-           "reviewedAt" = CURRENT_TIMESTAMP,
-           "updatedAt" = CURRENT_TIMESTAMP
-       WHERE "id" = $4
-       RETURNING *`,
-      finalStatus,
-      reviewNote || null,
-      req.user.id,
-      req.params.id
-    );
-
-    if (finalStatus === "COMPLETED" && deactivateUser !== false && existing.userId) {
-      await prisma.user.updateMany({
-        where: {
-          id: existing.userId,
-          companyId: req.user.companyId || null,
-        },
-        data: { status: "INACTIVE" },
-      });
-    }
+    const request = await userTransaction(prisma, req.user, "users.delete", async (tx, actor) => {
+      const existing = await tx.deleteAccountRequest.findFirst({ where: { id: req.params.id, companyId: actor.companyId || null } });
+      if (!existing) throw Object.assign(new Error("Delete account request not found"), { statusCode: 404 });
+      const target = existing.userId ? await checkedTarget(tx, actor, existing.userId) : null;
+      if (finalStatus === "COMPLETED" && deactivateUser !== false && target) await deactivateAccount(tx, target);
+      return tx.deleteAccountRequest.update({ where: { id: existing.id }, data: {
+        status: finalStatus, reviewNote: reviewNote || null, reviewedById: actor.id, reviewedAt: new Date(),
+      } });
+    });
 
     return res.status(200).json({
       success: true,
       message: "Delete account request updated successfully",
-      data: { request: normalizeRow(rows?.[0]) },
+      data: { request: normalizeRow(request) },
     });
   } catch (error) {
     next(error);
@@ -307,20 +245,12 @@ const deleteDeleteAccountRequest = async (req, res, next) => {
   try {
     await ensureTable();
 
-    const params = [];
-    const companyWhere = getCompanyWhere(req.user.companyId || null, params);
-    params.push(req.params.id);
-
-    const rows = await prisma.$queryRawUnsafe(
-      `DELETE FROM "DeleteAccountRequest"
-       WHERE ${companyWhere} AND "id" = $${params.length}
-       RETURNING "id"`,
-      ...params
-    );
-
-    if (!rows?.[0]) {
-      return res.status(404).json({ success: false, message: "Delete account request not found" });
-    }
+    await userTransaction(prisma, req.user, "users.delete", async (tx, actor) => {
+      const existing = await tx.deleteAccountRequest.findFirst({ where: { id: req.params.id, companyId: actor.companyId || null } });
+      if (!existing) throw Object.assign(new Error("Delete account request not found"), { statusCode: 404 });
+      if (existing.userId) await checkedTarget(tx, actor, existing.userId);
+      await tx.deleteAccountRequest.delete({ where: { id: existing.id } });
+    });
 
     return res.status(200).json({
       success: true,

@@ -1,5 +1,5 @@
 import { OvertimeReviewDialog } from "./AttendanceReviewDialogs";
-import { canAll } from "@/utils/permissions";
+import { can, canAll } from "@/utils/permissions";
 import { REVIEW_READ } from "@/utils/attendanceReview";
 import { attendanceDisplay, attendancePageCsv, dashboardCards, formatDashboardPunch, isProtectedAttendance, pageDashboard } from "@/utils/attendanceDashboard";
 import EmployeeView from "@/components/view/AttendanceView";
@@ -60,7 +60,7 @@ import {
     createAttendance,
     deleteAttendance,
     getAttendance,
-    getHrmOptions,
+    getAttendanceOptions,
     updateAttendance,
 } from "@/services/hrmService";
 
@@ -535,7 +535,7 @@ export default function Attendance() {
 
     const loadOptions = async () => {
         try {
-            const data = await getHrmOptions();
+            const data = await getAttendanceOptions();
             setEmployees(data.employees || []);
         } catch (error) {
             console.error("Failed to load HRM options", error);
@@ -593,6 +593,7 @@ export default function Attendance() {
     }, [loadAttendance, invalidateAttendanceRequest]);
 
     const handleAddSave = async (payload) => {
+        if (!can("hrm.attendance.create")) return;
         try {
             await createAttendance(payload);
             setAddOpen(false);
@@ -604,7 +605,7 @@ export default function Attendance() {
     };
 
     const handleEditSave = async (payload) => {
-        if (!selectedItem?.id || isProtectedAttendance(selectedItem.raw)) return;
+        if (!can("hrm.attendance.update") || !selectedItem?.id || isProtectedAttendance(selectedItem.raw)) return;
 
         try {
             await updateAttendance(selectedItem.id, payload);
@@ -618,7 +619,7 @@ export default function Attendance() {
     };
 
     const handleDelete = async (row) => {
-        if (!row?.id || isProtectedAttendance(row.raw)) return;
+        if (!can("hrm.attendance.delete") || !row?.id || isProtectedAttendance(row.raw)) return;
         if (!window.confirm("Delete this attendance record?")) return;
         try {
             setDeletingId(row.id);
@@ -783,6 +784,7 @@ export default function Attendance() {
 
                     <ButtonComponent
                         title="Mark Attendance"
+                        permission="hrm.attendance.create"
                         isVisible={isInventoryReportVisible}
                         className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
                         icon={<Clock size={16} />}
@@ -956,7 +958,7 @@ export default function Attendance() {
                                                     {r.raw?.dashboard?.state === "COMPLETED" && r.raw.dashboard.overtimeCandidateMinutes > 0 && canAll(REVIEW_READ) && (
                                                         <DropdownMenuItem className="gap-2" onClick={() => setOvertimeItem(r)}><Clock className="h-4 w-4" /> Overtime review</DropdownMenuItem>
                                                     )}
-                                                    {!r.details.protected && <>
+                                                    {can("hrm.attendance.update") && !r.details.protected && (
                                                     <DropdownMenuItem
                                                         className="gap-2"
                                                         onClick={() => {
@@ -966,10 +968,12 @@ export default function Attendance() {
                                                     >
                                                         <Edit className="h-4 w-4" /> Edit
                                                     </DropdownMenuItem>
+                                                    )}
+                                                    {can("hrm.attendance.delete") && !r.details.protected && (
                                                     <DropdownMenuItem className="gap-2 text-destructive" disabled={deletingId === r.id} onClick={() => handleDelete(r)}>
                                                         <Trash2 className="h-4 w-4" /> {deletingId === r.id ? "Deleting..." : "Delete"}
                                                     </DropdownMenuItem>
-                                                    </>}
+                                                    )}
                                                     {r.details.protected && <DropdownMenuItem disabled>Protected record</DropdownMenuItem>}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>

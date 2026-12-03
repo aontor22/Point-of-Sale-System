@@ -62,7 +62,7 @@ import EmployeeLinkDialog from "./EmployeeLinkDialog";
 import { appToast } from "@/components/ui/AppToast";
 import { resolveAssetUrl } from "@/lib/api";
 
-const ROLE_TYPES = ["SUPER_ADMIN", "ADMIN", "MANAGER", "CASHIER", "STAFF", "SUPERVISOR"];
+const ROLE_TYPES = ["ADMIN", "MANAGER", "CASHIER", "STAFF", "SUPERVISOR"];
 const STATUS_OPTIONS = ["ACTIVE", "INACTIVE", "SUSPENDED"];
 
 const getInitials = (name = "") => {
@@ -229,7 +229,9 @@ function StatCard({ title, value, sub, icon, tone = "blue" }) {
   );
 }
 
-function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, onSubmit, saving }) {
+function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, onSubmit, saving, currentUser }) {
+  const canAssignRole = can("roles.manage");
+  const allowedRoleTypes = ROLE_TYPES.filter(type => type !== "ADMIN" || ["ADMIN", "SUPER_ADMIN"].includes(currentUser?.roleType));
   const [form, setForm] = useState(emptyForm);
 
   useEffect(() => {
@@ -355,13 +357,13 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, o
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Role</label>
-              <Select value={form.roleId || "none"} onValueChange={(value) => updateField("roleId", value === "none" ? "" : value)}>
+              <Select disabled={!canAssignRole} value={form.roleId || "none"} onValueChange={(value) => updateField("roleId", value === "none" ? "" : value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">No role</SelectItem>
-                  {roles.map((role) => (
+                  {roles.filter(role => role.status !== false || role.id === form.roleId).map((role) => (
                     <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -369,12 +371,12 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, o
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Role Type</label>
-              <Select value={form.roleType} onValueChange={(value) => updateField("roleType", value)}>
+              <Select disabled={Boolean(editingUser) && !canAssignRole} value={form.roleType} onValueChange={(value) => updateField("roleType", value)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {ROLE_TYPES.map((type) => (
+                  {allowedRoleTypes.filter(type => type !== "ADMIN" || canAssignRole || editingUser?.roleType === "ADMIN").map((type) => (
                     <SelectItem key={type} value={type}>{type.replace("_", " ")}</SelectItem>
                   ))}
                 </SelectContent>
@@ -401,7 +403,7 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, o
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {STATUS_OPTIONS.map((status) => (
+                  {STATUS_OPTIONS.filter(status => !editingUser || can("users.delete") || status === "ACTIVE" || status === editingUser.status).map((status) => (
                     <SelectItem key={status} value={status}>{status}</SelectItem>
                   ))}
                 </SelectContent>
@@ -491,6 +493,7 @@ export default function Users() {
   const canCreate = can("users.create");
   const canUpdate = can("users.update");
   const canDelete = can("users.delete");
+  const canManageTarget = user => user.id !== currentUser?.id && !user.isCompanyOwner && user.roleType !== "SUPER_ADMIN" && (user.roleType !== "ADMIN" || ["ADMIN", "SUPER_ADMIN"].includes(currentUser?.roleType));
 
   const loadRoles = async () => {
     try {
@@ -813,17 +816,17 @@ export default function Users() {
                           <DropdownMenuItem className="gap-2" onClick={() => setViewingUser(user)}>
                             <Eye className="h-4 w-4" /> View
                           </DropdownMenuItem>
-                          {canUpdate && (
+                          {canUpdate && canManageTarget(user) && (
                             <DropdownMenuItem className="gap-2" onClick={() => openEdit(user)}>
                               <Edit className="h-4 w-4" /> Edit
                             </DropdownMenuItem>
                           )}
-                          {canUpdate && can("hrm.view") && can("hrm.update") && currentUser?.companyId && user.companyId === currentUser.companyId && user.id !== currentUser.id && user.roleType !== "SUPER_ADMIN" && user.status === "ACTIVE" && !user.employeeId && (
+                          {canUpdate && canManageTarget(user) && can("hrm.employees.view") && can("hrm.employees.update") && currentUser?.companyId && user.companyId === currentUser.companyId && user.id !== currentUser.id && user.roleType !== "SUPER_ADMIN" && user.status === "ACTIVE" && !user.employeeId && (
                             <DropdownMenuItem className="gap-2" onClick={() => setLinkingUser(user)}>
                               <UserCheck className="h-4 w-4" /> Link employee
                             </DropdownMenuItem>
                           )}
-                          {canDelete && (
+                          {canDelete && canManageTarget(user) && (
                             <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(user)}>
                               <Trash2 className="h-4 w-4" /> Deactivate
                             </DropdownMenuItem>
@@ -868,6 +871,7 @@ export default function Users() {
         departments={departments}
         onSubmit={handleSubmit}
         saving={saving}
+        currentUser={currentUser}
       />
       {linkingUser && <EmployeeLinkDialog key={linkingUser.id} user={linkingUser} onClose={() => setLinkingUser(null)} onLinked={() => { setLinkingUser(null); appToast.success("Employee linked. Ask the user to sign in again."); loadUsers(); }} />}
       <UserDetailsDialog user={viewingUser} open={Boolean(viewingUser)} onOpenChange={(open) => !open && setViewingUser(null)} departments={departments} />

@@ -1,0 +1,20 @@
+[
+  {
+    "module": "hrm",
+    "action": "attendance.create",
+    "key": "hrm.attendance.create",
+    "description": "Create HRM attendance"
+  },
+  {
+    "module": "hrm",
+    "action": "attendance.update",
+    "key": "hrm.attendance.update",
+    "description": "Update HRM attendance"
+  },
+  {
+    "module": "hrm",
+    "action": "attendance.delete",
+    "key": "hrm.attendance.delete",
+    "description": "Delete HRM attendance"
+  }
+]

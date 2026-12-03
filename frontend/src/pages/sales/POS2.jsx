@@ -117,6 +117,7 @@ export default function POS2() {
     isOnline,
     offlineQueueCount,
     syncingOfflineOrders,
+    canCreateOrders,
     syncPendingOrders,
     search,
     setSearch,
@@ -185,6 +186,7 @@ export default function POS2() {
             isOnline={isOnline}
             offlineQueueCount={offlineQueueCount}
             syncingOfflineOrders={syncingOfflineOrders}
+            canCreateOrders={canCreateOrders}
             syncPendingOrders={syncPendingOrders}
           />
         </div>
@@ -426,6 +428,7 @@ export default function POS2() {
           invoiceCustomFieldValue={invoiceCustomFieldValue}
           setInvoiceCustomFieldValue={setInvoiceCustomFieldValue}
           saving={saving}
+          canCreateOrders={canCreateOrders}
           incrementQty={incrementQty}
           decrementQty={decrementQty}
           removeItem={removeItem}

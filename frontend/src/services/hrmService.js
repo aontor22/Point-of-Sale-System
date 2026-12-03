@@ -5,6 +5,8 @@ export const getHrmOptions = async () => {
   return response.data.data;
 };
 
+export const getEmployeeOptions = async () => (await api.get("/hrm/employees/options")).data.data;
+
 const unwrap = (response, key) => response.data.data?.[key] ?? response.data.data;
 
 const prepareEmployeePayload = (payload = {}) => {
@@ -25,6 +27,7 @@ export const createEmployee = async (payload) => unwrap(await api.post("/hrm/emp
 export const updateEmployee = async (id, payload) => unwrap(await api.put(`/hrm/employees/${id}`, prepareEmployeePayload(payload)), "employee");
 export const deleteEmployee = async (id) => api.delete(`/hrm/employees/${id}`);
 
+export const getAttendanceOptions = async () => (await api.get("/hrm/attendance/options")).data.data;
 export const getAttendance = async (params = {}) => (await api.get("/hrm/attendance", { params })).data.data;
 export const createAttendance = async (payload) => unwrap(await api.post("/hrm/attendance", payload), "attendance");
 export const updateAttendance = async (id, payload) => unwrap(await api.put(`/hrm/attendance/${id}`, payload), "attendance");
@@ -45,6 +48,7 @@ export const createShift = async (payload) => unwrap(await api.post("/hrm/shifts
 export const updateShift = async (id, payload) => unwrap(await api.put(`/hrm/shifts/${id}`, payload), "shift");
 export const deleteShift = async (id) => api.delete(`/hrm/shifts/${id}`);
 
+export const getLeaveOptions = async () => (await api.get("/hrm/leaves/options")).data.data;
 export const getLeaves = async (params = {}) => (await api.get("/hrm/leaves", { params })).data.data;
 export const createLeave = async (payload) => unwrap(await api.post("/hrm/leaves", payload), "leave");
 export const updateLeave = async (id, payload) => unwrap(await api.put(`/hrm/leaves/${id}`, payload), "leave");
@@ -55,6 +59,7 @@ export const createHoliday = async (payload) => unwrap(await api.post("/hrm/holi
 export const updateHoliday = async (id, payload) => unwrap(await api.put(`/hrm/holidays/${id}`, payload), "holiday");
 export const deleteHoliday = async (id) => api.delete(`/hrm/holidays/${id}`);
 
+export const getPayrollOptions = async () => (await api.get("/hrm/payroll/options")).data.data;
 export const getPayrolls = async (params = {}) => (await api.get("/hrm/payroll", { params })).data.data;
 export const createPayroll = async (payload) => unwrap(await api.post("/hrm/payroll", payload), "payroll");
 export const updatePayroll = async (id, payload) => unwrap(await api.put(`/hrm/payroll/${id}`, payload), "payroll");

@@ -123,9 +123,40 @@ VALUES
   ('hrm', 'create', 'hrm.create', 'Create HRM records'),
   ('hrm', 'update', 'hrm.update', 'Update HRM records'),
   ('hrm', 'delete', 'hrm.delete', 'Delete HRM records'),
+  ('hrm', 'attendance.view', 'hrm.attendance.view', 'View HRM attendance'),
   ('hrm', 'attendance.manage', 'hrm.attendance.manage', 'Manage attendance'),
+  ('hrm', 'attendance.create', 'hrm.attendance.create', 'Create HRM attendance'),
+  ('hrm', 'attendance.update', 'hrm.attendance.update', 'Update HRM attendance'),
+  ('hrm', 'attendance.delete', 'hrm.attendance.delete', 'Delete HRM attendance'),
   ('hrm', 'payroll.view', 'hrm.payroll.view', 'View payroll'),
   ('hrm', 'payroll.manage', 'hrm.payroll.manage', 'Manage payroll'),
+  ('hrm', 'payroll.create', 'hrm.payroll.create', 'Create HRM payroll'),
+  ('hrm', 'payroll.update', 'hrm.payroll.update', 'Update HRM payroll'),
+  ('hrm', 'payroll.delete', 'hrm.payroll.delete', 'Delete HRM payroll'),
+  ('hrm', 'departments.view', 'hrm.departments.view', 'View HRM departments'),
+  ('hrm', 'departments.create', 'hrm.departments.create', 'Create HRM departments'),
+  ('hrm', 'departments.update', 'hrm.departments.update', 'Update HRM departments'),
+  ('hrm', 'departments.delete', 'hrm.departments.delete', 'Delete HRM departments'),
+  ('hrm', 'designations.view', 'hrm.designations.view', 'View HRM designations'),
+  ('hrm', 'designations.create', 'hrm.designations.create', 'Create HRM designations'),
+  ('hrm', 'designations.update', 'hrm.designations.update', 'Update HRM designations'),
+  ('hrm', 'designations.delete', 'hrm.designations.delete', 'Delete HRM designations'),
+  ('hrm', 'shifts.view', 'hrm.shifts.view', 'View HRM shifts'),
+  ('hrm', 'shifts.create', 'hrm.shifts.create', 'Create HRM shifts'),
+  ('hrm', 'shifts.update', 'hrm.shifts.update', 'Update HRM shifts'),
+  ('hrm', 'shifts.delete', 'hrm.shifts.delete', 'Delete HRM shifts'),
+  ('hrm', 'holidays.view', 'hrm.holidays.view', 'View HRM holidays'),
+  ('hrm', 'holidays.create', 'hrm.holidays.create', 'Create HRM holidays'),
+  ('hrm', 'holidays.update', 'hrm.holidays.update', 'Update HRM holidays'),
+  ('hrm', 'holidays.delete', 'hrm.holidays.delete', 'Delete HRM holidays'),
+  ('hrm', 'employees.view', 'hrm.employees.view', 'View HRM employees'),
+  ('hrm', 'employees.create', 'hrm.employees.create', 'Create HRM employees'),
+  ('hrm', 'employees.update', 'hrm.employees.update', 'Update HRM employees'),
+  ('hrm', 'employees.delete', 'hrm.employees.delete', 'Delete HRM employees'),
+  ('hrm', 'leaves.view', 'hrm.leaves.view', 'View HRM leaves'),
+  ('hrm', 'leaves.create', 'hrm.leaves.create', 'Create HRM leaves'),
+  ('hrm', 'leaves.update', 'hrm.leaves.update', 'Update HRM leaves'),
+  ('hrm', 'leaves.delete', 'hrm.leaves.delete', 'Delete HRM leaves'),
 
   ('settings', 'view', 'settings.view', 'View settings'),
   ('settings', 'update', 'settings.update', 'Update settings')
@@ -181,7 +212,7 @@ BEGIN
           'reports.view','reports.export',
           'promo.view','promo.create','promo.update','promo.delete',
           'finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage',
-          'hrm.view','hrm.create','hrm.update','hrm.delete','hrm.attendance.manage','hrm.payroll.view','hrm.payroll.manage',
+          'hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','hrm.create','hrm.leaves.create','hrm.employees.create','hrm.departments.create','hrm.designations.create','hrm.shifts.create','hrm.holidays.create','hrm.update','hrm.leaves.update','hrm.employees.update','hrm.departments.update','hrm.designations.update','hrm.shifts.update','hrm.holidays.update','hrm.delete','hrm.leaves.delete','hrm.employees.delete','hrm.departments.delete','hrm.designations.delete','hrm.shifts.delete','hrm.holidays.delete','hrm.attendance.manage','hrm.attendance.create','hrm.attendance.update','hrm.attendance.delete','hrm.payroll.view','hrm.payroll.manage','hrm.payroll.create','hrm.payroll.update','hrm.payroll.delete',
           'settings.view','settings.update'
         ]::TEXT[]),
         ('manager', ARRAY[
@@ -207,10 +238,10 @@ BEGIN
           'dashboard.view','finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage','sales.view','purchases.view','purchases.landed-cost.view','purchases.landed-cost.post','customers.view','suppliers.view','manufacturing.view','reports.view','reports.export'
         ]::TEXT[]),
         ('hr-manager', ARRAY[
-          'dashboard.view','hrm.view','hrm.create','hrm.update','hrm.delete','hrm.attendance.manage','hrm.payroll.view','hrm.payroll.manage','users.view','reports.view'
+          'dashboard.view','hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','hrm.create','hrm.leaves.create','hrm.employees.create','hrm.departments.create','hrm.designations.create','hrm.shifts.create','hrm.holidays.create','hrm.update','hrm.leaves.update','hrm.employees.update','hrm.departments.update','hrm.designations.update','hrm.shifts.update','hrm.holidays.update','hrm.delete','hrm.leaves.delete','hrm.employees.delete','hrm.departments.delete','hrm.designations.delete','hrm.shifts.delete','hrm.holidays.delete','hrm.attendance.manage','hrm.attendance.create','hrm.attendance.update','hrm.attendance.delete','hrm.payroll.view','hrm.payroll.manage','hrm.payroll.create','hrm.payroll.update','hrm.payroll.delete','users.view','reports.view'
         ]::TEXT[]),
         ('report-viewer', ARRAY[
-          'dashboard.view','reports.view','reports.export','products.view','sales.view','purchases.view','purchases.landed-cost.view','customers.view','suppliers.view','finance.view','hrm.view','stock.count.view','manufacturing.view'
+          'dashboard.view','reports.view','reports.export','products.view','sales.view','purchases.view','purchases.landed-cost.view','customers.view','suppliers.view','finance.view','hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','stock.count.view','manufacturing.view'
         ]::TEXT[]),
         ('tester-read-only', ARRAY[
           'dashboard.view','products.view','sales.view','purchases.view','customers.view','suppliers.view','reports.view'

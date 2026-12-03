@@ -545,7 +545,7 @@ const apiDocs = {
           "employeeId": {
             "type": "string",
             "nullable": true,
-            "description": "Explicit same-company active employee link; changes require hrm.update in addition to the user route permission. An existing credential history requires reviewed reassignment."
+            "description": "Explicit same-company active employee link; changes require hrm.employees.update in addition to the user route permission. An existing credential history requires reviewed reassignment."
           },
           "fullName": {
             "type": "string",
@@ -3036,7 +3036,7 @@ const apiDocs = {
           "employeeId": {
             "type": "string",
             "nullable": true,
-            "description": "Explicit same-company active employee link; changes require hrm.update in addition to the user route permission. An existing credential history requires reviewed reassignment."
+            "description": "Explicit same-company active employee link; changes require hrm.employees.update in addition to the user route permission. An existing credential history requires reviewed reassignment."
           },
           "expectedEmployeeId": {
             "type": "string",
@@ -5735,6 +5735,7 @@ const apiDocs = {
     "/dashboard/admin2": {
       "get": {
         "summary": "Get admin dashboard 2 analytics",
+        "description": "Platform analytics are restricted to authenticated SUPER_ADMIN identities.",
         "tags": [
           "Dashboard"
         ],
@@ -5908,7 +5909,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create delete account request",
-        "description": "Requires users.delete permission. Used by User Management > Delete Account Request page.",
+        "description": "Requires users.delete and authorization over the referenced account. Protected accounts are excluded.",
         "tags": [
           "Delete Account Requests"
         ],
@@ -5981,7 +5982,7 @@ const apiDocs = {
       },
       "delete": {
         "summary": "Delete account request",
-        "description": "Requires users.delete permission.",
+        "description": "Requires users.delete and authorization over the referenced account; removes only the request, not the user.",
         "tags": [
           "Delete Account Requests"
         ],
@@ -6019,7 +6020,7 @@ const apiDocs = {
     "/delete-account-requests/{id}/status": {
       "put": {
         "summary": "Update delete account request status",
-        "description": "Requires users.delete permission. Supports approve, reject, cancel and complete workflow.",
+        "description": "Requires users.delete and authorization over the referenced account. Completion with deactivation revokes existing sessions in the same transaction.",
         "tags": [
           "Delete Account Requests"
         ],
@@ -20041,7 +20042,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create user",
-        "description": "Requires users.create permission.",
+        "description": "Requires users.create; assigning a role or ADMIN type also requires roles.manage and a valid delegation ceiling. Company-scoped creation only; protected platform types are not accepted.",
         "tags": [
           "Users"
         ],
@@ -20117,7 +20118,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update user and assign role/status",
-        "description": "Requires users.update permission.",
+        "description": "Requires users.update and authorization over the target account. Role/type changes require roles.manage; suspension or deactivation requires users.delete. Protected accounts and self-edits are excluded. Security changes revoke existing sessions.",
         "tags": [
           "Users"
         ],
@@ -20163,7 +20164,7 @@ const apiDocs = {
       },
       "delete": {
         "summary": "Delete or deactivate user",
-        "description": "Requires users.delete permission.",
+        "description": "Requires users.delete and authorization over the target account. Protected accounts and self-deactivation are excluded; successful deactivation revokes existing sessions.",
         "tags": [
           "Users"
         ],
@@ -21630,7 +21631,7 @@ apiDocs.paths["/hrm/attendance/passkeys/self/revoke"] = { post: {
 } };
 apiDocs.paths["/hrm/payroll/{id}/attendance-preview"] = { get: {
   summary: "Preview recorded attendance and overtime candidates for an existing payroll month", tags: ["HRM"],
-  description: "Requires hrm.payroll.view and hrm.view. Company and employee scoped to the stored payroll. Read-only repeatable-read snapshot of recorded attendance dates in the UTC month; legacy dates are not reassigned. Completed shift metrics are checked against original snapshots and punches; inconsistent records require review. Up to 128 records, otherwise 409; no partial totals. Missing days are not inferred as absence. Calendar exemptions, overtime approval, payable amounts and deductions are not calculated. Posted or non-pending payroll is flagged as locked; no financial writes.",
+  description: "Requires hrm.payroll.view and hrm.attendance.view. Company and employee scoped to the stored payroll. Read-only repeatable-read snapshot of recorded attendance dates in the UTC month; legacy dates are not reassigned. Completed shift metrics are checked against original snapshots and punches; inconsistent records require review. Up to 128 records, otherwise 409; no partial totals. Missing days are not inferred as absence. Calendar exemptions, overtime approval, payable amounts and deductions are not calculated. Posted or non-pending payroll is flagged as locked; no financial writes.",
   parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", maxLength: 128 } }],
   responses: { "200": { description: "Read-only attendance and candidate totals with record states, known minutes and payroll lock flag" },
     "400": { description: "Invalid payroll ID" }, "401": { description: "Authentication required" },
@@ -21640,14 +21641,14 @@ apiDocs.paths["/hrm/payroll/{id}/attendance-preview"] = { get: {
 const overtimeDecisionResponses = { "200": { description: "Current decision or exact replay; time-only, not payable" }, "400": { description: "Invalid input" }, "401": { description: "Authentication required" }, "403": { description: "Permission, company or reviewer denied" }, "404": { description: "Attendance not found" }, "409": { description: "Final decision, invalid candidate or concurrent change" } };
 const overtimeDecisionParams = [{ name: "id", in: "path", required: true, schema: { type: "string", maxLength: 128 } }];
 apiDocs.paths["/hrm/attendance/{id}/overtime-decision"] = {
-  get: { summary: "Read attendance overtime decision", tags: ["HRM"], description: "Requires hrm.view and hrm.payroll.view. Tenant-scoped read of validated historical candidate and existing final decision, if any. No payable amount or financial changes.", parameters: overtimeDecisionParams, responses: overtimeDecisionResponses },
-  post: { summary: "Record a final overtime time decision", tags: ["HRM"], description: "Requires hrm.view, hrm.payroll.view, hrm.attendance.manage and hrm.payroll.manage. An active reviewer cannot decide their own attendance. Only valid completed positive candidates qualify. APPROVED minutes must be positive and no greater than the candidate; REJECTED requires zero. Reason is required. One final decision per attendance; exact same reviewer and payload replay returns the existing decision. Time-only, not payroll posting or salary modification; no correction endpoint in this stage.", parameters: overtimeDecisionParams,
+  get: { summary: "Read attendance overtime decision", tags: ["HRM"], description: "Requires hrm.attendance.view and hrm.payroll.view. Tenant-scoped read of validated historical candidate and existing final decision, if any. No payable amount or financial changes.", parameters: overtimeDecisionParams, responses: overtimeDecisionResponses },
+  post: { summary: "Record a final overtime time decision", tags: ["HRM"], description: "Requires hrm.attendance.view, hrm.payroll.view, hrm.attendance.manage and hrm.payroll.manage. An active reviewer cannot decide their own attendance. Only valid completed positive candidates qualify. APPROVED minutes must be positive and no greater than the candidate; REJECTED requires zero. Reason is required. One final decision per attendance; exact same reviewer and payload replay returns the existing decision. Time-only, not payroll posting or salary modification; no correction endpoint in this stage.", parameters: overtimeDecisionParams,
     requestBody: { required: true, content: { "application/json": { schema: { type: "object", additionalProperties: false, required: ["decision", "approvedMinutes", "reason"], properties: { decision: { type: "string", enum: ["APPROVED", "REJECTED"] }, approvedMinutes: { type: "integer", minimum: 0, maximum: 720 }, reason: { type: "string", minLength: 1, maxLength: 500 } } } } } },
     responses: { ...overtimeDecisionResponses, "201": { description: "Final time-only decision created" } } },
 };
 apiDocs.paths["/hrm/payroll/{id}/overtime-summary"] = { get: {
   summary: "Read approved, rejected and pending overtime minutes for a payroll month", tags: ["HRM"],
-  description: "Requires hrm.payroll.view and hrm.view. Uses the stored payroll employee/month, validated historical attendance and final decisions in one repeatable-read transaction. Partial approval leaves the remainder unapproved (included in rejectedMinutes). Pending decisions have null approvedMinutes. Review-required or conflicting decisions are never converted into financial amounts. Time-only, no automatic payment or deductions.",
+  description: "Requires hrm.payroll.view and hrm.attendance.view. Uses the stored payroll employee/month, validated historical attendance and final decisions in one repeatable-read transaction. Partial approval leaves the remainder unapproved (included in rejectedMinutes). Pending decisions have null approvedMinutes. Review-required or conflicting decisions are never converted into financial amounts. Time-only, no automatic payment or deductions.",
   parameters: overtimeDecisionParams, responses: { ...overtimeDecisionResponses, "200": { description: "Read-only monthly decision totals; payable is false" }, "404": { description: "Payroll not found" } },
 } };
 for (const method of ["put", "delete"]) {
@@ -21655,20 +21656,20 @@ for (const method of ["put", "delete"]) {
 }
 apiDocs.paths["/hrm/payroll"].post.responses["409"] = { description: "Duplicate payroll or concurrent mutation" };
 apiDocs.paths["/hrm/payroll"].post.responses["404"] = { description: "Employee not found in authenticated company" };
-const overtimeApplicationPermissions = "Requires hrm.payroll.view, hrm.view, hrm.payroll.manage and hrm.attendance.manage.";
+const overtimeApplicationPermissions = "Requires hrm.payroll.view, hrm.attendance.view, hrm.payroll.manage and hrm.attendance.manage.";
 const overtimeRateSchema = { type: "string", pattern: "^(0|[1-9][0-9]{0,9})([.][0-9]{1,2})?$", description: "Explicit authorized hourly rate in existing payroll currency; positive, at most 9999999.99; no default rate." };
 const overtimeApplicationResponses = { ...overtimeDecisionResponses, "200": { description: "Current application, calculated quote or exact replay" }, "404": { description: "Payroll not found" }, "409": { description: "Locked payroll, stale quote, inconsistent totals, incomplete review or concurrent change" } };
 const overtimeBody = (properties,required) => ({ required:true,content:{ "application/json":{ schema:{ type:"object",additionalProperties:false,properties,required } } } });
 apiDocs.paths["/hrm/payroll/{id}/overtime-application"] = {
-  get:{summary:"Read saved payroll overtime application",tags:["HRM"],description:"Requires hrm.payroll.view and hrm.view. Returns immutable monetary snapshot or null; no writes.",parameters:overtimeDecisionParams,responses:overtimeApplicationResponses},
+  get:{summary:"Read saved payroll overtime application",tags:["HRM"],description:"Requires hrm.payroll.view and hrm.attendance.view. Returns immutable monetary snapshot or null; no writes.",parameters:overtimeDecisionParams,responses:overtimeApplicationResponses},
   post:{summary:"Apply an explicitly confirmed overtime quote once",tags:["HRM"],description:overtimeApplicationPermissions+" Active non-self reviewer, ended month, all recorded attendance and candidates reviewed, unposted pending payroll. Server revalidates quote and adds approved overtime to existing allowances and net salary once. Base must exclude previously included overtime. No automatic payment or journal. Applied payroll is protected against edits and deletion; corrections are handled only through the audited overtime-correction workflow.",parameters:overtimeDecisionParams,requestBody:overtimeBody({hourlyRate:overtimeRateSchema,quoteToken:{type:"string",pattern:"^[a-f0-9]{64}$"},reason:{type:"string",minLength:1,maxLength:500},confirmBaseExcludesOvertime:{type:"boolean",enum:[true]}},["hourlyRate","quoteToken","reason","confirmBaseExcludesOvertime"]),responses:{...overtimeApplicationResponses,"201":{description:"Overtime applied to draft payroll"}}}
 };
 apiDocs.paths["/hrm/payroll/{id}/overtime-application/quote"] = {post:{summary:"Calculate a read-only overtime monetary quote",tags:["HRM"],description:overtimeApplicationPermissions+" No monetary writes. Computes approved minutes times explicit hourly rate divided by 60, rounded once to two decimals. Quote token binds stored financial base and monthly decisions; not a payment.",parameters:overtimeDecisionParams,requestBody:overtimeBody({hourlyRate:overtimeRateSchema},["hourlyRate"]),responses:overtimeApplicationResponses}};
-const overtimeCorrectionPermissions = "Requires hrm.payroll.view, hrm.view, hrm.payroll.manage and hrm.attendance.manage. The requester, reviewer and employee must be distinct where applicable; reviewer must be active and tenant-scoped.";
+const overtimeCorrectionPermissions = "Requires hrm.payroll.view, hrm.attendance.view, hrm.payroll.manage and hrm.attendance.manage. The requester, reviewer and employee must be distinct where applicable; reviewer must be active and tenant-scoped.";
 const overtimeCorrectionResponses = { "200": { description: "Correction history or saved correction state" }, "201": { description: "Correction request created" }, "400": { description: "Invalid corrected minutes, rate or reason" }, "403": { description: "Missing permission, inactive reviewer or self-review" }, "404": { description: "Payroll or correction not found" }, "409": { description: "Open correction, stale state, no later unposted payroll or concurrent change" } };
 const correctionIdParams = [{ in: "path", name: "correctionId", required: true, schema: { type: "string", minLength: 1, maxLength: 128 } }];
 apiDocs.paths["/hrm/payroll/{id}/overtime-corrections"] = {
-  get: { summary: "Read immutable overtime correction history", tags: ["HRM"], description: "Requires hrm.payroll.view and hrm.view. Returns source and received correction history plus the next eligible payroll; never exposes internal quote tokens or before/after database snapshots.", parameters: overtimeDecisionParams, responses: overtimeCorrectionResponses },
+  get: { summary: "Read immutable overtime correction history", tags: ["HRM"], description: "Requires hrm.payroll.view and hrm.attendance.view. Returns source and received correction history plus the next eligible payroll; never exposes internal quote tokens or before/after database snapshots.", parameters: overtimeDecisionParams, responses: overtimeCorrectionResponses },
   post: { summary: "Request an audited overtime correction", tags: ["HRM"], description: overtimeCorrectionPermissions + " Requires a saved overtime application. Records corrected approved minutes, corrected hourly rate and mandatory reason. Does not edit the source payroll or attendance decision. A second active request for the same source payroll is blocked.", parameters: overtimeDecisionParams, requestBody: overtimeBody({ correctedApprovedMinutes: { type: "integer", minimum: 0, maximum: 92160 }, correctedHourlyRate: overtimeRateSchema, reason: { type: "string", minLength: 1, maxLength: 500 } }, ["correctedApprovedMinutes", "correctedHourlyRate", "reason"]), responses: overtimeCorrectionResponses }
 };
 apiDocs.paths["/hrm/payroll/overtime-corrections/{correctionId}/review"] = {
@@ -21678,4 +21679,65 @@ apiDocs.paths["/hrm/payroll/overtime-corrections/{correctionId}/apply"] = {
   post: { summary: "Apply an approved correction to the next unposted payroll", tags: ["HRM"], description: overtimeCorrectionPermissions + " The approving reviewer applies the immutable signed adjustment to the earliest later unposted payroll for the same employee that can safely absorb the signed adjustment. Positive adjustments increase allowances and net salary; negative adjustments reduce the overtime allowance and net salary without changing statutory deductions. If no eligible payroll exists, the approved correction remains waiting. Original payroll and accounting journals are never overwritten.", parameters: correctionIdParams, responses: overtimeCorrectionResponses }
 };
 for (const method of ["put", "delete"]) apiDocs.paths["/hrm/payroll/{id}"][method].responses["409"] = { description: "Posted payroll, existing accounting references, applied overtime, applied overtime correction or concurrent mutation" };
+// Step 13D1: individual reference-resource permissions, not broad HRM CRUD.
+for (const resource of ["departments", "designations", "shifts", "holidays"]) {
+  for (const [method, action, suffix] of [["get", "view", ""], ["post", "create", ""], ["put", "update", "/{id}"], ["delete", "delete", "/{id}"]]) {
+    const operation = apiDocs.paths[`/hrm/${resource}${suffix}`][method];
+    operation.description = `Requires hrm.${resource}.${action}. ${operation.description || ""}`.trim();
+  }
+}
+// Step 13D2A: granular employee CRUD and minimal employee-form lookup.
+for (const [method, action, suffix] of [["get", "view", ""], ["post", "create", ""], ["put", "update", "/{id}"], ["delete", "delete", "/{id}"]]) {
+  const operation = apiDocs.paths[`/hrm/employees${suffix}`][method];
+  operation.description = `Requires hrm.employees.${action}. ${operation.description || ""}`.trim();
+}
+for (const [method, suffix] of [["post", ""], ["put", "/{id}"]]) {
+  apiDocs.paths[`/hrm/employees${suffix}`][method].description += " Without hrm.employees.view, the successful mutation returns only the employee ID. Department and designation assignments must belong to the same company.";
+}
+apiDocs.paths["/hrm/employees/options"] = { get: {
+  summary: "Get employee form reference choices", tags: ["HRM"],
+  description: "Requires any of hrm.employees.view, hrm.employees.create or hrm.employees.update. Tenant-scoped department, designation and shift choices only; no employee records or reference mutations.",
+  responses: { "200": { description: "Employee form choices" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+} };
+apiDocs.paths["/hrm/options"].get.description = "Requires hrm.view. Employee choices are limited to id, fullName and employeeNo unless hrm.employees.view is also granted.";
+for (const [method, suffix] of [["get", ""], ["post", ""], ["put", "/{id}"]]) {
+  const operation = apiDocs.paths[`/hrm/attendance${suffix}`][method];
+  operation.description = `${operation.description || ""} Embedded employee details are limited to attendance display fields without hrm.employees.view.`.trim();
+}
+// Step 13D2B1: attendance read access, independent of write and generic HRM rights.
+apiDocs.paths["/hrm/attendance"].get.description = "Requires hrm.attendance.view. " + apiDocs.paths["/hrm/attendance"].get.description;
+apiDocs.paths["/hrm/attendance/options"] = { get: {
+  summary: "Get attendance employee choices", tags: ["HRM"],
+  description: "Requires hrm.attendance.view. Only company-scoped employee id, fullName and employeeNo; no salary or personal contact data.",
+  responses: { "200": { description: "Attendance employee choices" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+} };
+// Step 13D2B2: ordinary mutations are independent of overtime review.
+for (const [method, action, suffix] of [["post", "create", ""], ["put", "update", "/{id}"], ["delete", "delete", "/{id}"]]) {
+  const operation = apiDocs.paths[`/hrm/attendance${suffix}`][method];
+  operation.description = `Requires hrm.attendance.${action}. ${operation.description || ""}`.trim();
+  if (method !== "delete") operation.description += " Without hrm.attendance.view, successful mutations return only the attendance ID.";
+  if (method === "post") operation.description += " Manual POST may update an existing record only with hrm.attendance.update; create-only duplicate requests return 409. SHIFT creation remains insert-only.";
+}
+// Step 13D2C: granular leave CRUD; existing status workflow is unchanged.
+for (const [method, action, suffix] of [["get", "view", ""], ["post", "create", ""], ["put", "update", "/{id}"], ["delete", "delete", "/{id}"]]) {
+  const operation = apiDocs.paths[`/hrm/leaves${suffix}`][method];
+  operation.description = `Requires hrm.leaves.${action}. ${operation.description || ""}`.trim();
+  if (method === "post" || method === "put") operation.description += " Employee references must belong to the authenticated company. Without hrm.leaves.view, only the leave ID is returned.";
+}
+apiDocs.paths["/hrm/leaves/options"] = { get: {
+  summary: "Get leave employee choices", tags: ["HRM"],
+  description: "Requires one of hrm.leaves.view, hrm.leaves.create, hrm.leaves.update. Only company-scoped employee id, fullName and employeeNo.",
+  responses: { "200": { description: "Leave employee choices" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+} };
+// Step 13D2D: payroll CRUD is independent of existing overtime and accounting rights.
+for (const [method, action, suffix] of [["get", "view", ""], ["post", "create", ""], ["put", "update", "/{id}"], ["delete", "delete", "/{id}"]]) {
+  const operation = apiDocs.paths[`/hrm/payroll${suffix}`][method];
+  operation.description = `Requires hrm.payroll.${action}. ${operation.description || ""}`.trim();
+  if (method === "post" || method === "put") operation.description += " Without hrm.payroll.view, only the payroll ID is returned.";
+}
+apiDocs.paths["/hrm/payroll/options"] = { get: {
+  summary: "Get payroll employee choices", tags: ["HRM"],
+  description: "Requires one of hrm.payroll.view, hrm.payroll.create, hrm.payroll.update. Only company-scoped employee id, fullName and employeeNo.",
+  responses: { "200": { description: "Payroll employee choices" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+} };
 module.exports = apiDocs;

@@ -1,7 +1,7 @@
 export const ROUTE_PERMISSION_BY_PATH = {
   "/dashboard": "dashboard.view",
   "/dashboard/admin": "dashboard.view",
-  "/dashboard/admin2": "dashboard.view",
+  "/dashboard/admin2": "superadmin.view",
   "/dashboard/sales": "dashboard.view",
 
   "/super-admin": "superadmin.view",
@@ -69,14 +69,14 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/finance/account-statement": "finance.view",
 
   "/hrm": "hrm.view",
-  "/hrm/employees": "hrm.view",
-  "/hrm/employees/add": "hrm.create",
-  "/hrm/attendance": "hrm.attendance.manage",
-  "/hrm/departments": "hrm.view",
-  "/hrm/designation": "hrm.view",
-  "/hrm/shifts": "hrm.view",
-  "/hrm/leaves": "hrm.view",
-  "/hrm/holidays": "hrm.view",
+  "/hrm/employees": "hrm.employees.view",
+  "/hrm/employees/add": "hrm.employees.create",
+  "/hrm/attendance": "hrm.attendance.view",
+  "/hrm/departments": "hrm.departments.view",
+  "/hrm/designation": "hrm.designations.view",
+  "/hrm/shifts": "hrm.shifts.view",
+  "/hrm/leaves": "hrm.leaves.view",
+  "/hrm/holidays": "hrm.holidays.view",
   "/hrm/payroll": "hrm.payroll.view",
 
   "/user": "users.view",
@@ -105,9 +105,9 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/sales/sales-return": "sales.view",
   "/sales/quotation": "sales.view",
   "/sales/pos": "pos.view",
-  "/sales/pos/split-hold-bill": "pos.view",
-  "/sales/pos/return-exchange": "pos.view",
-  "/sales/pos/multi-payment-support": "pos.view",
+  "/sales/pos/split-hold-bill": "sales.view",
+  "/sales/pos/return-exchange": "sales.view",
+  "/sales/pos/multi-payment-support": "sales.view",
   "/sales/pos/pos-1": "pos.view",
   "/sales/pos/pos-2": "pos.view",
   "/sales/pos/pos-3": "pos.view",
@@ -244,22 +244,7 @@ export const getUserPermissions = (user = getStoredUser()) => normalizePermissio
 export const isSuperAdmin = (user = getStoredUser()) => {
   if (!user) return false;
 
-  const roleType = String(user?.roleType || "").toUpperCase();
-  const roleName = String(user?.role?.name || user?.roleName || "").toLowerCase();
-  const roleSlug = String(user?.role?.slug || "").toLowerCase();
-  const permissions = normalizePermissions(user);
-
-  return (
-    roleType === "SUPER_ADMIN" ||
-    roleType === "SUPERADMIN" ||
-    roleName === "super admin" ||
-    roleName === "superadmin" ||
-    roleSlug === "super-admin" ||
-    roleSlug === "super_admin" ||
-    roleSlug === "superadmin" ||
-    permissions.includes("*") ||
-    permissions.includes("all")
-  );
+  return user.roleType === "SUPER_ADMIN";
 };
 
 export const hasPermission = (requiredPermission, user = getStoredUser()) => {
@@ -268,8 +253,19 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (!permissionKey) return true;
   if (!user) return false;
   if (isSuperAdmin(user)) return true;
+  if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
+  // Sales/POS use the same explicit broad grants as the existing backend.
+  if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey)) {
+    const moduleName = permissionKey.split(".")[0];
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
+  }
+  // Match existing backend broad grants for these newly split HRM resources.
+  // Legacy CRUD keys are migrated once; they are not runtime aliases.
+  if (/^hrm\.(departments|designations|shifts|holidays|employees|attendance|leaves|payroll)\.(view|create|update|delete)$/.test(permissionKey) || /^hrm\.(attendance|payroll)\.manage$/.test(permissionKey)) {
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("hrm.*") || permissions.includes("hrm.manage");
+  }
   return permissions.includes(permissionKey);
 };
 
@@ -474,6 +470,7 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
 
   if (value.startsWith("/manufacturing")) return "manufacturing";
   if (value.startsWith("/purchases")) return "purchases";
+  if (/^\/sales\/pos\/(split-hold-bill|return-exchange|multi-payment-support)(\/|$)/.test(value)) return "sales";
   if (value.startsWith("/sales/pos/pos")) return "pos";
   if (value.startsWith("/sales/pos")) return "pos";
   if (value.startsWith("/sales")) return "sales";
@@ -482,7 +479,13 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/finance/money-transfer")) return "finance.transfer";
   if (value.startsWith("/finance")) return "finance";
 
+  if (value === "/hrm/departments" || value.startsWith("/hrm/departments/")) return "hrm.departments";
+  if (value === "/hrm/designation" || value.startsWith("/hrm/designation/")) return "hrm.designations";
+  if (value === "/hrm/shifts" || value.startsWith("/hrm/shifts/")) return "hrm.shifts";
+  if (value === "/hrm/holidays" || value.startsWith("/hrm/holidays/")) return "hrm.holidays";
+  if (value === "/hrm/employees" || value.startsWith("/hrm/employees/")) return "hrm.employees";
   if (value.startsWith("/hrm/attendance")) return "hrm.attendance";
+  if (value === "/hrm/leaves" || value.startsWith("/hrm/leaves/")) return "hrm.leaves";
   if (value.startsWith("/hrm/payroll")) return "hrm.payroll";
   if (value.startsWith("/hrm")) return "hrm";
 
@@ -539,8 +542,8 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "finance.bank") return action === "view" ? "finance.view" : "finance.bank.manage";
   if (moduleName === "finance.transfer") return action === "view" ? "finance.view" : "finance.transfer.manage";
 
-  if (moduleName === "hrm.attendance") return action === "view" ? "hrm.view" : "hrm.attendance.manage";
-  if (moduleName === "hrm.payroll") return action === "view" ? "hrm.payroll.view" : "hrm.payroll.manage";
+  if (moduleName === "hrm.attendance") return `hrm.attendance.${action}`;
+  if (moduleName === "hrm.payroll") return `hrm.payroll.${action}`;
 
   if (moduleName === "stock.adjust") return action === "view" ? "stock.view" : "stock.adjust";
   if (moduleName === "stock.transfer") return action === "view" ? "stock.view" : "stock.transfer";

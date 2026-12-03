@@ -74,6 +74,7 @@ export default function Pos2CheckoutPanel({
   invoiceCustomFieldValue = "",
   setInvoiceCustomFieldValue,
   saving = false,
+  canCreateOrders = false,
   incrementQty,
   decrementQty,
   removeItem,
@@ -131,7 +132,7 @@ export default function Pos2CheckoutPanel({
   };
 
   const submitSplitBill = () => {
-    if (!canSubmitSplit) return;
+    if (!canCreateOrders || !canSubmitSplit) return;
 
     submitOrder("COMPLETED", {
       paymentMethod: "MULTIPLE",
@@ -362,7 +363,7 @@ export default function Pos2CheckoutPanel({
             className={`h-11 bg-blue-600 font-semibold text-white hover:bg-blue-700 ${
               mobileSettings.mobileReceipt ? "" : "sm:col-span-2"
             }`}
-            disabled={saving || cartArray.length === 0}
+            disabled={!canCreateOrders || saving || cartArray.length === 0}
             onClick={() => submitOrder("COMPLETED")}
           >
             <CreditCard className="mr-2 h-4 w-4" />
@@ -374,7 +375,7 @@ export default function Pos2CheckoutPanel({
               type="button"
               variant="outline"
               className="h-11 font-semibold"
-              disabled={saving || cartArray.length === 0}
+              disabled={!canCreateOrders || saving || cartArray.length === 0}
               onClick={() => submitOrder("COMPLETED", { printFormat: "receipt" })}
             >
               <Printer className="mr-2 h-4 w-4" />
@@ -389,7 +390,7 @@ export default function Pos2CheckoutPanel({
               type="button"
               variant="outline"
               className="border-orange-200 bg-orange-50 text-orange-600 hover:bg-orange-100"
-              disabled={saving || cartArray.length === 0}
+              disabled={!canCreateOrders || saving || cartArray.length === 0}
               onClick={() => submitOrder("HOLD")}
             >
               <Pause className="mr-1 h-4 w-4" />
@@ -401,7 +402,7 @@ export default function Pos2CheckoutPanel({
               type="button"
               variant="outline"
               className="border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100"
-              disabled={saving || cartArray.length === 0}
+              disabled={!canCreateOrders || saving || cartArray.length === 0}
               onClick={() => setSplitOpen(true)}
             >
               <Scissors className="mr-1 h-4 w-4" />
@@ -411,7 +412,7 @@ export default function Pos2CheckoutPanel({
         </div>
       </div>
 
-      <Dialog open={splitOpen} onOpenChange={setSplitOpen}>
+      <Dialog open={canCreateOrders && splitOpen} onOpenChange={(open) => setSplitOpen(canCreateOrders && open)}>
         <DialogContent className="max-w-2xl dark:border-slate-700 dark:bg-slate-900">
           <DialogHeader>
             <DialogTitle>Split Bill</DialogTitle>
@@ -532,7 +533,7 @@ export default function Pos2CheckoutPanel({
             <Button
               type="button"
               className="bg-blue-600 text-white hover:bg-blue-700"
-              disabled={saving || !canSubmitSplit}
+              disabled={!canCreateOrders || saving || !canSubmitSplit}
               onClick={submitSplitBill}
             >
               {saving ? "Processing..." : "Complete Split Bill"}

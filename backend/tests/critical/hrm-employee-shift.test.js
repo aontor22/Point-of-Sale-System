@@ -49,7 +49,7 @@ const load = (options = {}) => {
   finally { if (prior) require.cache[imagePath] = prior; else delete require.cache[imagePath]; }
   const invoke = async (action, body = {}, id = "emp") => {
     const res = createResponse(), next = createNext();
-    await controller[action]({ user: { companyId: "a" }, params: { id }, query: {}, body }, res, next);
+    await controller[action]({ user: { companyId: "a", role: { permissions: [{ permission: { key: "hrm.employees.view" } }] } }, params: { id }, query: {}, body }, res, next);
     return { res, error: next.calls[0] };
   };
   return { calls, invoke };

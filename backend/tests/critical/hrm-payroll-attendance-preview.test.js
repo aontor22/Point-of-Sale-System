@@ -91,7 +91,7 @@ test("HTTP uses only authenticated company, stored payroll and server time; resp
 });
 test("route requires both payroll and attendance read permissions and documents nonpayable candidates", () => {
   const routes=readFileSync(path.resolve(__dirname,"../../src/modules/hrm/hrm.routes.js"),"utf8");
-  assert.ok(routes.includes('router.get("/payroll/:id/attendance-preview", auth, permission("hrm.payroll.view"), permission("hrm.view"), getPayrollAttendancePreview)'));
+  assert.ok(routes.includes('router.get("/payroll/:id/attendance-preview", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), getPayrollAttendancePreview)'));
   const operation=require("../../src/docs/api.docs").paths["/hrm/payroll/{id}/attendance-preview"].get;
   assert.match(operation.description,/overtime approval, payable amounts and deductions are not calculated/);assert.ok(operation.responses["409"]);
 });

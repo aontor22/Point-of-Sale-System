@@ -8,6 +8,7 @@ import {
 import { resolveAssetUrl } from "@/lib/api";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
+import { can } from "@/utils/permissions";
 import { createPrintPreviewWindow, printSaleDocument } from "@/lib/printTemplates";
 import {
   clearPosCartDraft,
@@ -222,7 +223,10 @@ const pickScannedProduct = (items = [], scanCode) => {
   return items.length === 1 ? items[0] : null;
 };
 
+const canWritePosOrders = () => can("pos.view") && can("pos.create");
+
 export function usePosRegister() {
+  const canCreateOrders = canWritePosOrders();
   const { formatMoney } = useCurrency();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -366,7 +370,7 @@ export function usePosRegister() {
   }, []);
 
   const syncPendingOrders = useCallback(async () => {
-    if (!isBrowserOnline() || syncingOfflineOrders) {
+    if (!canWritePosOrders() || !isBrowserOnline() || syncingOfflineOrders) {
       refreshOfflineQueueCount();
       return;
     }
@@ -374,6 +378,7 @@ export function usePosRegister() {
     try {
       setSyncingOfflineOrders(true);
       const result = await syncQueuedPosOrders(createPosOrder, {
+        shouldContinue: canWritePosOrders,
         onSynced: (sale) => {
           appToast.create(`Synced offline order: ${sale?.invoiceNo || "POS order"}`);
         },
@@ -670,6 +675,10 @@ export function usePosRegister() {
   };
 
   const submitOrder = async (status = "COMPLETED", options = {}) => {
+    if (!canWritePosOrders()) {
+      appToast.warning("POS create permission is required to save an order");
+      return null;
+    }
     if (cartArray.length === 0) {
       alert("Please select at least one product.");
       return null;
@@ -744,6 +753,7 @@ export function usePosRegister() {
 
     const saveOfflineOrder = (reason = "Offline") => {
       if (printWindow && !printWindow.closed) printWindow.close();
+      if (!canWritePosOrders()) return null;
       queuePosOrder(payload, reason);
       refreshOfflineQueueCount();
       clearCart();
@@ -800,6 +810,7 @@ export function usePosRegister() {
   return {
     loading,
     saving,
+    canCreateOrders,
     isOnline,
     offlineQueueCount,
     syncingOfflineOrders,

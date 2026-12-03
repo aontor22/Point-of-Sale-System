@@ -39,7 +39,7 @@ export const makeClientOrderId = () => {
 };
 
 export const isNetworkError = (error) => {
-  if (!error) return false;
+  if (!error || error.response) return false;
   if (!isBrowserOnline()) return true;
   if (error.code === "ERR_NETWORK" || error.code === "ECONNABORTED") return true;
   if (error.message && /network|offline|timeout|failed to fetch/i.test(error.message)) return true;
@@ -103,6 +103,7 @@ export const syncQueuedPosOrders = async (createOrder, callbacks = {}) => {
   let failed = 0;
 
   for (const item of queue) {
+    if (callbacks.shouldContinue && !callbacks.shouldContinue()) break;
     try {
       updateQueuedPosOrder(item.clientOrderId, {
         status: "SYNCING",

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
+import { can } from "@/utils/permissions";
 import { getProducts } from "@/services/productService";
 import {
   getSaleReturnContext,
@@ -42,14 +43,14 @@ export default function ReturnExchangeModal({ open, onOpenChange, sale, onComple
   const [requestId, setRequestId] = useState(makeRequestId());
 
   useEffect(() => {
-    if (!open || !sale?.id) return;
+    if (!open || !sale?.id || !can("sales.view") || !can("sales.update")) return;
     let cancelled = false;
     const load = async () => {
       try {
         setLoading(true);
         const [returnContext, productData] = await Promise.all([
           getSaleReturnContext(sale.id),
-          getProducts({ page: 1, limit: 500, status: true }),
+          can("products.view") ? getProducts({ page: 1, limit: 500, status: true }) : Promise.resolve({ products: [] }),
         ]);
         if (cancelled) return;
         setContext(returnContext);
@@ -117,6 +118,11 @@ export default function ReturnExchangeModal({ open, onOpenChange, sale, onComple
   };
 
   const submit = async () => {
+    if (!can("sales.view") || !can("sales.update")) return;
+    if (selectedExchanges.length && !can("products.view")) {
+      appToast.error("Product view permission is required to select exchange products");
+      return;
+    }
     if (!selectedReturns.length) {
       appToast.error("Select at least one returned quantity");
       return;
@@ -216,10 +222,11 @@ export default function ReturnExchangeModal({ open, onOpenChange, sale, onComple
             <section className="space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold">Exchange products</h3>
-                <Button type="button" variant="outline" size="sm" onClick={addExchangeRow} disabled={!products.length}>
+                <Button type="button" variant="outline" size="sm" onClick={addExchangeRow} disabled={!can("products.view") || !products.length}>
                   <Plus className="mr-1 h-4 w-4" /> Add Product
                 </Button>
               </div>
+              {!can("products.view") && <p className="text-sm text-muted-foreground">Product view permission is required to select exchange products. Returns remain available.</p>}
               {exchangeRows.length === 0 ? (
                 <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">No exchange product selected. This operation will be a return only.</p>
               ) : (

@@ -51,6 +51,7 @@ import {
   getSalesStatusFormFields,
 } from "./logic/useSalesPage";
 import { useCurrency } from "@/context/CurrencyContext";
+import { can } from "@/utils/permissions";
 import { printSaleDocument } from "@/lib/printTemplates";
 
 function SummaryCard({ label, value }) {
@@ -115,6 +116,7 @@ export default function SalesTablePage({
   } = useSalesPage({ endpoint });
 
   const { formatMoney } = useCurrency();
+  const canUpdateSale = can("sales.update");
   const [returnExchangeOpen, setReturnExchangeOpen] = useState(false);
   const moneyViewFields = useMemo(
     () => SALES_VIEW_FIELDS.map((field) =>
@@ -349,7 +351,7 @@ export default function SalesTablePage({
                         >
                           <Eye className="h-4 w-4" /> View
                         </DropdownMenuItem>
-                        {enableReturnExchange &&
+                        {canUpdateSale && enableReturnExchange &&
                           ["COMPLETED", "PARTIALLY_RETURNED"].includes(r.status) && (
                             <DropdownMenuItem
                               className="gap-2"
@@ -361,7 +363,7 @@ export default function SalesTablePage({
                               <ArrowLeftRight className="h-4 w-4" /> Return / Exchange
                             </DropdownMenuItem>
                           )}
-                        {!["PARTIALLY_RETURNED", "RETURNED", "CANCELLED", "VOID"].includes(r.status) && (
+                        {canUpdateSale && !["PARTIALLY_RETURNED", "RETURNED", "CANCELLED", "VOID"].includes(r.status) && (
                           <DropdownMenuItem
                             className="gap-2"
                             onClick={() => {
@@ -459,7 +461,7 @@ export default function SalesTablePage({
       </div>
 
       <ReturnExchangeModal
-        open={returnExchangeOpen}
+        open={canUpdateSale && returnExchangeOpen}
         onOpenChange={setReturnExchangeOpen}
         sale={selectedItem?.raw || selectedItem}
         onCompleted={handleRefresh}
@@ -475,7 +477,7 @@ export default function SalesTablePage({
       />
 
       <DynamicFormModal
-        open={editOpen}
+        open={canUpdateSale && editOpen}
         onOpenChange={setEditOpen}
         title="Update sale status"
         description="Completed returns safely restore stock, refund payment records and reconcile applied promotions."

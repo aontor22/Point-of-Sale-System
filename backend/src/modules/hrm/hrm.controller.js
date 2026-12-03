@@ -1,5 +1,7 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const { hasPermission } = require("../../middleware/permission.middleware");
+const { employeeLookupSelect, attendanceEmployeeSelect, canViewEmployees, attendanceEmployeeForActor, employeeMutationForActor, validateEmployeeReferences, employeeFormOptions } = require("./employee-access.service");
 const { payrollMutation, lockEditablePayroll } = require("./payroll-mutation-guard.service");
 const { publicPayroll } = require("./payroll-overtime-application.service");
 const { attendanceDashboard, dashboardPageSummary, dashboardDateWhere, dashboardStaffSummary } = require("./attendance-dashboard.service");
@@ -161,7 +163,8 @@ const getHrmOptions = async (req, res, next) => {
     const [departments, positions, employees, shifts] = await Promise.all([
       prisma.department.findMany({ where: { companyId }, orderBy: { name: "asc" } }),
       prisma.position.findMany({ where: { companyId }, orderBy: { title: "asc" } }),
-      prisma.employee.findMany({ where: { companyId }, orderBy: { fullName: "asc" }, include: { department: true, position: true } }),
+      prisma.employee.findMany({ where: { companyId }, orderBy: { fullName: "asc" },
+        ...(canViewEmployees(req.user) ? { include: { department: true, position: true } } : { select: employeeLookupSelect }) }),
       prisma.$queryRawUnsafe(`SELECT * FROM "Shift" WHERE "companyId" = $1 ORDER BY "name" ASC`, companyId),
     ]);
 
@@ -181,6 +184,13 @@ const getHrmOptions = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+const getEmployeeOptions = async (req, res, next) => {
+  try {
+    const data = await employeeFormOptions(prisma, req.user.companyId);
+    return res.status(200).json({ success: true, message: "Employee options fetched successfully", data });
+  } catch (error) { next(error); }
 };
 
 const getDepartments = async (req, res, next) => {
@@ -383,6 +393,7 @@ const employeeRelations = {
 const createEmployee = async (req, res, next) => {
   try {
     const shiftId = normalizeEmployeeShiftId(req.body.shiftId);
+    await validateEmployeeReferences(prisma, req.user.companyId, req.body);
     const employeeNo = req.body.employeeNo || `EMP-${Date.now().toString().slice(-6)}`;
     const employee = await persistWithManagedImage({
       file: getUploadedFile(req, ["photo"]),
@@ -419,7 +430,7 @@ const createEmployee = async (req, res, next) => {
           include: employeeRelations,
         })),
     });
-    return res.status(201).json({ success: true, message: "Employee created successfully", data: { employee: normalizeDecimalRow(employee) } });
+    return res.status(201).json({ success: true, message: "Employee created successfully", data: { employee: employeeMutationForActor(normalizeDecimalRow(employee), req.user) } });
   } catch (error) {
     next(error);
   }
@@ -430,6 +441,7 @@ const updateEmployee = async (req, res, next) => {
     const existing = await prisma.employee.findFirst({ where: { id: req.params.id, companyId: req.user.companyId } });
     if (!existing) return res.status(404).json({ success: false, message: "Employee not found" });
     const shiftId = normalizeEmployeeShiftId(req.body.shiftId);
+    await validateEmployeeReferences(prisma, req.user.companyId, req.body);
     const data = {
       ...(shiftId !== undefined && { shiftId }),
       ...(req.body.employeeNo !== undefined && { employeeNo: req.body.employeeNo }),
@@ -474,7 +486,7 @@ const updateEmployee = async (req, res, next) => {
           include: employeeRelations,
         })),
     });
-    return res.status(200).json({ success: true, message: "Employee updated successfully", data: { employee: normalizeDecimalRow(employee) } });
+    return res.status(200).json({ success: true, message: "Employee updated successfully", data: { employee: employeeMutationForActor(normalizeDecimalRow(employee), req.user) } });
   } catch (error) {
     next(error);
   }
@@ -490,6 +502,14 @@ const deleteEmployee = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+// Attendance filters need employee identity choices, not full HRM options.
+const getAttendanceOptions = async (req, res, next) => {
+  try {
+    const employees = await prisma.employee.findMany({ where: { companyId: req.user.companyId }, select: employeeLookupSelect, orderBy: { fullName: "asc" } });
+    return res.status(200).json({ success: true, message: "Attendance options fetched successfully", data: { employees } });
+  } catch (error) { next(error); }
 };
 
 const getAttendance = async (req, res, next) => {
@@ -519,7 +539,7 @@ const getAttendance = async (req, res, next) => {
         skip: (safePage - 1) * safeLimit,
         take: safeLimit,
         orderBy: [{ date: "desc" }, { id: "asc" }],
-        include: { employee: { include: { department: true, position: true } } },
+        include: { employee: canViewEmployees(req.user) ? { include: { department: true, position: true } } : { select: attendanceEmployeeSelect } },
       }),
       prisma.attendance.count({ where }),
       dashboardStaffSummary(prisma, {
@@ -561,29 +581,29 @@ const createAttendance = async (req, res, next) => {
       const date = formatDateOnly(req.body.date);
       await requireEmployee(db, req.user.companyId, req.body.employeeId);
       await guardManualTarget(db, req.user.companyId, req.body.employeeId, date, req.body.date);
+      const values = {
+        checkIn: toDateOrNull(req.body.checkIn),
+        checkOut: toDateOrNull(req.body.checkOut),
+        workMinutes: resolveWorkMinutes(req.body),
+        location: req.body.location || null,
+        status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT"),
+      };
+      const identity = { companyId: req.user.companyId, employeeId: req.body.employeeId, date };
+      // Create-only actors must never overwrite an existing attendance record.
+      // A plain insert also closes the race between an existence check and a write.
+      if (!hasPermission(req.user, "hrm.attendance.update")) {
+        const existing = await db.attendance.findFirst({ where: identity, select: { id: true } });
+        if (existing) throw Object.assign(new Error("Attendance already exists; update permission is required"), { statusCode: 409 });
+        return db.attendance.create({ data: { ...identity, ...values }, include: { employee: true } });
+      }
       return db.attendance.upsert({
-        where: { companyId_employeeId_date: { companyId: req.user.companyId, employeeId: req.body.employeeId, date } },
-        update: {
-          checkIn: toDateOrNull(req.body.checkIn),
-          checkOut: toDateOrNull(req.body.checkOut),
-          workMinutes: resolveWorkMinutes(req.body),
-          location: req.body.location || null,
-          status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT"),
-        },
-        create: {
-          companyId: req.user.companyId,
-          employeeId: req.body.employeeId,
-          date,
-          checkIn: toDateOrNull(req.body.checkIn),
-          checkOut: toDateOrNull(req.body.checkOut),
-          workMinutes: resolveWorkMinutes(req.body),
-          location: req.body.location || null,
-          status: normalizeEnum(req.body.status, ATTENDANCE_STATUSES, "PRESENT"),
-        },
+        where: { companyId_employeeId_date: identity },
+        update: values,
+        create: { ...identity, ...values },
         include: { employee: true },
       });
     });
-    return res.status(201).json({ success: true, message: "Attendance saved successfully", data: { attendance } });
+    return res.status(201).json({ success: true, message: "Attendance saved successfully", data: { attendance: hasPermission(req.user, "hrm.attendance.view") ? attendanceEmployeeForActor(attendance, req.user) : { id: attendance.id } } });
   } catch (error) {
     next(error);
   }
@@ -629,7 +649,7 @@ const updateAttendance = async (req, res, next) => {
       });
     });
     if (!attendance) return res.status(404).json({ success: false, message: "Attendance not found" });
-    return res.status(200).json({ success: true, message: "Attendance updated successfully", data: { attendance } });
+    return res.status(200).json({ success: true, message: "Attendance updated successfully", data: { attendance: hasPermission(req.user, "hrm.attendance.view") ? attendanceEmployeeForActor(attendance, req.user) : { id: attendance.id } } });
   } catch (error) {
     next(error);
   }
@@ -780,6 +800,15 @@ const deleteRaw = (table, label) => async (req, res, next) => {
   }
 };
 
+const getLeaveOptions = async (req, res, next) => {
+  try {
+    const employees = await prisma.employee.findMany({ where: { companyId: req.user.companyId }, select: employeeLookupSelect, orderBy: { fullName: "asc" } });
+    return res.status(200).json({ success: true, message: "Leave options fetched successfully", data: { employees } });
+  } catch (error) { next(error); }
+};
+
+const leaveMutationForActor = (row, actor) => hasPermission(actor, "hrm.leaves.view") ? normalizeDecimalRow(row) : { id: row.id };
+
 const getLeaves = async (req, res, next) => {
   try {
     await ensureHrmTables();
@@ -803,7 +832,7 @@ const createLeave = async (req, res, next) => {
     await ensureHrmTables();
     const id = randomUUID();
     const rows = await prisma.$queryRawUnsafe(
-      `INSERT INTO "LeaveRequest" ("id", "companyId", "employeeId", "leaveType", "startDate", "endDate", "totalDays", "reason", "status", "createdById") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      `INSERT INTO "LeaveRequest" ("id", "companyId", "employeeId", "leaveType", "startDate", "endDate", "totalDays", "reason", "status", "createdById") SELECT $1,$2,e."id",$4,$5,$6,$7,$8,$9,$10 FROM "Employee" e WHERE e."id"=$3 AND e."companyId"=$2 RETURNING *`,
       id,
       req.user.companyId,
       req.body.employeeId,
@@ -815,7 +844,8 @@ const createLeave = async (req, res, next) => {
       normalizeEnum(req.body.status, LEAVE_STATUSES, "PENDING"),
       req.user.id
     );
-    return res.status(201).json({ success: true, message: "Leave created successfully", data: { leave: normalizeDecimalRow(rows[0]) } });
+    if (!rows.length) return res.status(404).json({ success: false, message: "Employee not found for this company" });
+    return res.status(201).json({ success: true, message: "Leave created successfully", data: { leave: leaveMutationForActor(rows[0], req.user) } });
   } catch (error) {
     next(error);
   }
@@ -825,7 +855,7 @@ const updateLeave = async (req, res, next) => {
   try {
     await ensureHrmTables();
     const rows = await prisma.$queryRawUnsafe(
-      `UPDATE "LeaveRequest" SET "employeeId"=COALESCE($3,"employeeId"), "leaveType"=COALESCE($4,"leaveType"), "startDate"=COALESCE($5,"startDate"), "endDate"=COALESCE($6,"endDate"), "totalDays"=COALESCE($7,"totalDays"), "reason"=COALESCE($8,"reason"), "status"=COALESCE($9,"status"), "updatedAt"=NOW() WHERE "id"=$1 AND "companyId"=$2 RETURNING *`,
+      `UPDATE "LeaveRequest" SET "employeeId"=COALESCE($3,"employeeId"), "leaveType"=COALESCE($4,"leaveType"), "startDate"=COALESCE($5,"startDate"), "endDate"=COALESCE($6,"endDate"), "totalDays"=COALESCE($7,"totalDays"), "reason"=COALESCE($8,"reason"), "status"=COALESCE($9,"status"), "updatedAt"=NOW() WHERE "id"=$1 AND "companyId"=$2 AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM "Employee" e WHERE e."id"=$3 AND e."companyId"=$2)) RETURNING *`,
       req.params.id,
       req.user.companyId,
       req.body.employeeId ?? null,
@@ -836,8 +866,8 @@ const updateLeave = async (req, res, next) => {
       req.body.reason ?? null,
       req.body.status !== undefined ? normalizeEnum(req.body.status, LEAVE_STATUSES, "PENDING") : null
     );
-    if (!rows.length) return res.status(404).json({ success: false, message: "Leave not found" });
-    return res.status(200).json({ success: true, message: "Leave updated successfully", data: { leave: normalizeDecimalRow(rows[0]) } });
+    if (!rows.length) return res.status(404).json({ success: false, message: "Leave or employee not found for this company" });
+    return res.status(200).json({ success: true, message: "Leave updated successfully", data: { leave: leaveMutationForActor(rows[0], req.user) } });
   } catch (error) {
     next(error);
   }
@@ -896,6 +926,15 @@ const updateHoliday = async (req, res, next) => {
   }
 };
 
+const getPayrollOptions = async (req, res, next) => {
+  try {
+    const employees = await prisma.employee.findMany({ where: { companyId: req.user.companyId }, select: employeeLookupSelect, orderBy: { fullName: "asc" } });
+    return res.status(200).json({ success: true, message: "Payroll options fetched successfully", data: { employees } });
+  } catch (error) { next(error); }
+};
+
+const payrollMutationForActor = (row, actor) => hasPermission(actor, "hrm.payroll.view") ? normalizeDecimalRow(publicPayroll(row)) : { id: row.id };
+
 const getPayrolls = async (req, res, next) => {
   try {
     await ensureHrmTables();
@@ -940,7 +979,7 @@ const createPayroll = async (req, res, next) => {
         req.user.id
       );
     });
-    return res.status(201).json({ success: true, message: "Payroll created successfully", data: { payroll: normalizeDecimalRow(publicPayroll(rows[0])) } });
+    return res.status(201).json({ success: true, message: "Payroll created successfully", data: { payroll: payrollMutationForActor(rows[0], req.user) } });
   } catch (error) {
     next(error);
   }
@@ -972,7 +1011,7 @@ const updatePayroll = async (req, res, next) => {
       );
     });
     if (!rows.length) return res.status(404).json({ success: false, message: "Payroll not found" });
-    return res.status(200).json({ success: true, message: "Payroll updated successfully", data: { payroll: normalizeDecimalRow(publicPayroll(rows[0])) } });
+    return res.status(200).json({ success: true, message: "Payroll updated successfully", data: { payroll: payrollMutationForActor(rows[0], req.user) } });
   } catch (error) {
     next(error);
   }
@@ -991,6 +1030,7 @@ const deletePayroll = async (req, res, next) => {
 
 module.exports = {
   getHrmOptions,
+  getEmployeeOptions,
   getDepartments,
   createDepartment,
   updateDepartment,
@@ -1004,6 +1044,7 @@ module.exports = {
   updateEmployee,
   deleteEmployee,
   getAttendance,
+  getAttendanceOptions,
   createAttendance,
   updateAttendance,
   deleteAttendance,
@@ -1011,6 +1052,7 @@ module.exports = {
   createShift,
   updateShift,
   deleteShift,
+  getLeaveOptions,
   getLeaves,
   createLeave,
   updateLeave,
@@ -1019,6 +1061,7 @@ module.exports = {
   createHoliday,
   updateHoliday,
   deleteHoliday: deleteRaw("Holiday", "Holiday"),
+  getPayrollOptions,
   getPayrolls,
   createPayroll,
   updatePayroll,

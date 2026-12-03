@@ -38,7 +38,7 @@ import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 import ButtonComponent from '@/components/ui/ChangeButton'
 import { useNavigate } from 'react-router-dom';
-import { getEmployees, getHrmOptions, updateEmployee } from '@/services/hrmService';
+import { getEmployees, getEmployeeOptions, updateEmployee } from '@/services/hrmService';
 import { resolveAssetUrl } from "@/lib/api";
 
 const formatDate = (value) => {
@@ -92,7 +92,7 @@ export default function Employee() {
     const [selectedShiftId, setSelectedShiftId] = useState("none");
     const [savingShift, setSavingShift] = useState(false);
     const shiftSaveLock = useRef(false);
-    const canUpdateShift = hasPermission("hrm.update");
+    const canUpdateShift = hasPermission("hrm.employees.update");
 
     const [isInventoryReportVisible] = useState(true);
     const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -101,6 +101,7 @@ export default function Employee() {
     const navigate = useNavigate();
 
     const handleAddEmployeeClick = () => {
+        if (!hasPermission("hrm.employees.create")) return;
         navigate("/hrm/employees/add");
     };
 
@@ -117,7 +118,7 @@ export default function Employee() {
 
     const loadOptions = async () => {
         try {
-            const data = await getHrmOptions();
+            const data = await getEmployeeOptions();
             setDepartments(data.departments || []);
             setShifts((data.shifts || []).filter((shift) => shift.status === true && Number.isInteger(shift.lateGraceMinutes)));
             setShiftOptionsReady(true);
@@ -167,7 +168,7 @@ export default function Employee() {
     };
 
     const saveEmployeeShift = async () => {
-        if (!shiftEmployee || !hasPermission("hrm.update") || shiftSaveLock.current) return;
+        if (!shiftEmployee || !hasPermission("hrm.employees.update") || shiftSaveLock.current) return;
         const shiftId = selectedShiftId === "none" ? null : selectedShiftId;
         if (shiftId === (shiftEmployee.raw.shiftId || null)) return;
         if (shiftId && !shifts.some((shift) => shift.id === shiftId)) return;
@@ -296,6 +297,7 @@ export default function Employee() {
 
                     <ButtonComponent
                         title="Add Employee"
+                        permission="hrm.employees.create"
                         isVisible={isInventoryReportVisible}
                         onClick={handleAddEmployeeClick}
                         className="bg-blue-600 text-white gap-2 hover:bg-orange-600"

@@ -1,0 +1,98 @@
+[
+  {
+    "module": "hrm",
+    "action": "departments.view",
+    "key": "hrm.departments.view",
+    "description": "View HRM departments"
+  },
+  {
+    "module": "hrm",
+    "action": "departments.create",
+    "key": "hrm.departments.create",
+    "description": "Create HRM departments"
+  },
+  {
+    "module": "hrm",
+    "action": "departments.update",
+    "key": "hrm.departments.update",
+    "description": "Update HRM departments"
+  },
+  {
+    "module": "hrm",
+    "action": "departments.delete",
+    "key": "hrm.departments.delete",
+    "description": "Delete HRM departments"
+  },
+  {
+    "module": "hrm",
+    "action": "designations.view",
+    "key": "hrm.designations.view",
+    "description": "View HRM designations"
+  },
+  {
+    "module": "hrm",
+    "action": "designations.create",
+    "key": "hrm.designations.create",
+    "description": "Create HRM designations"
+  },
+  {
+    "module": "hrm",
+    "action": "designations.update",
+    "key": "hrm.designations.update",
+    "description": "Update HRM designations"
+  },
+  {
+    "module": "hrm",
+    "action": "designations.delete",
+    "key": "hrm.designations.delete",
+    "description": "Delete HRM designations"
+  },
+  {
+    "module": "hrm",
+    "action": "shifts.view",
+    "key": "hrm.shifts.view",
+    "description": "View HRM shifts"
+  },
+  {
+    "module": "hrm",
+    "action": "shifts.create",
+    "key": "hrm.shifts.create",
+    "description": "Create HRM shifts"
+  },
+  {
+    "module": "hrm",
+    "action": "shifts.update",
+    "key": "hrm.shifts.update",
+    "description": "Update HRM shifts"
+  },
+  {
+    "module": "hrm",
+    "action": "shifts.delete",
+    "key": "hrm.shifts.delete",
+    "description": "Delete HRM shifts"
+  },
+  {
+    "module": "hrm",
+    "action": "holidays.view",
+    "key": "hrm.holidays.view",
+    "description": "View HRM holidays"
+  },
+  {
+    "module": "hrm",
+    "action": "holidays.create",
+    "key": "hrm.holidays.create",
+    "description": "Create HRM holidays"
+  },
+  {
+    "module": "hrm",
+    "action": "holidays.update",
+    "key": "hrm.holidays.update",
+    "description": "Update HRM holidays"
+  },
+  {
+    "module": "hrm",
+    "action": "holidays.delete",
+    "key": "hrm.holidays.delete",
+    "description": "Delete HRM holidays"
+  }
+]

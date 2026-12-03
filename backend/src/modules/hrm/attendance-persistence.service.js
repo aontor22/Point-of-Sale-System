@@ -22,7 +22,16 @@ async function attendanceTransaction(prisma, operation) {
   try {
     return await prisma.$transaction(operation, { isolationLevel: "Serializable" });
   } catch (error) {
-    if (["P2034", "P2002"].includes(error.code)) conflict("Attendance changed concurrently or already exists; refresh and retry");
+    const states = new Set(["40001", "40P01", "23505"]);
+    const adapter = error?.code === "P2010" ? error.meta?.driverAdapterError : error;
+    const driverConflict = adapter?.name === "DriverAdapterError" && (
+      states.has(adapter.cause?.originalCode) || states.has(adapter.cause?.code) ||
+      adapter.cause?.kind === "TransactionWriteConflict" || adapter.message === "TransactionWriteConflict"
+    );
+    if (["P2034", "P2002"].includes(error?.code) || states.has(error?.code) ||
+      (error?.code === "P2010" && states.has(error.meta?.code)) || driverConflict) {
+      conflict("Attendance changed concurrently or already exists; refresh and retry");
+    }
     throw error;
   }
 }

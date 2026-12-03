@@ -33,6 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCurrency } from "@/context/CurrencyContext";
+import { can } from "@/utils/permissions";
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -101,6 +102,9 @@ const mapFieldValue = (row, field, formatMoney) => {
 
 export default function HrmTablePage({ config, renderExtraRowAction, refreshVersion = 0, isRowLocked }) {
   const { formatMoney } = useCurrency();
+  const canCreate = !config.permissionPrefix || can(`${config.permissionPrefix}.create`);
+  const canUpdate = !config.permissionPrefix || can(`${config.permissionPrefix}.update`);
+  const canDelete = !config.permissionPrefix || can(`${config.permissionPrefix}.delete`);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [departmentId, setDepartmentId] = useState("all");
@@ -205,8 +209,8 @@ export default function HrmTablePage({ config, renderExtraRowAction, refreshVers
   };
 
   const handleSave = async (payload, mode) => {
-    if (!config.createItem && mode === "add") return;
-    if (!config.updateItem && mode === "edit") return;
+    if ((!config.createItem || !canCreate) && mode === "add") return;
+    if ((!config.updateItem || !canUpdate) && mode === "edit") return;
     if (mode === "edit" && (isRowLocked?.(selectedItem) || isRowLocked?.(rows.find(row => row.id === selectedItem?.id)))) {
       appToast.error("Applied overtime payroll is read-only");
       return;
@@ -231,7 +235,7 @@ export default function HrmTablePage({ config, renderExtraRowAction, refreshVers
   };
 
   const handleDelete = async (item) => {
-    if (!config.deleteItem || isRowLocked?.(item)) return;
+    if (!config.deleteItem || isRowLocked?.(item) || !canDelete) return;
     if (!window.confirm(`Delete this ${config.singleTitle}?`)) return;
 
     try {
@@ -396,8 +400,8 @@ export default function HrmTablePage({ config, renderExtraRowAction, refreshVers
           </div>
 
           <ButtonComponent title="Export" className="bg-green-600 text-white gap-2 hover:bg-orange-600" icon={<Download size={16} />} onClick={exportCsv} />
-          {config.createItem && (
-            <ButtonComponent title={`New ${config.singleTitle}`} className="bg-blue-600 text-white gap-2 hover:bg-orange-600" icon={<Plus size={16} />} onClick={() => { setSelectedItem(null); setAddOpen(true); }} />
+          {config.createItem && canCreate && (
+            <ButtonComponent title={`New ${config.singleTitle}`} permission={config.permissionPrefix ? `${config.permissionPrefix}.create` : undefined} className="bg-blue-600 text-white gap-2 hover:bg-orange-600" icon={<Plus size={16} />} onClick={() => { setSelectedItem(null); setAddOpen(true); }} />
           )}
         </div>
 
@@ -429,8 +433,8 @@ export default function HrmTablePage({ config, renderExtraRowAction, refreshVers
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setViewOpen(true); }}><Eye className="h-4 w-4" /> View</DropdownMenuItem>
                           {renderExtraRowAction?.(row)}
-                          {config.updateItem && !isRowLocked?.(row) && <DropdownMenuItem className="gap-2" onClick={() => { setSelectedItem(row); setEditOpen(true); }}><Edit className="h-4 w-4" /> Edit</DropdownMenuItem>}
-                          {config.deleteItem && !isRowLocked?.(row) && <DropdownMenuItem className="gap-2 text-destructive" disabled={deletingId === row.id} onClick={() => handleDelete(row)}><Trash2 className="h-4 w-4" /> {deletingId === row.id ? "Deleting..." : "Delete"}</DropdownMenuItem>}
+                          {config.updateItem && !isRowLocked?.(row) && canUpdate && <DropdownMenuItem forceVisible={Boolean(config.permissionPrefix)} className="gap-2" onClick={() => { setSelectedItem(row); setEditOpen(true); }}><Edit className="h-4 w-4" /> Edit</DropdownMenuItem>}
+                          {config.deleteItem && !isRowLocked?.(row) && canDelete && <DropdownMenuItem forceVisible={Boolean(config.permissionPrefix)} className="gap-2 text-destructive" disabled={deletingId === row.id} onClick={() => handleDelete(row)}><Trash2 className="h-4 w-4" /> {deletingId === row.id ? "Deleting..." : "Delete"}</DropdownMenuItem>}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -466,8 +470,8 @@ export default function HrmTablePage({ config, renderExtraRowAction, refreshVers
       </div>
 
       <DynamicViewModal open={viewOpen} onOpenChange={setViewOpen} title={`${config.singleTitle} details`} description={`Quick view of the selected ${config.singleTitle.toLowerCase()}.`} data={selectedItem} fields={viewFields} imageSrc={selectedItem?.photo} imageAlt={selectedItem?.fullName} />
-      <DynamicFormModal open={addOpen} onOpenChange={setAddOpen} title={`Add ${config.singleTitle}`} description={`Create a new ${config.singleTitle.toLowerCase()} record.`} initialData={prepareInitialData(config.initialData || {})} fields={formFields} onSubmit={(payload) => handleSave(payload, "add")} />
-      <DynamicFormModal open={editOpen} onOpenChange={setEditOpen} title={`Edit ${config.singleTitle}`} description={`Update the ${config.singleTitle.toLowerCase()} information.`} initialData={prepareInitialData(selectedItem || config.initialData || {})} fields={formFields} onSubmit={(payload) => handleSave(payload, "edit")} />
+      <DynamicFormModal open={addOpen && canCreate} onOpenChange={setAddOpen} title={`Add ${config.singleTitle}`} description={`Create a new ${config.singleTitle.toLowerCase()} record.`} initialData={prepareInitialData(config.initialData || {})} fields={formFields} onSubmit={(payload) => handleSave(payload, "add")} />
+      <DynamicFormModal open={editOpen && canUpdate} onOpenChange={setEditOpen} title={`Edit ${config.singleTitle}`} description={`Update the ${config.singleTitle.toLowerCase()} information.`} initialData={prepareInitialData(selectedItem || config.initialData || {})} fields={formFields} onSubmit={(payload) => handleSave(payload, "edit")} />
 
       <Footer />
     </div>

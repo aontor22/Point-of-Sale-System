@@ -1,0 +1,40 @@
+"use strict";
+
+// Versioned catalog snapshots are immutable after their migration ships.
+// Later modules add a new snapshot/migration and extend this manifest.
+const V1 = require("./permission-catalog.v1.json");
+const HRM_REFERENCE_V1 = require("./permission-catalog.hrm-reference.v1.json");
+const HRM_EMPLOYEES_V1 = require("./permission-catalog.hrm-employees.v1.json");
+const HRM_ATTENDANCE_READ_V1 = require("./permission-catalog.hrm-attendance-read.v1.json");
+const HRM_ATTENDANCE_WRITE_V1 = require("./permission-catalog.hrm-attendance-write.v1.json");
+const HRM_LEAVES_V1 = require("./permission-catalog.hrm-leaves.v1.json");
+const HRM_PAYROLL_WRITE_V1 = require("./permission-catalog.hrm-payroll-write.v1.json");
+const PERMISSION_CATALOG = Object.freeze([...V1, ...HRM_REFERENCE_V1, ...HRM_EMPLOYEES_V1, ...HRM_ATTENDANCE_READ_V1, ...HRM_ATTENDANCE_WRITE_V1, ...HRM_LEAVES_V1, ...HRM_PAYROLL_WRITE_V1].map(row => Object.freeze({ ...row })));
+const byKey = new Map(PERMISSION_CATALOG.map(row => [row.key, row]));
+
+// Historical route fallback, not a new assignable catalog entry.
+const LEGACY_GUARD_KEYS = Object.freeze(["settings.manage"]);
+
+// Use the stable key, not mutable DB display metadata, for grouping and labels.
+// Unknown/legacy rows remain visible and retain their identity; do not rename,
+// silently drop, grant or revoke any key during the catalog transition.
+function describePermission(row) {
+  const canonical = byKey.get(row.key);
+  return canonical ? { ...row, ...canonical } : { ...row };
+}
+
+function listPermissionCatalog(rows) {
+  const permissions = rows.map(describePermission).sort((a, b) =>
+    a.module.localeCompare(b.module) || a.action.localeCompare(b.action) || a.key.localeCompare(b.key));
+  const grouped = Object.create(null);
+  for (const row of permissions) (grouped[row.module] ||= []).push(row);
+  return { permissions, grouped };
+}
+
+// The migration is catalog-only. This helper is also usable by the existing
+// development seed. It never creates a RolePermission or changes existing rows.
+async function ensurePermissionCatalog(client) {
+  return client.permission.createMany({ data: PERMISSION_CATALOG.map(row => ({ ...row })), skipDuplicates: true });
+}
+
+module.exports = { PERMISSION_CATALOG, LEGACY_GUARD_KEYS, describePermission, listPermissionCatalog, ensurePermissionCatalog };

@@ -12,9 +12,11 @@ const {
 } = require("../../utils/settingsPolicy");
 const { assertPlanResourceCapacity } = require("../../utils/subscriptionPolicy");
 const { persistEmployeeLink } = require("./employee-link.service");
+const { userTransaction, checkedTarget, checkedAccountData, sessionChange, deactivateAccount } = require("./user-security.service");
 
 const USER_INCLUDE = {
   company: true,
+  ownedCompany: { select: { id: true } },
   department: true,
   role: {
     include: {
@@ -46,9 +48,12 @@ const USER_LIST_SELECT = {
   updatedAt: true,
   company: { select: { id: true, name: true, email: true } },
   department: { select: { id: true, name: true } },
+  ownedCompany: { select: { id: true } },
   role: {
     select: {
       id: true,
+      companyId: true,
+      status: true,
       name: true,
       slug: true,
       permissions: {
@@ -68,6 +73,7 @@ const formatUser = (user) => {
     companyId: user.companyId,
     userNo: user.userNo,
     employeeId: user.employeeId,
+    isCompanyOwner: Boolean(user.ownedCompany),
     fullName: user.fullName,
     email: user.email,
     phone: user.phone,
@@ -105,8 +111,8 @@ const formatUser = (user) => {
   };
 };
 
-const generateUserNo = async (companyId) => {
-  const count = await prisma.user.count({
+const generateUserNo = async (companyId, client = prisma) => {
+  const count = await client.user.count({
     where: { companyId: companyId || null },
   });
 
@@ -248,14 +254,6 @@ const createUser = async (req, res, next) => {
       });
     }
 
-    if (String(status || "ACTIVE").toUpperCase() === "ACTIVE") {
-      await assertPlanResourceCapacity({
-        companyId: req.user.companyId,
-        subscription: req.subscription,
-        resource: "users",
-      });
-    }
-
     const normalizedEmail = String(email).trim().toLowerCase();
 
     const existing = await prisma.user.findUnique({
@@ -269,22 +267,6 @@ const createUser = async (req, res, next) => {
       });
     }
 
-    if (roleId) {
-      const role = await prisma.role.findFirst({
-        where: {
-          id: roleId,
-          OR: [{ companyId: req.user.companyId || null }, { companyId: null }],
-        },
-      });
-
-      if (!role) {
-        return res.status(404).json({
-          success: false,
-          message: "Selected role not found",
-        });
-      }
-    }
-
     const passwordPolicy = await getSecurityPolicy(req.user.companyId);
     const passwordError = validatePasswordAgainstPolicy(password, passwordPolicy);
     if (passwordError) {
@@ -292,7 +274,6 @@ const createUser = async (req, res, next) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const finalUserNo = userNo || (await generateUserNo(req.user.companyId));
 
     const user = await persistWithManagedImage({
       file: getUploadedFile(req, ["avatar"]),
@@ -301,24 +282,29 @@ const createUser = async (req, res, next) => {
       entity: "users",
       context: { userEmail: normalizedEmail, userName: fullName },
       persist: ({ image: avatarValue }) =>
-        persistEmployeeLink(prisma, { actor: req.user, employeeId, roleType }, (db, linkData) => db.user.create({
-          data: {
-            companyId: req.user.companyId || null,
-            userNo: finalUserNo,
-            ...linkData,
-            fullName,
-            email: normalizedEmail,
-            phone: phone || null,
-            password: hashedPassword,
-            avatar: avatarValue,
-            roleId: roleId || null,
-            roleType,
-            departmentId: departmentId || null,
-            status,
-            joinedAt: joinedAt ? new Date(joinedAt) : new Date(),
-          },
-          include: USER_INCLUDE,
-        })),
+        userTransaction(prisma, req.user, "users.create", async (tx, actor) => {
+          await checkedAccountData(tx, actor, { roleId: roleId || null, roleType, departmentId: departmentId || null, status });
+          if (status === "ACTIVE") await assertPlanResourceCapacity({ companyId: actor.companyId, subscription: req.subscription, resource: "users", client: tx });
+          const finalUserNo = userNo || (await generateUserNo(actor.companyId, tx));
+          return persistEmployeeLink(tx, { actor, employeeId, roleType, inTransaction: true }, (db, linkData) => db.user.create({
+              data: {
+                companyId: req.user.companyId || null,
+                userNo: finalUserNo,
+                ...linkData,
+                fullName,
+                email: normalizedEmail,
+                phone: phone || null,
+                password: hashedPassword,
+                avatar: avatarValue,
+                roleId: roleId || null,
+                roleType,
+                departmentId: departmentId || null,
+                status,
+                joinedAt: joinedAt ? new Date(joinedAt) : new Date(),
+              },
+              include: USER_INCLUDE,
+          }));
+        }),
     });
 
     return res.status(201).json({
@@ -362,18 +348,6 @@ const updateUser = async (req, res, next) => {
       joinedAt,
     } = req.body;
 
-    if (
-      existing.status !== "ACTIVE" &&
-      status !== undefined &&
-      String(status).toUpperCase() === "ACTIVE"
-    ) {
-      await assertPlanResourceCapacity({
-        companyId: req.user.companyId,
-        subscription: req.subscription,
-        resource: "users",
-      });
-    }
-
     const data = {};
 
     if (userNo !== undefined) data.userNo = userNo;
@@ -413,25 +387,7 @@ const updateUser = async (req, res, next) => {
       data.password = await bcrypt.hash(password, 10);
     }
 
-    if (roleId !== undefined) {
-      if (roleId) {
-        const role = await prisma.role.findFirst({
-          where: {
-            id: roleId,
-            OR: [{ companyId: req.user.companyId || null }, { companyId: null }],
-          },
-        });
-
-        if (!role) {
-          return res.status(404).json({
-            success: false,
-            message: "Selected role not found",
-          });
-        }
-      }
-
-      data.roleId = roleId || null;
-    }
+    if (roleId !== undefined) data.roleId = roleId || null;
 
     const user = await persistWithManagedImage({
       file: getUploadedFile(req, ["avatar"]),
@@ -442,16 +398,23 @@ const updateUser = async (req, res, next) => {
       publicId: existing.id,
       context: { userId: existing.id, userEmail: data.email || existing.email },
       persist: ({ image: avatarValue, imageChanged }) =>
-        persistEmployeeLink(prisma, { actor: req.user, targetId: existing.id, employeeId,
-          expectedEmployeeId: req.body.expectedEmployeeId, roleType }, (db, linkData) => db.user.update({
-          where: { id: existing.id },
-          data: {
-            ...data,
-            ...linkData,
-            ...(imageChanged && { avatar: avatarValue }),
-          },
-          include: USER_INCLUDE,
-        })),
+        userTransaction(prisma, req.user, "users.update", async (tx, actor) => {
+          const current = await checkedTarget(tx, actor, existing.id);
+          if (current.updatedAt.getTime() !== existing.updatedAt.getTime()) throw Object.assign(new Error("Account changed. Refresh and try again."), { statusCode: 409 });
+          await checkedAccountData(tx, actor, data, current);
+          if (existing.status !== "ACTIVE" && data.status === "ACTIVE") await assertPlanResourceCapacity({ companyId: actor.companyId, subscription: req.subscription, resource: "users", client: tx });
+          return persistEmployeeLink(tx, { actor, targetId: existing.id, employeeId,
+          expectedEmployeeId: req.body.expectedEmployeeId, roleType, inTransaction: true }, (db, linkData) => db.user.update({
+              where: { id: existing.id },
+              data: {
+                ...data,
+                ...linkData,
+                ...sessionChange(current, data, linkData),
+                ...(imageChanged && { avatar: avatarValue }),
+              },
+              include: USER_INCLUDE,
+          }));
+        }),
     });
 
     return res.status(200).json({
@@ -466,30 +429,9 @@ const updateUser = async (req, res, next) => {
 
 const deleteUser = async (req, res, next) => {
   try {
-    const existing = await prisma.user.findFirst({
-      where: {
-        id: req.params.id,
-        companyId: req.user.companyId || null,
-      },
-    });
-
-    if (!existing) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
-    }
-
-    if (existing.id === req.user.id) {
-      return res.status(400).json({
-        success: false,
-        message: "You cannot deactivate your own account",
-      });
-    }
-
-    await prisma.user.update({
-      where: { id: existing.id },
-      data: { status: "INACTIVE" },
+    await userTransaction(prisma, req.user, "users.delete", async (tx, actor) => {
+      const target = await checkedTarget(tx, actor, req.params.id);
+      await deactivateAccount(tx, target);
     });
 
     return res.status(200).json({

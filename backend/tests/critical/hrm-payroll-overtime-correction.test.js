@@ -411,7 +411,7 @@ test("migration, route permissions, API docs and backup include immutable correc
   assert.match(schema, /model PayrollOvertimeCorrection \{/);
   assert.match(schema, /overtimeCorrectionTotal Decimal/);
   const routes = read("src/modules/hrm/hrm.routes.js");
-  assert.match(routes, /router\.post\("\/payroll\/:id\/overtime-corrections", auth, permission\("hrm.payroll.view"\), permission\("hrm.view"\), permission\("hrm.payroll.manage"\), permission\("hrm.attendance.manage"\)/);
+  assert.match(routes, /router\.post\("\/payroll\/:id\/overtime-corrections", auth, permission\("hrm.payroll.view"\), permission\("hrm.attendance.view"\), permission\("hrm.payroll.manage"\), permission\("hrm.attendance.manage"\)/);
   assert.match(routes, /overtime-corrections\/:correctionId\/review/);
   assert.match(routes, /overtime-corrections\/:correctionId\/apply/);
   const docs = require("../../src/docs/api.docs");
