@@ -704,14 +704,15 @@ export default function Attendance() {
 
             <div className="w-full">
                 <AttendanceHeader
-                    attendanceRate={awaitingPage ? 0 : summary.attendanceRate || 0}
+                    attendanceRate={awaitingPage || loadError || !summary.totalEmployees ? null : summary.attendanceRate}
+                    rateBasis={awaitingPage || loadError ? undefined : summary.attendanceRateBasis}
                     date={selectedDate}
                     onDateChange={(value) => {
                         setSelectedDate(value);
                         setPage(1);
                     }}
                 />
-                <EmployeeView summary={awaitingPage ? {} : { ...summary, totalEmployees: summary.totalEmployees ?? employees.length }} />
+                <EmployeeView summary={awaitingPage || loadError ? {} : summary} />
                 <section aria-label="Attendance details current page" className="mb-4 rounded-lg border bg-white p-4 dark:bg-slate-900">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div><h2 className="font-semibold">Attendance details — current page</h2>

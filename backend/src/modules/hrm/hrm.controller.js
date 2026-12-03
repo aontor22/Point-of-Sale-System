@@ -2,7 +2,7 @@ const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
 const { payrollMutation, lockEditablePayroll } = require("./payroll-mutation-guard.service");
 const { publicPayroll } = require("./payroll-overtime-application.service");
-const { attendanceDashboard, dashboardPageSummary, dashboardDateWhere } = require("./attendance-dashboard.service");
+const { attendanceDashboard, dashboardPageSummary, dashboardDateWhere, dashboardStaffSummary } = require("./attendance-dashboard.service");
 const { validateMode, attendanceTransaction, requireEmployee, guardManualTarget, createCalculated, updateCalculated } = require("./attendance-persistence.service");
 const {
   deleteManagedImageAfterRecordDelete,
@@ -513,7 +513,7 @@ const getAttendance = async (req, res, next) => {
       ...(status && status !== "all" && { status: normalizeEnum(status, ATTENDANCE_STATUSES, "PRESENT") }),
     };
 
-    const [attendance, total, totalEmployees, present, absent, late, leave] = await Promise.all([
+    const [attendance, total, staffSummary] = await Promise.all([
       prisma.attendance.findMany({
         where,
         skip: (safePage - 1) * safeLimit,
@@ -522,20 +522,13 @@ const getAttendance = async (req, res, next) => {
         include: { employee: { include: { department: true, position: true } } },
       }),
       prisma.attendance.count({ where }),
-      prisma.employee.count({
-        where: {
-          companyId,
-          ...(employeeId && employeeId !== "all" && { id: employeeId }),
-          ...(search && { fullName: { contains: search, mode: "insensitive" } }),
-        },
-      }),
-      prisma.attendance.count({ where: { ...baseWhere, status: "PRESENT" } }),
-      prisma.attendance.count({ where: { ...baseWhere, status: "ABSENT" } }),
-      prisma.attendance.count({ where: { ...baseWhere, status: "LATE" } }),
-      prisma.attendance.count({ where: { ...baseWhere, status: "ON_LEAVE" } }),
+      dashboardStaffSummary(prisma, {
+        companyId,
+        ...(employeeId && employeeId !== "all" && { id: employeeId }),
+        ...(search && { fullName: { contains: search, mode: "insensitive" } }),
+      }, dateWhere),
     ]);
 
-    const attendanceRate = totalEmployees ? present / totalEmployees : 0;
     const asOf = new Date();
     const mappedAttendance = attendance.map(row => ({ ...normalizeDecimalRow(row), dashboard: attendanceDashboard(row, asOf) }));
 
@@ -548,13 +541,8 @@ const getAttendance = async (req, res, next) => {
         attendance: mappedAttendance,
         items: mappedAttendance,
         summary: {
-          totalEmployees,
+          ...staffSummary,
           totalAttendance: total,
-          present,
-          absent,
-          late,
-          onLeave: leave,
-          attendanceRate,
           selectedDate: startDate || null,
         },
         pagination: getPagination(safePage, safeLimit, total),

@@ -83,4 +83,23 @@ function dashboardPageSummary(rows) {
   }
   return summary;
 }
-module.exports = { attendanceDashboard, dashboardPageSummary, dashboardDateWhere };
+// Count employees, not attendance rows. Status filters and pagination affect the
+// table only. This is recorded attendance coverage, not a scheduled-work rate.
+async function dashboardStaffSummary(db, employeeWhere, dateWhere) {
+  const records = { companyId: employeeWhere.companyId, ...dateWhere };
+  const countStatus = status => db.employee.count({ where: {
+    ...employeeWhere, attendance: { some: { ...records, status } },
+  } });
+  const [totalEmployees, present, absent, late, onLeave, unrecorded] = await Promise.all([
+    db.employee.count({ where: employeeWhere }),
+    countStatus({ in: ["PRESENT", "LATE", "HALF_DAY"] }),
+    countStatus("ABSENT"),
+    countStatus("LATE"),
+    countStatus("ON_LEAVE"),
+    db.employee.count({ where: { ...employeeWhere, attendance: { none: records } } }),
+  ]);
+  return { totalEmployees, present, absent, late, onLeave, unrecorded,
+    attendanceRate: totalEmployees ? present / totalEmployees : 0,
+    attendanceRateBasis: "MATCHED_STAFF_RECORDED_ATTENDANCE" };
+}
+module.exports = { attendanceDashboard, dashboardPageSummary, dashboardDateWhere, dashboardStaffSummary };
