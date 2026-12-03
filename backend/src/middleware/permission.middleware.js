@@ -1,7 +1,8 @@
 const normalizePermission = (permission) => String(permission || "").trim();
 
 const getUserPermissionKeys = (user) => {
-  if (!user?.role?.permissions) return [];
+  if (!user?.role?.permissions || user.role.status === false) return [];
+  if (user.role.companyId != null && user.role.companyId !== user.companyId) return [];
 
   return user.role.permissions
     .map((item) => item?.permission?.key)
@@ -39,6 +40,8 @@ const hasPermission = (user, requiredPermission) => {
   if (!user) return false;
 
   if (user.roleType === "SUPER_ADMIN") return true;
+  // Platform identity is not a delegable permission, even under wildcards.
+  if (permissionKey.startsWith("superadmin.")) return false;
 
   const userPermissions = getUserPermissionKeys(user);
 

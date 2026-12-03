@@ -1,0 +1,26 @@
+[
+  {
+    "module": "hrm",
+    "action": "employees.view",
+    "key": "hrm.employees.view",
+    "description": "View HRM employees"
+  },
+  {
+    "module": "hrm",
+    "action": "employees.create",
+    "key": "hrm.employees.create",
+    "description": "Create HRM employees"
+  },
+  {
+    "module": "hrm",
+    "action": "employees.update",
+    "key": "hrm.employees.update",
+    "description": "Update HRM employees"
+  },
+  {
+    "module": "hrm",
+    "action": "employees.delete",
+    "key": "hrm.employees.delete",
+    "description": "Delete HRM employees"
+  }
+]

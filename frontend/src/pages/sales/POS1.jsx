@@ -31,6 +31,7 @@ export default function POS1() {
     isOnline,
     offlineQueueCount,
     syncingOfflineOrders,
+    canCreateOrders,
     syncPendingOrders,
     search,
     setSearch,
@@ -102,6 +103,7 @@ export default function POS1() {
         isOnline={isOnline}
         offlineQueueCount={offlineQueueCount}
         syncingOfflineOrders={syncingOfflineOrders}
+        canCreateOrders={canCreateOrders}
         syncPendingOrders={syncPendingOrders}
       />
 
@@ -258,6 +260,7 @@ export default function POS1() {
             applyPromotions={applyPromotions}
             clearPromotions={clearPromotions}
             saving={saving}
+            canCreateOrders={canCreateOrders}
             incrementQty={incrementQty}
             decrementQty={decrementQty}
             removeItem={removeItem}

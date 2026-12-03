@@ -128,7 +128,7 @@ test("payroll create and update map observed raw duplicate error without exposin
 test("row lock and new route permissions match the existing finance and API contracts",async()=>{
   const tx=mutationFixture().tx;assert.equal((await lockEditablePayroll(tx,"tenant","payroll","Locked")).id,"payroll");
   const fs=require("node:fs"),p=require("node:path");const read=n=>fs.readFileSync(p.resolve(__dirname,"../../src/modules",n),"utf8");
-  assert.ok(read("hrm/hrm.routes.js").includes('router.get("/payroll/:id/overtime-summary", auth, permission("hrm.payroll.view"), permission("hrm.view"), getPayrollOvertimeSummary)'));
+  assert.ok(read("hrm/hrm.routes.js").includes('router.get("/payroll/:id/overtime-summary", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), getPayrollOvertimeSummary)'));
   assert.match(read("finance/planning.service.js"),/const accruePayroll = .*runSerializable/);assert.match(read("finance/planning.service.js"),/const payPayroll = .*runSerializable/);
   assert.ok(require("../../src/docs/api.docs").paths["/hrm/payroll/{id}"].put.responses["409"]);
   assert.ok(require("../../src/docs/api.docs").paths["/hrm/payroll"].post.responses["409"]);

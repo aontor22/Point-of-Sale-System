@@ -24,19 +24,19 @@ function isEmployeeLinkConflict(error) {
 
 // Only explicit employee-link mutations take the additional transaction path.
 // Ordinary profile, image, role and status changes retain their existing path.
-async function persistEmployeeLink(db, { actor, targetId, employeeId, expectedEmployeeId, roleType }, persist) {
+async function persistEmployeeLink(db, { actor, targetId, employeeId, expectedEmployeeId, roleType, inTransaction = false }, persist) {
   if (employeeId === undefined) return persist(db, {});
   const next = normalizeId(employeeId);
   const expected = expectedEmployeeId === undefined ? undefined : normalizeId(expectedEmployeeId);
   try {
-    return await db.$transaction(async tx => {
+    const run = async tx => {
       const current = targetId ? await tx.user.findFirst({ where: { id: targetId, companyId: actor.companyId || null },
         select: { id: true, employeeId: true, roleType: true, status: true } }) : null;
       if (targetId && !current) fail(404, "User not found.");
       const previous = current?.employeeId || null;
       if (expected !== undefined && previous !== expected) fail(409, "Employee link changed. Refresh users before continuing.");
       if (previous === next) return persist(tx, {});
-      if (!actor.companyId || !hasPermission(actor, "hrm.update") || targetId === actor.id)
+      if (!actor.companyId || !hasPermission(actor, "hrm.employees.update") || targetId === actor.id)
         fail(403, "An authorized company administrator must change the employee link.");
       if (current?.roleType === "SUPER_ADMIN" || roleType === "SUPER_ADMIN") fail(400, "Global administrators cannot be linked for self-attendance.");
       if (next) {
@@ -54,7 +54,8 @@ async function persistEmployeeLink(db, { actor, targetId, employeeId, expectedEm
           fail(409, "This account has attendance credential history. Contact an administrator for a reviewed reassignment.");
       }
       return persist(tx, { employeeId: next, ...(current ? { authVersion: { increment: 1 } } : {}) });
-    }, { isolationLevel: "Serializable" });
+    };
+    return inTransaction ? await run(db) : await db.$transaction(run, { isolationLevel: "Serializable" });
   } catch (error) {
     if (isEmployeeLinkConflict(error)) fail(409, "Employee link conflict. Refresh users and try again.");
     throw error;

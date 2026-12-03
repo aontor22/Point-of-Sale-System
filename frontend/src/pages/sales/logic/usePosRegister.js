@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createPosOrder,
   getPosOptions,
@@ -8,10 +8,14 @@ import {
 import { resolveAssetUrl } from "@/lib/api";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
+import { can } from "@/utils/permissions";
 import { createPrintPreviewWindow, printSaleDocument } from "@/lib/printTemplates";
 import {
   clearPosCartDraft,
   getPosCartDraft,
+  getPosOwner,
+  samePosOwner,
+  hasLegacyPosData,
   getQueuedPosOrderCount,
   isBrowserOnline,
   isNetworkError,
@@ -222,14 +226,21 @@ const pickScannedProduct = (items = [], scanCode) => {
   return items.length === 1 ? items[0] : null;
 };
 
+const canWritePosOrders = () => can("pos.view") && can("pos.create");
+
 export function usePosRegister() {
+  const [owner] = useState(getPosOwner);
+  const ownerIsCurrent = useCallback(() => samePosOwner(owner, getPosOwner()), [owner]);
+  const canWriteForOwner = useCallback(() => ownerIsCurrent() && canWritePosOrders(), [ownerIsCurrent]);
+  const canCreateOrders = canWriteForOwner();
   const { formatMoney } = useCurrency();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [applyingPromotion, setApplyingPromotion] = useState(false);
   const [syncingOfflineOrders, setSyncingOfflineOrders] = useState(false);
+  const offlineSyncInFlight = useRef(false);
   const [isOnline, setIsOnline] = useState(() => isBrowserOnline());
-  const [offlineQueueCount, setOfflineQueueCount] = useState(() => getQueuedPosOrderCount());
+  const [offlineQueueCount, setOfflineQueueCount] = useState(() => getQueuedPosOrderCount(owner));
 
   const [search, setSearch] = useState("");
   const [activeCategoryIndex, setActiveCategoryIndex] = useState(0);
@@ -256,7 +267,7 @@ export function usePosRegister() {
   const [orderType, setOrderType] = useState("SALE");
   const [invoiceCustomFieldValue, setInvoiceCustomFieldValue] = useState("");
 
-  const [cart, setCart] = useState(() => getPosCartDraft());
+  const [cart, setCart] = useState(() => getPosCartDraft(owner));
 
   const activeCategory = categories[activeCategoryIndex];
   const activeCategoryId = activeCategory?.id || "all";
@@ -352,32 +363,48 @@ export function usePosRegister() {
   }, [loadProducts]);
 
   useEffect(() => {
+    if (!ownerIsCurrent()) return;
     if (Object.keys(cart || {}).length === 0) {
-      clearPosCartDraft();
+      clearPosCartDraft(owner);
       return;
     }
 
-    savePosCartDraft(cart);
-  }, [cart]);
+    savePosCartDraft(cart, owner);
+  }, [cart, owner, ownerIsCurrent]);
 
-  const refreshOfflineQueueCount = useCallback(() => {
-    setOfflineQueueCount(getQueuedPosOrderCount());
-    setIsOnline(isBrowserOnline());
+  useEffect(() => {
+    const checkOwner = () => { if (!ownerIsCurrent()) window.location.reload(); };
+    const onStorage = event => { if (event.key === "zensoft_pos_user" || event.key === null) checkOwner(); };
+    window.addEventListener("zensoft:auth-changed", checkOwner);
+    window.addEventListener("storage", onStorage);
+    return () => { window.removeEventListener("zensoft:auth-changed", checkOwner); window.removeEventListener("storage", onStorage); };
+  }, [ownerIsCurrent]);
+
+  useEffect(() => {
+    if (hasLegacyPosData()) appToast.warning("Older offline orders or cart data need owner verification. They are preserved but will not sync automatically.");
   }, []);
 
+  const refreshOfflineQueueCount = useCallback(() => {
+    setOfflineQueueCount(getQueuedPosOrderCount(owner));
+    setIsOnline(isBrowserOnline());
+  }, [owner]);
+
   const syncPendingOrders = useCallback(async () => {
-    if (!isBrowserOnline() || syncingOfflineOrders) {
+    if (!canWriteForOwner() || !isBrowserOnline() || offlineSyncInFlight.current) {
       refreshOfflineQueueCount();
       return;
     }
 
+    offlineSyncInFlight.current = true;
     try {
       setSyncingOfflineOrders(true);
       const result = await syncQueuedPosOrders(createPosOrder, {
+        shouldContinue: canWriteForOwner,
         onSynced: (sale) => {
           appToast.create(`Synced offline order: ${sale?.invoiceNo || "POS order"}`);
         },
-      });
+      }, owner);
+      if (!ownerIsCurrent()) return;
 
       refreshOfflineQueueCount();
 
@@ -391,12 +418,13 @@ export function usePosRegister() {
       }
     } catch (error) {
       console.error("Failed to sync offline POS orders", error);
-      appToast.error(error?.response?.data?.message || "Failed to sync offline POS orders");
+      appToast.error(error?.response?.data?.message || error?.message || "Failed to sync offline POS orders");
     } finally {
+      offlineSyncInFlight.current = false;
       setSyncingOfflineOrders(false);
       refreshOfflineQueueCount();
     }
-  }, [loadOptions, loadProducts, refreshOfflineQueueCount, syncingOfflineOrders]);
+  }, [loadOptions, loadProducts, refreshOfflineQueueCount, owner, ownerIsCurrent, canWriteForOwner]);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -404,20 +432,26 @@ export function usePosRegister() {
       syncPendingOrders();
     };
     const handleOffline = () => setIsOnline(false);
+    // Storage events are sent to other tabs, not the tab that performed the write.
+    const handleQueueStorage = event => {
+      if (event.key === null || event.key.startsWith("zensoft_pos_offline_queue:v2:")) refreshOfflineQueueCount();
+    };
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    window.addEventListener("storage", handleQueueStorage);
     window.addEventListener("zensoft:pos-offline-queue-change", refreshOfflineQueueCount);
 
     refreshOfflineQueueCount();
-    if (isBrowserOnline() && getQueuedPosOrderCount() > 0) syncPendingOrders();
+    if (isBrowserOnline() && getQueuedPosOrderCount(owner) > 0) syncPendingOrders();
 
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("storage", handleQueueStorage);
       window.removeEventListener("zensoft:pos-offline-queue-change", refreshOfflineQueueCount);
     };
-  }, [refreshOfflineQueueCount, syncPendingOrders]);
+  }, [refreshOfflineQueueCount, syncPendingOrders, owner]);
 
   const cartArray = useMemo(() => getCartArray(cart), [cart]);
   const paymentMethods = useMemo(() => {
@@ -566,6 +600,7 @@ export function usePosRegister() {
   };
 
   const handleScanResult = async (scanCode) => {
+    if (!ownerIsCurrent()) return;
     if (!runtimeSettings.mobile.cameraScanner) {
       appToast.warning("Camera scanner is disabled in mobile settings");
       return;
@@ -599,6 +634,7 @@ export function usePosRegister() {
           limit: 20,
         });
 
+        if (!ownerIsCurrent()) return;
         const scannedProducts = (data.products || []).map((item) => mapProduct(item, formatMoney));
         matchedProduct = pickScannedProduct(scannedProducts, code);
 
@@ -610,6 +646,7 @@ export function usePosRegister() {
         return;
       }
 
+      if (!ownerIsCurrent()) return;
       addToCart(matchedProduct);
       appToast.create(`${matchedProduct.name} added to cart by scan`);
     } catch (error) {
@@ -670,6 +707,10 @@ export function usePosRegister() {
   };
 
   const submitOrder = async (status = "COMPLETED", options = {}) => {
+    if (!canWriteForOwner()) {
+      appToast.warning("POS create permission is required to save an order");
+      return null;
+    }
     if (cartArray.length === 0) {
       alert("Please select at least one product.");
       return null;
@@ -713,6 +754,7 @@ export function usePosRegister() {
 
     const payload = {
       clientOrderId: options.clientOrderId || makeClientOrderId(),
+      expectedOwner: owner,
       customerId: customerId === "walk-in" ? null : customerId,
       storeId: storeId && storeId !== "all" ? storeId : null,
       warehouseId: warehouseId && warehouseId !== "all" ? warehouseId : null,
@@ -742,9 +784,19 @@ export function usePosRegister() {
           : undefined,
     };
 
-    const saveOfflineOrder = (reason = "Offline") => {
+    const saveOfflineOrder = async (reason = "Offline") => {
       if (printWindow && !printWindow.closed) printWindow.close();
-      queuePosOrder(payload, reason);
+      if (!canWriteForOwner()) return null;
+      setSaving(true);
+      try {
+        await queuePosOrder(payload, reason, owner, canWriteForOwner);
+      } catch (error) {
+        appToast.error(`Offline order could not be saved. Cart retained. ${error?.message || ""}`);
+        return null;
+      } finally {
+        setSaving(false);
+      }
+      if (!ownerIsCurrent()) return null;
       refreshOfflineQueueCount();
       clearCart();
       appToast.warning("POS order saved offline. It will sync automatically when internet is back.");
@@ -759,6 +811,7 @@ export function usePosRegister() {
       setSaving(true);
 
       const sale = await createPosOrder(payload);
+      if (!ownerIsCurrent()) { if (printWindow && !printWindow.closed) printWindow.close(); return null; }
 
       if (requestedPrintFormat) {
         await printSaleDocument(sale, {
@@ -783,7 +836,7 @@ export function usePosRegister() {
       return sale;
     } catch (error) {
       if (isNetworkError(error)) {
-        return saveOfflineOrder(error?.message || "Network error");
+        return await saveOfflineOrder(error?.message || "Network error");
       }
 
       if (printWindow && !printWindow.closed) {
@@ -800,6 +853,7 @@ export function usePosRegister() {
   return {
     loading,
     saving,
+    canCreateOrders,
     isOnline,
     offlineQueueCount,
     syncingOfflineOrders,

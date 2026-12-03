@@ -1,0 +1,8 @@
+[
+  {
+    "module": "hrm",
+    "action": "attendance.view",
+    "key": "hrm.attendance.view",
+    "description": "View HRM attendance"
+  }
+]

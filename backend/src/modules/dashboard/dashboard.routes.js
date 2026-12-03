@@ -12,7 +12,7 @@ const { permission } = require("../../middleware/permission.middleware");
 const router = express.Router();
 
 router.get("/admin", auth, permission("dashboard.view"), getAdminDashboard);
-router.get("/admin2", auth, permission("dashboard.view"), getAdminDashboard2);
+router.get("/admin2", auth, permission("superadmin.view"), getAdminDashboard2);
 router.post(
   "/admin2/:companyId/reminder",
   auth,

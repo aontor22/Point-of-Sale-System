@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const { PrismaClient } = require("@prisma/client");
 const { Pool } = require("pg");
 const { PrismaPg } = require("@prisma/adapter-pg");
+const { ensurePermissionCatalog } = require("../src/modules/role/permission-catalog");
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -52,6 +53,9 @@ async function main() {
     },
   });
 
+  await ensurePermissionCatalog(prisma);
+
+  // Preserve the original development Admin grants; catalog rows alone are not grants.
   const permissionList = [
     ["dashboard", "view", "dashboard.view"],
     ["users", "view", "users.view"],
@@ -83,17 +87,8 @@ async function main() {
     ["reports", "export", "reports.export"],
   ];
 
-  for (const [module, action, key] of permissionList) {
-    const permission = await prisma.permission.upsert({
-      where: { key },
-      update: {},
-      create: {
-        module,
-        action,
-        key,
-        description: `${action} ${module}`,
-      },
-    });
+  for (const [, , key] of permissionList) {
+    const permission = await prisma.permission.findUniqueOrThrow({ where: { key } });
 
     await prisma.rolePermission.upsert({
       where: {

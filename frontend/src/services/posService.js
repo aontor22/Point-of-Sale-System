@@ -30,13 +30,14 @@ export const previewPosPromotions = async (payload) => {
   return response.data.data.pricing;
 };
 
-export const createPosScanSession = async () => {
-  const response = await api.post("/pos/scan-sessions");
+export const createPosScanSession = async (expectedOwner) => {
+  const response = await api.post("/pos/scan-sessions", { expectedOwner });
   return response.data.data.session;
 };
 
 export const getPosScanSession = async (sessionId) => {
   const response = await api.get(`/pos/scan-sessions/${sessionId}`, {
+    timeout: POS_READ_TIMEOUT_MS,
     params: { _t: Date.now() },
     headers: {
       "Cache-Control": "no-cache",

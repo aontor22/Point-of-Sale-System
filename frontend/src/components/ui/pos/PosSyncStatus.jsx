@@ -7,6 +7,7 @@ export default function PosSyncStatus({
   isOnline = true,
   offlineQueueCount = 0,
   syncingOfflineOrders = false,
+  canCreateOrders = false,
   syncPendingOrders,
   className = "",
 }) {
@@ -42,7 +43,7 @@ export default function PosSyncStatus({
           variant="outline"
           className="h-7 px-2 text-xs"
           onClick={syncPendingOrders}
-          disabled={!isOnline || syncingOfflineOrders}
+          disabled={!canCreateOrders || !isOnline || syncingOfflineOrders}
         >
           <RefreshCcw className={`mr-1 h-3.5 w-3.5 ${syncingOfflineOrders ? "animate-spin" : ""}`} />
           {syncingOfflineOrders ? "Syncing" : "Sync Now"}

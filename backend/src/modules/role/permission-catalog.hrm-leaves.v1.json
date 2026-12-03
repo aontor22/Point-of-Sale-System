@@ -1,0 +1,26 @@
+[
+  {
+    "module": "hrm",
+    "action": "leaves.view",
+    "key": "hrm.leaves.view",
+    "description": "View HRM leaves"
+  },
+  {
+    "module": "hrm",
+    "action": "leaves.create",
+    "key": "hrm.leaves.create",
+    "description": "Create HRM leaves"
+  },
+  {
+    "module": "hrm",
+    "action": "leaves.update",
+    "key": "hrm.leaves.update",
+    "description": "Update HRM leaves"
+  },
+  {
+    "module": "hrm",
+    "action": "leaves.delete",
+    "key": "hrm.leaves.delete",
+    "description": "Delete HRM leaves"
+  }
+]

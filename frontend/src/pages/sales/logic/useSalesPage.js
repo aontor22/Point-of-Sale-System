@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSalesList, returnSale, updateSaleStatus } from "@/services/salesService";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
+import { can } from "@/utils/permissions";
 
 export const SALES_VIEW_FIELDS = [
   { key: "invoiceNo", label: "Invoice No" },
@@ -285,6 +286,7 @@ export function useSalesPage({ endpoint }) {
   };
 
   const handleEditSave = async (updated) => {
+    if (!can("sales.update")) return;
     try {
       if (!selectedItem?.id) return;
       const isNewReturn = updated.status === "RETURNED" && selectedItem.status !== "RETURNED";

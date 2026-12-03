@@ -434,7 +434,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard/admin" element={withPermission("dashboard.view", <Dashboard />)} />
-            <Route path="/dashboard/admin2" element={withPermission("dashboard.view", <Dashboard2 />)} />
+            <Route path="/dashboard/admin2" element={withPermission("superadmin.view", <Dashboard2 />)} />
             <Route path="/dashboard/sales" element={withPermission("dashboard.view", <SaleDashboard />)} />
 
             <Route path="/messages" element={<Messages />} />
@@ -534,14 +534,14 @@ function App() {
             <Route path="/finance/operations" element={withPermission("finance.view", <FinanceOperations />)} />
             <Route path="/finance/accounting" element={withPermission("finance.view", <AccountingSetup />)} />
 
-            <Route path="/hrm/employees" element={withPermission("hrm.view", <Employee />)} />
-            <Route path="/hrm/attendance" element={withPermission("hrm.attendance.manage", <Attendance />)} />
-            <Route path="/hrm/employees/add" element={withPermission("hrm.create", <AddEmployee />)} />
-            <Route path="/hrm/departments" element={withPermission("hrm.view", <Departments />)} />
-            <Route path="/hrm/designation" element={withPermission("hrm.view", <Designation />)} />
-            <Route path="/hrm/shifts" element={withPermission("hrm.view", <Shifts />)} />
-            <Route path="/hrm/leaves" element={withPermission("hrm.view", <Leaves />)} />
-            <Route path="/hrm/holidays" element={withPermission("hrm.view", <Holidays />)} />
+            <Route path="/hrm/employees" element={withPermission("hrm.employees.view", <Employee />)} />
+            <Route path="/hrm/attendance" element={withPermission("hrm.attendance.view", <Attendance />)} />
+            <Route path="/hrm/employees/add" element={withPermission("hrm.employees.create", <AddEmployee />)} />
+            <Route path="/hrm/departments" element={withPermission("hrm.departments.view", <Departments />)} />
+            <Route path="/hrm/designation" element={withPermission("hrm.designations.view", <Designation />)} />
+            <Route path="/hrm/shifts" element={withPermission("hrm.shifts.view", <Shifts />)} />
+            <Route path="/hrm/leaves" element={withPermission("hrm.leaves.view", <Leaves />)} />
+            <Route path="/hrm/holidays" element={withPermission("hrm.holidays.view", <Holidays />)} />
             <Route path="/hrm/payroll" element={withPermission("hrm.payroll.view", <Payroll />)} />
 
             <Route path="/user/users" element={withPermission("users.view", <Users />)} />
@@ -575,9 +575,9 @@ function App() {
             <Route path="/sales/invoice" element={withPermission("sales.view", <Invoice />)} />
             <Route path="/sales/sales-return" element={withPermission("sales.view", <SalesReturn />)} />
             <Route path="/sales/quotation" element={withPermission("sales.view", <Quotation />)} />
-            <Route path="/sales/pos/split-hold-bill" element={withPermission("pos.view", <SplitHoldBill />)} />
-            <Route path="/sales/pos/return-exchange" element={withPermission("pos.view", <ReturnExchange />)} />
-            <Route path="/sales/pos/multi-payment-support" element={withPermission("pos.view", <MultiPaymentSupport />)} />
+            <Route path="/sales/pos/split-hold-bill" element={withPermission("sales.view", <SplitHoldBill />)} />
+            <Route path="/sales/pos/return-exchange" element={withPermission("sales.view", <ReturnExchange />)} />
+            <Route path="/sales/pos/multi-payment-support" element={withPermission("sales.view", <MultiPaymentSupport />)} />
             <Route path="/sales/pos/pos-1" element={withPermission("pos.view", <POS1 />)} />
             <Route path="/sales/pos/pos-2" element={withPermission("pos.view", <POS2 />)} />
             <Route path="/sales/pos/pos-3" element={withPermission("pos.view", <POS3 />)} />

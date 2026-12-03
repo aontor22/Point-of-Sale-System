@@ -59,6 +59,7 @@ export default function PosOrderSidebar({
   applyPromotions,
   clearPromotions,
   saving = false,
+  canCreateOrders = false,
   incrementQty,
   decrementQty,
   removeItem,
@@ -317,7 +318,7 @@ export default function PosOrderSidebar({
           <Button
             type="button"
             variant="outline"
-            disabled={saving || cartArray.length === 0}
+            disabled={!canCreateOrders || saving || cartArray.length === 0}
             onClick={() => submitOrder("HOLD")}
           >
             Hold
@@ -328,7 +329,7 @@ export default function PosOrderSidebar({
           type="button"
           variant="outline"
           className={posSettings.allowHoldBill ? "" : "col-span-2"}
-          disabled={saving || cartArray.length === 0}
+          disabled={!canCreateOrders || saving || cartArray.length === 0}
           onClick={() => submitOrder("DRAFT")}
         >
           Draft
@@ -337,7 +338,7 @@ export default function PosOrderSidebar({
         <Button
           type="button"
           className="col-span-2 bg-orange-600 text-white hover:bg-teal-600"
-          disabled={saving || cartArray.length === 0}
+          disabled={!canCreateOrders || saving || cartArray.length === 0}
           onClick={() => submitOrder("COMPLETED")}
         >
           <WalletCards className="mr-2 h-4 w-4" />
@@ -349,7 +350,7 @@ export default function PosOrderSidebar({
             type="button"
             variant="outline"
             className="col-span-2"
-            disabled={saving || cartArray.length === 0}
+            disabled={!canCreateOrders || saving || cartArray.length === 0}
             onClick={() => submitOrder("COMPLETED", { printFormat: "receipt" })}
           >
             <Printer className="mr-2 h-4 w-4" />

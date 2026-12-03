@@ -80,5 +80,5 @@ test("portal is lazy and protected, and retains existing admin route", () => {
   const app = readFileSync(new URL("../../frontend/src/App.jsx",import.meta.url),"utf8");
   assert.match(app,/const MyAttendance = lazyPage/);
   assert.ok(app.indexOf('<Route element={<ProtectedRoute />}>') < app.indexOf('path="/hrm/my-attendance"'));
-  assert.match(app,/path="\/hrm\/attendance" element=\{withPermission\("hrm.attendance.manage", <Attendance/);
+  assert.match(app,/path="\/hrm\/attendance" element=\{withPermission\("hrm.attendance.view", <Attendance/);
 });

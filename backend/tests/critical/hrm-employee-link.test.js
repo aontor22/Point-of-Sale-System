@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {persistEmployeeLink} = require('../../src/modules/user/employee-link.service');
-const actor = { id:'admin',companyId:'c1',roleType:'ADMIN',role:{permissions:[{permission:{key:'hrm.update'}}]} };
+const actor = { id:'admin',companyId:'c1',roleType:'ADMIN',role:{permissions:[{permission:{key:'hrm.employees.update'}}]} };
 function fixture({previous=null,occupied=false,employee=true,credentialCount=0,challengeCount=0,roleType='CASHIER',conflict=false,missing=false}={}) {
   const calls=[]; const tx={user:{findFirst:async ({where})=>{
     calls.push(['user',where]);return where.employeeId ? (occupied?{id:'other'}:null) : missing?null:{id:'user',employeeId:previous,roleType,status:'ACTIVE'};

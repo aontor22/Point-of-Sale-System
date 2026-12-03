@@ -1,0 +1,626 @@
+[
+  {
+    "module": "auditLogs",
+    "action": "delete",
+    "key": "auditLogs.delete",
+    "description": "Delete audit logs"
+  },
+  {
+    "module": "auditLogs",
+    "action": "export",
+    "key": "auditLogs.export",
+    "description": "Export audit logs"
+  },
+  {
+    "module": "auditLogs",
+    "action": "view",
+    "key": "auditLogs.view",
+    "description": "View audit logs"
+  },
+  {
+    "module": "billers",
+    "action": "create",
+    "key": "billers.create",
+    "description": "Create billers"
+  },
+  {
+    "module": "billers",
+    "action": "delete",
+    "key": "billers.delete",
+    "description": "Delete billers"
+  },
+  {
+    "module": "billers",
+    "action": "update",
+    "key": "billers.update",
+    "description": "Update billers"
+  },
+  {
+    "module": "billers",
+    "action": "view",
+    "key": "billers.view",
+    "description": "View billers"
+  },
+  {
+    "module": "brands",
+    "action": "create",
+    "key": "brands.create",
+    "description": "Create brands"
+  },
+  {
+    "module": "brands",
+    "action": "delete",
+    "key": "brands.delete",
+    "description": "Delete brands"
+  },
+  {
+    "module": "brands",
+    "action": "update",
+    "key": "brands.update",
+    "description": "Update brands"
+  },
+  {
+    "module": "brands",
+    "action": "view",
+    "key": "brands.view",
+    "description": "View brands"
+  },
+  {
+    "module": "categories",
+    "action": "create",
+    "key": "categories.create",
+    "description": "Create categories"
+  },
+  {
+    "module": "categories",
+    "action": "delete",
+    "key": "categories.delete",
+    "description": "Delete categories"
+  },
+  {
+    "module": "categories",
+    "action": "update",
+    "key": "categories.update",
+    "description": "Update categories"
+  },
+  {
+    "module": "categories",
+    "action": "view",
+    "key": "categories.view",
+    "description": "View categories"
+  },
+  {
+    "module": "customers",
+    "action": "create",
+    "key": "customers.create",
+    "description": "Create customers"
+  },
+  {
+    "module": "customers",
+    "action": "delete",
+    "key": "customers.delete",
+    "description": "Delete customers"
+  },
+  {
+    "module": "customers",
+    "action": "update",
+    "key": "customers.update",
+    "description": "Update customers"
+  },
+  {
+    "module": "customers",
+    "action": "view",
+    "key": "customers.view",
+    "description": "View customers"
+  },
+  {
+    "module": "dashboard",
+    "action": "view",
+    "key": "dashboard.view",
+    "description": "View dashboards"
+  },
+  {
+    "module": "finance",
+    "action": "bank.manage",
+    "key": "finance.bank.manage",
+    "description": "Manage bank accounts"
+  },
+  {
+    "module": "finance",
+    "action": "create",
+    "key": "finance.create",
+    "description": "Create finance records"
+  },
+  {
+    "module": "finance",
+    "action": "delete",
+    "key": "finance.delete",
+    "description": "Delete finance records"
+  },
+  {
+    "module": "finance",
+    "action": "transfer.manage",
+    "key": "finance.transfer.manage",
+    "description": "Manage money transfers"
+  },
+  {
+    "module": "finance",
+    "action": "update",
+    "key": "finance.update",
+    "description": "Update finance records"
+  },
+  {
+    "module": "finance",
+    "action": "view",
+    "key": "finance.view",
+    "description": "View finance module"
+  },
+  {
+    "module": "hrm",
+    "action": "attendance.manage",
+    "key": "hrm.attendance.manage",
+    "description": "Manage attendance"
+  },
+  {
+    "module": "hrm",
+    "action": "create",
+    "key": "hrm.create",
+    "description": "Create HRM records"
+  },
+  {
+    "module": "hrm",
+    "action": "delete",
+    "key": "hrm.delete",
+    "description": "Delete HRM records"
+  },
+  {
+    "module": "hrm",
+    "action": "payroll.manage",
+    "key": "hrm.payroll.manage",
+    "description": "Manage payroll"
+  },
+  {
+    "module": "hrm",
+    "action": "payroll.view",
+    "key": "hrm.payroll.view",
+    "description": "View payroll"
+  },
+  {
+    "module": "hrm",
+    "action": "update",
+    "key": "hrm.update",
+    "description": "Update HRM records"
+  },
+  {
+    "module": "hrm",
+    "action": "view",
+    "key": "hrm.view",
+    "description": "View HRM module"
+  },
+  {
+    "module": "manufacturing",
+    "action": "bom.manage",
+    "key": "manufacturing.bom.manage",
+    "description": "Create and manage bill of material revisions"
+  },
+  {
+    "module": "manufacturing",
+    "action": "complete",
+    "key": "manufacturing.complete",
+    "description": "Complete manufacturing orders and post inventory"
+  },
+  {
+    "module": "manufacturing",
+    "action": "order.manage",
+    "key": "manufacturing.order.manage",
+    "description": "Create, release and cancel manufacturing orders"
+  },
+  {
+    "module": "manufacturing",
+    "action": "reverse",
+    "key": "manufacturing.reverse",
+    "description": "Reverse the latest unchanged manufacturing production run"
+  },
+  {
+    "module": "manufacturing",
+    "action": "view",
+    "key": "manufacturing.view",
+    "description": "View bills of material and manufacturing orders"
+  },
+  {
+    "module": "pos",
+    "action": "create",
+    "key": "pos.create",
+    "description": "Create POS orders"
+  },
+  {
+    "module": "pos",
+    "action": "view",
+    "key": "pos.view",
+    "description": "View POS"
+  },
+  {
+    "module": "products",
+    "action": "create",
+    "key": "products.create",
+    "description": "Create products"
+  },
+  {
+    "module": "products",
+    "action": "delete",
+    "key": "products.delete",
+    "description": "Delete products"
+  },
+  {
+    "module": "products",
+    "action": "update",
+    "key": "products.update",
+    "description": "Update products"
+  },
+  {
+    "module": "products",
+    "action": "view",
+    "key": "products.view",
+    "description": "View products"
+  },
+  {
+    "module": "promo",
+    "action": "create",
+    "key": "promo.create",
+    "description": "Create promo records"
+  },
+  {
+    "module": "promo",
+    "action": "delete",
+    "key": "promo.delete",
+    "description": "Delete promo records"
+  },
+  {
+    "module": "promo",
+    "action": "update",
+    "key": "promo.update",
+    "description": "Update promo records"
+  },
+  {
+    "module": "promo",
+    "action": "view",
+    "key": "promo.view",
+    "description": "View promo module"
+  },
+  {
+    "module": "purchases",
+    "action": "create",
+    "key": "purchases.create",
+    "description": "Create purchases"
+  },
+  {
+    "module": "purchases",
+    "action": "delete",
+    "key": "purchases.delete",
+    "description": "Delete purchases"
+  },
+  {
+    "module": "purchases",
+    "action": "landed-cost.manage",
+    "key": "purchases.landed-cost.manage",
+    "description": "Create and edit draft landed costs"
+  },
+  {
+    "module": "purchases",
+    "action": "landed-cost.post",
+    "key": "purchases.landed-cost.post",
+    "description": "Post landed costs to inventory and accounting"
+  },
+  {
+    "module": "purchases",
+    "action": "landed-cost.view",
+    "key": "purchases.landed-cost.view",
+    "description": "View landed cost allocations"
+  },
+  {
+    "module": "purchases",
+    "action": "update",
+    "key": "purchases.update",
+    "description": "Update purchases"
+  },
+  {
+    "module": "purchases",
+    "action": "view",
+    "key": "purchases.view",
+    "description": "View purchases"
+  },
+  {
+    "module": "reports",
+    "action": "export",
+    "key": "reports.export",
+    "description": "Export reports"
+  },
+  {
+    "module": "reports",
+    "action": "view",
+    "key": "reports.view",
+    "description": "View reports"
+  },
+  {
+    "module": "roles",
+    "action": "manage",
+    "key": "roles.manage",
+    "description": "Manage roles and permissions"
+  },
+  {
+    "module": "roles",
+    "action": "view",
+    "key": "roles.view",
+    "description": "View roles and permissions"
+  },
+  {
+    "module": "sales",
+    "action": "create",
+    "key": "sales.create",
+    "description": "Create sales"
+  },
+  {
+    "module": "sales",
+    "action": "delete",
+    "key": "sales.delete",
+    "description": "Delete sales"
+  },
+  {
+    "module": "sales",
+    "action": "update",
+    "key": "sales.update",
+    "description": "Update sales"
+  },
+  {
+    "module": "sales",
+    "action": "view",
+    "key": "sales.view",
+    "description": "View sales"
+  },
+  {
+    "module": "settings",
+    "action": "update",
+    "key": "settings.update",
+    "description": "Update settings"
+  },
+  {
+    "module": "settings",
+    "action": "view",
+    "key": "settings.view",
+    "description": "View settings"
+  },
+  {
+    "module": "stock",
+    "action": "adjust",
+    "key": "stock.adjust",
+    "description": "Adjust stock"
+  },
+  {
+    "module": "stock",
+    "action": "count.approve",
+    "key": "stock.count.approve",
+    "description": "Approve or return physical stock counts"
+  },
+  {
+    "module": "stock",
+    "action": "count.manage",
+    "key": "stock.count.manage",
+    "description": "Create and enter physical stock counts"
+  },
+  {
+    "module": "stock",
+    "action": "count.post",
+    "key": "stock.count.post",
+    "description": "Post approved physical stock count variances"
+  },
+  {
+    "module": "stock",
+    "action": "count.view",
+    "key": "stock.count.view",
+    "description": "View physical stock counts"
+  },
+  {
+    "module": "stock",
+    "action": "delete",
+    "key": "stock.delete",
+    "description": "Delete stock records"
+  },
+  {
+    "module": "stock",
+    "action": "transfer",
+    "key": "stock.transfer",
+    "description": "Transfer stock"
+  },
+  {
+    "module": "stock",
+    "action": "update",
+    "key": "stock.update",
+    "description": "Update stock"
+  },
+  {
+    "module": "stock",
+    "action": "view",
+    "key": "stock.view",
+    "description": "View stock"
+  },
+  {
+    "module": "stores",
+    "action": "create",
+    "key": "stores.create",
+    "description": "Create stores"
+  },
+  {
+    "module": "stores",
+    "action": "delete",
+    "key": "stores.delete",
+    "description": "Delete stores"
+  },
+  {
+    "module": "stores",
+    "action": "update",
+    "key": "stores.update",
+    "description": "Update stores"
+  },
+  {
+    "module": "stores",
+    "action": "view",
+    "key": "stores.view",
+    "description": "View stores"
+  },
+  {
+    "module": "subCategories",
+    "action": "create",
+    "key": "subCategories.create",
+    "description": "Create sub categories"
+  },
+  {
+    "module": "subCategories",
+    "action": "delete",
+    "key": "subCategories.delete",
+    "description": "Delete sub categories"
+  },
+  {
+    "module": "subCategories",
+    "action": "update",
+    "key": "subCategories.update",
+    "description": "Update sub categories"
+  },
+  {
+    "module": "subCategories",
+    "action": "view",
+    "key": "subCategories.view",
+    "description": "View sub categories"
+  },
+  {
+    "module": "superadmin",
+    "action": "manage",
+    "key": "superadmin.manage",
+    "description": "Manage super admin area"
+  },
+  {
+    "module": "superadmin",
+    "action": "view",
+    "key": "superadmin.view",
+    "description": "View super admin area"
+  },
+  {
+    "module": "suppliers",
+    "action": "create",
+    "key": "suppliers.create",
+    "description": "Create suppliers"
+  },
+  {
+    "module": "suppliers",
+    "action": "delete",
+    "key": "suppliers.delete",
+    "description": "Delete suppliers"
+  },
+  {
+    "module": "suppliers",
+    "action": "update",
+    "key": "suppliers.update",
+    "description": "Update suppliers"
+  },
+  {
+    "module": "suppliers",
+    "action": "view",
+    "key": "suppliers.view",
+    "description": "View suppliers"
+  },
+  {
+    "module": "units",
+    "action": "create",
+    "key": "units.create",
+    "description": "Create units"
+  },
+  {
+    "module": "units",
+    "action": "delete",
+    "key": "units.delete",
+    "description": "Delete units"
+  },
+  {
+    "module": "units",
+    "action": "update",
+    "key": "units.update",
+    "description": "Update units"
+  },
+  {
+    "module": "units",
+    "action": "view",
+    "key": "units.view",
+    "description": "View units"
+  },
+  {
+    "module": "users",
+    "action": "create",
+    "key": "users.create",
+    "description": "Create users"
+  },
+  {
+    "module": "users",
+    "action": "delete",
+    "key": "users.delete",
+    "description": "Deactivate users"
+  },
+  {
+    "module": "users",
+    "action": "update",
+    "key": "users.update",
+    "description": "Update users"
+  },
+  {
+    "module": "users",
+    "action": "view",
+    "key": "users.view",
+    "description": "View users"
+  },
+  {
+    "module": "warehouses",
+    "action": "create",
+    "key": "warehouses.create",
+    "description": "Create warehouses"
+  },
+  {
+    "module": "warehouses",
+    "action": "delete",
+    "key": "warehouses.delete",
+    "description": "Delete warehouses"
+  },
+  {
+    "module": "warehouses",
+    "action": "update",
+    "key": "warehouses.update",
+    "description": "Update warehouses"
+  },
+  {
+    "module": "warehouses",
+    "action": "view",
+    "key": "warehouses.view",
+    "description": "View warehouses"
+  },
+  {
+    "module": "warranties",
+    "action": "create",
+    "key": "warranties.create",
+    "description": "Create warranties"
+  },
+  {
+    "module": "warranties",
+    "action": "delete",
+    "key": "warranties.delete",
+    "description": "Delete warranties"
+  },
+  {
+    "module": "warranties",
+    "action": "update",
+    "key": "warranties.update",
+    "description": "Update warranties"
+  },
+  {
+    "module": "warranties",
+    "action": "view",
+    "key": "warranties.view",
+    "description": "View warranties"
+  }
+]

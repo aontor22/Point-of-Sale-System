@@ -13,7 +13,8 @@ import ButtonComponent from "../ui/ChangeButton";
 import ProductHeader from "@/components/ui/ProductHeader";
 import Footer from "../ui/Footer";
 import { Button } from "@/components/ui/button";
-import { createEmployee, getHrmOptions } from "@/services/hrmService";
+import { createEmployee, getEmployeeOptions } from "@/services/hrmService";
+import { hasPermission } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 
 const defaultForm = {
@@ -55,11 +56,14 @@ export default function AddEmployeeForm() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleCancel = () => navigate("/hrm/employees");
+  const handleCancel = () => {
+    if (hasPermission("hrm.employees.view")) navigate("/hrm/employees");
+    else setForm({ ...defaultForm });
+  };
 
   const loadOptions = async () => {
     try {
-      const data = await getHrmOptions();
+      const data = await getEmployeeOptions();
       setDepartments(data.departments || []);
       setPositions(data.positions || []);
       setShifts((data.shifts || []).filter((shift) => shift.status === true && Number.isInteger(shift.lateGraceMinutes)));
@@ -74,6 +78,7 @@ export default function AddEmployeeForm() {
 
   const handleSubmit = async (event) => {
     event?.preventDefault?.();
+    if (!hasPermission("hrm.employees.create")) return;
 
     if (!form.fullName.trim()) {
       appToast?.error?.("Full name is required");
@@ -115,7 +120,8 @@ export default function AddEmployeeForm() {
 
       await createEmployee(payload);
       appToast?.success?.("Employee created successfully");
-      navigate("/hrm/employees");
+      if (hasPermission("hrm.employees.view")) navigate("/hrm/employees");
+      else setForm({ ...defaultForm });
     } catch (error) {
       console.error("Failed to create employee", error);
       appToast?.error?.(error?.response?.data?.message || "Failed to create employee");

@@ -1,5 +1,5 @@
 // Review UI consumes server-validated records; never infer payable amounts.
-export const REVIEW_READ = ["hrm.view", "hrm.payroll.view"];
+export const REVIEW_READ = ["hrm.attendance.view", "hrm.payroll.view"];
 export const REVIEW_WRITE = [...REVIEW_READ, "hrm.attendance.manage", "hrm.payroll.manage"];
 const integer = v => Number.isSafeInteger(v) && v >= 0;
 const id = v => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v);

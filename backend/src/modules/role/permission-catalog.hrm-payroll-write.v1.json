@@ -1,0 +1,20 @@
+[
+  {
+    "module": "hrm",
+    "action": "payroll.create",
+    "key": "hrm.payroll.create",
+    "description": "Create HRM payroll"
+  },
+  {
+    "module": "hrm",
+    "action": "payroll.update",
+    "key": "hrm.payroll.update",
+    "description": "Update HRM payroll"
+  },
+  {
+    "module": "hrm",
+    "action": "payroll.delete",
+    "key": "hrm.payroll.delete",
+    "description": "Delete HRM payroll"
+  }
+]
