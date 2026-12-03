@@ -2936,6 +2936,7 @@ model PosScanSession {
   token             String
   companyId         String?
   createdById       String?
+  creatorAuthVersion Int?
   scanCount         Int       @default(0)
   lastScanId        String?
   lastScanCode      String?

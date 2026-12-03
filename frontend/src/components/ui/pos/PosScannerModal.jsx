@@ -3,6 +3,7 @@ import { Barcode, Camera, CheckCircle2, Keyboard, Loader2, Minimize2, MonitorSma
 import { QRCodeCanvas } from "qrcode.react";
 
 import { Button } from "@/components/ui/button";
+import { getPosOwner, samePosOwner } from "@/lib/offlinePosQueue";
 import { Input } from "@/components/ui/input";
 import {
   createPosScanSession,
@@ -193,6 +194,16 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
 
     let cancelled = false;
     let pollTimer = null;
+    let terminal = false;
+    const owner = getPosOwner();
+    const ownerIsCurrent = () => samePosOwner(owner, getPosOwner());
+    const stopPairing = (message) => {
+      terminal = true;
+      if (pollTimer) window.clearTimeout(pollTimer);
+      remoteSessionRef.current = null;
+      setRemoteSession(null);
+      setRemoteError(message);
+    };
 
     const startPhoneSession = async () => {
       setRemoteLoading(true);
@@ -203,8 +214,16 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
       lastRemoteScanCountRef.current = 0;
 
       try {
-        const session = await createPosScanSession();
+        if (!ownerIsCurrent()) {
+          stopPairing("POS account changed. Reopen scanner.");
+          return;
+        }
+        const session = await createPosScanSession(owner);
         if (cancelled) return;
+        if (!ownerIsCurrent()) {
+          stopPairing("POS account changed. Reopen scanner.");
+          return;
+        }
 
         const sessionWithUrl = {
           ...session,
@@ -215,9 +234,18 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
         setRemoteSession(sessionWithUrl);
 
         const pollRemoteSession = async () => {
+          if (cancelled || terminal) return;
+          if (!ownerIsCurrent()) {
+            stopPairing("POS account changed. Reopen scanner.");
+            return;
+          }
           try {
             const latestSession = await getPosScanSession(session.id);
-            if (cancelled) return;
+            if (cancelled || terminal) return;
+            if (!ownerIsCurrent()) {
+              stopPairing("POS account changed. Reopen scanner.");
+              return;
+            }
 
             const latestCount = Number(latestSession.scanCount || 0);
             setRemoteScanCount(latestCount);
@@ -236,14 +264,18 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
             setRemoteError("");
           } catch (error) {
             if (cancelled) return;
-            setRemoteError(
-              error?.response?.data?.message || "Phone scanner session expired. Reopen scanner."
-            );
+            const message = error?.response?.data?.message || "Phone scanner session expired. Reopen scanner.";
+            if ([401, 402, 403, 404, 409].includes(error?.response?.status) || !ownerIsCurrent()) {
+              stopPairing(message);
+              return;
+            }
+            setRemoteError(message);
+          } finally {
+            if (!cancelled && !terminal) pollTimer = window.setTimeout(pollRemoteSession, 700);
           }
         };
 
         await pollRemoteSession();
-        if (!cancelled) pollTimer = window.setInterval(pollRemoteSession, 700);
       } catch (error) {
         console.error("Failed to create phone scanner session", error);
         if (!cancelled) {
@@ -260,7 +292,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
 
     return () => {
       cancelled = true;
-      if (pollTimer) window.clearInterval(pollTimer);
+      if (pollTimer) window.clearTimeout(pollTimer);
       closeRemoteSession();
     };
   }, [closeRemoteSession, mode, open]);
