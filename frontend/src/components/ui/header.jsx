@@ -40,7 +40,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { formatAppDateTime } from "@/utils/dateTime";
 import { sidebarData } from "@/data/SidebarData";
-import { filterSidebarSections, canAccessSubscriptionPath, isSuperAdmin } from "@/utils/permissions";
+import { filterSidebarSections, canAccessMyAttendance } from "@/utils/permissions";
 
 const getInitials = (name = "") => {
     const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
@@ -635,7 +635,7 @@ const Header = ({ onToggleSidebar }) => {
                             <DropdownMenuItem forceVisible onClick={() => navigate("/profile")}>
                                 <UserRound className="w-4 h-4" /> {t("Profile")}
                             </DropdownMenuItem>
-                            {currentUser?.employeeId && !isSuperAdmin(currentUser) && canAccessSubscriptionPath("/hrm/my-attendance", currentUser) && (
+                            {canAccessMyAttendance(currentUser) && (
                                 <DropdownMenuItem forceVisible onClick={() => navigate("/hrm/my-attendance")}>
                                     <Fingerprint className="w-4 h-4" /> {t("My Attendance")}
                                 </DropdownMenuItem>

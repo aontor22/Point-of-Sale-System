@@ -542,6 +542,11 @@ const apiDocs = {
           "password"
         ],
         "properties": {
+          "employeeId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Explicit same-company active employee link; changes require hrm.update in addition to the user route permission. An existing credential history requires reviewed reassignment."
+          },
           "fullName": {
             "type": "string",
             "example": "Role Test User"
@@ -3028,6 +3033,16 @@ const apiDocs = {
       "UpdateUserPayload": {
         "type": "object",
         "properties": {
+          "employeeId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Explicit same-company active employee link; changes require hrm.update in addition to the user route permission. An existing credential history requires reviewed reassignment."
+          },
+          "expectedEmployeeId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Optional expected current link (null for unlinked); a mismatch returns 409."
+          },
           "fullName": {
             "type": "string",
             "example": "Updated User"

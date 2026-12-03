@@ -362,11 +362,16 @@ export const getPermissionForPath = (path = "") => {
   return matchedPath ? ROUTE_PERMISSION_BY_PATH[matchedPath] : null;
 };
 
+export const canAccessMyAttendance = (user = getStoredUser()) => Boolean(
+  user?.companyId && user?.employeeId && !isSuperAdmin(user) && canAccessSubscriptionPath("/hrm/my-attendance", user)
+);
+
 export const canAccessPath = (path, user = getStoredUser()) => {
   const currentPath = normalizePath(path);
 
   if (!currentPath) return true;
   if (currentPath === "/logout") return true;
+  if (currentPath === "/hrm/my-attendance") return canAccessMyAttendance(user);
 
   const requiredPermission = getPermissionForPath(currentPath);
 
