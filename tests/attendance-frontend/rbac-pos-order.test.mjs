@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { makePosLockManager, makePosLocalStorage } from './pos-lock-fixture.mjs';
 import { createRequire } from 'node:module';
 import { hasPermission } from '../../frontend/src/utils/permissions.js';
 import { isNetworkError, queuePosOrder, getQueuedPosOrders, syncQueuedPosOrders } from '../../frontend/src/lib/offlinePosQueue.js';
@@ -21,7 +22,7 @@ test('all three registers wire order permission into checkout and sync UI; handl
  assert.match(hook,/const submitOrder = async[^\n]*\n    if \(!canWriteForOwner\(\)\)/);
  assert.match(hook,/const syncPendingOrders = useCallback\(async \(\) => \{\n    if \(!canWriteForOwner\(\)/);
  assert.ok(hook.includes('shouldContinue: canWriteForOwner'));
- assert.match(hook,/if \(!canWriteForOwner\(\)\) return null;\n      try \{ queuePosOrder/);
+ assert.match(hook,/if \(!canWriteForOwner\(\)\) return null;[\s\S]*?await queuePosOrder\(payload, reason, owner, canWriteForOwner\)/);
  for(const n of [1,2,3]) assert.equal(read('frontend/src/pages/sales/POS'+n+'.jsx').split('canCreateOrders={canCreateOrders}').length,3);
  for(const component of ['PosOrderSidebar','Pos2CheckoutPanel']){const text=read('frontend/src/components/ui/pos/'+component+'.jsx');assert.doesNotMatch(text,/disabled=\{saving \|\| cartArray.length === 0\}/);assert.ok(text.includes('disabled={!canCreateOrders || saving || cartArray.length === 0}'));}
  const split=read('frontend/src/components/ui/pos/Pos2CheckoutPanel.jsx');assert.ok(split.includes('if (!canCreateOrders || !canSubmitSplit) return;'));assert.ok(split.includes('open={canCreateOrders && splitOpen}'));
@@ -33,9 +34,9 @@ test('server authorization errors are never treated as offline orders',()=>{
 });
 test('queue stops before any mutation or submission when permission is absent or changes',async()=>{
  const storage=new Map([["zensoft_pos_user",JSON.stringify({id:"u",companyId:"c"})]]);const before=globalThis.window;
- globalThis.window={localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},dispatchEvent:()=>{}};
+ globalThis.window={navigator:{locks:makePosLockManager()},localStorage:makePosLocalStorage(storage),dispatchEvent:()=>{}};
  try{
-  queuePosOrder({clientOrderId:'first'});queuePosOrder({clientOrderId:'second'});
+  await queuePosOrder({clientOrderId:'first'},'Offline',undefined,()=>true);await queuePosOrder({clientOrderId:'second'},'Offline',undefined,()=>true);
   const original=structuredClone(getQueuedPosOrders());let calls=0;
   await syncQueuedPosOrders(async()=>{calls++;},{shouldContinue:()=>false});assert.equal(calls,0);assert.deepEqual(getQueuedPosOrders(),original);
   let allowed=true;await syncQueuedPosOrders(async()=>{calls++;allowed=false;return {id:'sale'};},{shouldContinue:()=>allowed});

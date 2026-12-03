@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createPosOrder,
   getPosOptions,
@@ -238,6 +238,7 @@ export function usePosRegister() {
   const [saving, setSaving] = useState(false);
   const [applyingPromotion, setApplyingPromotion] = useState(false);
   const [syncingOfflineOrders, setSyncingOfflineOrders] = useState(false);
+  const offlineSyncInFlight = useRef(false);
   const [isOnline, setIsOnline] = useState(() => isBrowserOnline());
   const [offlineQueueCount, setOfflineQueueCount] = useState(() => getQueuedPosOrderCount(owner));
 
@@ -389,11 +390,12 @@ export function usePosRegister() {
   }, [owner]);
 
   const syncPendingOrders = useCallback(async () => {
-    if (!canWriteForOwner() || !isBrowserOnline() || syncingOfflineOrders) {
+    if (!canWriteForOwner() || !isBrowserOnline() || offlineSyncInFlight.current) {
       refreshOfflineQueueCount();
       return;
     }
 
+    offlineSyncInFlight.current = true;
     try {
       setSyncingOfflineOrders(true);
       const result = await syncQueuedPosOrders(createPosOrder, {
@@ -416,12 +418,13 @@ export function usePosRegister() {
       }
     } catch (error) {
       console.error("Failed to sync offline POS orders", error);
-      appToast.error(error?.response?.data?.message || "Failed to sync offline POS orders");
+      appToast.error(error?.response?.data?.message || error?.message || "Failed to sync offline POS orders");
     } finally {
+      offlineSyncInFlight.current = false;
       setSyncingOfflineOrders(false);
       refreshOfflineQueueCount();
     }
-  }, [loadOptions, loadProducts, refreshOfflineQueueCount, syncingOfflineOrders, owner, ownerIsCurrent, canWriteForOwner]);
+  }, [loadOptions, loadProducts, refreshOfflineQueueCount, owner, ownerIsCurrent, canWriteForOwner]);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -429,9 +432,14 @@ export function usePosRegister() {
       syncPendingOrders();
     };
     const handleOffline = () => setIsOnline(false);
+    // Storage events are sent to other tabs, not the tab that performed the write.
+    const handleQueueStorage = event => {
+      if (event.key === null || event.key.startsWith("zensoft_pos_offline_queue:v2:")) refreshOfflineQueueCount();
+    };
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    window.addEventListener("storage", handleQueueStorage);
     window.addEventListener("zensoft:pos-offline-queue-change", refreshOfflineQueueCount);
 
     refreshOfflineQueueCount();
@@ -440,6 +448,7 @@ export function usePosRegister() {
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("storage", handleQueueStorage);
       window.removeEventListener("zensoft:pos-offline-queue-change", refreshOfflineQueueCount);
     };
   }, [refreshOfflineQueueCount, syncPendingOrders, owner]);
@@ -775,13 +784,19 @@ export function usePosRegister() {
           : undefined,
     };
 
-    const saveOfflineOrder = (reason = "Offline") => {
+    const saveOfflineOrder = async (reason = "Offline") => {
       if (printWindow && !printWindow.closed) printWindow.close();
       if (!canWriteForOwner()) return null;
-      try { queuePosOrder(payload, reason, owner); } catch (error) {
-        appToast.error("Offline order could not be saved. Cart retained.");
+      setSaving(true);
+      try {
+        await queuePosOrder(payload, reason, owner, canWriteForOwner);
+      } catch (error) {
+        appToast.error(`Offline order could not be saved. Cart retained. ${error?.message || ""}`);
         return null;
+      } finally {
+        setSaving(false);
       }
+      if (!ownerIsCurrent()) return null;
       refreshOfflineQueueCount();
       clearCart();
       appToast.warning("POS order saved offline. It will sync automatically when internet is back.");
@@ -821,7 +836,7 @@ export function usePosRegister() {
       return sale;
     } catch (error) {
       if (isNetworkError(error)) {
-        return saveOfflineOrder(error?.message || "Network error");
+        return await saveOfflineOrder(error?.message || "Network error");
       }
 
       if (printWindow && !printWindow.closed) {
