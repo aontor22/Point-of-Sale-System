@@ -4,7 +4,7 @@ import { Fingerprint, RefreshCw, ShieldCheck, Clock3, KeyRound } from "lucide-re
 import ProductHeader from "@/components/ui/ProductHeader";
 import Footer from "@/components/ui/Footer";
 import { getCurrentUser, USER_KEY } from "@/services/authService";
-import { canAccessSubscriptionPath, isSuperAdmin } from "@/utils/permissions";
+import { canAccessMyAttendance } from "@/utils/permissions";
 import { requestAttendanceCredential, supportsAttendancePasskeys } from "@/utils/attendanceWebAuthn";
 import { attendanceCalendarDisplay } from "@/utils/attendanceCalendar";
 import { getSelfAttendance, prepareAttendanceRegistration, verifyAttendanceRegistration,
@@ -193,7 +193,7 @@ function AttendancePortal() {
 
 export default function MyAttendance() {
   const user = getCurrentUser();
-  const eligible = !!user?.employeeId && !isSuperAdmin(user) && canAccessSubscriptionPath("/hrm/my-attendance", user);
+  const eligible = canAccessMyAttendance(user);
   return <div className="app-ui-surface min-w-0 space-y-5 text-slate-900 dark:text-slate-100">
     <ProductHeader title="My Attendance" breadcrumbs={[{ label: "HRM" }, { label: "My Attendance", active: true }]} />
     <Link to="/profile" className="inline-block text-sm font-medium text-blue-600 dark:text-blue-300">Back to my profile</Link>

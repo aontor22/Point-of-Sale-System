@@ -57,7 +57,8 @@ import {
 import { getRoles } from "@/services/roleService";
 import { getDepartments } from "@/services/hrmService";
 import { createUser, deleteUser, getUsers, updateUser } from "@/services/userService";
-import { can, getSubscriptionCapacity } from "@/utils/permissions";
+import { can, getSubscriptionCapacity, getStoredUser } from "@/utils/permissions";
+import EmployeeLinkDialog from "./EmployeeLinkDialog";
 import { appToast } from "@/components/ui/AppToast";
 import { resolveAssetUrl } from "@/lib/api";
 
@@ -447,6 +448,7 @@ function UserDetailsDialog({ user, open, onOpenChange, departments = [] }) {
               <div><span className="text-slate-500">Status:</span> <b>{user.status || "-"}</b></div>
               <div><span className="text-slate-500">Joined:</span> <b>{formatDate(user.joinedAt)}</b></div>
               <div><span className="text-slate-500">Last Login:</span> <b>{formatDate(user.lastLoginAt)}</b></div>
+              <div><span className="text-slate-500">Employee link:</span> <b>{user.employeeId ? "Linked" : "Not linked"}</b></div>
               <div><span className="text-slate-500">Permissions:</span> <b>{user.permissions?.length || 0}</b></div>
             </div>
             <div className="max-h-40 overflow-y-auto rounded-md border p-3">
@@ -483,6 +485,8 @@ export default function Users() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [viewingUser, setViewingUser] = useState(null);
+  const [linkingUser, setLinkingUser] = useState(null);
+  const currentUser = getStoredUser();
 
   const canCreate = can("users.create");
   const canUpdate = can("users.update");
@@ -814,6 +818,11 @@ export default function Users() {
                               <Edit className="h-4 w-4" /> Edit
                             </DropdownMenuItem>
                           )}
+                          {canUpdate && can("hrm.view") && can("hrm.update") && currentUser?.companyId && user.companyId === currentUser.companyId && user.id !== currentUser.id && user.roleType !== "SUPER_ADMIN" && user.status === "ACTIVE" && !user.employeeId && (
+                            <DropdownMenuItem className="gap-2" onClick={() => setLinkingUser(user)}>
+                              <UserCheck className="h-4 w-4" /> Link employee
+                            </DropdownMenuItem>
+                          )}
                           {canDelete && (
                             <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(user)}>
                               <Trash2 className="h-4 w-4" /> Deactivate
@@ -860,6 +869,7 @@ export default function Users() {
         onSubmit={handleSubmit}
         saving={saving}
       />
+      {linkingUser && <EmployeeLinkDialog key={linkingUser.id} user={linkingUser} onClose={() => setLinkingUser(null)} onLinked={() => { setLinkingUser(null); appToast.success("Employee linked. Ask the user to sign in again."); loadUsers(); }} />}
       <UserDetailsDialog user={viewingUser} open={Boolean(viewingUser)} onOpenChange={(open) => !open && setViewingUser(null)} departments={departments} />
       <Footer />
     </div>

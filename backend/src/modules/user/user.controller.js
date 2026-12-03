@@ -11,6 +11,7 @@ const {
   validatePasswordAgainstPolicy,
 } = require("../../utils/settingsPolicy");
 const { assertPlanResourceCapacity } = require("../../utils/subscriptionPolicy");
+const { persistEmployeeLink } = require("./employee-link.service");
 
 const USER_INCLUDE = {
   company: true,
@@ -300,11 +301,11 @@ const createUser = async (req, res, next) => {
       entity: "users",
       context: { userEmail: normalizedEmail, userName: fullName },
       persist: ({ image: avatarValue }) =>
-        prisma.user.create({
+        persistEmployeeLink(prisma, { actor: req.user, employeeId, roleType }, (db, linkData) => db.user.create({
           data: {
             companyId: req.user.companyId || null,
             userNo: finalUserNo,
-            employeeId: employeeId || null,
+            ...linkData,
             fullName,
             email: normalizedEmail,
             phone: phone || null,
@@ -317,7 +318,7 @@ const createUser = async (req, res, next) => {
             joinedAt: joinedAt ? new Date(joinedAt) : new Date(),
           },
           include: USER_INCLUDE,
-        }),
+        })),
     });
 
     return res.status(201).json({
@@ -376,7 +377,6 @@ const updateUser = async (req, res, next) => {
     const data = {};
 
     if (userNo !== undefined) data.userNo = userNo;
-    if (employeeId !== undefined) data.employeeId = employeeId || null;
     if (fullName !== undefined) data.fullName = fullName;
     if (phone !== undefined) data.phone = phone || null;
     if (roleType !== undefined) data.roleType = roleType;
@@ -442,14 +442,16 @@ const updateUser = async (req, res, next) => {
       publicId: existing.id,
       context: { userId: existing.id, userEmail: data.email || existing.email },
       persist: ({ image: avatarValue, imageChanged }) =>
-        prisma.user.update({
+        persistEmployeeLink(prisma, { actor: req.user, targetId: existing.id, employeeId,
+          expectedEmployeeId: req.body.expectedEmployeeId, roleType }, (db, linkData) => db.user.update({
           where: { id: existing.id },
           data: {
             ...data,
+            ...linkData,
             ...(imageChanged && { avatar: avatarValue }),
           },
           include: USER_INCLUDE,
-        }),
+        })),
     });
 
     return res.status(200).json({
