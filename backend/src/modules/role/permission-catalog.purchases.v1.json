@@ -1,0 +1,56 @@
+[
+  {
+    "module": "purchases",
+    "action": "orders.view",
+    "key": "purchases.orders.view",
+    "description": "View purchase orders"
+  },
+  {
+    "module": "purchases",
+    "action": "orders.create",
+    "key": "purchases.orders.create",
+    "description": "Create purchase orders"
+  },
+  {
+    "module": "purchases",
+    "action": "orders.update",
+    "key": "purchases.orders.update",
+    "description": "Update purchase orders"
+  },
+  {
+    "module": "purchases",
+    "action": "orders.delete",
+    "key": "purchases.orders.delete",
+    "description": "Delete purchase orders"
+  },
+  {
+    "module": "purchases",
+    "action": "returns.view",
+    "key": "purchases.returns.view",
+    "description": "View purchase returns"
+  },
+  {
+    "module": "purchases",
+    "action": "returns.create",
+    "key": "purchases.returns.create",
+    "description": "Create purchase returns"
+  },
+  {
+    "module": "purchases",
+    "action": "returns.update",
+    "key": "purchases.returns.update",
+    "description": "Update purchase returns"
+  },
+  {
+    "module": "purchases",
+    "action": "returns.delete",
+    "key": "purchases.returns.delete",
+    "description": "Delete purchase returns"
+  },
+  {
+    "module": "purchases",
+    "action": "returns.complete",
+    "key": "purchases.returns.complete",
+    "description": "Complete purchase returns"
+  }
+]

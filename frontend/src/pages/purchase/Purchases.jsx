@@ -1,3 +1,4 @@
+import { can } from "@/utils/permissions";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -233,6 +234,7 @@ export default function Purchases() {
 
                     <ButtonComponent
                         title="New Purchase"
+                        permission="purchases.create"
                         onClick={() => setAddOpen(true)}
                         className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
                         icon={<Plus size={16} />}
@@ -351,13 +353,15 @@ export default function Purchases() {
                                                     >
                                                         <Eye className="h-4 w-4" /> View
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem
+                                                    {can("purchases.update") && (
+                                                        <DropdownMenuItem
                                                         className="gap-2"
                                                         onClick={() => handleEdit(r)}
                                                     >
                                                         <Edit className="h-4 w-4" /> Edit
                                                     </DropdownMenuItem>
-                                                    {![
+                                                    )}
+                                                    {can("purchases.delete") && ![
                                                         "RECEIVED",
                                                         "PARTIALLY_RETURNED",
                                                         "RETURNED",
@@ -466,7 +470,7 @@ export default function Purchases() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && can("purchases.create")}
                 onOpenChange={setAddOpen}
                 title="New Purchase"
                 description="Create a new purchase entry."
@@ -486,7 +490,7 @@ export default function Purchases() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && can("purchases.update")}
                 onOpenChange={setEditOpen}
                 title="Edit Purchase"
                 description="Update purchase supplier, payment and delivery information."

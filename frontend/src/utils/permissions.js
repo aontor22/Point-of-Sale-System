@@ -86,8 +86,8 @@ export const ROUTE_PERMISSION_BY_PATH = {
 
   "/purchases": "purchases.view",
   "/purchases/purchases": "purchases.view",
-  "/purchases/purchases-return": "purchases.view",
-  "/purchases/purchases-order": "purchases.view",
+  "/purchases/purchases-return": "purchases.returns.view",
+  "/purchases/purchases-order": "purchases.orders.view",
   "/purchases/landed-costs": "purchases.landed-cost.view",
 
   "/manufacturing": "manufacturing.view",
@@ -260,6 +260,10 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey) || permissionKey === "pos.scanner.manage") {
     const moduleName = permissionKey.split(".")[0];
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
+  }
+  // Purchase CRUD and split resource actions use the backend's existing broad grants.
+  if (/^purchases\.(?:(orders|returns)\.)?(view|create|update|delete|complete)$/.test(permissionKey)) {
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("purchases.*") || permissions.includes("purchases.manage");
   }
   // Match existing backend broad grants for these newly split HRM resources.
   // Legacy CRUD keys are migrated once; they are not runtime aliases.
@@ -469,6 +473,8 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/peoples/warehouses")) return "warehouses";
 
   if (value.startsWith("/manufacturing")) return "manufacturing";
+  if (value === "/purchases/purchases-order" || value.startsWith("/purchases/purchases-order/")) return "purchases.orders";
+  if (value === "/purchases/purchases-return" || value.startsWith("/purchases/purchases-return/")) return "purchases.returns";
   if (value.startsWith("/purchases")) return "purchases";
   if (/^\/sales\/pos\/(split-hold-bill|return-exchange|multi-payment-support)(\/|$)/.test(value)) return "sales";
   if (value.startsWith("/sales/pos/pos")) return "pos";
@@ -523,6 +529,7 @@ const getActionFromLabel = (label = "") => {
 };
 
 export const getPermissionForUiAction = (labelOrAction, path = currentPath()) => {
+  if (getPermissionModuleFromPath(path) === "purchases.returns" && /^(complete|completing)(\b|_)/i.test(String(labelOrAction || "").trim())) return "purchases.returns.complete";
   const action = ["view", "create", "update", "delete", "export"].includes(labelOrAction)
     ? labelOrAction
     : getActionFromLabel(labelOrAction);

@@ -17,7 +17,7 @@ test("purchase return route uses the connected page and real API hook", () => {
   assert.match(appSource, /import\(["']\.\/pages\/purchase\/PurchasesReturn["']\)/);
   assert.match(pageSource, /usePurchasesReturn\s+from\s+["']\.\/logic\/usePurchasesReturn["']/);
   assert.match(hookSource, /\bgetPurchaseReturns\b/);
-  assert.match(hookSource, /\bgetPurchaseOptions\b/);
+  assert.match(hookSource, /\bgetPurchaseReturnOptions\b/);
   assert.match(hookSource, /\bcreatePurchaseReturn\b/);
   assert.match(hookSource, /\bupdatePurchaseReturn\b/);
   assert.match(hookSource, /\bdeletePurchaseReturn\b/);

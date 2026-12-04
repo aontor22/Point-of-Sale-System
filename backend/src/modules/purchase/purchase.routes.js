@@ -2,6 +2,8 @@ const express = require("express");
 
 const {
   getPurchaseOptions,
+  getPurchaseOrderOptions,
+  getPurchaseReturnOptions,
   getPurchases,
   createPurchase,
   updatePurchase,
@@ -91,21 +93,23 @@ router.delete(
   deleteLandedCost
 );
 
-router.get("/orders", auth, permission("purchases.view"), getPurchaseOrders);
-router.post("/orders", auth, permission("purchases.create"), createPurchaseOrder);
-router.put("/orders/:id", auth, permission("purchases.update"), updatePurchaseOrder);
-router.delete("/orders/:id", auth, permission("purchases.delete"), deletePurchaseOrder);
+router.get("/orders/options", auth, permission("purchases.orders.view"), getPurchaseOrderOptions);
+router.get("/orders", auth, permission("purchases.orders.view"), getPurchaseOrders);
+router.post("/orders", auth, permission("purchases.orders.create"), createPurchaseOrder);
+router.put("/orders/:id", auth, permission("purchases.orders.update"), updatePurchaseOrder);
+router.delete("/orders/:id", auth, permission("purchases.orders.delete"), deletePurchaseOrder);
 
-router.get("/returns", auth, permission("purchases.view"), getPurchaseReturns);
-router.post("/returns", auth, permission("purchases.create"), createPurchaseReturn);
-router.put("/returns/:id", auth, permission("purchases.update"), updatePurchaseReturn);
+router.get("/returns/options", auth, permission("purchases.returns.view"), getPurchaseReturnOptions);
+router.get("/returns", auth, permission("purchases.returns.view"), getPurchaseReturns);
+router.post("/returns", auth, permission("purchases.returns.create"), createPurchaseReturn);
+router.put("/returns/:id", auth, permission("purchases.returns.update"), updatePurchaseReturn);
 router.post(
   "/returns/:id/complete",
   auth,
-  permission("purchases.update"),
+  permission("purchases.returns.complete"),
   completePurchaseReturn
 );
-router.delete("/returns/:id", auth, permission("purchases.delete"), deletePurchaseReturn);
+router.delete("/returns/:id", auth, permission("purchases.returns.delete"), deletePurchaseReturn);
 
 router.get("/", auth, permission("purchases.view"), getPurchases);
 router.post("/", auth, permission("purchases.create"), createPurchase);

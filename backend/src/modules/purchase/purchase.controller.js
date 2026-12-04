@@ -1,4 +1,6 @@
 const prisma = require("../../config/prisma");
+const { hasPermission } = require("../../middleware/permission.middleware");
+const { purchaseOrderOptions, purchaseReturnOptions } = require("./purchase-options.service");
 const {
   completePurchaseReturn: completePurchaseReturnOperation,
 } = require("./purchaseReturn.service");
@@ -445,6 +447,18 @@ const mapPurchaseReturnRow = (purchaseReturn) => ({
   raw: purchaseReturn,
 });
 
+const getPurchaseOrderOptions = async (req, res, next) => {
+  try {
+    return res.status(200).json({ success: true, message: "Purchase order options fetched successfully", data: await purchaseOrderOptions(prisma, req.user) });
+  } catch (error) { next(error); }
+};
+
+const getPurchaseReturnOptions = async (req, res, next) => {
+  try {
+    return res.status(200).json({ success: true, message: "Purchase return options fetched successfully", data: await purchaseReturnOptions(prisma, req.user) });
+  } catch (error) { next(error); }
+};
+
 const getPurchaseOptions = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
@@ -486,7 +500,7 @@ const getPurchaseOptions = async (req, res, next) => {
         select: { id: true, name: true, status: true },
       }),
 
-      prisma.purchaseOrder.findMany({
+      hasPermission(req.user, "purchases.orders.view") ? prisma.purchaseOrder.findMany({
         where: { companyId },
         orderBy: { createdAt: "desc" },
         select: {
@@ -496,7 +510,7 @@ const getPurchaseOptions = async (req, res, next) => {
           orderDate: true,
           status: true,
         },
-      }),
+      }) : [],
 
       prisma.purchase.findMany({
         where: {
@@ -1593,10 +1607,10 @@ const createPurchaseOrder = async (req, res, next) => {
     return res.status(201).json({
       success: true,
       message: "Purchase order created successfully",
-      data: {
+      data: hasPermission(req.user, "purchases.orders.view") ? {
         order,
         row: mapPurchaseOrderRow(order, createdBy),
-      },
+      } : { id: order.id },
     });
   } catch (error) {
     next(error);
@@ -1703,10 +1717,10 @@ const updatePurchaseOrder = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Purchase order updated successfully",
-      data: {
+      data: hasPermission(req.user, "purchases.orders.view") ? {
         order,
         row: mapPurchaseOrderRow(order, creator),
-      },
+      } : { id: order.id },
     });
   } catch (error) {
     next(error);
@@ -2022,10 +2036,10 @@ const createPurchaseReturn = async (req, res, next) => {
     return res.status(201).json({
       success: true,
       message: "Purchase return created successfully",
-      data: {
+      data: hasPermission(req.user, "purchases.returns.view") ? {
         return: purchaseReturn,
         row: mapPurchaseReturnRow(purchaseReturn),
-      },
+      } : { id: purchaseReturn.id },
     });
   } catch (error) {
     next(error);
@@ -2138,10 +2152,10 @@ const updatePurchaseReturn = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Purchase return updated successfully",
-      data: {
+      data: hasPermission(req.user, "purchases.returns.view") ? {
         return: purchaseReturn,
         row: mapPurchaseReturnRow(purchaseReturn),
-      },
+      } : { id: purchaseReturn.id },
     });
   } catch (error) {
     next(error);
@@ -2200,11 +2214,11 @@ const completePurchaseReturn = async (req, res, next) => {
       message: result.duplicate
         ? "Purchase return was already completed with this request"
         : "Purchase return completed and reconciled successfully",
-      data: {
+      data: hasPermission(req.user, "purchases.returns.view") ? {
         return: result.purchaseReturn,
         row: mapPurchaseReturnRow(result.purchaseReturn),
         duplicate: result.duplicate,
-      },
+      } : { id: result.purchaseReturn.id, duplicate: result.duplicate },
     });
   } catch (error) {
     next(error);
@@ -2213,6 +2227,8 @@ const completePurchaseReturn = async (req, res, next) => {
 
 module.exports = {
   getPurchaseOptions,
+  getPurchaseOrderOptions,
+  getPurchaseReturnOptions,
   getPurchases,
   createPurchase,
   updatePurchase,

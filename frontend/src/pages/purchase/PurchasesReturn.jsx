@@ -1,3 +1,4 @@
+import { can } from "@/utils/permissions";
 import React, { useCallback, useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -807,6 +808,7 @@ export default function PurchasesReturn() {
 
                     <ButtonComponent
                         title="New Return"
+                        permission="purchases.returns.create"
                         isVisible={isInventoryReportVisible}
                         onClick={() => {
                             setSelectedReturn(null);
@@ -907,7 +909,7 @@ export default function PurchasesReturn() {
                                                     >
                                                         <Eye className="h-4 w-4" /> View
                                                     </DropdownMenuItem>
-                                                    {r.status !== "Completed" && (
+                                                    {can("purchases.returns.update") && r.status !== "Completed" && (
                                                         <DropdownMenuItem
                                                             className="gap-2"
                                                             onClick={() => {
@@ -918,7 +920,7 @@ export default function PurchasesReturn() {
                                                             <Edit className="h-4 w-4" /> Edit
                                                         </DropdownMenuItem>
                                                     )}
-                                                    {!["Completed", "Rejected"].includes(r.status) && (
+                                                    {can("purchases.returns.complete") && !["Completed", "Rejected"].includes(r.status) && (
                                                         <DropdownMenuItem
                                                             className="gap-2 text-green-700"
                                                             disabled={completingId === r.returnID}
@@ -936,7 +938,7 @@ export default function PurchasesReturn() {
                                                                 : "Complete & Reconcile"}
                                                         </DropdownMenuItem>
                                                     )}
-                                                    {r.status !== "Completed" && (
+                                                    {can("purchases.returns.delete") && r.status !== "Completed" && (
                                                         <DropdownMenuItem
                                                             className="gap-2 text-destructive"
                                                             disabled={deletingId === r.returnID}
@@ -1015,7 +1017,7 @@ export default function PurchasesReturn() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && can("purchases.returns.create")}
                 onOpenChange={setAddOpen}
                 title="Create purchase return"
                 description="Create a pending return. Stock and supplier refund change only after Complete & Reconcile."
@@ -1037,7 +1039,7 @@ export default function PurchasesReturn() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && can("purchases.returns.update")}
                 onOpenChange={setEditOpen}
                 title="Edit purchase return"
                 description="Update pending return information. Completed returns are immutable."
@@ -1047,7 +1049,7 @@ export default function PurchasesReturn() {
             />
 
             <DynamicFormModal
-                open={completeOpen}
+                open={completeOpen && can("purchases.returns.complete")}
                 onOpenChange={setCompleteOpen}
                 title="Complete & reconcile purchase return"
                 description="Legacy returns must first be linked to the exact received purchase line. The atomic operation then reduces stock and purchase due, records any supplier refund, and writes audit history."

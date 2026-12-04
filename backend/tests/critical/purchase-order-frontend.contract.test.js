@@ -23,7 +23,7 @@ test("active purchase order page is wired to the purchase-order hook", () => {
 
 test("purchase order hook uses the real purchase-order API service", () => {
   assert.match(hookSource, /\bgetPurchaseOrders\b/);
-  assert.match(hookSource, /\bgetPurchaseOptions\b/);
+  assert.match(hookSource, /\bgetPurchaseOrderOptions\b/);
   assert.match(hookSource, /\bcreatePurchaseOrder\b/);
   assert.match(hookSource, /\bupdatePurchaseOrder\b/);
   assert.match(hookSource, /\bdeletePurchaseOrder\b/);

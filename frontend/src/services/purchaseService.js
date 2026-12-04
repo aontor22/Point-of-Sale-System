@@ -5,6 +5,16 @@ export const getPurchaseOptions = async () => {
   return response.data.data;
 };
 
+export const getPurchaseOrderOptions = async () => {
+  const response = await api.get("/purchases/orders/options");
+  return response.data.data;
+};
+
+export const getPurchaseReturnOptions = async () => {
+  const response = await api.get("/purchases/returns/options");
+  return response.data.data;
+};
+
 export const getPurchases = async (params = {}) => {
   const response = await api.get("/purchases", { params });
   return response.data.data;
