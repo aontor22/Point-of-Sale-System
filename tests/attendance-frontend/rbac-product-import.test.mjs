@@ -18,7 +18,7 @@ test('import-only role can open bulk upload; product create and view do not impl
  assert.equal(canAccessPath('/products',actor('products.import')),false);
  assert.equal(getPermissionForUiAction('import','/products'),'products.import');
  assert.equal(getPermissionForUiAction('add','/products'),'products.create');
- assert.equal(getPermissionForUiAction('import','/stock/manage'),'stock.create');
+ assert.equal(getPermissionForUiAction('import','/stock/manage'),'products.import');
 });
 test('both import entry points and all server-bound bulk actions enforce import rights',()=>{
  const app=read('frontend/src/App.jsx'), page=read('frontend/src/pages/inventory/Product.jsx'), hook=read('frontend/src/pages/inventory/logic/useProductsPage.js'), bulk=read('frontend/src/components/ui/ProductBulkUpload.jsx');

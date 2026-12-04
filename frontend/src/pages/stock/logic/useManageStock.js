@@ -12,7 +12,7 @@ import {
 
 import { appToast } from "@/components/ui/AppToast";
 import { resolveAssetUrl } from "@/lib/api";
-import { hasPermission } from "@/utils/permissions";
+import { getStoredUser, hasPermission } from "@/utils/permissions";
 
 export const MANAGE_STOCK_VIEW_FIELDS = [
   { key: "warehouse", label: "Warehouse" },
@@ -346,7 +346,7 @@ export function useManageStock(formOptions = {}) {
         : "Are you sure you want to delete this item?"
     );
 
-    if (!ok) return;
+    if (!ok || !hasPermission("products.delete")) return;
 
     try {
       setDeletingId(rowId);
@@ -366,7 +366,7 @@ export function useManageStock(formOptions = {}) {
   };
 
   const handleImportButtonClick = () => {
-    if (!hasPermission("products.create")) {
+    if (!hasPermission("products.import")) {
       appToast.error("You do not have permission to import products.");
       return;
     }
@@ -375,6 +375,10 @@ export function useManageStock(formOptions = {}) {
   };
 
   const handleFileChange = async (e) => {
+    if (!hasPermission("products.import") || !hasPermission("stock.view")) {
+      e.target.value = "";
+      return;
+    }
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
@@ -437,8 +441,18 @@ export function useManageStock(formOptions = {}) {
 
   const pageItems = makePageList();
 
+  const createExportGuard = () => {
+    const owner = getStoredUser();
+    return () => {
+      const current = getStoredUser();
+      return Boolean(owner?.id && owner.id === current?.id && owner.companyId === current.companyId && owner.authVersion === current.authVersion && hasPermission("stock.view", current) && hasPermission("reports.export", current));
+    };
+  };
   const handleExportPdf = async () => {
+    const allowed = createExportGuard();
+    if (!allowed()) return;
     const { jsPDF, autoTable } = await loadPdfLibraries();
+    if (!allowed()) return;
     const doc = new jsPDF();
 
     const tableColumn = ["Warehouse", "Store", "Product", "Date", "Person", "Qty"];
@@ -458,10 +472,12 @@ export function useManageStock(formOptions = {}) {
     });
 
     doc.text(`Manage Stock Export (${filtered.length} items)`, 14, 15);
-    doc.save("manage_stock.pdf");
+    if (allowed()) doc.save("manage_stock.pdf");
   };
 
   const handleExportXls = async () => {
+    const allowed = createExportGuard();
+    if (!allowed()) return;
     const data = filtered.map((item) => ({
       Warehouse: item.warehouse,
       Store: item.store,
@@ -472,11 +488,12 @@ export function useManageStock(formOptions = {}) {
     }));
 
     const XLSX = await loadSpreadsheetLibrary();
+    if (!allowed()) return;
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "ManageStock");
 
-    XLSX.writeFile(workbook, "manage_stock.xlsx");
+    if (allowed()) XLSX.writeFile(workbook, "manage_stock.xlsx");
   };
 
   const handleRefresh = () => {

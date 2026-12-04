@@ -5,6 +5,16 @@ export const getStockIntegrityReport = async () => {
   return response.data.data;
 };
 
+export const getManageStockOptions = async () => {
+  const response = await api.get("/stock/manage/options");
+  return response.data.data;
+};
+
+export const getStockBatchOptions = async () => {
+  const response = await api.get("/stock/batches/options");
+  return response.data.data;
+};
+
 export const getManageStock = async (params = {}) => {
   const response = await api.get("/stock/manage", { params });
   return response.data.data;

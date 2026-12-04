@@ -3,6 +3,8 @@ const express = require("express");
 const {
   getStockIntegrityReport,
   getManageStock,
+  getManageStockOptions,
+  getStockBatchOptions,
   createManageStock,
   updateManageStock,
   deleteManageStock,
@@ -66,6 +68,7 @@ router.post("/counts/:id/cancel", auth, permission("stock.count.manage"), cancel
 router.post("/counts/:id/post", auth, permission("stock.count.post"), postStockCount);
 
 router.get("/integrity", auth, permission("stock.view"), getStockIntegrityReport);
+router.get("/manage/options", auth, permission("stock.view"), getManageStockOptions);
 router.get("/manage", auth, permission("stock.view"), getManageStock);
 router.post("/manage", auth, permission("products.create"), createManageStock);
 router.put("/manage/:id", auth, permission("products.update"), updateManageStock);
@@ -88,6 +91,7 @@ router.put("/valuation/:id", auth, permission("stock.adjust"), updateStockValuat
 router.post("/valuation/:id/revalue", auth, permission("stock.adjust"), revalueStockValuation);
 router.delete("/valuation/:id", auth, permission("products.delete"), deleteStockValuation);
 
+router.get("/batches/options", auth, permission("stock.view"), permission("stock.adjust"), getStockBatchOptions);
 router.get("/batches", auth, permission("stock.view"), getStockBatches);
 router.get("/batches/expiring", auth, permission("stock.view"), getExpiringStockBatches);
 router.post("/batches", auth, permission("stock.adjust"), createStockBatch);

@@ -44,7 +44,8 @@ import AddImport from "@/components/ui/AddImport";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
-import { getCreateProductOptions } from "@/services/productService";
+import { getManageStockOptions } from "@/services/stockService";
+import { hasPermission } from "@/utils/permissions";
 
 import {
   useManageStock,
@@ -77,6 +78,9 @@ const ProductImage = ({ src, name }) => {
 };
 
 export default function ManageStock() {
+  const canCreate = hasPermission("products.create");
+  const canUpdate = hasPermission("products.update");
+  const canDelete = hasPermission("products.delete");
   const [options, setOptions] = useState({
     warehouses: [],
     stores: [],
@@ -134,7 +138,7 @@ export default function ManageStock() {
   useEffect(() => {
     const loadOptions = async () => {
       try {
-        const data = await getCreateProductOptions();
+        const data = await getManageStockOptions();
 
         setOptions({
           warehouses: data.warehouses || [],
@@ -171,6 +175,7 @@ export default function ManageStock() {
 
           <AddImport
             onAddClick={() => {
+              if (!hasPermission("products.create")) return;
               setSelectedItem(null);
               setAddOpen(true);
             }}
@@ -390,17 +395,18 @@ export default function ManageStock() {
                           <Eye className="h-4 w-4" /> View
                         </DropdownMenuItem>
 
-                        <DropdownMenuItem
+                        {canUpdate && <DropdownMenuItem
                           className="gap-2"
                           onClick={() => {
+                            if (!hasPermission("products.update")) return;
                             setSelectedItem(r);
                             setEditOpen(true);
                           }}
                         >
                           <Edit className="h-4 w-4" /> Edit
-                        </DropdownMenuItem>
+                        </DropdownMenuItem>}
 
-                        <DropdownMenuItem
+                        {canDelete && <DropdownMenuItem
                           className="gap-2 text-destructive"
                           onClick={() => handleDelete(r.id, r.name)}
                           disabled={deletingId === r.id || deletingId === r.sku}
@@ -409,7 +415,7 @@ export default function ManageStock() {
                           {deletingId === r.id || deletingId === r.sku
                             ? "Deleting..."
                             : "Delete"}
-                        </DropdownMenuItem>
+                        </DropdownMenuItem>}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -498,7 +504,7 @@ export default function ManageStock() {
       />
 
       <DynamicFormModal
-        open={addOpen}
+        open={addOpen && canCreate}
         onOpenChange={setAddOpen}
         title="Add manage stock"
         description="Create a new manage stock entry."
@@ -508,7 +514,7 @@ export default function ManageStock() {
       />
 
       <DynamicFormModal
-        open={editOpen}
+        open={editOpen && canUpdate}
         onOpenChange={setEditOpen}
         title="Edit manage stock"
         description="Update the manage stock information."
