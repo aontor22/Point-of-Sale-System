@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createPurchaseOrder,
   deletePurchaseOrder,
-  getPurchaseOptions,
+  getPurchaseOrderOptions,
   getPurchaseOrders,
   updatePurchaseOrder,
 } from "@/services/purchaseService";
+import { can } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -146,7 +147,7 @@ export default function usePurchasesOrder() {
 
     const loadOptions = async () => {
       try {
-        const data = await getPurchaseOptions();
+        const data = await getPurchaseOrderOptions();
         if (!active) return;
         setOptions({
           suppliers: Array.isArray(data?.suppliers) ? data.suppliers : [],
@@ -315,6 +316,7 @@ export default function usePurchasesOrder() {
   };
 
   const handleEditSave = async (updated) => {
+    if (!can("purchases.orders.update")) { appToast.error("Permission denied"); return; }
     if (!selectedProduct?.id || !validateForm(updated)) return;
 
     try {
@@ -332,6 +334,7 @@ export default function usePurchasesOrder() {
   };
 
   const handleAddSave = async (data) => {
+    if (!can("purchases.orders.create")) { appToast.error("Permission denied"); return; }
     if (!validateForm(data)) return;
 
     try {
@@ -353,12 +356,14 @@ export default function usePurchasesOrder() {
   };
 
   const handleDelete = async (rowId, labelForConfirm = "") => {
+    if (!can("purchases.orders.delete")) { appToast.error("Permission denied"); return; }
     const ok = window.confirm(
       labelForConfirm
         ? `Are you sure you want to delete "${labelForConfirm}"?`
         : "Are you sure you want to delete this item?"
     );
     if (!ok) return;
+    if (!can("purchases.orders.delete")) return;
 
     try {
       setDeletingId(rowId);

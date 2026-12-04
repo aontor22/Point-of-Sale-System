@@ -21767,4 +21767,18 @@ apiDocs.paths["/hrm/payroll/options"] = { get: {
   description: "Requires one of hrm.payroll.view, hrm.payroll.create, hrm.payroll.update. Only company-scoped employee id, fullName and employeeNo.",
   responses: { "200": { description: "Payroll employee choices" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
 } };
+// Step 13E3: separate purchase orders, returns and reconciliation permissions.
+for (const resource of ["orders", "returns"]) {
+  for (const [method, action, suffix] of [["get", "view", ""], ["post", "create", ""], ["put", "update", "/{id}"], ["delete", "delete", "/{id}"]]) {
+    const operation = apiDocs.paths[`/purchases/${resource}${suffix}`][method];
+    operation.description = `Requires purchases.${resource}.${action}. ${operation.description || ""}`.trim();
+    if (method === "post" || method === "put") operation.description += " Without the matching view grant, successful writes return only the record ID.";
+  }
+  apiDocs.paths[`/purchases/${resource}/options`] = { get: {
+    summary: `Get purchase ${resource} form choices`, tags: ["Purchases"],
+    description: `Requires purchases.${resource}.view. Company-scoped choices only; return mutation choices require create, update or complete rights.`,
+    responses: { "200": { description: "Scoped options" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+  } };
+}
+apiDocs.paths["/purchases/returns/{id}/complete"].post.description = `Requires purchases.returns.complete. ${apiDocs.paths["/purchases/returns/{id}/complete"].post.description || ""}`.trim();
 module.exports = apiDocs;

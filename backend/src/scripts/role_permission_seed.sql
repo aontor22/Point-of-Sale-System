@@ -85,6 +85,15 @@ VALUES
   ('purchases', 'create', 'purchases.create', 'Create purchases'),
   ('purchases', 'update', 'purchases.update', 'Update purchases'),
   ('purchases', 'delete', 'purchases.delete', 'Delete purchases'),
+  ('purchases', 'orders.view', 'purchases.orders.view', 'View purchase orders'),
+  ('purchases', 'orders.create', 'purchases.orders.create', 'Create purchase orders'),
+  ('purchases', 'orders.update', 'purchases.orders.update', 'Update purchase orders'),
+  ('purchases', 'orders.delete', 'purchases.orders.delete', 'Delete purchase orders'),
+  ('purchases', 'returns.view', 'purchases.returns.view', 'View purchase returns'),
+  ('purchases', 'returns.create', 'purchases.returns.create', 'Create purchase returns'),
+  ('purchases', 'returns.update', 'purchases.returns.update', 'Update purchase returns'),
+  ('purchases', 'returns.delete', 'purchases.returns.delete', 'Delete purchase returns'),
+  ('purchases', 'returns.complete', 'purchases.returns.complete', 'Complete purchase returns'),
   ('purchases', 'landed-cost.view', 'purchases.landed-cost.view', 'View landed cost allocations'),
   ('purchases', 'landed-cost.manage', 'purchases.landed-cost.manage', 'Create and edit draft landed costs'),
   ('purchases', 'landed-cost.post', 'purchases.landed-cost.post', 'Post landed costs to inventory and accounting'),
@@ -207,7 +216,7 @@ BEGIN
           'billers.view','billers.create','billers.update','billers.delete',
           'suppliers.view','suppliers.create','suppliers.update','suppliers.delete',
           'sales.view','sales.create','sales.update','sales.delete','pos.view','pos.create','pos.scanner.manage',
-          'purchases.view','purchases.create','purchases.update','purchases.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post',
+          'purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.delete','purchases.orders.delete','purchases.returns.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post',
           'stock.view','stock.update','stock.adjust','stock.transfer','stock.delete','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
           'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse',
           'reports.view','reports.export',
@@ -221,7 +230,7 @@ BEGIN
           'categories.view','brands.view','units.view','warranties.view','stores.view','warehouses.view',
           'customers.view','customers.create','customers.update','billers.view','suppliers.view','suppliers.create','suppliers.update',
           'sales.view','sales.create','sales.update','pos.view','pos.create','pos.scanner.manage',
-          'purchases.view','purchases.create','purchases.update','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
+          'purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
           'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse',
           'reports.view','reports.export','promo.view','promo.update'
         ]::TEXT[]),
@@ -233,19 +242,19 @@ BEGIN
           'stores.view','warehouses.view','suppliers.view','purchases.landed-cost.view','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse','reports.view','reports.export'
         ]::TEXT[]),
         ('purchase-manager', ARRAY[
-          'dashboard.view','purchases.view','purchases.create','purchases.update','purchases.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','suppliers.view','suppliers.create','suppliers.update','suppliers.delete','products.view','warehouses.view','manufacturing.view','reports.view','reports.export'
+          'dashboard.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.delete','purchases.orders.delete','purchases.returns.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','suppliers.view','suppliers.create','suppliers.update','suppliers.delete','products.view','warehouses.view','manufacturing.view','reports.view','reports.export'
         ]::TEXT[]),
         ('accountant', ARRAY[
-          'dashboard.view','finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage','sales.view','purchases.view','purchases.landed-cost.view','purchases.landed-cost.post','customers.view','suppliers.view','manufacturing.view','reports.view','reports.export'
+          'dashboard.view','finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage','sales.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.landed-cost.view','purchases.landed-cost.post','customers.view','suppliers.view','manufacturing.view','reports.view','reports.export'
         ]::TEXT[]),
         ('hr-manager', ARRAY[
           'dashboard.view','hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','hrm.create','hrm.leaves.create','hrm.employees.create','hrm.departments.create','hrm.designations.create','hrm.shifts.create','hrm.holidays.create','hrm.update','hrm.leaves.update','hrm.employees.update','hrm.departments.update','hrm.designations.update','hrm.shifts.update','hrm.holidays.update','hrm.delete','hrm.leaves.delete','hrm.employees.delete','hrm.departments.delete','hrm.designations.delete','hrm.shifts.delete','hrm.holidays.delete','hrm.attendance.manage','hrm.attendance.create','hrm.attendance.update','hrm.attendance.delete','hrm.payroll.view','hrm.payroll.manage','hrm.payroll.create','hrm.payroll.update','hrm.payroll.delete','users.view','reports.view'
         ]::TEXT[]),
         ('report-viewer', ARRAY[
-          'dashboard.view','reports.view','reports.export','products.view','sales.view','purchases.view','purchases.landed-cost.view','customers.view','suppliers.view','finance.view','hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','stock.count.view','manufacturing.view'
+          'dashboard.view','reports.view','reports.export','products.view','sales.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.landed-cost.view','customers.view','suppliers.view','finance.view','hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','stock.count.view','manufacturing.view'
         ]::TEXT[]),
         ('tester-read-only', ARRAY[
-          'dashboard.view','products.view','sales.view','purchases.view','customers.view','suppliers.view','reports.view'
+          'dashboard.view','products.view','sales.view','purchases.view','purchases.orders.view','purchases.returns.view','customers.view','suppliers.view','reports.view'
         ]::TEXT[])
       ) AS role_permissions(slug, keys)
     LOOP

@@ -7,6 +7,7 @@ import {
   updatePurchase,
   deletePurchase,
 } from "@/services/purchaseService";
+import { can } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -589,6 +590,7 @@ export default function usePurchases() {
   };
 
   const handleEdit = (row) => {
+    if (!can("purchases.update")) return;
     setSelectedItem(getEditInitialData(row));
     setEditOpen(true);
   };
@@ -660,6 +662,7 @@ export default function usePurchases() {
   };
 
   const handleAddSave = async (formData) => {
+    if (!can("purchases.create")) { appToast.error("Permission denied"); return; }
     if (saving || !validateCreatePayload(formData)) return;
 
     try {
@@ -685,6 +688,7 @@ export default function usePurchases() {
   };
 
   const handleEditSave = async (formData) => {
+    if (!can("purchases.update")) { appToast.error("Permission denied"); return; }
     if (saving || !selectedItem?.poID) return;
 
     try {
@@ -705,12 +709,14 @@ export default function usePurchases() {
   };
 
   const handleDelete = async (rowId, labelForConfirm = "") => {
+    if (!can("purchases.delete")) { appToast.error("Permission denied"); return; }
     const confirmed = window.confirm(
       labelForConfirm
         ? `Are you sure you want to delete "${labelForConfirm}"?`
         : "Are you sure you want to delete this purchase?"
     );
     if (!confirmed) return;
+    if (!can("purchases.delete")) return;
 
     try {
       setDeletingId(rowId);

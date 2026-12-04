@@ -551,11 +551,11 @@ function App() {
             <Route path="/purchases/purchases" element={withPermission("purchases.view", <Purchase />)} />
             <Route
               path="/purchases/purchases-return"
-              element={withPermission("purchases.view", <PurchaseReturn />)}
+              element={withPermission("purchases.returns.view", <PurchaseReturn />)}
             />
             <Route
               path="/purchases/purchases-order"
-              element={withPermission("purchases.view", <PurchaseOrder />)}
+              element={withPermission("purchases.orders.view", <PurchaseOrder />)}
             />
             <Route
               path="/purchases/landed-costs"

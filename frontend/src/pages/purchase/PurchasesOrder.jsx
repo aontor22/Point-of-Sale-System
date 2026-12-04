@@ -1,3 +1,4 @@
+import { can } from "@/utils/permissions";
 import React, { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -311,6 +312,7 @@ export default function PurchasesOrder() {
 
                     <ButtonComponent
                         title="Create Order"
+                        permission="purchases.orders.create"
                         onClick={() => {
                             setSelectedProduct(null);
                             setAddOpen(true);
@@ -412,7 +414,8 @@ export default function PurchasesOrder() {
                                                     >
                                                         <Eye className="h-4 w-4" /> View
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem
+                                                    {can("purchases.orders.update") && (
+                                                        <DropdownMenuItem
                                                         className="gap-2"
                                                         onClick={() => {
                                                             setSelectedProduct(r);
@@ -421,7 +424,9 @@ export default function PurchasesOrder() {
                                                     >
                                                         <Edit className="h-4 w-4" /> Edit
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem
+                                                    )}
+                                                    {can("purchases.orders.delete") && (
+                                                        <DropdownMenuItem
                                                         className="gap-2 text-destructive"
                                                         disabled={deletingId === r.prID}
                                                         onClick={() => handleDelete(r.prID, r.prCode)}
@@ -429,6 +434,7 @@ export default function PurchasesOrder() {
                                                         <Trash2 className="h-4 w-4" />
                                                         {deletingId === r.prID ? "Deleting..." : "Delete"}
                                                     </DropdownMenuItem>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -498,7 +504,7 @@ export default function PurchasesOrder() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && can("purchases.orders.create")}
                 onOpenChange={setAddOpen}
                 title="Create purchase order"
                 description="Create a new purchase order."
@@ -508,7 +514,7 @@ export default function PurchasesOrder() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && can("purchases.orders.update")}
                 onOpenChange={setEditOpen}
                 title="Edit purchase order"
                 description="Update purchase order information."

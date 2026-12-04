@@ -4,10 +4,11 @@ import {
   completePurchaseReturn,
   createPurchaseReturn,
   deletePurchaseReturn,
-  getPurchaseOptions,
+  getPurchaseReturnOptions,
   getPurchaseReturns,
   updatePurchaseReturn,
 } from "@/services/purchaseService";
+import { can } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -196,7 +197,7 @@ export default function usePurchasesReturn() {
 
   const loadOptions = useCallback(async ({ silent = false } = {}) => {
     try {
-      const data = await getPurchaseOptions();
+      const data = await getPurchaseReturnOptions();
 
       setOptions({
         suppliers: Array.isArray(data?.suppliers) ? data.suppliers : [],
@@ -356,6 +357,7 @@ export default function usePurchasesReturn() {
   };
 
   const handleEditSave = async (updated) => {
+    if (!can("purchases.returns.update")) { appToast.error("Permission denied"); return; }
     if (
       saving ||
       !selectedReturn?.id ||
@@ -386,6 +388,7 @@ export default function usePurchasesReturn() {
   };
 
   const handleAddSave = async (data) => {
+    if (!can("purchases.returns.create")) { appToast.error("Permission denied"); return; }
     if (saving || !validateReturn(data)) return;
 
     try {
@@ -412,12 +415,14 @@ export default function usePurchasesReturn() {
   };
 
   const handleDelete = async (rowId, labelForConfirm = "") => {
+    if (!can("purchases.returns.delete")) { appToast.error("Permission denied"); return; }
     const ok = window.confirm(
       labelForConfirm
         ? `Are you sure you want to delete "${labelForConfirm}"?`
         : "Are you sure you want to delete this item?"
     );
     if (!ok) return;
+    if (!can("purchases.returns.delete")) return;
 
     try {
       setDeletingId(rowId);
@@ -442,6 +447,7 @@ export default function usePurchasesReturn() {
   };
 
   const handleComplete = async (data = {}) => {
+    if (!can("purchases.returns.complete")) { appToast.error("Permission denied"); return; }
     if (!selectedReturn?.id || completingId) return;
 
     const requestId = String(data.requestId || "").trim();
