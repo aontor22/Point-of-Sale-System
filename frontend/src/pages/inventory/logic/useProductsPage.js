@@ -1,3 +1,4 @@
+import { createProductExportGuard } from "@/utils/productExportAccess";
 import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import { useEffect, useRef, useState } from "react";
 
@@ -398,22 +399,25 @@ export function useProductsPage() {
         }
     };
 
-    const fetchAllFilteredProducts = async () => {
+    const fetchAllFilteredProducts = async (allowed) => {
+        if (!allowed()) return null;
         const pageSize = 100;
-        const first = await getProducts(getProductQuery({ targetPage: 1, targetLimit: pageSize }));
+        const first = await getProducts({ ...getProductQuery({ targetPage: 1, targetLimit: pageSize }), export: "1" });
+        if (!allowed()) return null;
         const firstRows = Array.isArray(first) ? first : first?.products || first?.data || [];
         const totalPages = Math.max(1, Number(first?.pagination?.totalPages || 1));
         const allRows = [...firstRows];
         const concurrency = 4;
 
         for (let startPage = 2; startPage <= totalPages; startPage += concurrency) {
+            if (!allowed()) return null;
             const pages = Array.from(
                 { length: Math.min(concurrency, totalPages - startPage + 1) },
                 (_, index) => startPage + index
             );
             const results = await Promise.all(
                 pages.map((targetPage) =>
-                    getProducts(getProductQuery({ targetPage, targetLimit: pageSize }))
+                    getProducts({ ...getProductQuery({ targetPage, targetLimit: pageSize }), export: "1" })
                 )
             );
             results.forEach((result) => {
@@ -424,7 +428,7 @@ export function useProductsPage() {
             });
         }
 
-        return allRows.map(normalizeProduct);
+        return allowed() ? allRows.map(normalizeProduct) : null;
     };
 
     const fetchDropdownData = async () => {
@@ -810,8 +814,12 @@ export function useProductsPage() {
         }));
 
     const handleExportPdf = async () => {
-        const fullFilteredRows = await fetchAllFilteredProducts();
+        const allowed = createProductExportGuard("products.view");
+        if (!allowed()) return;
+        const fullFilteredRows = await fetchAllFilteredProducts(allowed);
+        if (!fullFilteredRows || !allowed()) return;
         const { jsPDF, autoTable } = await loadPdfLibraries();
+        if (!allowed()) return;
         const doc = new jsPDF();
 
         autoTable(doc, {
@@ -833,8 +841,12 @@ export function useProductsPage() {
     };
 
     const handleExportXls = async () => {
-        const fullFilteredRows = await fetchAllFilteredProducts();
+        const allowed = createProductExportGuard("products.view");
+        if (!allowed()) return;
+        const fullFilteredRows = await fetchAllFilteredProducts(allowed);
+        if (!fullFilteredRows || !allowed()) return;
         const XLSX = await loadSpreadsheetLibrary();
+        if (!allowed()) return;
         const worksheet = XLSX.utils.json_to_sheet(exportRows(fullFilteredRows));
         const workbook = XLSX.utils.book_new();
 
@@ -843,7 +855,10 @@ export function useProductsPage() {
     };
 
     const handleExportCurrentCsv = async () => {
+        const allowed = createProductExportGuard("products.view");
+        if (!allowed()) return;
         const XLSX = await loadSpreadsheetLibrary();
+        if (!allowed()) return;
         const worksheet = XLSX.utils.json_to_sheet(exportRows(paginatedRows));
         const csv = XLSX.utils.sheet_to_csv(worksheet);
 
@@ -865,7 +880,10 @@ export function useProductsPage() {
     };
 
     const handleExportCurrentPdf = async () => {
+        const allowed = createProductExportGuard("products.view");
+        if (!allowed()) return;
         const { jsPDF, autoTable } = await loadPdfLibraries();
+        if (!allowed()) return;
         const doc = new jsPDF();
 
         autoTable(doc, {
@@ -892,7 +910,10 @@ export function useProductsPage() {
     };
 
     const handleExportCurrentXls = async () => {
+        const allowed = createProductExportGuard("products.view");
+        if (!allowed()) return;
         const XLSX = await loadSpreadsheetLibrary();
+        if (!allowed()) return;
         const worksheet = XLSX.utils.json_to_sheet(exportRows(paginatedRows));
         const workbook = XLSX.utils.book_new();
 

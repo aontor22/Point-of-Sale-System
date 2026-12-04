@@ -1,0 +1,8 @@
+[
+  {
+    "module": "products",
+    "action": "export",
+    "key": "products.export",
+    "description": "Export product lists and expired products"
+  }
+]

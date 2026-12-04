@@ -108,6 +108,7 @@ export default function ExpiredProducts() {
     endDate,
     setDateRange,
   } = useExpiredProducts();
+  const canExportProducts = can("products.expired.view") && can("products.export");
 
   return (
     <div className="space-y-4">
@@ -150,7 +151,7 @@ export default function ExpiredProducts() {
         </div>
 
         <div className="flex items-center gap-2">
-          <DropdownMenu>
+          {canExportProducts && <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline" className="gap-2 dark:bg-slate-900">
                 <Download className="h-4 w-4" />
@@ -168,7 +169,7 @@ export default function ExpiredProducts() {
                 PDF (this page)
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
         </div>
       </div>
 

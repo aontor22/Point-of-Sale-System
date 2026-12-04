@@ -10007,10 +10007,16 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - requires products.view; export mode additionally requires products.export"
           }
         },
         "parameters": [
+          {
+            "in": "query",
+            "name": "export",
+            "description": "Set to 1 for export-mode pagination; requires products.export in addition to the view permission.",
+            "schema": { "type": "string", "enum": ["1"] }
+          },
           {
             "in": "query",
             "name": "search",
@@ -10653,10 +10659,16 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires products.expired.view"
+            "description": "Forbidden - requires products.expired.view; export mode additionally requires products.export"
           }
         },
         "parameters": [
+          {
+            "in": "query",
+            "name": "export",
+            "description": "Set to 1 for export-mode pagination; requires products.export in addition to the view permission.",
+            "schema": { "type": "string", "enum": ["1"] }
+          },
           {
             "in": "query",
             "name": "search",

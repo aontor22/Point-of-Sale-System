@@ -69,9 +69,11 @@ const { permission } = require("../../middleware/permission.middleware");
 
 const { requireProductPrint } = require("./product-print-access");
 
+const { requireProductExport } = require("./product-export-access");
+
 const router = express.Router();
 
-router.get("/", auth, permission("products.view"), getProducts);
+router.get("/", auth, permission("products.view"), requireProductExport, getProducts);
 
 router.get("/generate/sku", auth, permission("products.create"), generateSku);
 
@@ -100,6 +102,7 @@ router.get(
   "/reports/expired",
   auth,
   permission("products.expired.view"),
+  requireProductExport,
   getExpiredProducts
 );
 

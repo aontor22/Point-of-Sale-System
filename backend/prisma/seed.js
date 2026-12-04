@@ -69,6 +69,7 @@ async function main() {
     ["products", "low-stock.view", "products.low-stock.view"],
     ["products", "create", "products.create"],
     ["products", "import", "products.import"],
+    ["products", "export", "products.export"],
     ["products", "update", "products.update"],
     ["products", "delete", "products.delete"],
     ["sales", "view", "sales.view"],
