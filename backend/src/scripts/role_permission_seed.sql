@@ -79,6 +79,7 @@ VALUES
 
   ('pos', 'view', 'pos.view', 'View POS'),
   ('pos', 'create', 'pos.create', 'Create POS orders'),
+  ('pos', 'scanner.manage', 'pos.scanner.manage', 'Manage POS remote phone scanner pairing'),
 
   ('purchases', 'view', 'purchases.view', 'View purchases'),
   ('purchases', 'create', 'purchases.create', 'Create purchases'),
@@ -205,7 +206,7 @@ BEGIN
           'customers.view','customers.create','customers.update','customers.delete',
           'billers.view','billers.create','billers.update','billers.delete',
           'suppliers.view','suppliers.create','suppliers.update','suppliers.delete',
-          'sales.view','sales.create','sales.update','sales.delete','pos.view','pos.create',
+          'sales.view','sales.create','sales.update','sales.delete','pos.view','pos.create','pos.scanner.manage',
           'purchases.view','purchases.create','purchases.update','purchases.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post',
           'stock.view','stock.update','stock.adjust','stock.transfer','stock.delete','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
           'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse',
@@ -219,13 +220,13 @@ BEGIN
           'dashboard.view','products.view','products.create','products.update',
           'categories.view','brands.view','units.view','warranties.view','stores.view','warehouses.view',
           'customers.view','customers.create','customers.update','billers.view','suppliers.view','suppliers.create','suppliers.update',
-          'sales.view','sales.create','sales.update','pos.view','pos.create',
+          'sales.view','sales.create','sales.update','pos.view','pos.create','pos.scanner.manage',
           'purchases.view','purchases.create','purchases.update','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
           'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse',
           'reports.view','reports.export','promo.view','promo.update'
         ]::TEXT[]),
         ('cashier', ARRAY[
-          'dashboard.view','pos.view','pos.create','sales.view','sales.create','customers.view','customers.create'
+          'dashboard.view','pos.view','pos.create','pos.scanner.manage','sales.view','sales.create','customers.view','customers.create'
         ]::TEXT[]),
         ('inventory-manager', ARRAY[
           'dashboard.view','products.view','products.create','products.update','categories.view','brands.view','units.view','warranties.view',

@@ -7,7 +7,7 @@ const canUseScanSession = (session, user) => Boolean(
   Number.isInteger(session.creatorAuthVersion) && session.creatorAuthVersion >= 0 &&
   user && user.id === session.createdById && user.companyId === session.companyId &&
   user.authVersion === session.creatorAuthVersion && user.status === "ACTIVE" &&
-  user.company?.status === true && hasPermission(user, "pos.view")
+  user.company?.status === true && hasPermission(user, "pos.view") && hasPermission(user, "pos.scanner.manage")
 );
 
 module.exports = { canUseScanSession };
