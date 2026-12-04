@@ -1,0 +1,8 @@
+[
+  {
+    "module": "pos",
+    "action": "scanner.manage",
+    "key": "pos.scanner.manage",
+    "description": "Manage POS remote phone scanner pairing"
+  }
+]

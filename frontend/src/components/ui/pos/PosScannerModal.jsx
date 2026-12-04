@@ -4,6 +4,7 @@ import { QRCodeCanvas } from "qrcode.react";
 
 import { Button } from "@/components/ui/button";
 import { getPosOwner, samePosOwner } from "@/lib/offlinePosQueue";
+import { can } from "@/utils/permissions";
 import { Input } from "@/components/ui/input";
 import {
   createPosScanSession,
@@ -14,6 +15,8 @@ const makePhoneScannerUrl = (session) => {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   return `${origin}/pos/remote-scanner/${session.id}?token=${session.token}`;
 };
+
+const canPairPhoneScanner = () => can("pos.view") && can("pos.scanner.manage");
 
 export default function PosScannerModal({ open, onClose, onScanSuccess, revealKey = 0 }) {
   const scannerId = useMemo(
@@ -28,7 +31,8 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
   const onScanSuccessRef = useRef(onScanSuccess);
   const onCloseRef = useRef(onClose);
 
-  const [mode, setMode] = useState("phone");
+  const phoneScannerAllowed = canPairPhoneScanner();
+  const [mode, setMode] = useState(() => canPairPhoneScanner() ? "phone" : "device");
   const [starting, setStarting] = useState(false);
   const [cameraError, setCameraError] = useState("");
   const [manualCode, setManualCode] = useState("");
@@ -95,7 +99,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
       return undefined;
     }
 
-    setMode("phone");
+    setMode(canPairPhoneScanner() ? "phone" : "device");
     hasScannedRef.current = false;
     lastRemoteScanIdRef.current = "";
     lastRemoteScanCountRef.current = 0;
@@ -107,6 +111,10 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
 
     return undefined;
   }, [closeRemoteSession, open, stopScanner]);
+
+  useEffect(() => {
+    if (open && mode === "phone" && !phoneScannerAllowed) setMode("device");
+  }, [open, mode, phoneScannerAllowed]);
 
   useEffect(() => {
     if (open) setIsHidden(false);
@@ -187,7 +195,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
   }, [handleDecodedText, isHidden, mode, open, scannerId, stopScanner]);
 
   useEffect(() => {
-    if (!open || mode !== "phone") {
+    if (!open || mode !== "phone" || !phoneScannerAllowed) {
       closeRemoteSession();
       return undefined;
     }
@@ -196,7 +204,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
     let pollTimer = null;
     let terminal = false;
     const owner = getPosOwner();
-    const ownerIsCurrent = () => samePosOwner(owner, getPosOwner());
+    const ownerIsCurrent = () => samePosOwner(owner, getPosOwner()) && canPairPhoneScanner();
     const stopPairing = (message) => {
       terminal = true;
       if (pollTimer) window.clearTimeout(pollTimer);
@@ -215,13 +223,13 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
 
       try {
         if (!ownerIsCurrent()) {
-          stopPairing("POS account changed. Reopen scanner.");
+          stopPairing("POS account or scanner permission changed. Reopen scanner.");
           return;
         }
         const session = await createPosScanSession(owner);
         if (cancelled) return;
         if (!ownerIsCurrent()) {
-          stopPairing("POS account changed. Reopen scanner.");
+          stopPairing("POS account or scanner permission changed. Reopen scanner.");
           return;
         }
 
@@ -236,14 +244,14 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
         const pollRemoteSession = async () => {
           if (cancelled || terminal) return;
           if (!ownerIsCurrent()) {
-            stopPairing("POS account changed. Reopen scanner.");
+            stopPairing("POS account or scanner permission changed. Reopen scanner.");
             return;
           }
           try {
             const latestSession = await getPosScanSession(session.id);
             if (cancelled || terminal) return;
             if (!ownerIsCurrent()) {
-              stopPairing("POS account changed. Reopen scanner.");
+              stopPairing("POS account or scanner permission changed. Reopen scanner.");
               return;
             }
 
@@ -295,7 +303,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
       if (pollTimer) window.clearTimeout(pollTimer);
       closeRemoteSession();
     };
-  }, [closeRemoteSession, mode, open]);
+  }, [closeRemoteSession, mode, open, phoneScannerAllowed]);
 
   const submitManualCode = (event) => {
     event.preventDefault();
@@ -354,7 +362,9 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
             <button
               type="button"
-              onClick={() => setMode("phone")}
+              disabled={!phoneScannerAllowed}
+              title={!phoneScannerAllowed ? "Phone scanner permission required" : undefined}
+              onClick={() => { if (canPairPhoneScanner()) setMode("phone"); }}
               className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition ${
                 mode === "phone"
                   ? "bg-white text-blue-700 shadow-sm dark:bg-slate-950 dark:text-blue-300"
@@ -378,7 +388,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
             </button>
           </div>
 
-          {mode === "phone" ? (
+          {mode === "phone" && phoneScannerAllowed ? (
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950">
               {remoteLoading ? (
                 <div className="flex min-h-[260px] items-center justify-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
@@ -406,7 +416,7 @@ export default function PosScannerModal({ open, onClose, onScanSuccess, revealKe
                     type="button"
                     variant="outline"
                     className="w-full"
-                    onClick={() => window.open(remoteSession.scannerUrl, "_blank")}
+                    onClick={() => { if (canPairPhoneScanner()) window.open(remoteSession.scannerUrl, "_blank"); }}
                   >
                     Open scanner link
                   </Button>

@@ -18,9 +18,9 @@ const { posRemoteScanRateLimit } = require("../../middleware/rateLimit.middlewar
 const router = express.Router();
 
 router.post("/scan-sessions/:sessionId/scans", posRemoteScanRateLimit, submitPosRemoteScan);
-router.post("/scan-sessions", auth, permission("pos.view"), createPosScanSession);
-router.get("/scan-sessions/:sessionId", auth, permission("pos.view"), getPosScanSession);
-router.delete("/scan-sessions/:sessionId", auth, permission("pos.view"), closePosScanSession);
+router.post("/scan-sessions", auth, permission("pos.view"), permission("pos.scanner.manage"), createPosScanSession);
+router.get("/scan-sessions/:sessionId", auth, permission("pos.view"), permission("pos.scanner.manage"), getPosScanSession);
+router.delete("/scan-sessions/:sessionId", auth, permission("pos.view"), permission("pos.scanner.manage"), closePosScanSession);
 
 
 router.get("/options", auth, permission("pos.view"), getPosOptions);

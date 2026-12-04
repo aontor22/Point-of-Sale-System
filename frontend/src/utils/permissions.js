@@ -257,7 +257,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
 
   const permissions = normalizePermissions(user);
   // Sales/POS use the same explicit broad grants as the existing backend.
-  if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey)) {
+  if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey) || permissionKey === "pos.scanner.manage") {
     const moduleName = permissionKey.split(".")[0];
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
   }

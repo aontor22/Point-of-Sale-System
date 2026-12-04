@@ -9736,7 +9736,7 @@ const apiDocs = {
           "POS Scanner"
         ],
         "summary": "Create POS phone scanner session",
-        "description": "Creates a DB-backed scanner session bound to the authenticated company, user and authentication version. Requires pos.view and active company access. Existing unbound sessions must be paired again. Multiple scans are allowed within the session TTL.",
+        "description": "Creates a DB-backed scanner session bound to the authenticated company, user and authentication version. Requires pos.view, pos.scanner.manage and active company access. Existing unbound sessions must be paired again. Multiple scans are allowed within the session TTL.",
         "security": [
           {
             "bearerAuth": []
@@ -9792,7 +9792,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden / missing pos.view permission"
+            "description": "Forbidden / missing pos.view or pos.scanner.manage permission"
           },
           "409": { "description": "POS account context changed" },
           "500": {
@@ -9807,7 +9807,7 @@ const apiDocs = {
           "POS Scanner"
         ],
         "summary": "Get POS phone scanner session status",
-        "description": "Only the authenticated creator in the original company and authentication version may poll the active scanner session. Requires pos.view.",
+        "description": "Only the authenticated creator in the original company and authentication version may poll the active scanner session. Requires pos.view and pos.scanner.manage.",
         "security": [
           {
             "bearerAuth": []
@@ -9869,7 +9869,7 @@ const apiDocs = {
           "POS Scanner"
         ],
         "summary": "Close POS phone scanner session",
-        "description": "Only the original authorized creator may close an existing session from the desktop UI. The implementation retains the session until TTL cleanup to preserve quick reconnects.",
+        "description": "Only the original authorized creator with pos.view and pos.scanner.manage may close an existing session from the desktop UI. The implementation retains the session until TTL cleanup to preserve quick reconnects.",
         "security": [
           {
             "bearerAuth": []
@@ -9922,7 +9922,7 @@ const apiDocs = {
           "POS Scanner"
         ],
         "summary": "Submit phone scanner result to POS session",
-        "description": "Phone scanner page uses this endpoint to send a scanned barcode/QR/manual code to the paired desktop POS session. This endpoint is intentionally public but requires the session token in the request body, an active original creator with unchanged authentication version and current pos.view access, and active company POS entitlement. The token supports repeated scans.",
+        "description": "Phone scanner page uses this endpoint to send a scanned barcode/QR/manual code to the paired desktop POS session. This endpoint is intentionally public but requires the session token in the request body, an active original creator with unchanged authentication version and current pos.view and pos.scanner.manage access, and active company POS entitlement. The token supports repeated scans.",
         "security": [],
         "parameters": [
           {
