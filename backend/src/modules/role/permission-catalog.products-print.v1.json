@@ -1,0 +1,14 @@
+[
+  {
+    "module": "products",
+    "action": "print.barcode",
+    "key": "products.print.barcode",
+    "description": "Print product barcodes"
+  },
+  {
+    "module": "products",
+    "action": "print.qr",
+    "key": "products.print.qr",
+    "description": "Print product QR codes"
+  }
+]

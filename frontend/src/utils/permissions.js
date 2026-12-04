@@ -24,8 +24,8 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/brands": "brands.view",
   "/units": "units.view",
   "/warranties": "warranties.view",
-  "/print/barcode": "products.view",
-  "/print/qr": "products.view",
+  "/print/barcode": "products.print.barcode",
+  "/print/qr": "products.print.qr",
   "/bulk-upload": "products.import",
 
   "/stock": "stock.view",
@@ -262,7 +262,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
   }
   // Product import has its own grant; keep existing explicit broad backend grants.
-  if (permissionKey === "products.import") {
+  if (/^products\.(import|print\.(barcode|qr))$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("products.*") || permissions.includes("products.manage");
   }
   // Purchase CRUD and split resource actions use the backend's existing broad grants.

@@ -66,6 +66,8 @@ const {
 const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
 
+const { requireProductPrint } = require("./product-print-access");
+
 const router = express.Router();
 
 router.get("/", auth, permission("products.view"), getProducts);
@@ -82,14 +84,14 @@ router.get(
 router.get(
   "/barcode-qr/options",
   auth,
-  permission("products.view"),
+  requireProductPrint,
   getBarcodeQrOptions
 );
 
 router.get(
   "/barcode-qr/products",
   auth,
-  permission("products.view"),
+  requireProductPrint,
   searchBarcodeQrProducts
 );
 

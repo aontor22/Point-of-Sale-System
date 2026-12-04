@@ -27,7 +27,7 @@ import {
   getBarcodeQrOptions,
   getBarcodeQrProducts,
 } from "@/services/productService";
-import { getSettingsPage } from "@/services/settingsService";
+import { can } from "@/utils/permissions";
 import {
   mergeRuntimeSettings,
   toSettingBoolean,
@@ -82,13 +82,18 @@ export default function BarcodeGeneratorCard({
   const [barcodeSettings, setBarcodeSettings] = useState(DEFAULT_BARCODE_SETTINGS);
 
   const isQrMode = mode === "qr";
+  const printPermission = isQrMode ? "products.print.qr" : "products.print.barcode";
+  const [settingsReady, setSettingsReady] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const loadOptions = async () => {
+      if (!can(printPermission)) return;
       try {
         setOptionsLoading(true);
-        const data = await getBarcodeQrOptions();
-
+        setSettingsReady(false);
+        const data = await getBarcodeQrOptions(mode);
+        if (!active || !can(printPermission)) return;
         setOptions({
           warehouses: data?.warehouses || [],
           stores: data?.stores || [],
@@ -98,74 +103,57 @@ export default function BarcodeGeneratorCard({
             { label: "Label Sheet", value: "label" },
           ],
         });
-      } catch (error) {
-        console.error("Failed to fetch barcode QR options", error);
-      } finally {
-        setOptionsLoading(false);
-      }
-    };
-
-    loadOptions();
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const loadBarcodeSettings = async () => {
-      try {
-        const data = await getSettingsPage("other", "barcode");
-        if (!active) return;
-        const merged = mergeRuntimeSettings(
-          data?.settings || {},
-          DEFAULT_BARCODE_SETTINGS
-        );
+        // New backend supplies only the four print settings. Fail closed if unavailable.
+        if (!data?.barcodeSettings) return;
+        const merged = mergeRuntimeSettings(data.barcodeSettings, DEFAULT_BARCODE_SETTINGS);
         setBarcodeSettings({
           ...merged,
           showSkuOnBarcode: toSettingBoolean(merged.showSkuOnBarcode, true),
           qrCodeEnabled: toSettingBoolean(merged.qrCodeEnabled, true),
         });
+        setSettingsReady(true);
       } catch (error) {
-        console.error("Failed to load barcode settings", error);
+        console.error("Failed to fetch barcode QR options", error);
+      } finally {
+        if (active) setOptionsLoading(false);
       }
     };
-    const handleRefresh = (event) => {
-      if (
-        event.detail?.section === "other" &&
-        event.detail?.page === "barcode"
-      ) {
-        loadBarcodeSettings();
-      }
+    const handleRefresh = event => {
+      if (event.detail?.section === "other" && event.detail?.page === "barcode") loadOptions();
     };
-
-    loadBarcodeSettings();
+    loadOptions();
     window.addEventListener("zensoft:settings-refresh", handleRefresh);
     return () => {
       active = false;
       window.removeEventListener("zensoft:settings-refresh", handleRefresh);
     };
-  }, []);
+  }, [mode, printPermission]);
 
   useEffect(() => {
+    let active = true;
     const timer = setTimeout(async () => {
+      if (!can(printPermission)) return;
       try {
         setProductsLoading(true);
 
         const data = await getBarcodeQrProducts({
+          mode,
           search,
           warehouseId,
           storeId,
           limit: 20,
         });
 
-        setProducts(data?.products || []);
+        if (active && can(printPermission)) setProducts(data?.products || []);
       } catch (error) {
         console.error("Failed to fetch barcode QR products", error);
       } finally {
-        setProductsLoading(false);
+        if (active) setProductsLoading(false);
       }
     }, 300);
 
-    return () => clearTimeout(timer);
-  }, [search, warehouseId, storeId]);
+    return () => { active = false; clearTimeout(timer); };
+  }, [search, warehouseId, storeId, mode, printPermission]);
 
   useEffect(() => {
     setGenerated(false);
@@ -184,6 +172,7 @@ export default function BarcodeGeneratorCard({
   };
 
   const handleAddProduct = (product) => {
+    if (!can(printPermission)) return;
     const exists = selectedProducts.some((item) => item.id === product.id);
     if (exists) return;
 
@@ -205,7 +194,7 @@ export default function BarcodeGeneratorCard({
   };
 
   const handleGenerate = () => {
-    if (!selectedProducts.length) return;
+    if (!can(printPermission) || !settingsReady || (isQrMode && !barcodeSettings.qrCodeEnabled) || !selectedProducts.length) return;
     setGenerated(true);
     onGenerateQr?.();
   };
@@ -222,9 +211,11 @@ export default function BarcodeGeneratorCard({
   };
 
   const handlePrint = () => {
+    if (!can(printPermission) || !settingsReady || (isQrMode && !barcodeSettings.qrCodeEnabled) || !selectedProducts.length) return;
     if (!generated) {
       setGenerated(true);
       setTimeout(() => {
+        if (!can(printPermission)) return;
         onPrintBarcode?.();
         window.print();
       }, 150);
@@ -608,7 +599,7 @@ export default function BarcodeGeneratorCard({
               variant="outline"
               onClick={handleGenerate}
               disabled={
-                selectedProducts.length === 0 ||
+                !can(printPermission) || !settingsReady || selectedProducts.length === 0 ||
                 (isQrMode && !barcodeSettings.qrCodeEnabled)
               }
               className="flex cursor-pointer items-center gap-2"
@@ -631,7 +622,7 @@ export default function BarcodeGeneratorCard({
               type="button"
               onClick={handlePrint}
               disabled={
-                selectedProducts.length === 0 ||
+                !can(printPermission) || !settingsReady || selectedProducts.length === 0 ||
                 (isQrMode && !barcodeSettings.qrCodeEnabled)
               }
               className="flex cursor-pointer items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
