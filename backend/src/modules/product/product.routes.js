@@ -110,14 +110,14 @@ router.get(
 router.get(
   "/import/template",
   auth,
-  permission("products.create"),
+  permission("products.import"),
   getProductImportTemplate
 );
 
 router.post(
   "/import/preview",
   auth,
-  permission("products.create"),
+  permission("products.import"),
   upload.single("file"),
   previewProductImport
 );
@@ -125,14 +125,14 @@ router.post(
 router.post(
   "/import/error-report",
   auth,
-  permission("products.create"),
+  permission("products.import"),
   downloadProductImportErrors
 );
 
 router.post(
   "/import",
   auth,
-  permission("products.create"),
+  permission("products.import"),
   upload.single("file"),
   importProducts
 );

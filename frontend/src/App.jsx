@@ -463,7 +463,7 @@ function App() {
             <Route path="/warranties" element={withPermission("warranties.view", <Warranties />)} />
             <Route path="/print/barcode" element={withPermission("products.view", <PrintBarcode />)} />
             <Route path="/print/qr" element={withPermission("products.view", <PrintQR />)} />
-            <Route path="/bulk-upload" element={withPermission("products.create", <BulkUpload />)} />
+            <Route path="/bulk-upload" element={withPermission("products.import", <BulkUpload />)} />
 
             <Route path="/stock/manage" element={withPermission("stock.view", <ManageStock />)} />
             <Route path="/stock/batches" element={withPermission("stock.batch", <StockBatches />)} />

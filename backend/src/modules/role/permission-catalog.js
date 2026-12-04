@@ -11,7 +11,8 @@ const HRM_LEAVES_V1 = require("./permission-catalog.hrm-leaves.v1.json");
 const HRM_PAYROLL_WRITE_V1 = require("./permission-catalog.hrm-payroll-write.v1.json");
 const POS_SCANNER_V1 = require("./permission-catalog.pos-scanner.v1.json");
 const PURCHASES_V1 = require("./permission-catalog.purchases.v1.json");
-const PERMISSION_CATALOG = Object.freeze([...V1, ...HRM_REFERENCE_V1, ...HRM_EMPLOYEES_V1, ...HRM_ATTENDANCE_READ_V1, ...HRM_ATTENDANCE_WRITE_V1, ...HRM_LEAVES_V1, ...HRM_PAYROLL_WRITE_V1, ...POS_SCANNER_V1, ...PURCHASES_V1].map(row => Object.freeze({ ...row })));
+const PRODUCTS_IMPORT_V1 = require("./permission-catalog.products-import.v1.json");
+const PERMISSION_CATALOG = Object.freeze([...V1, ...HRM_REFERENCE_V1, ...HRM_EMPLOYEES_V1, ...HRM_ATTENDANCE_READ_V1, ...HRM_ATTENDANCE_WRITE_V1, ...HRM_LEAVES_V1, ...HRM_PAYROLL_WRITE_V1, ...POS_SCANNER_V1, ...PURCHASES_V1, ...PRODUCTS_IMPORT_V1].map(row => Object.freeze({ ...row })));
 const byKey = new Map(PERMISSION_CATALOG.map(row => [row.key, row]));
 
 // Historical route fallback, not a new assignable catalog entry.

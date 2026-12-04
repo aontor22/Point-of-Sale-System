@@ -19,6 +19,7 @@ VALUES
 
   ('products', 'view', 'products.view', 'View products'),
   ('products', 'create', 'products.create', 'Create products'),
+  ('products', 'import', 'products.import', 'Import products from Excel or CSV'),
   ('products', 'update', 'products.update', 'Update products'),
   ('products', 'delete', 'products.delete', 'Delete products'),
 
@@ -204,7 +205,7 @@ BEGIN
       SELECT * FROM (VALUES
         ('admin', ARRAY[
           'dashboard.view','users.view','users.create','users.update','users.delete','roles.view','roles.manage',
-          'products.view','products.create','products.update','products.delete',
+          'products.view','products.create','products.import','products.update','products.delete',
           'categories.view','categories.create','categories.update','categories.delete',
           'subCategories.view','subCategories.create','subCategories.update','subCategories.delete',
           'brands.view','brands.create','brands.update','brands.delete',
@@ -226,7 +227,7 @@ BEGIN
           'settings.view','settings.update'
         ]::TEXT[]),
         ('manager', ARRAY[
-          'dashboard.view','products.view','products.create','products.update',
+          'dashboard.view','products.view','products.create','products.import','products.update',
           'categories.view','brands.view','units.view','warranties.view','stores.view','warehouses.view',
           'customers.view','customers.create','customers.update','billers.view','suppliers.view','suppliers.create','suppliers.update',
           'sales.view','sales.create','sales.update','pos.view','pos.create','pos.scanner.manage',
@@ -238,7 +239,7 @@ BEGIN
           'dashboard.view','pos.view','pos.create','pos.scanner.manage','sales.view','sales.create','customers.view','customers.create'
         ]::TEXT[]),
         ('inventory-manager', ARRAY[
-          'dashboard.view','products.view','products.create','products.update','categories.view','brands.view','units.view','warranties.view',
+          'dashboard.view','products.view','products.create','products.import','products.update','categories.view','brands.view','units.view','warranties.view',
           'stores.view','warehouses.view','suppliers.view','purchases.landed-cost.view','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse','reports.view','reports.export'
         ]::TEXT[]),
         ('purchase-manager', ARRAY[

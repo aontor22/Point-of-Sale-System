@@ -1,0 +1,8 @@
+[
+  {
+    "module": "products",
+    "action": "import",
+    "key": "products.import",
+    "description": "Import products from Excel or CSV"
+  }
+]
