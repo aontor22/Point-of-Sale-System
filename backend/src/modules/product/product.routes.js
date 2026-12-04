@@ -57,6 +57,7 @@ const {
   generateItemCode,
   getExpiredProducts,
   getLowStockProducts,
+  getLowStockOptions,
   getProductImportTemplate,
   previewProductImport,
   downloadProductImportErrors,
@@ -98,14 +99,16 @@ router.get(
 router.get(
   "/reports/expired",
   auth,
-  permission("products.view"),
+  permission("products.expired.view"),
   getExpiredProducts
 );
+
+router.get("/reports/low-stock/options", auth, permission("products.low-stock.view"), getLowStockOptions);
 
 router.get(
   "/reports/low-stock",
   auth,
-  permission("products.view"),
+  permission("products.low-stock.view"),
   getLowStockProducts
 );
 

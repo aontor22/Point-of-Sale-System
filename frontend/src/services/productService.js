@@ -94,6 +94,11 @@ export const getLowStockProducts = async (params = {}) => {
   return response.data.data;
 };
 
+export const getLowStockOptions = async () => {
+  const response = await api.get("/products/reports/low-stock/options");
+  return response.data.data;
+};
+
 export const getCreateProductOptions = async () => {
   const [
     stores,

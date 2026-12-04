@@ -8,6 +8,7 @@ import {
 } from "@/services/productService";
 
 import { useEntityModals } from "@/hooks/useEntityModals";
+import { can } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import { resolveAssetUrl } from "@/lib/api";
 
@@ -77,6 +78,7 @@ export function useExpiredProducts() {
   } = useEntityModals();
 
   const loadExpiredProducts = async () => {
+    if (!can("products.expired.view")) return;
     const requestId = ++requestIdRef.current;
     try {
       setLoading(true);
@@ -149,6 +151,7 @@ export function useExpiredProducts() {
   ];
 
   const handleEditSave = async (updated) => {
+    if (!can("products.expired.view") || !can("products.update")) return;
     const productId = updated.raw?.id || updated.id;
 
     if (!productId) {
@@ -178,6 +181,7 @@ export function useExpiredProducts() {
   };
 
   const handleDelete = async (rowId, labelForConfirm = "") => {
+    if (!can("products.expired.view") || !can("products.delete")) return;
     const row = rows.find((item) => item.sku === rowId || item.id === rowId);
     const productId = row?.id;
 
@@ -192,7 +196,7 @@ export function useExpiredProducts() {
         : "Are you sure you want to delete this item?"
     );
 
-    if (!ok) return;
+    if (!ok || !can("products.expired.view") || !can("products.delete")) return;
 
     try {
       setDeletingId(rowId);
@@ -265,6 +269,7 @@ export function useExpiredProducts() {
   const pageItems = makePageList();
 
   const handleExportPdf = async () => {
+    if (!can("products.expired.view") || !can("reports.export")) return;
     const exportItems = await fetchAllExpiredProducts();
     const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF();
@@ -288,6 +293,7 @@ export function useExpiredProducts() {
   };
 
   const handleExportXls = async () => {
+    if (!can("products.expired.view") || !can("reports.export")) return;
     const exportItems = await fetchAllExpiredProducts();
     const data = exportItems.map((item) => ({
       SKU: item.sku,
@@ -305,6 +311,7 @@ export function useExpiredProducts() {
   };
 
   const handleExportCurrentCsv = async () => {
+    if (!can("products.expired.view") || !can("reports.export")) return;
     const data = paginatedRows.map((item) => ({
       SKU: item.sku,
       Name: item.name,
@@ -331,6 +338,7 @@ export function useExpiredProducts() {
   };
 
   const handleExportCurrentPdf = async () => {
+    if (!can("products.expired.view") || !can("reports.export")) return;
     const { jsPDF, autoTable } = await loadPdfLibraries();
     const doc = new jsPDF();
 
@@ -358,6 +366,7 @@ export function useExpiredProducts() {
   };
 
   const handleExportCurrentXls = async () => {
+    if (!can("products.expired.view") || !can("reports.export")) return;
     const data = paginatedRows.map((item) => ({
       SKU: item.sku,
       Name: item.name,

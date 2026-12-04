@@ -10653,7 +10653,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - requires products.expired.view"
           }
         },
         "parameters": [
@@ -10720,7 +10720,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - requires products.low-stock.view"
           }
         },
         "parameters": [
@@ -10769,6 +10769,18 @@ const apiDocs = {
             }
           }
         ]
+      }
+    },
+    "/products/reports/low-stock/options": {
+      "get": {
+        "summary": "Get low stock report filter choices",
+        "description": "Requires products.low-stock.view. Returns company-scoped store, warehouse and category IDs and names only.",
+        "tags": ["Products"],
+        "responses": {
+          "200": { "description": "Filter choices fetched successfully", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden - requires products.low-stock.view" }
+        }
       }
     },
     "/profile": {

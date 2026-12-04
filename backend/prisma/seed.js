@@ -65,6 +65,8 @@ async function main() {
     ["products", "view", "products.view"],
     ["products", "print.barcode", "products.print.barcode"],
     ["products", "print.qr", "products.print.qr"],
+    ["products", "expired.view", "products.expired.view"],
+    ["products", "low-stock.view", "products.low-stock.view"],
     ["products", "create", "products.create"],
     ["products", "import", "products.import"],
     ["products", "update", "products.update"],

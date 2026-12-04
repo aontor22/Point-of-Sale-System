@@ -1,4 +1,5 @@
 const prisma = require("../../config/prisma");
+const { hasPermission } = require("../../middleware/permission.middleware");
 const {
   deleteManagedImageAfterRecordDelete,
   getBodyImageValue,
@@ -950,7 +951,7 @@ const getExpiredProducts = async (req, res, next) => {
         not: null,
         lte: today,
         ...(startDate && { gte: new Date(startDate) }),
-        ...(endDate && { lte: new Date(endDate) }),
+        ...(endDate && { lte: new Date(Math.min(today.getTime(), new Date(endDate).getTime())) }),
       },
       ...(search && {
         OR: [
@@ -969,14 +970,9 @@ const getExpiredProducts = async (req, res, next) => {
         skip: pagination.skip,
         take: pagination.limit,
         orderBy: { expiryDate: "asc" },
-        include: {
-          store: true,
-          warehouse: true,
-          category: true,
-          brand: true,
-          unit: true,
-          warranty: true,
-        },
+        ...(hasPermission(req.user, "products.view") ? {
+          include: { store: true, warehouse: true, category: true, brand: true, unit: true, warranty: true },
+        } : { select: { id: true, name: true, sku: true, image: true, manufacturedDate: true, expiryDate: true } }),
       }),
       prisma.product.count({ where }),
     ]);
@@ -1036,14 +1032,9 @@ const getLowStockProducts = async (req, res, next) => {
         skip: pagination.skip,
         take: pagination.limit,
         orderBy: { quantity: "asc" },
-        include: {
-          store: true,
-          warehouse: true,
-          category: true,
-          brand: true,
-          unit: true,
-          warranty: true,
-        },
+        ...(hasPermission(req.user, "products.view") ? {
+          include: { store: true, warehouse: true, category: true, brand: true, unit: true, warranty: true },
+        } : { select: { id: true, name: true, sku: true, image: true, storeId: true, warehouseId: true, categoryId: true, quantity: true, quantityAlert: true, store: { select: { name: true } }, warehouse: { select: { name: true } }, category: { select: { name: true } } } }),
       }),
       prisma.product.count({ where }),
     ]);
@@ -1061,6 +1052,20 @@ const getLowStockProducts = async (req, res, next) => {
         },
       },
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Reference choices only; no unrelated product or contact data is returned.
+const getLowStockOptions = async (req, res, next) => {
+  try {
+    const companyId = req.user.companyId;
+    const query = { where: { companyId }, orderBy: { name: "asc" }, take: 100, select: { id: true, name: true } };
+    const [stores, warehouses, categories] = await Promise.all([
+      prisma.store.findMany(query), prisma.warehouse.findMany(query), prisma.category.findMany(query),
+    ]);
+    return res.status(200).json({ success: true, data: { stores, warehouses, categories } });
   } catch (error) {
     next(error);
   }
@@ -1553,6 +1558,7 @@ module.exports = {
   generateItemCode,
   getExpiredProducts,
   getLowStockProducts,
+  getLowStockOptions,
   getProductImportTemplate,
   previewProductImport,
   downloadProductImportErrors,
