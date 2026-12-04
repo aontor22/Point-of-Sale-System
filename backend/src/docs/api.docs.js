@@ -21812,4 +21812,12 @@ for (const resource of ["orders", "returns"]) {
   } };
 }
 apiDocs.paths["/purchases/returns/{id}/complete"].post.description = `Requires purchases.returns.complete. ${apiDocs.paths["/purchases/returns/{id}/complete"].post.description || ""}`.trim();
+// Step 13E5A1: stock page reference choices with existing grants.
+for (const [resource, grants] of [["manage", "stock.view"], ["batches", "stock.view and stock.adjust"]]) {
+  apiDocs.paths[`/stock/${resource}/options`] = { get: {
+    tags: ["Stock"], summary: `Get ${resource} reference choices`,
+    description: `Requires ${grants}. Company-scoped, minimal fields for the existing stock page.`,
+    responses: { "200": { description: "Scoped options" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+  } };
+}
 module.exports = apiDocs;

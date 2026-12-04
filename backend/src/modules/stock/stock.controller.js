@@ -1,5 +1,6 @@
 const { randomUUID } = require("node:crypto");
 const prisma = require("../../config/prisma");
+const { getStockPageOptions } = require("./stock-page-options");
 const {
   createProduct: createStockProduct,
   deleteProduct: deleteStockProduct,
@@ -302,6 +303,15 @@ const getStockIntegrityReport = async (req, res, next) => {
     next(error);
   }
 };
+
+const stockPageOptions = mode => async (req, res, next) => {
+  try {
+    const data = await getStockPageOptions(prisma, req.user.companyId, mode);
+    return res.status(200).json({ success: true, data });
+  } catch (error) { next(error); }
+};
+const getManageStockOptions = stockPageOptions("manage");
+const getStockBatchOptions = stockPageOptions("batches");
 
 const getManageStock = async (req, res, next) => {
   try {
@@ -2055,6 +2065,8 @@ const createStockBatch = async (req, res, next) => {
     const normalizedBatchNo = String(batchNo || makeBatchNo()).trim();
 
     const batch = await prisma.$transaction(async (tx) => {
+      await validateLocation(tx, "warehouse", req.user.companyId, warehouseId || product.warehouseId, "Warehouse");
+      await validateLocation(tx, "store", req.user.companyId, storeId || product.storeId, "Store");
       const existing = await findExistingBatch(tx, {
         companyId: req.user.companyId,
         productId,
@@ -2174,6 +2186,8 @@ const updateStockBatch = async (req, res, next) => {
     const quantityDelta = nextQuantity - Number(existing.quantity || 0);
 
     const batch = await prisma.$transaction(async (tx) => {
+      if (warehouseId !== undefined) await validateLocation(tx, "warehouse", req.user.companyId, warehouseId, "Warehouse");
+      if (storeId !== undefined) await validateLocation(tx, "store", req.user.companyId, storeId, "Store");
       const saved = await tx.productBatch.update({
         where: { id },
         data: {
@@ -2297,6 +2311,8 @@ const getExpiringStockBatches = async (req, res, next) => {
 module.exports = {
   getStockIntegrityReport,
   getManageStock,
+  getManageStockOptions,
+  getStockBatchOptions,
   createManageStock,
   updateManageStock,
   deleteManageStock,

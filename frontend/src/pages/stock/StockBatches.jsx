@@ -16,11 +16,12 @@ import {
 } from "@/components/ui/table";
 import {
   getStockBatches,
+  getStockBatchOptions,
   createStockBatch,
   updateStockBatch,
   deleteStockBatch,
 } from "@/services/stockService";
-import { getCreateProductOptions } from "@/services/productService";
+import { hasPermission } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import { useCurrency } from "@/context/CurrencyContext";
 
@@ -58,6 +59,8 @@ const statusClass = (status) => {
 
 export default function StockBatches() {
   const { formatMoney } = useCurrency();
+  const canAdjust = hasPermission("stock.adjust");
+  const canDelete = hasPermission("stock.delete");
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState({ totalQuantity: 0, totalValue: 0, expired: 0, expiring: 0 });
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1 });
@@ -73,7 +76,8 @@ export default function StockBatches() {
 
   const loadOptions = async () => {
     try {
-      const data = await getCreateProductOptions();
+      if (!hasPermission("stock.adjust")) return;
+      const data = await getStockBatchOptions();
       setOptions({
         products: data.products || [],
         warehouses: data.warehouses || [],
@@ -128,6 +132,7 @@ export default function StockBatches() {
   };
 
   const handleEdit = (row) => {
+    if (!hasPermission("stock.adjust")) return;
     setEditing(row);
     setForm({
       productId: row.productId || row.product?.id || "",
@@ -149,6 +154,7 @@ export default function StockBatches() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!hasPermission("stock.adjust") || saving) return;
     if (!form.productId) {
       appToast.warning("Please select a product");
       return;
@@ -183,8 +189,9 @@ export default function StockBatches() {
   };
 
   const handleDelete = async (row) => {
+    if (!hasPermission("stock.delete")) return;
     const ok = window.confirm(`Archive batch ${row.batchNo}? This will remove its available quantity.`);
-    if (!ok) return;
+    if (!ok || !hasPermission("stock.delete")) return;
     try {
       await deleteStockBatch(row.id);
       appToast.success("Stock batch archived successfully");
@@ -227,8 +234,8 @@ export default function StockBatches() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
-        <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border bg-white p-4 dark:bg-slate-800">
+      <div className={`grid gap-4 ${canAdjust ? "lg:grid-cols-[360px_1fr]" : ""}`}>
+        {canAdjust && <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border bg-white p-4 dark:bg-slate-800">
           <div className="flex items-center gap-2 border-b pb-3">
             <PackageSearch className="h-5 w-5 text-blue-600" />
             <h3 className="font-semibold">{editing ? "Edit Batch" : "Add Batch"}</h3>
@@ -280,7 +287,7 @@ export default function StockBatches() {
             </Button>
             {editing && <Button type="button" variant="outline" onClick={resetForm}>Cancel</Button>}
           </div>
-        </form>
+        </form>}
 
         <div className="space-y-3">
           <div className="flex flex-wrap gap-3 rounded-lg border bg-white p-3 dark:bg-slate-800">
@@ -326,8 +333,8 @@ export default function StockBatches() {
                     <TableCell>{formatDate(row.expiryDate)}</TableCell>
                     <TableCell><span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClass(row.expiryStatus)}`}>{String(row.expiryStatus || "-").replace("_", " ")}</span></TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant="outline" onClick={() => handleEdit(row)}>Edit</Button>
-                      <Button size="sm" variant="ghost" className="ml-1 text-red-600" onClick={() => handleDelete(row)}><Trash2 className="h-4 w-4" /></Button>
+                      {canAdjust && <Button size="sm" variant="outline" onClick={() => handleEdit(row)}>Edit</Button>}
+                      {canDelete && <Button size="sm" variant="ghost" className="ml-1 text-red-600" onClick={() => handleDelete(row)}><Trash2 className="h-4 w-4" /></Button>}
                     </TableCell>
                   </TableRow>
                 ))}

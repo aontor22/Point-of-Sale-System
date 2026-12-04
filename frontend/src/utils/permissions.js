@@ -30,7 +30,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
 
   "/stock": "stock.view",
   "/stock/manage": "stock.view",
-  "/stock/batches": "stock.batch",
+  "/stock/batches": "stock.view",
   "/stock/adjustment": "stock.adjust",
   "/stock/transfer": "stock.transfer",
   "/stock/physical-count": "stock.count.view",
@@ -260,6 +260,10 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey) || permissionKey === "pos.scanner.manage") {
     const moduleName = permissionKey.split(".")[0];
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
+  }
+  // Match existing backend stock grants for the stock page actions.
+  if (/^stock\.(view|adjust|delete)$/.test(permissionKey)) {
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
   }
   // Product and reference CRUD use the same explicit broad grants as the backend.
   if (/^(products|categories|subCategories|brands|units|warranties)\.(view|create|update|delete)$/.test(permissionKey)) {
@@ -547,6 +551,16 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
 
   if (!action || !moduleName) return null;
 
+  if (path.toLowerCase() === "/stock/manage") {
+    if (/\bimport\b/i.test(String(labelOrAction || ""))) return "products.import";
+    if (["create", "update", "delete"].includes(action)) return `products.${action}`;
+    if (action === "view") return "stock.view";
+  }
+  if (path.toLowerCase() === "/stock/batches") {
+    if (action === "view") return "stock.view";
+    if (action === "create" || action === "update") return "stock.adjust";
+    if (action === "delete") return "stock.delete";
+  }
   if (action === "export" && ["/products", "/products/expired"].includes(path.toLowerCase())) return "products.export";
   if (action === "export") return "reports.export";
   if (action === "view" && path.toLowerCase() === "/products/expired") return "products.expired.view";

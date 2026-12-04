@@ -1,0 +1,32 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { getStockPageOptions } = require("../../src/modules/stock/stock-page-options");
+const { hasPermission } = require("../../src/middleware/permission.middleware");
+const read = file => fs.readFileSync(path.resolve(__dirname, "../..", file), "utf8");
+test("stock options are scoped by tenant, mode and minimal fields", async () => {
+  const calls = [];
+  const db = Object.fromEntries(["warehouse", "store", "category", "product"].map(m => [m, { findMany: async q => { calls.push([m, q]); return []; } }]));
+  assert.deepEqual(Object.keys(await getStockPageOptions(db, "a", "manage")), ["warehouses", "stores", "categories"]);
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every(([, q]) => q.where.companyId === "a" && q.take === 100 && Object.keys(q.select).length === 2));
+  calls.length = 0;
+  assert.deepEqual(Object.keys(await getStockPageOptions(db, "b", "batches")), ["warehouses", "stores", "products"]);
+  assert.ok(calls.every(([, q]) => q.where.companyId === "b"));
+  const product = calls.find(([m]) => m === "product")[1];
+  assert.deepEqual(product.where, { companyId: "b", status: true });
+  assert.deepEqual(Object.keys(product.select).sort(), ["costPrice", "id", "name", "price", "sku"]);
+  await assert.rejects(getStockPageOptions(db, null, "manage"), { statusCode: 403 });
+  await assert.rejects(getStockPageOptions(db, "a", "other"), { statusCode: 400 });
+});
+test("stock routes preserve existing mutation grants and restrict lookups", () => {
+  const routes = read("src/modules/stock/stock.routes.js");
+  for (const line of ['router.get("/manage/options", auth, permission("stock.view"),', 'router.get("/batches/options", auth, permission("stock.view"), permission("stock.adjust"),', 'router.post("/manage", auth, permission("products.create"),', 'router.put("/manage/:id", auth, permission("products.update"),', 'router.delete("/manage/:id", auth, permission("products.delete"),', 'router.post("/batches", auth, permission("stock.adjust"),', 'router.put("/batches/:id", auth, permission("stock.adjust"),', 'router.delete("/batches/:id", auth, permission("stock.delete"),']) assert.ok(routes.includes(line), line);
+  const keys = ["stock.view", "stock.adjust", "stock.delete", "products.import", "products.create", "reports.export"];
+  for (const grant of keys) for (const required of keys) assert.equal(hasPermission({companyId:"a",role:{companyId:"a",permissions:[{permission:{key:grant}}]}}, required), grant === required);
+  const controller = read("src/modules/stock/stock.controller.js");
+  const create = controller.slice(controller.indexOf("const createStockBatch"),controller.indexOf("const updateStockBatch"));
+  const update = controller.slice(controller.indexOf("const updateStockBatch"),controller.indexOf("const deleteStockBatch"));
+  for (const text of [create, update]) for (const model of ["warehouse", "store"]) assert.ok(text.includes(`validateLocation(tx, "${model}", req.user.companyId`));
+});
