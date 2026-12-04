@@ -31,3 +31,8 @@ export const deleteSubCategory = async (id) => {
     const response = await api.delete(`/sub-categories/${id}`);
     return response.data;
 };
+
+export const getSubCategoryOptions = async () => {
+    const response = await api.get("/sub-categories/options");
+    return response.data.data;
+};

@@ -1,3 +1,4 @@
+import { hasPermission } from "@/utils/permissions";
 import React, { useEffect, useState } from "react";
 
 import { useEntityModals } from "@/hooks/useEntityModals";
@@ -10,10 +11,10 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 
-import { getCategories } from "@/services/categoryService";
 
 import {
     getSubCategories,
+    getSubCategoryOptions,
     createSubCategory,
     updateSubCategory,
     deleteSubCategory,
@@ -148,10 +149,7 @@ export function useSubCategory() {
 
     const fetchCategoryOptions = async () => {
         try {
-            const data = await getCategories({
-                page: 1,
-                limit: 100,
-            });
+            const data = await getSubCategoryOptions();
 
             setCategoryOptions(data.categories || []);
         } catch (error) {
@@ -321,6 +319,7 @@ export function useSubCategory() {
     ];
 
     const handleAddSave = async (newSubCategory) => {
+        if (!hasPermission("subCategories.create")) { appToast.error("Permission denied"); return; }
         if (!newSubCategory.subCategory?.trim()) {
             appToast.warning("Sub category name is required");
             return;
@@ -332,6 +331,7 @@ export function useSubCategory() {
         }
 
         try {
+            if (!hasPermission("subCategories.create")) { appToast.error("Permission denied"); return; }
             await createSubCategory(normalizeSubCategoryPayload(newSubCategory));
 
             setPage(1);
@@ -345,6 +345,7 @@ export function useSubCategory() {
     };
 
     const handleEditSave = async (updated) => {
+        if (!hasPermission("subCategories.update")) { appToast.error("Permission denied"); return; }
         if (!updated?.sku) return;
 
         if (!updated.subCategory?.trim()) {
@@ -358,6 +359,7 @@ export function useSubCategory() {
         }
 
         try {
+            if (!hasPermission("subCategories.update")) { appToast.error("Permission denied"); return; }
             await updateSubCategory(updated.sku, normalizeSubCategoryPayload(updated));
             setRefreshVersion((version) => version + 1);
 
@@ -369,6 +371,7 @@ export function useSubCategory() {
     };
 
     const handleDelete = async (rowId, labelForConfirm = "") => {
+        if (!hasPermission("subCategories.delete")) { appToast.error("Permission denied"); return; }
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
@@ -380,6 +383,7 @@ export function useSubCategory() {
         try {
             setDeletingId(rowId);
 
+            if (!hasPermission("subCategories.delete")) { appToast.error("Permission denied"); return; }
             await deleteSubCategory(rowId);
             setRefreshVersion((version) => version + 1);
 

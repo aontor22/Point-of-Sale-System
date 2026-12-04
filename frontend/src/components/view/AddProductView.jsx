@@ -12,7 +12,7 @@ import {
   getCreateProductOptions,
 } from "@/services/productService";
 import { appToast } from "@/components/ui/AppToast";
-import { getSettingsPage } from "@/services/settingsService";
+import { hasPermission } from "@/utils/permissions";
 import {
   mergeRuntimeSettings,
   toSettingBoolean,
@@ -137,13 +137,10 @@ export default function AddProductView() {
     const loadOptions = async () => {
       try {
         setOptionsLoading(true);
-        const [data, customFieldResponse] = await Promise.all([
-          getCreateProductOptions(),
-          getSettingsPage("other", "custom-fields").catch(() => null),
-        ]);
+        const data = await getCreateProductOptions();
         setOptions(data);
         const customFields = mergeRuntimeSettings(
-          customFieldResponse?.settings || {},
+          data.customFieldSettings || {},
           {
             enableCustomFields: false,
             productCustomField: "",
@@ -167,17 +164,20 @@ export default function AddProductView() {
   }, []);
 
   const handleGenerateSku = async () => {
+    if (!hasPermission("products.create")) return;
     const sku = await generateProductSku();
     setProductInfo((prev) => ({ ...prev, sku }));
   };
 
   const handleGenerateItemCode = async () => {
+    if (!hasPermission("products.create")) return;
     const itemCode = await generateProductItemCode();
     setProductInfo((prev) => ({ ...prev, itemCode }));
   };
 
   const onSubmit = async (e) => {
     e.preventDefault();
+    if (!hasPermission("products.create")) { appToast.error("Permission denied"); return; }
 
     const payload = buildProductPayload(
       productInfo,
@@ -191,7 +191,13 @@ export default function AddProductView() {
       setLoading(true);
       await createProduct(payload);
       appToast.success("Product added successfully");
-      navigate("/products");
+      if (hasPermission("products.view")) navigate("/products");
+      else {
+        setProductInfo(previous => Object.fromEntries(Object.keys(previous).map(key => [key, ""])));
+        setPricing(previous => ({ ...Object.fromEntries(Object.keys(previous).map(key => [key, ""])), productType: "SIMPLE" }));
+        setImages([]);
+        setCustoms(previous => Object.fromEntries(Object.keys(previous).map(key => [key, ""])));
+      }
     } catch (error) {
       console.error("Product create failed", error);
       appToast.error(error.response?.data?.message || "Failed to add product.");
@@ -234,7 +240,7 @@ export default function AddProductView() {
           Cancel
         </Button>
 
-        <Button type="submit" disabled={loading}>
+        <Button type="submit" disabled={loading || !hasPermission("products.create")}>
           {loading ? "Adding..." : "Add Product"}
         </Button>
       </div>

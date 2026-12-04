@@ -47,6 +47,8 @@ const productImageUpload = multer({
 });
 const {
   getProducts,
+  getProductListOptions,
+  getProductCreateOptions,
   getProductById,
   getBarcodeQrOptions,
   searchBarcodeQrProducts,
@@ -144,6 +146,9 @@ router.post(
   upload.single("file"),
   importProducts
 );
+
+router.get("/options/list", auth, permission("products.view"), getProductListOptions);
+router.get("/options/create", auth, permission("products.create"), getProductCreateOptions);
 
 router.get("/:id", auth, permission("products.view"), getProductById);
 

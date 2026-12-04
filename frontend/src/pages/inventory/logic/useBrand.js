@@ -1,3 +1,4 @@
+import { hasPermission } from "@/utils/permissions";
 import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import React, { useEffect, useState } from "react";
 
@@ -262,6 +263,7 @@ export function useBrand() {
     const formFields = BRAND_FORM_FIELDS;
 
     const handleAddSave = async (newBrand) => {
+        if (!hasPermission("brands.create")) { appToast.error("Permission denied"); return; }
         if (!newBrand.name?.trim()) {
             appToast.warning("Brand name is required");
             return;
@@ -275,6 +277,7 @@ export function useBrand() {
                 return;
             }
 
+            if (!hasPermission("brands.create")) { appToast.error("Permission denied"); return; }
             await createBrand(normalizeBrandPayload(newBrand));
 
             setPage(1);
@@ -288,6 +291,7 @@ export function useBrand() {
     };
 
     const handleEditSave = async (updated) => {
+        if (!hasPermission("brands.update")) { appToast.error("Permission denied"); return; }
         if (!updated?.sku) return;
 
         if (!updated.name?.trim()) {
@@ -306,6 +310,7 @@ export function useBrand() {
                 return;
             }
 
+            if (!hasPermission("brands.update")) { appToast.error("Permission denied"); return; }
             await updateBrand(updated.sku, normalizeBrandPayload(updated, true));
             setRefreshVersion((version) => version + 1);
 
@@ -317,6 +322,7 @@ export function useBrand() {
     };
 
     const handleDelete = async (rowId, labelForConfirm = "") => {
+        if (!hasPermission("brands.delete")) { appToast.error("Permission denied"); return; }
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
@@ -328,6 +334,7 @@ export function useBrand() {
         try {
             setDeletingId(rowId);
 
+            if (!hasPermission("brands.delete")) { appToast.error("Permission denied"); return; }
             await deleteBrand(rowId);
             setRefreshVersion((version) => version + 1);
 

@@ -1,3 +1,4 @@
+import { hasPermission } from "@/utils/permissions";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -91,6 +92,9 @@ export default function Units() {
         endDate,
         setDateRange,
     } = useUnits();
+    const canCreate = hasPermission("units.create");
+    const canUpdate = hasPermission("units.update");
+    const canDelete = hasPermission("units.delete");
 
     return (
         <div className="space-y-4">
@@ -112,7 +116,8 @@ export default function Units() {
                 <div className="flex gap-2 items-center">
                     <ButtonComponent
                         title="Add Unit"
-                        isVisible={true}
+                        isVisible={canCreate}
+                        permission="units.create"
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
                         onClick={() => {
@@ -291,7 +296,8 @@ export default function Units() {
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
 
-                                                <DropdownMenuItem
+                                                {canUpdate && (
+<DropdownMenuItem
                                                     className="gap-2"
                                                     onClick={() => {
                                                         setSelectedUnit(r);
@@ -300,8 +306,10 @@ export default function Units() {
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
+                                                )}
 
-                                                <DropdownMenuItem
+                                                {canDelete && (
+<DropdownMenuItem
                                                     className="gap-2 text-destructive"
                                                     onClick={() =>
                                                         handleDelete(r.sku, r.unitName)
@@ -313,6 +321,7 @@ export default function Units() {
                                                         ? "Deleting..."
                                                         : "Delete"}
                                                 </DropdownMenuItem>
+                                                )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -400,7 +409,7 @@ export default function Units() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canUpdate}
                 onOpenChange={setEditOpen}
                 title="Edit unit"
                 description="Update the unit information."
@@ -410,7 +419,7 @@ export default function Units() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && canCreate}
                 onOpenChange={setAddOpen}
                 title="Add unit"
                 description="Create a new unit entry."

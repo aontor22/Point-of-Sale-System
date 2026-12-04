@@ -4,16 +4,13 @@ import { useEffect, useRef, useState } from "react";
 
 import {
     getProducts,
+    getProductListOptions,
     createProduct,
     updateProduct,
     deleteProduct,
     importProducts,
 } from "@/services/productService";
 
-import { getCategories } from "@/services/categoryService";
-import { getBrands } from "@/services/brandService";
-import { getUnits } from "@/services/unitService";
-import { getSettingsPage } from "@/services/settingsService";
 
 import { appToast } from "@/components/ui/AppToast";
 import { hasPermission } from "@/utils/permissions";
@@ -433,30 +430,12 @@ export function useProductsPage() {
 
     const fetchDropdownData = async () => {
         try {
-            const [categoryData, brandData, unitData, customFieldResponse] = await Promise.all([
-                getCategories({ limit: 1000 }),
-                getBrands({ limit: 1000 }),
-                getUnits({ limit: 1000 }),
-                getSettingsPage("other", "custom-fields").catch(() => null),
-            ]);
-
-            const categoryList = Array.isArray(categoryData)
-                ? categoryData
-                : categoryData.categories || categoryData.data || [];
-
-            const brandList = Array.isArray(brandData)
-                ? brandData
-                : brandData.brands || brandData.data || [];
-
-            const unitList = Array.isArray(unitData)
-                ? unitData
-                : unitData.units || unitData.data || [];
-
-            setCategories(categoryList);
-            setBrands(brandList);
-            setUnits(unitList);
+            const data = await getProductListOptions();
+            setCategories(data.categories || []);
+            setBrands(data.brands || []);
+            setUnits(data.units || []);
             const customFields = mergeRuntimeSettings(
-                customFieldResponse?.settings || {},
+                data.customFieldSettings || {},
                 {
                     enableCustomFields: false,
                     productCustomField: "",

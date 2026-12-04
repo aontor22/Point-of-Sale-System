@@ -1,3 +1,4 @@
+import { hasPermission } from "@/utils/permissions";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -105,6 +106,9 @@ export default function Category() {
         endDate,
         setDateRange,
     } = useCategory();
+    const canCreate = hasPermission("categories.create");
+    const canUpdate = hasPermission("categories.update");
+    const canDelete = hasPermission("categories.delete");
 
     return (
         <div className="space-y-4">
@@ -132,7 +136,8 @@ export default function Category() {
 
                     <ButtonComponent
                         title="Add Category"
-                        isVisible={true}
+                        isVisible={canCreate}
+                        permission="categories.create"
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
                         onClick={() => setAddOpen(true)}
@@ -339,14 +344,17 @@ export default function Category() {
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
 
-                                                <DropdownMenuItem
+                                                {canUpdate && (
+<DropdownMenuItem
                                                     className="gap-2"
                                                     onClick={() => openEdit(r)}
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
+                                                )}
 
-                                                <DropdownMenuItem
+                                                {canDelete && (
+<DropdownMenuItem
                                                     className="gap-2 text-destructive"
                                                     onClick={() =>
                                                         handleDelete(r.sku, r.category)
@@ -358,6 +366,7 @@ export default function Category() {
                                                         ? "Deleting..."
                                                         : "Delete"}
                                                 </DropdownMenuItem>
+                                                )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -447,7 +456,7 @@ export default function Category() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canUpdate}
                 onOpenChange={setEditOpen}
                 title="Edit category"
                 description="Update the category information."
@@ -457,7 +466,7 @@ export default function Category() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && canCreate}
                 onOpenChange={setAddOpen}
                 title="Add category"
                 description="Create a new category entry."

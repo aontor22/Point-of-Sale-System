@@ -1,3 +1,4 @@
+import { hasPermission } from "@/utils/permissions";
 import React, { useEffect, useState } from "react";
 
 import {
@@ -272,6 +273,7 @@ export function useUnits() {
     const formFields = UNITS_FORM_FIELDS;
 
     const handleAddSave = async (newUnit) => {
+        if (!hasPermission("units.create")) { appToast.error("Permission denied"); return; }
         if (!newUnit.unitName?.trim()) {
             appToast.warning("Unit name is required");
             return;
@@ -288,6 +290,7 @@ export function useUnits() {
         }
 
         try {
+            if (!hasPermission("units.create")) { appToast.error("Permission denied"); return; }
             await createUnit(normalizeUnitPayload(newUnit));
 
             appToast.success("Unit created successfully");
@@ -301,6 +304,7 @@ export function useUnits() {
     };
 
     const handleEditSave = async (updated) => {
+        if (!hasPermission("units.update")) { appToast.error("Permission denied"); return; }
         if (!updated?.sku) return;
 
         if (!updated.unitName?.trim()) {
@@ -319,6 +323,7 @@ export function useUnits() {
         }
 
         try {
+            if (!hasPermission("units.update")) { appToast.error("Permission denied"); return; }
             await updateUnit(updated.sku, normalizeUnitPayload(updated));
 
             appToast.info("Unit updated successfully");
@@ -330,6 +335,7 @@ export function useUnits() {
     };
 
     const handleDelete = async (rowId, labelForConfirm = "") => {
+        if (!hasPermission("units.delete")) { appToast.error("Permission denied"); return; }
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
@@ -341,6 +347,7 @@ export function useUnits() {
         try {
             setDeletingId(rowId);
 
+            if (!hasPermission("units.delete")) { appToast.error("Permission denied"); return; }
             await deleteUnit(rowId);
 
             appToast.error("Unit deleted successfully");
