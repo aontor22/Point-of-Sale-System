@@ -9,8 +9,8 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 test("stock batches sidebar permission matches the protected route", () => {
   const permissions = read("frontend/src/utils/permissions.js");
   const app = read("frontend/src/App.jsx");
-  assert.match(permissions, /"\/stock\/batches"\s*:\s*"stock\.view"/);
-  assert.match(app, /path="\/stock\/batches"[\s\S]*?withPermission\("stock\.view"/);
+  assert.match(permissions, /"\/stock\/batches"\s*:\s*"stock\.batches\.view"/);
+  assert.match(app, /path="\/stock\/batches"[\s\S]*?withPermission\("stock\.batches\.view"/);
 });
 
 test("platform bypass requires explicit SUPER_ADMIN identity on both permission layers", async () => {

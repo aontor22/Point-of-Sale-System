@@ -29,8 +29,8 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/bulk-upload": "products.import",
 
   "/stock": "stock.view",
-  "/stock/manage": "stock.view",
-  "/stock/batches": "stock.view",
+  "/stock/manage": "stock.manage.view",
+  "/stock/batches": "stock.batches.view",
   "/stock/adjustment": "stock.adjust",
   "/stock/transfer": "stock.transfer",
   "/stock/physical-count": "stock.count.view",
@@ -261,6 +261,9 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
     const moduleName = permissionKey.split(".")[0];
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
   }
+  if (permissionKey === "stock.manage.export") return permissions.includes(permissionKey) || permissions.includes("*");
+  if (/^stock\.manage\.(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*");
+  if (/^stock\.batches\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
   // Match existing backend stock grants for the stock page actions.
   if (/^stock\.(view|adjust|delete)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
@@ -553,13 +556,11 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
 
   if (path.toLowerCase() === "/stock/manage") {
     if (/\bimport\b/i.test(String(labelOrAction || ""))) return "products.import";
-    if (["create", "update", "delete"].includes(action)) return `products.${action}`;
-    if (action === "view") return "stock.view";
+    if (["create", "delete"].includes(action)) return `products.${action}`;
+    if (["view", "update", "export"].includes(action)) return `stock.manage.${action}`;
   }
   if (path.toLowerCase() === "/stock/batches") {
-    if (action === "view") return "stock.view";
-    if (action === "create" || action === "update") return "stock.adjust";
-    if (action === "delete") return "stock.delete";
+    if (["view", "create", "update", "delete"].includes(action)) return `stock.batches.${action}`;
   }
   if (action === "export" && ["/products", "/products/expired"].includes(path.toLowerCase())) return "products.export";
   if (action === "export") return "reports.export";

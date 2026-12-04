@@ -30,7 +30,7 @@ const valuationPageSource = read(
 test("Manage Stock quantity changes create batch-backed adjustments", () => {
   assert.match(
     routeSource,
-    /router\.put\("\/manage\/:id",\s*auth,\s*permission\("products\.update"\),\s*updateManageStock\)/
+    /router\.put\("\/manage\/:id",\s*auth,\s*permission\("products\.update"\),\s*permission\("stock\.manage\.update"\),\s*updateManageStock\)/
   );
   assert.match(stockControllerSource, /const updateManageStock = async/);
   assert.match(stockControllerSource, /tx\.stockAdjustment\.create/);

@@ -79,7 +79,7 @@ const ProductImage = ({ src, name }) => {
 
 export default function ManageStock() {
   const canCreate = hasPermission("products.create");
-  const canUpdate = hasPermission("products.update");
+  const canUpdate = hasPermission("products.update") && hasPermission("stock.manage.update");
   const canDelete = hasPermission("products.delete");
   const [options, setOptions] = useState({
     warehouses: [],
@@ -398,7 +398,7 @@ export default function ManageStock() {
                         {canUpdate && <DropdownMenuItem
                           className="gap-2"
                           onClick={() => {
-                            if (!hasPermission("products.update")) return;
+                            if (!hasPermission("products.update") || !hasPermission("stock.manage.update")) return;
                             setSelectedItem(r);
                             setEditOpen(true);
                           }}

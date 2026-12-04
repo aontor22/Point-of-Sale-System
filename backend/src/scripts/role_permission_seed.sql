@@ -105,6 +105,13 @@ VALUES
   ('purchases', 'landed-cost.post', 'purchases.landed-cost.post', 'Post landed costs to inventory and accounting'),
 
   ('stock', 'view', 'stock.view', 'View stock'),
+  ('stock', 'manage.view', 'stock.manage.view', 'View Manage Stock'),
+  ('stock', 'manage.update', 'stock.manage.update', 'Update stock and product details through Manage Stock'),
+  ('stock', 'manage.export', 'stock.manage.export', 'Export Manage Stock data'),
+  ('stock', 'batches.view', 'stock.batches.view', 'View stock batches'),
+  ('stock', 'batches.create', 'stock.batches.create', 'Create or increment stock batches'),
+  ('stock', 'batches.update', 'stock.batches.update', 'Update stock batches'),
+  ('stock', 'batches.delete', 'stock.batches.delete', 'Archive stock batches'),
   ('stock', 'update', 'stock.update', 'Update stock'),
   ('stock', 'adjust', 'stock.adjust', 'Adjust stock'),
   ('stock', 'transfer', 'stock.transfer', 'Transfer stock'),
@@ -229,7 +236,7 @@ BEGIN
           'promo.view','promo.create','promo.update','promo.delete',
           'finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage',
           'hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','hrm.create','hrm.leaves.create','hrm.employees.create','hrm.departments.create','hrm.designations.create','hrm.shifts.create','hrm.holidays.create','hrm.update','hrm.leaves.update','hrm.employees.update','hrm.departments.update','hrm.designations.update','hrm.shifts.update','hrm.holidays.update','hrm.delete','hrm.leaves.delete','hrm.employees.delete','hrm.departments.delete','hrm.designations.delete','hrm.shifts.delete','hrm.holidays.delete','hrm.attendance.manage','hrm.attendance.create','hrm.attendance.update','hrm.attendance.delete','hrm.payroll.view','hrm.payroll.manage','hrm.payroll.create','hrm.payroll.update','hrm.payroll.delete',
-          'settings.view','settings.update'
+          'settings.view','settings.update','stock.manage.view','stock.manage.update','stock.manage.export','stock.batches.view','stock.batches.create','stock.batches.update','stock.batches.delete'
         ]::TEXT[]),
         ('manager', ARRAY[
           'dashboard.view','products.view','products.export','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','products.create','products.import','products.update',
@@ -238,14 +245,14 @@ BEGIN
           'sales.view','sales.create','sales.update','pos.view','pos.create','pos.scanner.manage',
           'purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
           'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse',
-          'reports.view','reports.export','promo.view','promo.update'
+          'reports.view','reports.export','promo.view','promo.update','stock.manage.view','stock.manage.update','stock.manage.export','stock.batches.view','stock.batches.create','stock.batches.update'
         ]::TEXT[]),
         ('cashier', ARRAY[
           'dashboard.view','pos.view','pos.create','pos.scanner.manage','sales.view','sales.create','customers.view','customers.create'
         ]::TEXT[]),
         ('inventory-manager', ARRAY[
           'dashboard.view','products.view','products.export','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','products.create','products.import','products.update','categories.view','brands.view','units.view','warranties.view',
-          'stores.view','warehouses.view','suppliers.view','purchases.landed-cost.view','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse','reports.view','reports.export'
+          'stores.view','warehouses.view','suppliers.view','purchases.landed-cost.view','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse','reports.view','reports.export','stock.manage.view','stock.manage.update','stock.manage.export','stock.batches.view','stock.batches.create','stock.batches.update'
         ]::TEXT[]),
         ('purchase-manager', ARRAY[
           'dashboard.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.delete','purchases.orders.delete','purchases.returns.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','suppliers.view','suppliers.create','suppliers.update','suppliers.delete','products.view','products.export','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','warehouses.view','manufacturing.view','reports.view','reports.export'

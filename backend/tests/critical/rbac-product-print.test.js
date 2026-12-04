@@ -15,6 +15,6 @@ test("mode-specific print rights and legacy both-rights requirement",()=>{
  assert.equal(status(actor(b,q),undefined),200);assert.equal(status(null,"barcode"),401);assert.equal(status(actor(b,q),["qr"]),400);
 });
 test("two canonical print permissions without changing other grants",()=>{
- assert.equal(PERMISSION_CATALOG.length,151);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,151);
+ assert.equal(PERMISSION_CATALOG.length,158);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,158);
  const rows=require("../../src/modules/role/permission-catalog.products-print.v1.json");assert.deepEqual(rows.map(p=>p.key),["products.print.barcode","products.print.qr"]);
 });
