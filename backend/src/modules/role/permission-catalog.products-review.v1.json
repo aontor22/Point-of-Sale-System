@@ -1,0 +1,14 @@
+[
+  {
+    "module": "products",
+    "action": "expired.view",
+    "key": "products.expired.view",
+    "description": "View expired products"
+  },
+  {
+    "module": "products",
+    "action": "low-stock.view",
+    "key": "products.low-stock.view",
+    "description": "View low stock products"
+  }
+]

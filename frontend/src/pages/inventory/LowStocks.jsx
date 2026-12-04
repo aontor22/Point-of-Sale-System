@@ -1,3 +1,4 @@
+import { can } from "@/utils/permissions";
 import React, { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ import ProductHeader from "@/components/ui/ProductHeader";
 import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 
-import { getCreateProductOptions } from "@/services/productService";
+import { getLowStockOptions } from "@/services/productService";
 import { useProductsPage } from "./logic/useLowStockPage";
 
 const ProductImage = ({ src, name }) => {
@@ -116,7 +117,7 @@ export default function ProductsPage() {
   useEffect(() => {
     const loadOptions = async () => {
       try {
-        const data = await getCreateProductOptions();
+        const data = await getLowStockOptions();
         setOptions({
           warehouses: data.warehouses || [],
           stores: data.stores || [],
@@ -340,7 +341,7 @@ export default function ProductsPage() {
                           <Eye className="h-4 w-4" /> View
                         </DropdownMenuItem>
 
-                        <DropdownMenuItem className="gap-2" onClick={() => openEdit(r)}>
+                        <DropdownMenuItem className="gap-2" onClick={() => { if (can("products.update")) openEdit(r); }}>
                           <Edit className="h-4 w-4" /> Edit
                         </DropdownMenuItem>
 
@@ -440,7 +441,7 @@ export default function ProductsPage() {
       />
 
       <DynamicFormModal
-        open={editOpen}
+        open={editOpen && can("products.low-stock.view") && can("products.update")}
         onOpenChange={setEditOpen}
         title="Edit product"
         description="Update the product information."

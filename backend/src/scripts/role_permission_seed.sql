@@ -22,6 +22,8 @@ VALUES
   ('products', 'import', 'products.import', 'Import products from Excel or CSV'),
   ('products', 'print.barcode', 'products.print.barcode', 'Print product barcodes'),
   ('products', 'print.qr', 'products.print.qr', 'Print product QR codes'),
+  ('products', 'expired.view', 'products.expired.view', 'View expired products'),
+  ('products', 'low-stock.view', 'products.low-stock.view', 'View low stock products'),
   ('products', 'update', 'products.update', 'Update products'),
   ('products', 'delete', 'products.delete', 'Delete products'),
 
@@ -207,7 +209,7 @@ BEGIN
       SELECT * FROM (VALUES
         ('admin', ARRAY[
           'dashboard.view','users.view','users.create','users.update','users.delete','roles.view','roles.manage',
-          'products.view','products.print.barcode','products.print.qr','products.create','products.import','products.update','products.delete',
+          'products.view','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','products.create','products.import','products.update','products.delete',
           'categories.view','categories.create','categories.update','categories.delete',
           'subCategories.view','subCategories.create','subCategories.update','subCategories.delete',
           'brands.view','brands.create','brands.update','brands.delete',
@@ -229,7 +231,7 @@ BEGIN
           'settings.view','settings.update'
         ]::TEXT[]),
         ('manager', ARRAY[
-          'dashboard.view','products.view','products.print.barcode','products.print.qr','products.create','products.import','products.update',
+          'dashboard.view','products.view','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','products.create','products.import','products.update',
           'categories.view','brands.view','units.view','warranties.view','stores.view','warehouses.view',
           'customers.view','customers.create','customers.update','billers.view','suppliers.view','suppliers.create','suppliers.update',
           'sales.view','sales.create','sales.update','pos.view','pos.create','pos.scanner.manage',
@@ -241,11 +243,11 @@ BEGIN
           'dashboard.view','pos.view','pos.create','pos.scanner.manage','sales.view','sales.create','customers.view','customers.create'
         ]::TEXT[]),
         ('inventory-manager', ARRAY[
-          'dashboard.view','products.view','products.print.barcode','products.print.qr','products.create','products.import','products.update','categories.view','brands.view','units.view','warranties.view',
+          'dashboard.view','products.view','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','products.create','products.import','products.update','categories.view','brands.view','units.view','warranties.view',
           'stores.view','warehouses.view','suppliers.view','purchases.landed-cost.view','purchases.landed-cost.post','stock.view','stock.update','stock.adjust','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse','reports.view','reports.export'
         ]::TEXT[]),
         ('purchase-manager', ARRAY[
-          'dashboard.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.delete','purchases.orders.delete','purchases.returns.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','suppliers.view','suppliers.create','suppliers.update','suppliers.delete','products.view','products.print.barcode','products.print.qr','warehouses.view','manufacturing.view','reports.view','reports.export'
+          'dashboard.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.delete','purchases.orders.delete','purchases.returns.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','suppliers.view','suppliers.create','suppliers.update','suppliers.delete','products.view','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','warehouses.view','manufacturing.view','reports.view','reports.export'
         ]::TEXT[]),
         ('accountant', ARRAY[
           'dashboard.view','finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage','sales.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.landed-cost.view','purchases.landed-cost.post','customers.view','suppliers.view','manufacturing.view','reports.view','reports.export'
@@ -254,10 +256,10 @@ BEGIN
           'dashboard.view','hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','hrm.create','hrm.leaves.create','hrm.employees.create','hrm.departments.create','hrm.designations.create','hrm.shifts.create','hrm.holidays.create','hrm.update','hrm.leaves.update','hrm.employees.update','hrm.departments.update','hrm.designations.update','hrm.shifts.update','hrm.holidays.update','hrm.delete','hrm.leaves.delete','hrm.employees.delete','hrm.departments.delete','hrm.designations.delete','hrm.shifts.delete','hrm.holidays.delete','hrm.attendance.manage','hrm.attendance.create','hrm.attendance.update','hrm.attendance.delete','hrm.payroll.view','hrm.payroll.manage','hrm.payroll.create','hrm.payroll.update','hrm.payroll.delete','users.view','reports.view'
         ]::TEXT[]),
         ('report-viewer', ARRAY[
-          'dashboard.view','reports.view','reports.export','products.view','products.print.barcode','products.print.qr','sales.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.landed-cost.view','customers.view','suppliers.view','finance.view','hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','stock.count.view','manufacturing.view'
+          'dashboard.view','reports.view','reports.export','products.view','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','sales.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.landed-cost.view','customers.view','suppliers.view','finance.view','hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','stock.count.view','manufacturing.view'
         ]::TEXT[]),
         ('tester-read-only', ARRAY[
-          'dashboard.view','products.view','products.print.barcode','products.print.qr','sales.view','purchases.view','purchases.orders.view','purchases.returns.view','customers.view','suppliers.view','reports.view'
+          'dashboard.view','products.view','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','sales.view','purchases.view','purchases.orders.view','purchases.returns.view','customers.view','suppliers.view','reports.view'
         ]::TEXT[])
       ) AS role_permissions(slug, keys)
     LOOP

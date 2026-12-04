@@ -454,8 +454,8 @@ function App() {
 
             <Route path="/products" element={withPermission("products.view", <Product />)} />
             <Route path="/products/new" element={withPermission("products.create", <CreateProduct />)} />
-            <Route path="/products/expired" element={withPermission("products.view", <ExpiredProducts />)} />
-            <Route path="/products/low-stock" element={withPermission("products.view", <LowStocks />)} />
+            <Route path="/products/expired" element={withPermission("products.expired.view", <ExpiredProducts />)} />
+            <Route path="/products/low-stock" element={withPermission("products.low-stock.view", <LowStocks />)} />
             <Route path="/categories" element={withPermission("categories.view", <Category />)} />
             <Route path="/sub-categories" element={withPermission("subCategories.view", <SubCategory />)} />
             <Route path="/brands" element={withPermission("brands.view", <Brand />)} />

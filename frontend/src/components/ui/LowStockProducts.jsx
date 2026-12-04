@@ -1,3 +1,4 @@
+import { can } from "@/utils/permissions";
 import React from "react";
 import { resolveAssetUrl } from "@/lib/api";
 import { AlertTriangle, ChevronRight } from "lucide-react";
@@ -18,13 +19,13 @@ export default function LowStockProducts({ items = [], onViewAll }) {
           </span>
           <h3 className="text-sm font-medium text-slate-800 dark:text-slate-100">Low Stock Products</h3>
         </div>
-        <button
+        {can("products.low-stock.view") && <button
           type="button"
-          onClick={onViewAll}
+          onClick={() => { if (can("products.low-stock.view")) onViewAll?.(); }}
           className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-300"
         >
           View All <ChevronRight className="h-3.5 w-3.5" />
-        </button>
+        </button>}
       </div>
 
       <div className="min-h-[258px] divide-y divide-slate-200 dark:divide-slate-800">

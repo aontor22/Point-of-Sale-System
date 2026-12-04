@@ -1,3 +1,4 @@
+import { can } from "@/utils/permissions";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -290,6 +291,7 @@ export default function ExpiredProducts() {
                         <DropdownMenuItem
                           className="gap-2"
                           onClick={() => {
+                            if (!can("products.update")) return;
                             openEdit(r);
                             setEditOpen(true);
                           }}
@@ -393,7 +395,7 @@ export default function ExpiredProducts() {
       />
 
       <DynamicFormModal
-        open={editOpen}
+        open={editOpen && can("products.expired.view") && can("products.update")}
         onOpenChange={setEditOpen}
         title="Edit product"
         description="Update the product information."

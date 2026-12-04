@@ -7,6 +7,7 @@ import {
 } from "@/services/productService";
 
 import { useEntityModals } from "@/hooks/useEntityModals";
+import { can } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import { resolveAssetUrl } from "@/lib/api";
 
@@ -62,6 +63,7 @@ export function useProductsPage() {
   } = useEntityModals();
 
   const loadLowStockProducts = useCallback(async () => {
+    if (!can("products.low-stock.view")) return;
     const requestId = ++requestIdRef.current;
     try {
       setLoading(true);
@@ -138,6 +140,7 @@ export function useProductsPage() {
   ];
 
   const handleEditSave = async (updated) => {
+    if (!can("products.low-stock.view") || !can("products.update")) return;
     const productId = updated.raw?.id || updated.id;
 
     if (!productId) {
@@ -167,6 +170,7 @@ export function useProductsPage() {
   };
 
   const handleDelete = async (rowId, labelForConfirm = "") => {
+    if (!can("products.low-stock.view") || !can("products.delete")) return;
     const row = rows.find((item) => item.sku === rowId || item.id === rowId);
     const productId = row?.id;
 
@@ -181,7 +185,7 @@ export function useProductsPage() {
         : "Are you sure you want to delete this item?"
     );
 
-    if (!ok) return;
+    if (!ok || !can("products.low-stock.view") || !can("products.delete")) return;
 
     try {
       setDeletingId(rowId);
