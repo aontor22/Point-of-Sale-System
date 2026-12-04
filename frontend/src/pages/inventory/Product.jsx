@@ -160,7 +160,7 @@ export default function ProductsPage() {
     const canImportProduct = hasPermission("products.import");
     const canUpdateProduct = hasPermission("products.update");
     const canDeleteProduct = hasPermission("products.delete");
-    const canExportReports = hasPermission("reports.export");
+    const canExportReports = hasPermission("products.view") && hasPermission("products.export");
     const canSelectRows = canUpdateProduct || canDeleteProduct;
     const tableColumnCount = canSelectRows ? 10 : 9;
     const moneyViewFields = useMemo(

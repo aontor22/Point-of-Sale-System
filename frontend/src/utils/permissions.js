@@ -262,7 +262,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
   }
   // Product import has its own grant; keep existing explicit broad backend grants.
-  if (/^products\.(import|print\.(barcode|qr)|(expired|low-stock)\.view)$/.test(permissionKey)) {
+  if (/^products\.(import|export|print\.(barcode|qr)|(expired|low-stock)\.view)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("products.*") || permissions.includes("products.manage");
   }
   // Purchase CRUD and split resource actions use the backend's existing broad grants.
@@ -542,6 +542,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
 
   if (!action || !moduleName) return null;
 
+  if (action === "export" && ["/products", "/products/expired"].includes(path.toLowerCase())) return "products.export";
   if (action === "export") return "reports.export";
   if (action === "view" && path.toLowerCase() === "/products/expired") return "products.expired.view";
   if (action === "view" && path.toLowerCase() === "/products/low-stock") return "products.low-stock.view";

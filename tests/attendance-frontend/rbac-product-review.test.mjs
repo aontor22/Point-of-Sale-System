@@ -9,7 +9,7 @@ const read=p=>readFileSync(new URL('../../frontend/src/'+p,import.meta.url),'utf
 test('report access and view actions match server grants independently',()=>{
  for(const grant of ['products.expired.view','products.low-stock.view','products.view','products.create','products.update','products.delete','products.import','products.print.qr','reports.export','products.*','products.manage','*']){
  const u={companyId:'a',permissions:[grant],role:{companyId:'a',status:true,permissions:[{permission:{key:grant}}]}};
- for(const slug of ['expired','low-stock']){const key=`products.${slug}.view`,p=`/products/${slug}`,expected=backend.hasPermission(u,key);assert.equal(hasPermission(key,u),expected);assert.equal(canAccessPath(p,u),expected);assert.equal(canAccessSidebarItem({path:p},u),expected);assert.equal(getPermissionForUiAction('view',p),key);assert.equal(getPermissionForUiAction('update',p),'products.update');assert.equal(getPermissionForUiAction('delete',p),'products.delete');assert.equal(getPermissionForUiAction('export',p),'reports.export');}
+ for(const slug of ['expired','low-stock']){const key=`products.${slug}.view`,p=`/products/${slug}`,expected=backend.hasPermission(u,key);assert.equal(hasPermission(key,u),expected);assert.equal(canAccessPath(p,u),expected);assert.equal(canAccessSidebarItem({path:p},u),expected);assert.equal(getPermissionForUiAction('view',p),key);assert.equal(getPermissionForUiAction('update',p),'products.update');assert.equal(getPermissionForUiAction('delete',p),'products.delete');assert.equal(getPermissionForUiAction('export',p),slug==='expired'?'products.export':'reports.export');}
  }
 });
 test('report-only filters and edit/delete handlers use the correct scope',()=>{
