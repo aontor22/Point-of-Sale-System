@@ -737,7 +737,7 @@ export function useProductsPage() {
     const pageItems = makePageList();
 
     const handleImportButtonClick = () => {
-        if (!hasPermission("products.create")) {
+        if (!hasPermission("products.import")) {
             appToast.error("You do not have permission to import products.");
             return;
         }
@@ -746,7 +746,7 @@ export function useProductsPage() {
     };
 
     const handleFileChange = async (e) => {
-        if (!hasPermission("products.create")) {
+        if (!hasPermission("products.import")) {
             appToast.error("You do not have permission to import products.");
             e.target.value = "";
             return;
@@ -756,31 +756,44 @@ export function useProductsPage() {
 
         if (!files.length) return;
 
-        const allowedExt = /\.(csv|xls|xlsx|pdf)$/i;
+        const allowedExt = /\.(csv|xls|xlsx)$/i;
         const invalid = files.some((file) => !allowedExt.test(file.name));
 
         if (invalid) {
-            appToast.warning("Only CSV, XLS, XLSX and PDF files are allowed.");
+            appToast.warning("Only CSV, XLS and XLSX files are allowed.");
             e.target.value = "";
             return;
         }
 
+        let imported = 0;
+        let failed = 0;
         try {
-            const formData = new FormData();
-
-            files.forEach((file) => {
-                formData.append("files", file);
-            });
-
-            await importProducts(formData);
-            setPage(1);
-            setRefreshKey((value) => value + 1);
-
-            appToast.success("Products imported successfully.");
+            // The existing API accepts one spreadsheet per request using field "file".
+            // Keep the list's multi-file selection, but submit sequentially.
+            for (const file of files) {
+                if (!hasPermission("products.import")) {
+                    appToast.error("You do not have permission to import products.");
+                    return;
+                }
+                const formData = new FormData();
+                formData.append("file", file);
+                const response = await importProducts(formData);
+                imported += Number(response.data?.imported || 0);
+                failed += Number(response.data?.failed || 0);
+            }
+            if (failed > 0) {
+                appToast.warning(`Imported ${imported} row(s), ${failed} row(s) failed. Use Bulk Upload to preview errors.`);
+            } else {
+                appToast.success("Products imported successfully.");
+            }
         } catch (err) {
             console.log("Import product error:", err.response?.data || err);
             appToast.error(err.response?.data?.message || "Failed to import products.");
         } finally {
+            if (imported > 0) {
+                setPage(1);
+                setRefreshKey((value) => value + 1);
+            }
             e.target.value = "";
         }
     };

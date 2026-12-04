@@ -26,7 +26,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/warranties": "warranties.view",
   "/print/barcode": "products.view",
   "/print/qr": "products.view",
-  "/bulk-upload": "products.create",
+  "/bulk-upload": "products.import",
 
   "/stock": "stock.view",
   "/stock/manage": "stock.view",
@@ -260,6 +260,10 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey) || permissionKey === "pos.scanner.manage") {
     const moduleName = permissionKey.split(".")[0];
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
+  }
+  // Product import has its own grant; keep existing explicit broad backend grants.
+  if (permissionKey === "products.import") {
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("products.*") || permissions.includes("products.manage");
   }
   // Purchase CRUD and split resource actions use the backend's existing broad grants.
   if (/^purchases\.(?:(orders|returns)\.)?(view|create|update|delete|complete)$/.test(permissionKey)) {
@@ -529,6 +533,7 @@ const getActionFromLabel = (label = "") => {
 };
 
 export const getPermissionForUiAction = (labelOrAction, path = currentPath()) => {
+  if (getPermissionModuleFromPath(path) === "products" && /\bimport\b/i.test(String(labelOrAction || ""))) return "products.import";
   if (getPermissionModuleFromPath(path) === "purchases.returns" && /^(complete|completing)(\b|_)/i.test(String(labelOrAction || "").trim())) return "purchases.returns.complete";
   const action = ["view", "create", "update", "delete", "export"].includes(labelOrAction)
     ? labelOrAction

@@ -157,6 +157,7 @@ export default function ProductsPage() {
     } = useProductsPage();
 
     const canCreateProduct = hasPermission("products.create");
+    const canImportProduct = hasPermission("products.import");
     const canUpdateProduct = hasPermission("products.update");
     const canDeleteProduct = hasPermission("products.delete");
     const canExportReports = hasPermission("reports.export");
@@ -209,7 +210,7 @@ export default function ProductsPage() {
                         </Button>
                     )}
 
-                    {canCreateProduct && (
+                    {(canCreateProduct || canImportProduct) && (
                         <AddImport
                             addLabel={t("Add Product")}
                             importLabel={t("Import Product")}
@@ -223,7 +224,7 @@ export default function ProductsPage() {
             <input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.xls,.xlsx,.pdf"
+                accept=".csv,.xls,.xlsx"
                 multiple
                 className="hidden"
                 onChange={handleFileChange}

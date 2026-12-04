@@ -29,7 +29,7 @@ const buildUploadFormData = (file) => {
 
 export function ProductBulkUpload({ className, onFilesSelected }) {
   const inputRef = useRef(null);
-  const canImportProducts = can("products.create");
+  const canImportProducts = can("products.import");
 
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -54,7 +54,7 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
   const canImportValidRows = !preview || Number(preview.validRows || 0) > 0;
 
   const handleFiles = (files) => {
-    if (!canImportProducts) {
+    if (!can("products.import")) {
       appToast.error("Forbidden. You do not have permission to import products");
       return;
     }
@@ -80,7 +80,7 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
   };
 
   const handleDownloadTemplate = async () => {
-    if (!canImportProducts) {
+    if (!can("products.import")) {
       appToast.error("Forbidden. You do not have permission to import products");
       return;
     }
@@ -97,7 +97,7 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
   };
 
   const handlePreview = async () => {
-    if (!canImportProducts) {
+    if (!can("products.import")) {
       appToast.error("Forbidden. You do not have permission to import products");
       return;
     }
@@ -126,7 +126,7 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
   };
 
   const handleUpload = async () => {
-    if (!canImportProducts) {
+    if (!can("products.import")) {
       appToast.error("Forbidden. You do not have permission to import products");
       return;
     }
@@ -172,6 +172,11 @@ export function ProductBulkUpload({ className, onFilesSelected }) {
   };
 
   const handleDownloadErrors = async () => {
+    if (!can("products.import")) {
+      appToast.error("Forbidden. You do not have permission to import products");
+      return;
+    }
+
     const failedRows = result?.failedRows || [];
     const previewRows = [...invalidPreviewRows, ...warningPreviewRows];
 

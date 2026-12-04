@@ -10502,7 +10502,7 @@ const apiDocs = {
             }
           }
         },
-        "description": "Requires products.create permission. Upload a single Excel/CSV file using form field file."
+        "description": "Requires products.import permission. Upload a single Excel/CSV file using form field file."
       }
     },
     "/products/import/error-report": {
@@ -10511,7 +10511,7 @@ const apiDocs = {
           "Products"
         ],
         "summary": "Download product import error report",
-        "description": "Requires products.create. Converts failed or warning preview rows into product-import-error-report.xlsx.",
+        "description": "Requires products.import. Converts failed or warning preview rows into product-import-error-report.xlsx.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10548,7 +10548,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires products.create"
+            "description": "Forbidden - requires products.import"
           }
         }
       }
@@ -10559,7 +10559,7 @@ const apiDocs = {
           "Products"
         ],
         "summary": "Validate an Excel/CSV product import without saving",
-        "description": "Requires products.create. Checks required columns, duplicate/existing SKU values, numeric/date values and referenced category/store/warehouse/brand/unit/warranty names. Returns row-level errors and warnings; no product is created.",
+        "description": "Requires products.import. Checks required columns, duplicate/existing SKU values, numeric/date values and referenced category/store/warehouse/brand/unit/warranty names. Returns row-level errors and warnings; no product is created.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10595,7 +10595,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires products.create"
+            "description": "Forbidden - requires products.import"
           }
         }
       }
@@ -10606,7 +10606,7 @@ const apiDocs = {
           "Products"
         ],
         "summary": "Download product import Excel template",
-        "description": "Requires products.create. Returns product-import-template.xlsx with a sample Products sheet and a Column Guide sheet.",
+        "description": "Requires products.import. Returns product-import-template.xlsx with a sample Products sheet and a Column Guide sheet.",
         "responses": {
           "200": {
             "description": "Excel import template",
@@ -10623,7 +10623,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires products.create"
+            "description": "Forbidden - requires products.import"
           }
         }
       }
