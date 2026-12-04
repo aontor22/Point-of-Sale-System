@@ -63,6 +63,8 @@ async function main() {
     ["users", "update", "users.update"],
     ["users", "delete", "users.delete"],
     ["products", "view", "products.view"],
+    ["products", "print.barcode", "products.print.barcode"],
+    ["products", "print.qr", "products.print.qr"],
     ["products", "create", "products.create"],
     ["products", "import", "products.import"],
     ["products", "update", "products.update"],

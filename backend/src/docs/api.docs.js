@@ -10318,6 +10318,8 @@ const apiDocs = {
     "/products/barcode-qr/options": {
       "get": {
         "summary": "Get barcode and QR print options",
+        "parameters": [{ "in": "query", "name": "mode", "schema": { "type": "string", "enum": ["barcode", "qr"] } }],
+        "description": "Requires products.print.barcode for mode=barcode or products.print.qr for mode=qr; omitted mode requires both for legacy clients. Options return only scoped print settings and location choices.",
         "tags": [
           "Products"
         ],
@@ -10336,7 +10338,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - print permission required"
           }
         }
       }
@@ -10344,6 +10346,7 @@ const apiDocs = {
     "/products/barcode-qr/products": {
       "get": {
         "summary": "Search products for barcode and QR print",
+        "description": "Requires products.print.barcode for mode=barcode or products.print.qr for mode=qr; omitted mode requires both for legacy clients. Options return only scoped print settings and location choices.",
         "tags": [
           "Products"
         ],
@@ -10362,10 +10365,11 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "Forbidden - print permission required"
           }
         },
         "parameters": [
+          { "in": "query", "name": "mode", "schema": { "type": "string", "enum": ["barcode", "qr"] } },
           {
             "in": "query",
             "name": "search",

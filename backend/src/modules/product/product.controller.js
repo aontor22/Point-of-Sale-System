@@ -8,7 +8,7 @@ const {
 const {
   normalizeConfiguredCustomFields,
 } = require("../../utils/customFields");
-const { getCustomFieldPolicy } = require("../../utils/settingsPolicy");
+const { getCustomFieldPolicy, mergeSettings, normalizeKey } = require("../../utils/settingsPolicy");
 
 const normalizeNullable = (value) => {
   if (value === undefined) return undefined;
@@ -272,7 +272,7 @@ const getBarcodeQrOptions = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
 
-    const [stores, warehouses] = await Promise.all([
+    const [stores, warehouses, barcodeRows] = await Promise.all([
       prisma.store.findMany({
         where: {
           companyId,
@@ -295,12 +295,20 @@ const getBarcodeQrOptions = async (req, res, next) => {
           name: true,
         },
       }),
+      prisma.appSetting.findMany({
+        where: { companyId, section: "other", page: "barcode" },
+        select: { key: true, value: true },
+      }),
     ]);
+    const defaults = { barcodeType: "CODE128", barcodePrefix: "SKU", showSkuOnBarcode: true, qrCodeEnabled: true };
+    const allowed = new Set(Object.keys(defaults).map(normalizeKey));
+    const barcodeSettings = mergeSettings(defaults, barcodeRows.filter(row => allowed.has(normalizeKey(row.key))));
 
     return res.status(200).json({
       success: true,
       message: "Barcode QR options fetched successfully",
       data: {
+        barcodeSettings,
         stores,
         warehouses,
         paperSizes: [
