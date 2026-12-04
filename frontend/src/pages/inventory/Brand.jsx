@@ -1,3 +1,4 @@
+import { hasPermission } from "@/utils/permissions";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,9 @@ export default function Brand() {
         endDate,
         setDateRange,
     } = useBrand();
+    const canCreate = hasPermission("brands.create");
+    const canUpdate = hasPermission("brands.update");
+    const canDelete = hasPermission("brands.delete");
 
     return (
         <div className="space-y-4">
@@ -127,7 +131,8 @@ export default function Brand() {
 
                     <ButtonComponent
                         title="Add Brand"
-                        isVisible={true}
+                        isVisible={canCreate}
+                        permission="brands.create"
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
                         onClick={() => {
@@ -346,7 +351,8 @@ export default function Brand() {
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
 
-                                                <DropdownMenuItem
+                                                {canUpdate && (
+<DropdownMenuItem
                                                     className="gap-2"
                                                     onClick={() => {
                                                         setSelectedBrand(r);
@@ -355,8 +361,10 @@ export default function Brand() {
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
+                                                )}
 
-                                                <DropdownMenuItem
+                                                {canDelete && (
+<DropdownMenuItem
                                                     className="gap-2 text-destructive"
                                                     onClick={() => handleDelete(r.sku, r.name)}
                                                     disabled={deletingId === r.sku}
@@ -366,6 +374,7 @@ export default function Brand() {
                                                         ? "Deleting..."
                                                         : "Delete"}
                                                 </DropdownMenuItem>
+                                                )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -455,7 +464,7 @@ export default function Brand() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canUpdate}
                 onOpenChange={setEditOpen}
                 title="Edit brand"
                 description="Update the brand information."
@@ -465,7 +474,7 @@ export default function Brand() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && canCreate}
                 onOpenChange={setAddOpen}
                 title="Add brand"
                 description="Create a new brand entry."

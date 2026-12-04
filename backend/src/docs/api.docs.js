@@ -10145,6 +10145,9 @@ const apiDocs = {
         "description": "Requires products.create permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. External URLs are securely imported into the company Cloudinary folder before the database record is saved. Managed Cloudinary URLs are reused, Base64 images are rejected, and uploaded files take precedence over URLs."
       }
     },
+    "/products/options/list": {"get": {"summary": "Limited category, brand and unit choices and product custom field settings.", "description": "Requires products.view. Limited category, brand and unit choices and product custom field settings.", "tags": ["Products"], "responses": {"200": {"description": "Options fetched", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiSuccessResponse"}}}}, "401": {"description": "Unauthorized"}, "403": {"description": "Forbidden"}}}},
+    "/products/options/create": {"get": {"summary": "Limited company-scoped product creation choices and product custom field settings.", "description": "Requires products.create. Limited company-scoped product creation choices and product custom field settings.", "tags": ["Products"], "responses": {"200": {"description": "Options fetched", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiSuccessResponse"}}}}, "401": {"description": "Unauthorized"}, "403": {"description": "Forbidden"}}}},
+    "/sub-categories/options": {"get": {"summary": "Limited company-scoped category choices.", "description": "Requires subCategories.view. Limited company-scoped category choices.", "tags": ["Sub Categories"], "responses": {"200": {"description": "Options fetched", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiSuccessResponse"}}}}, "401": {"description": "Unauthorized"}, "403": {"description": "Forbidden"}}}},
     "/products/{id}": {
       "get": {
         "summary": "Get product by ID",

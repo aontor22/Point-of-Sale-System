@@ -1,3 +1,4 @@
+import { hasPermission } from "@/utils/permissions";
 import React, { useEffect, useState } from "react";
 
 import {
@@ -304,6 +305,7 @@ export function useWarranties() {
     const formFields = WARRANTY_FORM_FIELDS;
 
     const handleAddSave = async (newWarranty) => {
+        if (!hasPermission("warranties.create")) { appToast.error("Permission denied"); return; }
         if (!newWarranty.name?.trim()) {
             appToast.warning("Warranty name is required");
             return;
@@ -315,6 +317,7 @@ export function useWarranties() {
         }
 
         try {
+            if (!hasPermission("warranties.create")) { appToast.error("Permission denied"); return; }
             await createWarranty(normalizeWarrantyPayload(newWarranty));
 
             setPage(1);
@@ -328,6 +331,7 @@ export function useWarranties() {
     };
 
     const handleEditSave = async (updated) => {
+        if (!hasPermission("warranties.update")) { appToast.error("Permission denied"); return; }
         if (!updated?.id) return;
 
         if (!updated.name?.trim()) {
@@ -341,6 +345,7 @@ export function useWarranties() {
         }
 
         try {
+            if (!hasPermission("warranties.update")) { appToast.error("Permission denied"); return; }
             await updateWarranty(updated.id, normalizeWarrantyPayload(updated));
             setRefreshVersion((version) => version + 1);
 
@@ -352,6 +357,7 @@ export function useWarranties() {
     };
 
     const handleDelete = async (rowId, labelForConfirm = "") => {
+        if (!hasPermission("warranties.delete")) { appToast.error("Permission denied"); return; }
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
@@ -363,6 +369,7 @@ export function useWarranties() {
         try {
             setDeletingId(rowId);
 
+            if (!hasPermission("warranties.delete")) { appToast.error("Permission denied"); return; }
             await deleteWarranty(rowId);
             setRefreshVersion((version) => version + 1);
 

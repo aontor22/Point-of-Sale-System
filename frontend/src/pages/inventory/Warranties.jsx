@@ -1,3 +1,4 @@
+import { hasPermission } from "@/utils/permissions";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -91,6 +92,9 @@ export default function WarrantiesPage() {
         endDate,
         setDateRange,
     } = useWarranties();
+    const canCreate = hasPermission("warranties.create");
+    const canUpdate = hasPermission("warranties.update");
+    const canDelete = hasPermission("warranties.delete");
 
     return (
         <div className="space-y-4">
@@ -112,7 +116,8 @@ export default function WarrantiesPage() {
                 <div className="flex gap-2 items-center">
                     <ButtonComponent
                         title="Add Warranty"
-                        isVisible={true}
+                        isVisible={canCreate}
+                        permission="warranties.create"
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
                         onClick={() => {
@@ -294,7 +299,8 @@ export default function WarrantiesPage() {
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
 
-                                                <DropdownMenuItem
+                                                {canUpdate && (
+<DropdownMenuItem
                                                     className="gap-2"
                                                     onClick={() => {
                                                         setSelectedWarranty(r);
@@ -303,8 +309,10 @@ export default function WarrantiesPage() {
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
                                                 </DropdownMenuItem>
+                                                )}
 
-                                                <DropdownMenuItem
+                                                {canDelete && (
+<DropdownMenuItem
                                                     className="gap-2 text-destructive"
                                                     onClick={() =>
                                                         handleDelete(r.id, r.name)
@@ -316,6 +324,7 @@ export default function WarrantiesPage() {
                                                         ? "Deleting..."
                                                         : "Delete"}
                                                 </DropdownMenuItem>
+                                                )}
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -403,7 +412,7 @@ export default function WarrantiesPage() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canUpdate}
                 onOpenChange={setEditOpen}
                 title="Edit warranty"
                 description="Update the warranty information."
@@ -413,7 +422,7 @@ export default function WarrantiesPage() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && canCreate}
                 onOpenChange={setAddOpen}
                 title="Add warranty"
                 description="Create a new warranty entry."

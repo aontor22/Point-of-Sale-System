@@ -1,3 +1,4 @@
+import { hasPermission } from "@/utils/permissions";
 import { loadPdfLibraries, loadSpreadsheetLibrary } from "@/utils/exportLibraries";
 import React, { useEffect, useState } from "react";
 
@@ -233,6 +234,7 @@ export function useCategory() {
     const formFields = CATEGORY_FORM_FIELDS;
 
     const handleAddSave = async (newCategory) => {
+        if (!hasPermission("categories.create")) { appToast.error("Permission denied"); return; }
         if (!newCategory.category?.trim()) {
             appToast.warning("Category name is required");
             return;
@@ -246,6 +248,7 @@ export function useCategory() {
         }
 
         try {
+            if (!hasPermission("categories.create")) { appToast.error("Permission denied"); return; }
             await createCategory(normalizeCategoryPayload(newCategory));
 
             setPage(1);
@@ -259,6 +262,7 @@ export function useCategory() {
     };
 
     const handleEditSave = async (updated) => {
+        if (!hasPermission("categories.update")) { appToast.error("Permission denied"); return; }
         if (!updated?.sku) return;
 
         if (!updated.category?.trim()) {
@@ -274,6 +278,7 @@ export function useCategory() {
         }
 
         try {
+            if (!hasPermission("categories.update")) { appToast.error("Permission denied"); return; }
             await updateCategory(updated.sku, normalizeCategoryPayload(updated));
             setRefreshVersion((version) => version + 1);
 
@@ -285,6 +290,7 @@ export function useCategory() {
     };
 
     const handleDelete = async (rowId, labelForConfirm = "") => {
+        if (!hasPermission("categories.delete")) { appToast.error("Permission denied"); return; }
         const ok = window.confirm(
             labelForConfirm
                 ? `Are you sure you want to delete "${labelForConfirm}"?`
@@ -296,6 +302,7 @@ export function useCategory() {
         try {
             setDeletingId(rowId);
 
+            if (!hasPermission("categories.delete")) { appToast.error("Permission denied"); return; }
             await deleteCategory(rowId);
             setRefreshVersion((version) => version + 1);
 

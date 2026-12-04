@@ -1,4 +1,5 @@
 const prisma = require("../../config/prisma");
+const { getReferenceChoices } = require("../product/product-reference-access");
 const {
   deleteManagedImageAfterRecordDelete,
   getBodyImageValue,
@@ -343,7 +344,14 @@ const deleteSubCategory = async (req, res, next) => {
   }
 };
 
+const getSubCategoryOptions = async (req, res, next) => {
+  try {
+    const categories = await getReferenceChoices(prisma, req.user.companyId, "category", 100);
+    return res.status(200).json({ success: true, data: { categories } });
+  } catch (error) { next(error); }
+};
 module.exports = {
+  getSubCategoryOptions,
   getSubCategories,
   getSubCategoryById,
   createSubCategory,

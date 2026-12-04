@@ -1,5 +1,6 @@
 const prisma = require("../../config/prisma");
 const { hasPermission } = require("../../middleware/permission.middleware");
+const { getProductReferenceOptions, validateProductReferences } = require("./product-reference-access");
 const {
   deleteManagedImageAfterRecordDelete,
   getBodyImageValue,
@@ -269,6 +270,19 @@ const getProductById = async (req, res, next) => {
   }
 };
 
+const productOptions = (mode) => async (req, res, next) => {
+  try {
+    const companyId = req.user.companyId;
+    const data = await getProductReferenceOptions(prisma, companyId, mode);
+    const policy = await getCustomFieldPolicy(companyId, "product");
+    return res.status(200).json({ success: true, data: { ...data, customFieldSettings: {
+      enableCustomFields: policy.enabled, productCustomField: policy.label,
+    } } });
+  } catch (error) { next(error); }
+};
+const getProductListOptions = productOptions("list");
+const getProductCreateOptions = productOptions("create");
+
 const getBarcodeQrOptions = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
@@ -456,7 +470,7 @@ const createProduct = async (req, res, next) => {
       return res.status(409).json({
         success: false,
         message: "Product SKU already exists",
-        data: { product: existingProduct },
+        ...(hasPermission(req.user, "products.view") && { data: { product: existingProduct } }),
       });
     }
 
@@ -474,6 +488,10 @@ const createProduct = async (req, res, next) => {
       });
     }
 
+    await validateProductReferences(prisma, req.user.companyId, {
+      subCategory: normalizeNullable(subCategoryId), brand: normalizeNullable(brandId),
+      unit: normalizeNullable(unitId), warranty: normalizeNullable(warrantyId),
+    });
     const finalSlug = slug ? generateSlug(slug) : generateSlug(finalName);
     const customFieldPolicy = await getCustomFieldPolicy(
       req.user.companyId,
@@ -628,7 +646,7 @@ const updateProduct = async (req, res, next) => {
         return res.status(409).json({
           success: false,
           message: "Product SKU already exists",
-          data: { product: duplicateProduct },
+          ...(hasPermission(req.user, "products.view") && { data: { product: duplicateProduct } }),
         });
       }
     }
@@ -655,6 +673,12 @@ const updateProduct = async (req, res, next) => {
       warehouseId === undefined
         ? existingProduct.warehouseId || null
         : normalizeNullable(warehouseId);
+    await validateProductReferences(prisma, req.user.companyId, {
+      store: storeId === undefined ? undefined : requestedStoreId,
+      warehouse: warehouseId === undefined ? undefined : requestedWarehouseId,
+      subCategory: normalizeNullable(subCategoryId), brand: normalizeNullable(brandId),
+      unit: normalizeNullable(unitId), warranty: normalizeNullable(warrantyId),
+    });
     const locationChanged =
       requestedStoreId !== (existingProduct.storeId || null) ||
       requestedWarehouseId !== (existingProduct.warehouseId || null);
@@ -1547,6 +1571,8 @@ const importProducts = async (req, res, next) => {
 
 
 module.exports = {
+  getProductListOptions,
+  getProductCreateOptions,
   getProducts,
   getProductById,
   getBarcodeQrOptions,

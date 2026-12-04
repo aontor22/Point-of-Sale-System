@@ -261,6 +261,11 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
     const moduleName = permissionKey.split(".")[0];
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
   }
+  // Product and reference CRUD use the same explicit broad grants as the backend.
+  if (/^(products|categories|subCategories|brands|units|warranties)\.(view|create|update|delete)$/.test(permissionKey)) {
+    const moduleName = permissionKey.split(".")[0];
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
+  }
   // Product import has its own grant; keep existing explicit broad backend grants.
   if (/^products\.(import|export|print\.(barcode|qr)|(expired|low-stock)\.view)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("products.*") || permissions.includes("products.manage");
