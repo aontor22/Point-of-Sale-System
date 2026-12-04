@@ -19,6 +19,9 @@ const permissionMatches = (userPermissions = [], requiredPermission = "") => {
   if (!permissionKey) return true;
   if (userPermissions.includes(permissionKey) || userPermissions.includes("*")) return true;
 
+  // Stock export was previously a separate reports.export capability.
+  if (permissionKey === "stock.manage.export") return false;
+
   const { moduleName, actionName } = splitPermission(permissionKey);
   if (!moduleName || !actionName) return false;
 

@@ -20,9 +20,9 @@ test("stock options are scoped by tenant, mode and minimal fields", async () => 
   await assert.rejects(getStockPageOptions(db, null, "manage"), { statusCode: 403 });
   await assert.rejects(getStockPageOptions(db, "a", "other"), { statusCode: 400 });
 });
-test("stock routes preserve existing mutation grants and restrict lookups", () => {
+test("stock routes separate batch mutation grants and restrict lookups", () => {
   const routes = read("src/modules/stock/stock.routes.js");
-  for (const line of ['router.get("/manage/options", auth, permission("stock.view"),', 'router.get("/batches/options", auth, permission("stock.view"), permission("stock.adjust"),', 'router.post("/manage", auth, permission("products.create"),', 'router.put("/manage/:id", auth, permission("products.update"),', 'router.delete("/manage/:id", auth, permission("products.delete"),', 'router.post("/batches", auth, permission("stock.adjust"),', 'router.put("/batches/:id", auth, permission("stock.adjust"),', 'router.delete("/batches/:id", auth, permission("stock.delete"),']) assert.ok(routes.includes(line), line);
+  for (const line of ['router.get("/manage/options", auth, permission("stock.manage.view"),', 'router.get("/batches/options", auth, permission("stock.batches.view"), anyPermission(["stock.batches.create", "stock.batches.update"]),', 'router.post("/manage", auth, permission("products.create"),', 'router.put("/manage/:id", auth, permission("products.update"), permission("stock.manage.update"),', 'router.delete("/manage/:id", auth, permission("products.delete"),', 'router.post("/batches", auth, permission("stock.batches.create"),', 'router.put("/batches/:id", auth, permission("stock.batches.update"),', 'router.delete("/batches/:id", auth, permission("stock.batches.delete"),']) assert.ok(routes.includes(line), line);
   const keys = ["stock.view", "stock.adjust", "stock.delete", "products.import", "products.create", "reports.export"];
   for (const grant of keys) for (const required of keys) assert.equal(hasPermission({companyId:"a",role:{companyId:"a",permissions:[{permission:{key:grant}}]}}, required), grant === required);
   const controller = read("src/modules/stock/stock.controller.js");

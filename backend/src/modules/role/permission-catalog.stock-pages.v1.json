@@ -1,0 +1,44 @@
+[
+  {
+    "module": "stock",
+    "action": "manage.view",
+    "key": "stock.manage.view",
+    "description": "View Manage Stock"
+  },
+  {
+    "module": "stock",
+    "action": "manage.update",
+    "key": "stock.manage.update",
+    "description": "Update stock and product details through Manage Stock"
+  },
+  {
+    "module": "stock",
+    "action": "manage.export",
+    "key": "stock.manage.export",
+    "description": "Export Manage Stock data"
+  },
+  {
+    "module": "stock",
+    "action": "batches.view",
+    "key": "stock.batches.view",
+    "description": "View stock batches"
+  },
+  {
+    "module": "stock",
+    "action": "batches.create",
+    "key": "stock.batches.create",
+    "description": "Create or increment stock batches"
+  },
+  {
+    "module": "stock",
+    "action": "batches.update",
+    "key": "stock.batches.update",
+    "description": "Update stock batches"
+  },
+  {
+    "module": "stock",
+    "action": "batches.delete",
+    "key": "stock.batches.delete",
+    "description": "Archive stock batches"
+  }
+]

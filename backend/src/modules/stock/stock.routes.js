@@ -47,7 +47,7 @@ const {
 } = require("./stockCount.controller");
 
 const { auth } = require("../../middleware/auth.middleware");
-const { permission } = require("../../middleware/permission.middleware");
+const { permission, anyPermission } = require("../../middleware/permission.middleware");
 
 const router = express.Router();
 
@@ -68,10 +68,10 @@ router.post("/counts/:id/cancel", auth, permission("stock.count.manage"), cancel
 router.post("/counts/:id/post", auth, permission("stock.count.post"), postStockCount);
 
 router.get("/integrity", auth, permission("stock.view"), getStockIntegrityReport);
-router.get("/manage/options", auth, permission("stock.view"), getManageStockOptions);
-router.get("/manage", auth, permission("stock.view"), getManageStock);
+router.get("/manage/options", auth, permission("stock.manage.view"), getManageStockOptions);
+router.get("/manage", auth, permission("stock.manage.view"), getManageStock);
 router.post("/manage", auth, permission("products.create"), createManageStock);
-router.put("/manage/:id", auth, permission("products.update"), updateManageStock);
+router.put("/manage/:id", auth, permission("products.update"), permission("stock.manage.update"), updateManageStock);
 router.delete("/manage/:id", auth, permission("products.delete"), deleteManageStock);
 
 router.get("/adjustments/options", auth, permission("stock.view"), getStockAdjustmentOptions);
@@ -91,11 +91,11 @@ router.put("/valuation/:id", auth, permission("stock.adjust"), updateStockValuat
 router.post("/valuation/:id/revalue", auth, permission("stock.adjust"), revalueStockValuation);
 router.delete("/valuation/:id", auth, permission("products.delete"), deleteStockValuation);
 
-router.get("/batches/options", auth, permission("stock.view"), permission("stock.adjust"), getStockBatchOptions);
-router.get("/batches", auth, permission("stock.view"), getStockBatches);
-router.get("/batches/expiring", auth, permission("stock.view"), getExpiringStockBatches);
-router.post("/batches", auth, permission("stock.adjust"), createStockBatch);
-router.put("/batches/:id", auth, permission("stock.adjust"), updateStockBatch);
-router.delete("/batches/:id", auth, permission("stock.delete"), deleteStockBatch);
+router.get("/batches/options", auth, permission("stock.batches.view"), anyPermission(["stock.batches.create", "stock.batches.update"]), getStockBatchOptions);
+router.get("/batches", auth, permission("stock.batches.view"), getStockBatches);
+router.get("/batches/expiring", auth, permission("stock.batches.view"), getExpiringStockBatches);
+router.post("/batches", auth, permission("stock.batches.create"), createStockBatch);
+router.put("/batches/:id", auth, permission("stock.batches.update"), updateStockBatch);
+router.delete("/batches/:id", auth, permission("stock.batches.delete"), deleteStockBatch);
 
 module.exports = router;

@@ -15620,7 +15620,7 @@ const apiDocs = {
           "Stock"
         ],
         "summary": "List product stock batches",
-        "description": "Requires stock.view. Returns batch records with product/location details, expiry summary and pagination.",
+        "description": "Requires stock.batches.view. Returns batch records with product/location details, expiry summary and pagination.",
         "parameters": [
           {
             "in": "query",
@@ -15706,7 +15706,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.view"
+            "description": "Forbidden - requires stock.batches.view"
           }
         }
       },
@@ -15715,7 +15715,7 @@ const apiDocs = {
           "Stock"
         ],
         "summary": "Create or increment a stock batch",
-        "description": "Requires stock.adjust. Creates a new batch or increments an existing active batch with the same product, batch number and location. Product quantity and stock movement are updated transactionally.",
+        "description": "Requires stock.batches.create. Creates a new batch or increments an existing active batch with the same product, batch number and location. Product quantity and stock movement are updated transactionally.",
         "requestBody": {
           "required": true,
           "content": {
@@ -15751,7 +15751,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.adjust"
+            "description": "Forbidden - requires stock.batches.create"
           },
           "404": {
             "description": "Product not found",
@@ -15772,7 +15772,7 @@ const apiDocs = {
           "Stock"
         ],
         "summary": "Update a stock batch",
-        "description": "Requires stock.adjust. Quantity changes update product stock and create an adjustment movement within one transaction.",
+        "description": "Requires stock.batches.update. Quantity changes update product stock and create an adjustment movement within one transaction.",
         "parameters": [
           {
             "in": "path",
@@ -15824,7 +15824,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.adjust"
+            "description": "Forbidden - requires stock.batches.update"
           },
           "404": {
             "description": "Stock batch not found",
@@ -15843,7 +15843,7 @@ const apiDocs = {
           "Stock"
         ],
         "summary": "Archive a stock batch",
-        "description": "Requires stock.delete. Soft-archives the batch, sets its quantity to zero, decrements product quantity and records an ADJUSTMENT_OUT movement.",
+        "description": "Requires stock.batches.delete. Soft-archives the batch, sets its quantity to zero, decrements product quantity and records an ADJUSTMENT_OUT movement.",
         "parameters": [
           {
             "in": "path",
@@ -15870,7 +15870,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.delete"
+            "description": "Forbidden - requires stock.batches.delete"
           },
           "404": {
             "description": "Stock batch not found",
@@ -15891,7 +15891,7 @@ const apiDocs = {
           "Stock"
         ],
         "summary": "List batches expiring within a date window",
-        "description": "Requires stock.view. Returns active batches with positive quantity whose expiry date is between today and the requested number of days.",
+        "description": "Requires stock.batches.view. Returns active batches with positive quantity whose expiry date is between today and the requested number of days.",
         "parameters": [
           {
             "in": "query",
@@ -15918,7 +15918,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.view"
+            "description": "Forbidden - requires stock.batches.view"
           }
         }
       }
@@ -15945,6 +15945,7 @@ const apiDocs = {
     "/stock/manage": {
       "get": {
         "summary": "Get manage stock list",
+        "description": "Requires stock.manage.view.",
         "tags": [
           "Stock"
         ],
@@ -16051,7 +16052,7 @@ const apiDocs = {
     "/stock/manage/{id}": {
       "put": {
         "summary": "Update a product from Manage Stock",
-        "description": "Updates the underlying company-scoped product record. Requires products.update permission.",
+        "description": "Updates the underlying company-scoped product record. Requires products.update and stock.manage.update permissions.",
         "tags": [
           "Stock"
         ],
@@ -16073,7 +16074,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires products.update"
+            "description": "Forbidden - requires products.update and stock.manage.update"
           },
           "404": {
             "description": "Product not found"
@@ -21813,7 +21814,7 @@ for (const resource of ["orders", "returns"]) {
 }
 apiDocs.paths["/purchases/returns/{id}/complete"].post.description = `Requires purchases.returns.complete. ${apiDocs.paths["/purchases/returns/{id}/complete"].post.description || ""}`.trim();
 // Step 13E5A1: stock page reference choices with existing grants.
-for (const [resource, grants] of [["manage", "stock.view"], ["batches", "stock.view and stock.adjust"]]) {
+for (const [resource, grants] of [["manage", "stock.manage.view"], ["batches", "stock.batches.view and either stock.batches.create or stock.batches.update"]]) {
   apiDocs.paths[`/stock/${resource}/options`] = { get: {
     tags: ["Stock"], summary: `Get ${resource} reference choices`,
     description: `Requires ${grants}. Company-scoped, minimal fields for the existing stock page.`,

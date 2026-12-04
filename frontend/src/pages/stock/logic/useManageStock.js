@@ -276,7 +276,7 @@ export function useManageStock(formOptions = {}) {
   });
 
   const handleEditSave = async (updated) => {
-    if (!hasPermission("products.update")) {
+    if (!hasPermission("products.update") || !hasPermission("stock.manage.update")) {
       appToast.error("You do not have permission to update products.");
       return;
     }
@@ -375,7 +375,7 @@ export function useManageStock(formOptions = {}) {
   };
 
   const handleFileChange = async (e) => {
-    if (!hasPermission("products.import") || !hasPermission("stock.view")) {
+    if (!hasPermission("products.import") || !hasPermission("stock.manage.view")) {
       e.target.value = "";
       return;
     }
@@ -445,7 +445,7 @@ export function useManageStock(formOptions = {}) {
     const owner = getStoredUser();
     return () => {
       const current = getStoredUser();
-      return Boolean(owner?.id && owner.id === current?.id && owner.companyId === current.companyId && owner.authVersion === current.authVersion && hasPermission("stock.view", current) && hasPermission("reports.export", current));
+      return Boolean(owner?.id && owner.id === current?.id && owner.companyId === current.companyId && owner.authVersion === current.authVersion && hasPermission("stock.manage.view", current) && hasPermission("stock.manage.export", current));
     };
   };
   const handleExportPdf = async () => {
