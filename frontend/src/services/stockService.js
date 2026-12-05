@@ -40,6 +40,11 @@ export const getStockAdjustmentOptions = async () => {
   return response.data.data;
 };
 
+export const getStockTransferOptions = async () => {
+  const response = await api.get("/stock/transfers/options");
+  return response.data.data;
+};
+
 export const getStockAdjustments = async (params = {}) => {
   const response = await api.get("/stock/adjustments", { params });
   return response.data.data;

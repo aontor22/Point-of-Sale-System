@@ -1,0 +1,26 @@
+[
+  {
+    "module": "stock",
+    "action": "adjustments.view",
+    "key": "stock.adjustments.view",
+    "description": "View stock adjustments"
+  },
+  {
+    "module": "stock",
+    "action": "adjustments.create",
+    "key": "stock.adjustments.create",
+    "description": "Create stock adjustments"
+  },
+  {
+    "module": "stock",
+    "action": "adjustments.update",
+    "key": "stock.adjustments.update",
+    "description": "Update stock adjustments"
+  },
+  {
+    "module": "stock",
+    "action": "adjustments.delete",
+    "key": "stock.adjustments.delete",
+    "description": "Reverse and delete stock adjustments"
+  }
+]

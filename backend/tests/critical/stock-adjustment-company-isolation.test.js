@@ -84,7 +84,7 @@ test("stock adjustment options are fully company scoped", async () => {
   );
 
   const { res, next } = await callController(getStockAdjustmentOptions, {
-    user: { companyId: "company-a" },
+    user: { companyId: "company-a", roleType: "MANAGER", role: { companyId: "company-a", status: true, permissions: [{ permission: { key: "stock.adjustments.create" } }] } },
   });
 
   assert.equal(next.calls.length, 0);

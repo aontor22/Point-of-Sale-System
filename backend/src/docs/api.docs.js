@@ -15358,7 +15358,7 @@ const apiDocs = {
     "/stock/adjustments": {
       "get": {
         "summary": "List stock adjustment history",
-        "description": "Requires stock.view. Returns real StockAdjustment records with company-scoped product, batch, location and creator details, summary totals and server pagination.",
+        "description": "Requires stock.adjustments.view. Returns real StockAdjustment records with company-scoped product, batch, location and creator details, summary totals and server pagination.",
         "tags": [
           "Stock"
         ],
@@ -15456,13 +15456,13 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.view"
+            "description": "Forbidden - requires stock.adjustments.view"
           }
         }
       },
       "post": {
         "summary": "Create a transactional stock adjustment",
-        "description": "Requires stock.adjust. Creates a StockAdjustment record and updates product, optional batch and StockMovement in one transaction. Products, batches and locations are company-scoped. Batch-managed products require a batch.",
+        "description": "Requires stock.adjustments.create. Creates a StockAdjustment record and updates product, optional batch and StockMovement in one transaction. Products, batches and locations are company-scoped. Batch-managed products require a batch.",
         "tags": [
           "Stock"
         ],
@@ -15494,7 +15494,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.adjust"
+            "description": "Forbidden - requires stock.adjustments.create"
           },
           "409": {
             "description": "Insufficient product or batch stock"
@@ -15505,7 +15505,7 @@ const apiDocs = {
     "/stock/adjustments/{id}": {
       "put": {
         "summary": "Safely edit a stock adjustment",
-        "description": "Requires stock.adjust. Reverses the original stock effect, applies the replacement effect and updates the StockAdjustment record transactionally.",
+        "description": "Requires stock.adjustments.update. Reverses the original stock effect, applies the replacement effect and updates the StockAdjustment record transactionally.",
         "tags": [
           "Stock"
         ],
@@ -15541,7 +15541,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.adjust"
+            "description": "Forbidden - requires stock.adjustments.update"
           },
           "404": {
             "description": "Stock adjustment not found"
@@ -15553,7 +15553,7 @@ const apiDocs = {
       },
       "delete": {
         "summary": "Reverse and delete a stock adjustment",
-        "description": "Requires stock.delete. Reverses the original quantity effect, creates a reversal StockMovement and deletes only the StockAdjustment record. It never deletes the product.",
+        "description": "Requires stock.adjustments.delete. Reverses the original quantity effect, creates a reversal StockMovement and deletes only the StockAdjustment record. It never deletes the product.",
         "tags": [
           "Stock"
         ],
@@ -15576,7 +15576,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.delete"
+            "description": "Forbidden - requires stock.adjustments.delete"
           },
           "404": {
             "description": "Stock adjustment not found"
@@ -15593,7 +15593,7 @@ const apiDocs = {
           "Stock"
         ],
         "summary": "Get company-scoped stock adjustment options",
-        "description": "Requires stock.view. Returns active products, product batches, warehouses and stores for the authenticated company.",
+        "description": "Requires stock.adjustments.view. Returns warehouses and stores for filtering; active products and product batches are returned only to callers who also hold stock.adjustments.create or stock.adjustments.update.",
         "responses": {
           "200": {
             "description": "Stock adjustment options fetched successfully",
@@ -15609,7 +15609,34 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.view"
+            "description": "Forbidden - requires stock.adjustments.view"
+          }
+        }
+      }
+    },
+    "/stock/transfers/options": {
+      "get": {
+        "tags": [
+          "Stock"
+        ],
+        "summary": "Get company-scoped stock transfer options",
+        "description": "Requires stock.view and stock.transfer. Returns active products, product batches, warehouses and stores for the authenticated company. Independent of stock adjustment permissions.",
+        "responses": {
+          "200": {
+            "description": "Stock transfer options fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccessResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - requires stock.view and stock.transfer"
           }
         }
       }

@@ -41,6 +41,7 @@ import ProductsDate from "@/components/ui/ProductsDate";
 import Footer from "@/components/ui/Footer";
 import ExportsButtons from "@/components/ui/ExportsButtons";
 import ButtonComponent from "@/components/ui/ChangeButton";
+import { hasPermission } from "@/utils/permissions";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 
@@ -161,6 +162,8 @@ export default function StockAdjustment() {
     handleExportXls,
     handleRefresh,
   } = useStockAdjustment();
+  const canUpdate = hasPermission("stock.adjustments.update");
+  const canDelete = hasPermission("stock.adjustments.delete");
 
   return (
     <div className="space-y-4">
@@ -191,6 +194,7 @@ export default function StockAdjustment() {
 
           <ButtonComponent
             title="Add Adjustment"
+            permission="stock.adjustments.create"
             icon={<PlusCircle className="mr-2 h-4 w-4" />}
             onClick={() => {
               setSelectedItem(null);
@@ -449,30 +453,34 @@ export default function StockAdjustment() {
                             <Eye className="h-4 w-4" /> View
                           </DropdownMenuItem>
 
-                          <DropdownMenuItem
-                            className="gap-2"
-                            onClick={() => {
-                              setSelectedItem(row);
-                              setEditOpen(true);
-                            }}
-                          >
-                            <Edit className="h-4 w-4" /> Edit
-                          </DropdownMenuItem>
+                          {canUpdate && (
+                            <DropdownMenuItem
+                              className="gap-2"
+                              onClick={() => {
+                                setSelectedItem(row);
+                                setEditOpen(true);
+                              }}
+                            >
+                              <Edit className="h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                          )}
 
-                          <DropdownMenuItem
-                            className="gap-2 text-destructive"
-                            disabled={deletingId === row.id}
-                            onClick={() => handleDelete(row)}
-                          >
-                            {deletingId === row.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-4 w-4" />
-                            )}
-                            {deletingId === row.id
-                              ? "Reversing..."
-                              : "Reverse & Delete"}
-                          </DropdownMenuItem>
+                          {canDelete && (
+                            <DropdownMenuItem
+                              className="gap-2 text-destructive"
+                              disabled={deletingId === row.id}
+                              onClick={() => handleDelete(row)}
+                            >
+                              {deletingId === row.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-4 w-4" />
+                              )}
+                              {deletingId === row.id
+                                ? "Reversing..."
+                                : "Reverse & Delete"}
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>

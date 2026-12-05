@@ -9,6 +9,7 @@ const {
   updateManageStock,
   deleteManageStock,
   getStockAdjustmentOptions,
+  getStockTransferOptions,
   getStockAdjustments,
   createStockAdjustment,
   updateStockAdjustment,
@@ -74,12 +75,13 @@ router.post("/manage", auth, permission("products.create"), createManageStock);
 router.put("/manage/:id", auth, permission("products.update"), permission("stock.manage.update"), updateManageStock);
 router.delete("/manage/:id", auth, permission("products.delete"), deleteManageStock);
 
-router.get("/adjustments/options", auth, permission("stock.view"), getStockAdjustmentOptions);
-router.get("/adjustments", auth, permission("stock.view"), getStockAdjustments);
-router.post("/adjustments", auth, permission("stock.adjust"), createStockAdjustment);
-router.put("/adjustments/:id", auth, permission("stock.adjust"), updateStockAdjustment);
-router.delete("/adjustments/:id", auth, permission("stock.delete"), deleteStockAdjustment);
+router.get("/adjustments/options", auth, permission("stock.adjustments.view"), getStockAdjustmentOptions);
+router.get("/adjustments", auth, permission("stock.adjustments.view"), getStockAdjustments);
+router.post("/adjustments", auth, permission("stock.adjustments.create"), createStockAdjustment);
+router.put("/adjustments/:id", auth, permission("stock.adjustments.update"), updateStockAdjustment);
+router.delete("/adjustments/:id", auth, permission("stock.adjustments.delete"), deleteStockAdjustment);
 
+router.get("/transfers/options", auth, permission("stock.view"), permission("stock.transfer"), getStockTransferOptions);
 router.get("/transfers", auth, permission("stock.view"), getStockTransfers);
 router.post("/transfers", auth, permission("stock.transfer"), createStockTransfer);
 router.put("/transfers/:id", auth, permission("stock.transfer"), updateStockTransfer);
