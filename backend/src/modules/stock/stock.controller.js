@@ -1,6 +1,7 @@
 const { randomUUID } = require("node:crypto");
 const prisma = require("../../config/prisma");
 const { getStockPageOptions } = require("./stock-page-options");
+const { hasPermission } = require("../../middleware/permission.middleware");
 const {
   createProduct: createStockProduct,
   deleteProduct: deleteStockProduct,
@@ -842,6 +843,65 @@ const hydrateStockAdjustments = async (adjustments, companyId) => {
 const getStockAdjustmentOptions = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
+    // Product and batch choices are only needed to create or edit; viewers receive filter locations only.
+    const canChoose = hasPermission(req.user, "stock.adjustments.create") || hasPermission(req.user, "stock.adjustments.update");
+
+    const [products, batches, warehouses, stores] = await Promise.all([
+      canChoose ? prisma.product.findMany({
+        where: { companyId, status: true },
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          quantity: true,
+          warehouseId: true,
+          storeId: true,
+        },
+      }) : [],
+      canChoose ? prisma.productBatch.findMany({
+        where: { companyId, status: true },
+        orderBy: [{ expiryDate: "asc" }, { createdAt: "asc" }],
+        select: {
+          id: true,
+          productId: true,
+          batchNo: true,
+          quantity: true,
+          warehouseId: true,
+          storeId: true,
+          expiryDate: true,
+          product: {
+            select: { id: true, name: true, sku: true },
+          },
+        },
+      }) : [],
+      prisma.warehouse.findMany({
+        where: { companyId, status: true },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      }),
+      prisma.store.findMany({
+        where: { companyId, status: true },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Stock adjustment options fetched successfully",
+      data: { products, batches, warehouses, stores },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Lookup data for the Stock Transfer page. Same company-scoped contract the page used before Step 13E5B;
+// kept independent so stock adjustment rights never change what a transfer form can load.
+const getStockTransferOptions = async (req, res, next) => {
+  try {
+    const companyId = req.user.companyId;
 
     const [products, batches, warehouses, stores] = await Promise.all([
       prisma.product.findMany({
@@ -886,14 +946,13 @@ const getStockAdjustmentOptions = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: "Stock adjustment options fetched successfully",
+      message: "Stock transfer options fetched successfully",
       data: { products, batches, warehouses, stores },
     });
   } catch (error) {
     next(error);
   }
 };
-
 const getStockAdjustments = async (req, res, next) => {
   try {
     const where = buildStockAdjustmentWhere(req);
@@ -2317,6 +2376,7 @@ module.exports = {
   updateManageStock,
   deleteManageStock,
   getStockAdjustmentOptions,
+  getStockTransferOptions,
   getStockAdjustments,
   createStockAdjustment,
   updateStockAdjustment,

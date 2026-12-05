@@ -88,7 +88,7 @@ test("Stock Transfer uses transfer tables, exact batches and paired movements", 
 });
 
 test("frontend selects an exact source batch and no longer exposes fake import/edit/delete", () => {
-  assert.match(transferHookSource, /getStockAdjustmentOptions/);
+  assert.match(transferHookSource, /getStockTransferOptions/);
   assert.match(transferHookSource, /name:\s*"productBatchId"/);
   assert.match(transferHookSource, /fromWarehouseId/);
   assert.match(transferHookSource, /toWarehouseId/);

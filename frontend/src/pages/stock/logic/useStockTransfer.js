@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   createStockTransfer,
-  getStockAdjustmentOptions,
+  getStockTransferOptions,
   getStockTransfers,
 } from "@/services/stockService";
 
@@ -162,7 +162,7 @@ export function useStockTransfer() {
   const loadOptions = useCallback(async () => {
     try {
       setOptionsLoading(true);
-      const data = await getStockAdjustmentOptions();
+      const data = await getStockTransferOptions();
       setOptions({
         products: Array.isArray(data?.products) ? data.products : [],
         batches: Array.isArray(data?.batches) ? data.batches : [],

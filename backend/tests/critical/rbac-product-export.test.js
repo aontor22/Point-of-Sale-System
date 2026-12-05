@@ -17,6 +17,6 @@ test('export-mode requests require independent product export permission; ordina
  const routes=read('src/modules/product/product.routes.js');assert.match(routes,/permission\("products.view"\), requireProductExport, getProducts/);assert.match(routes,/permission\("products.expired.view"\),\s*requireProductExport,\s*getExpiredProducts/);
 });
 test('catalog and migration preserve only previous explicit export plus view grants',()=>{
- assert.equal(PERMISSION_CATALOG.length,158);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,158);
+ assert.equal(PERMISSION_CATALOG.length,162);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,162);
  const sql=read('prisma/migrations/20261204150000_granular_product_export_permission/migration.sql');assert.match(sql,/old_p\."key" = 'reports.export'/);assert.match(sql,/vp\."key" IN \('products.view', 'products.expired.view'\)/);assert.match(sql,/WHERE vrp\."roleId" = rp\."roleId"/);assert.match(sql,/"authVersion" = u\."authVersion" \+ 1/);assert.doesNotMatch(sql,/DROP|DELETE FROM|ALTER TABLE/);
 });

@@ -11,6 +11,7 @@ import {
 } from "@/services/stockService";
 
 import { appToast } from "@/components/ui/AppToast";
+import { hasPermission } from "@/utils/permissions";
 import { resolveAssetUrl } from "@/lib/api";
 
 export const ADJUSTMENT_TYPES = [
@@ -443,7 +444,7 @@ export function useStockAdjustment() {
   });
 
   const handleAddSave = async (data) => {
-    if (saving || !validateForm(data)) return;
+    if (!hasPermission("stock.adjustments.create") || saving || !validateForm(data)) return;
 
     try {
       setSaving(true);
@@ -464,7 +465,7 @@ export function useStockAdjustment() {
   };
 
   const handleEditSave = async (data) => {
-    if (saving || !selectedItem?.id || !validateForm(data)) return;
+    if (!hasPermission("stock.adjustments.update") || saving || !selectedItem?.id || !validateForm(data)) return;
 
     try {
       setSaving(true);
@@ -485,10 +486,11 @@ export function useStockAdjustment() {
   };
 
   const handleDelete = async (row) => {
+    if (!hasPermission("stock.adjustments.delete")) return;
     const confirmed = window.confirm(
       `Reverse and delete the ${row.type.toLowerCase()} adjustment for "${row.name}"?`
     );
-    if (!confirmed) return;
+    if (!confirmed || !hasPermission("stock.adjustments.delete")) return;
 
     try {
       setDeletingId(row.id);
