@@ -56,7 +56,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { hasPermission } from "@/utils/permissions";
+import { getStoredUser, hasPermission } from "@/utils/permissions";
 import {
   addStockCountItem,
   approveStockCount,
@@ -147,9 +147,14 @@ function SummaryCard({ label, value, helper }) {
 }
 
 export default function PhysicalStockCount() {
-  const canManage = hasPermission("stock.count.manage");
+  const canCreate = hasPermission("stock.count.create");
+  const canRecord = hasPermission("stock.count.record");
+  const canSubmit = hasPermission("stock.count.submit");
+  const canCancel = hasPermission("stock.count.cancel");
   const canApprove = hasPermission("stock.count.approve");
+  const canReopen = hasPermission("stock.count.reopen");
   const canPost = hasPermission("stock.count.post");
+  const canExport = hasPermission("stock.count.export");
 
   const [options, setOptions] = useState({ warehouses: [], stores: [] });
   const [inventoryProducts, setInventoryProducts] = useState([]);
@@ -303,6 +308,7 @@ export default function PhysicalStockCount() {
   };
 
   const handleCreate = async () => {
+    if (!hasPermission("stock.count.view") || !hasPermission("stock.count.create")) return;
     const isWarehouse = createForm.locationType === "WAREHOUSE";
     if (isWarehouse && !createForm.warehouseId) {
       appToast.error("Warehouse is required");
@@ -347,6 +353,8 @@ export default function PhysicalStockCount() {
   };
 
   const runAction = async (name, callback, successMessage) => {
+    const key = { start: "stock.count.record", submit: "stock.count.submit", approve: "stock.count.approve", reopen: "stock.count.reopen", post: "stock.count.post" }[name];
+    if (!key || !hasPermission("stock.count.view") || !hasPermission(key)) return;
     try {
       setActionLoading(name);
       await callback();
@@ -360,6 +368,7 @@ export default function PhysicalStockCount() {
   };
 
   const handleSaveItem = async (item) => {
+    if (!hasPermission("stock.count.view") || !hasPermission("stock.count.record")) return;
     const draft = itemDrafts[item.id] || {};
     if (draft.countedQuantity === "" || draft.countedQuantity == null) {
       appToast.error("Counted quantity is required");
@@ -393,6 +402,7 @@ export default function PhysicalStockCount() {
   };
 
   const handleScan = async () => {
+    if (!hasPermission("stock.count.view") || !hasPermission("stock.count.record")) return;
     const code = scanCode.trim();
     if (!code) return;
     try {
@@ -419,6 +429,7 @@ export default function PhysicalStockCount() {
   };
 
   const handleCancelCount = async () => {
+    if (!hasPermission("stock.count.view") || !hasPermission("stock.count.cancel")) return;
     const note = cancelNote.trim();
     if (!note) {
       appToast.error("Cancellation note is required");
@@ -440,6 +451,7 @@ export default function PhysicalStockCount() {
   };
 
   const handleAddUnexpected = async () => {
+    if (!hasPermission("stock.count.view") || !hasPermission("stock.count.record")) return;
     if (!unexpectedForm.productId) {
       appToast.error("Product is required");
       return;
@@ -485,9 +497,13 @@ export default function PhysicalStockCount() {
   };
 
   const handleExport = async (format) => {
+    const owner = getStoredUser();
+    if (!owner?.id || !hasPermission("stock.count.view", owner) || !hasPermission("stock.count.export", owner)) return;
     try {
       setActionLoading(`export-${format}`);
       const { blob, disposition } = await exportStockCount(selectedId, format);
+      const current = getStoredUser();
+      if (current?.id !== owner.id || current.companyId !== owner.companyId || current.authVersion !== owner.authVersion || !hasPermission("stock.count.view", current) || !hasPermission("stock.count.export", current)) return;
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -529,7 +545,7 @@ export default function PhysicalStockCount() {
           >
             <RefreshCw className="mr-2 h-4 w-4" /> Refresh
           </Button>
-          {canManage && (
+          {canCreate && (
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="mr-2 h-4 w-4" /> New Count
             </Button>
@@ -742,7 +758,7 @@ export default function PhysicalStockCount() {
 
       <Footer />
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog open={createOpen && canCreate} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Create Physical Stock Count</DialogTitle>
@@ -863,7 +879,7 @@ export default function PhysicalStockCount() {
               </div>
 
               <div className="flex flex-wrap items-end gap-2 rounded-lg border p-3">
-                {canManage && detail.stockCount.status === "DRAFT" && (
+                {canRecord && detail.stockCount.status === "DRAFT" && (
                   <Button
                     variant="outline"
                     disabled={Boolean(actionLoading)}
@@ -872,7 +888,7 @@ export default function PhysicalStockCount() {
                     <Play className="mr-2 h-4 w-4" /> Start
                   </Button>
                 )}
-                {canManage && editable && (
+                {canSubmit && editable && (
                   <Button
                     disabled={Boolean(actionLoading)}
                     onClick={() => runAction("submit", () => submitStockCount(selectedId), "Stock count submitted for approval")}
@@ -880,7 +896,7 @@ export default function PhysicalStockCount() {
                     <Send className="mr-2 h-4 w-4" /> Submit
                   </Button>
                 )}
-                {canManage && editable && (
+                {canCancel && editable && (
                   <Button
                     variant="destructive"
                     disabled={Boolean(actionLoading)}
@@ -900,7 +916,7 @@ export default function PhysicalStockCount() {
                     <ShieldCheck className="mr-2 h-4 w-4" /> Approve
                   </Button>
                 )}
-                {canApprove && ["SUBMITTED", "APPROVED"].includes(detail.stockCount.status) && (
+                {canReopen && ["SUBMITTED", "APPROVED"].includes(detail.stockCount.status) && (
                   <Button
                     variant="outline"
                     disabled={Boolean(actionLoading) || !reviewerNote.trim()}
@@ -921,22 +937,26 @@ export default function PhysicalStockCount() {
                     <Upload className="mr-2 h-4 w-4" /> Post Reconciliation
                   </Button>
                 )}
-                <Button variant="outline" disabled={Boolean(actionLoading)} onClick={() => handleExport("xlsx")}>
-                  <Download className="mr-2 h-4 w-4" /> Excel
-                </Button>
-                <Button variant="outline" disabled={Boolean(actionLoading)} onClick={() => handleExport("csv")}>
-                  <Download className="mr-2 h-4 w-4" /> CSV
-                </Button>
+                {canExport && (
+                  <>
+                    <Button variant="outline" disabled={Boolean(actionLoading)} onClick={() => handleExport("xlsx")}>
+                      <Download className="mr-2 h-4 w-4" /> Excel
+                    </Button>
+                    <Button variant="outline" disabled={Boolean(actionLoading)} onClick={() => handleExport("csv")}>
+                      <Download className="mr-2 h-4 w-4" /> CSV
+                    </Button>
+                  </>
+                )}
               </div>
 
-              {["SUBMITTED", "APPROVED"].includes(detail.stockCount.status) && canApprove && (
+              {["SUBMITTED", "APPROVED"].includes(detail.stockCount.status) && (canApprove || canReopen) && (
                 <div className="space-y-2">
                   <Label>Reviewer Note {detail.stockCount.status === "APPROVED" ? "" : "(optional for approval, required to return)"}</Label>
                   <Textarea value={reviewerNote} maxLength={2000} onChange={(event) => setReviewerNote(event.target.value)} />
                 </div>
               )}
 
-              {editable && canManage && (
+              {editable && canRecord && (
                 <div className="grid gap-4 lg:grid-cols-[1fr_1.5fr]">
                   <Card className="gap-3 py-4">
                     <CardHeader className="px-4 py-0"><CardTitle className="text-base">Scan Barcode / SKU / Batch</CardTitle></CardHeader>
@@ -1056,7 +1076,7 @@ export default function PhysicalStockCount() {
                       <TableHead className="text-right">Variance</TableHead>
                       <TableHead className="min-w-56">Reason</TableHead>
                       <TableHead className="min-w-48">Note</TableHead>
-                      {editable && canManage && <TableHead>Save</TableHead>}
+                      {editable && canRecord && <TableHead>Save</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1078,7 +1098,7 @@ export default function PhysicalStockCount() {
                             <TableCell>{item.batchNo}</TableCell>
                             <TableCell className="text-right">{formatNumber(item.systemQuantity)}</TableCell>
                             <TableCell>
-                              {editable && canManage ? (
+                              {editable && canRecord ? (
                                 <Input
                                   className="w-24"
                                   type="number"
@@ -1091,7 +1111,7 @@ export default function PhysicalStockCount() {
                             </TableCell>
                             <TableCell className={`text-right font-medium ${displayVariance < 0 ? "text-red-600" : displayVariance > 0 ? "text-emerald-600" : ""}`}>{draftCount == null && item.countedQuantity == null ? "—" : formatNumber(displayVariance)}</TableCell>
                             <TableCell>
-                              {editable && canManage ? (
+                              {editable && canRecord ? (
                                 <Input
                                   value={draft.reason}
                                   placeholder={displayVariance ? "Required for variance" : "Optional"}
@@ -1100,7 +1120,7 @@ export default function PhysicalStockCount() {
                               ) : (item.reason || "—")}
                             </TableCell>
                             <TableCell>
-                              {editable && canManage ? (
+                              {editable && canRecord ? (
                                 <Input
                                   value={draft.note}
                                   placeholder="Optional note"
@@ -1108,7 +1128,7 @@ export default function PhysicalStockCount() {
                                 />
                               ) : (item.note || "—")}
                             </TableCell>
-                            {editable && canManage && (
+                            {editable && canRecord && (
                               <TableCell>
                                 <Button size="sm" variant="outline" disabled={savingItemId === item.id} onClick={() => handleSaveItem(item)}>
                                   {savingItemId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -1155,7 +1175,7 @@ export default function PhysicalStockCount() {
       </Dialog>
 
       <Dialog
-        open={cancelOpen}
+        open={cancelOpen && canCancel}
         onOpenChange={(open) => {
           if (actionLoading === "cancel") return;
           setCancelOpen(open);

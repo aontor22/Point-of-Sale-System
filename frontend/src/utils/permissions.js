@@ -264,6 +264,8 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (["stock.manage.export", "stock.transfers.export"].includes(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*");
   if (/^stock\.manage\.(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*");
   if (/^stock\.(batches|adjustments|transfers)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
+  // Physical count capabilities use the same explicit broad grants as the backend.
+  if (/^stock\.count\.(view|create|record|submit|cancel|approve|reopen|post|export|manage)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
   // Match existing backend stock grants for the stock page actions.
   if (/^stock\.(view|adjust|delete)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
@@ -479,6 +481,7 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
 
   if (value.startsWith("/stock/adjustment")) return "stock.adjustments";
   if (value.startsWith("/stock/transfer")) return "stock.transfers";
+  if (value.startsWith("/stock/physical-count")) return "stock.count";
   if (value.startsWith("/stock")) return "stock";
   if (value.startsWith("/reports/stock-valuation")) return "reports";
 
@@ -552,6 +555,17 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
     : getActionFromLabel(labelOrAction);
   const moduleName = getPermissionModuleFromPath(path);
 
+  if (moduleName === "stock.count") {
+    const label = String(labelOrAction || "").trim().toLowerCase();
+    if (/^(return for correction|reopen)\b/.test(label)) return "stock.count.reopen";
+    if (/^(post|post reconciliation)\b/.test(label)) return "stock.count.post";
+    if (/^approve\b/.test(label)) return "stock.count.approve";
+    if (/^submit\b/.test(label)) return "stock.count.submit";
+    if (/^cancel count\b/.test(label)) return "stock.count.cancel";
+    if (/^(start|scan|save|add item|add unexpected)\b/.test(label) || action === "update") return "stock.count.record";
+    if (["view", "create", "export"].includes(action)) return `stock.count.${action}`;
+    return null;
+  }
   if (!action || !moduleName) return null;
 
   if (path.toLowerCase() === "/stock/manage") {

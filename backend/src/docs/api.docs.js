@@ -21173,7 +21173,7 @@ apiDocs.paths["/stock/counts"] = {
   },
   post: {
     summary: "Create an inventory snapshot for a physical stock count",
-    description: "Requires stock.count.manage. Snapshots all active batches at exactly one warehouse or store in a serializable, idempotent transaction. Only one open session is allowed per location.",
+    description: "Requires stock.count.create. Snapshots all active batches at exactly one warehouse or store in a serializable, idempotent transaction. Only one open session is allowed per location.",
     tags: ["Stock"],
     parameters: [
       {
@@ -21223,26 +21223,26 @@ apiDocs.paths["/stock/counts/{id}"] = {
 apiDocs.paths["/stock/counts/{id}/export"] = {
   get: {
     summary: "Export a physical count sheet",
-    description: "Requires stock.count.view. Exports CSV or XLSX and rejects sessions with more than 10,000 items.",
+    description: "Requires stock.count.view and stock.count.export. Exports CSV or XLSX and rejects sessions with more than 10,000 items.",
     tags: ["Stock"],
     parameters: [stockCountIdParameter, { in: "query", name: "format", schema: { type: "string", enum: ["xlsx", "csv"], default: "xlsx" } }],
     responses: {
       "200": { description: "Physical stock count file" },
       "400": { description: "Unsupported export format" },
       "401": { description: "Unauthorized" },
-      "403": { description: "Insufficient stock.count.view permission" },
+      "403": { description: "Insufficient stock.count.view or stock.count.export permission" },
       "404": { description: "Physical stock count not found" },
       "413": { description: "Export exceeds 10,000 items" },
     },
   },
 };
 apiDocs.paths["/stock/counts/{id}/start"] = {
-  post: { summary: "Start a draft physical count", description: "Requires stock.count.manage. Idempotently moves DRAFT to IN_PROGRESS.", tags: ["Stock"], parameters: [stockCountIdParameter], responses: stockCountResponses },
+  post: { summary: "Start a draft physical count", description: "Requires stock.count.record. Idempotently moves DRAFT to IN_PROGRESS.", tags: ["Stock"], parameters: [stockCountIdParameter], responses: stockCountResponses },
 };
 apiDocs.paths["/stock/counts/{id}/items"] = {
   post: {
     summary: "Add unexpected stock to an editable count",
-    description: "Requires stock.count.manage. Adds a company-scoped product/batch discovered during counting. Existing snapshot batches must be selected rather than duplicated.",
+    description: "Requires stock.count.record. Adds a company-scoped product/batch discovered during counting. Existing snapshot batches must be selected rather than duplicated.",
     tags: ["Stock"],
     parameters: [stockCountIdParameter],
     requestBody: { required: true, content: { "application/json": { schema: { allOf: [stockCountItemPayload, { type: "object", required: ["productId"], properties: { productId: { type: "string", format: "uuid" }, productBatchId: { type: "string", format: "uuid", nullable: true }, batchNo: { type: "string", maxLength: 120, nullable: true } } }] } } } },
@@ -21252,7 +21252,7 @@ apiDocs.paths["/stock/counts/{id}/items"] = {
 apiDocs.paths["/stock/counts/{id}/items/{itemId}"] = {
   put: {
     summary: "Record a counted quantity and variance reason",
-    description: "Requires stock.count.manage. Server-calculates quantity and value variance in a serializable transaction.",
+    description: "Requires stock.count.record. Server-calculates quantity and value variance in a serializable transaction.",
     tags: ["Stock"],
     parameters: [stockCountIdParameter, stockCountItemIdParameter],
     requestBody: { required: true, content: { "application/json": { schema: stockCountItemPayload } } },
@@ -21262,7 +21262,7 @@ apiDocs.paths["/stock/counts/{id}/items/{itemId}"] = {
 apiDocs.paths["/stock/counts/{id}/scan"] = {
   post: {
     summary: "Count a snapshot item by batch, SKU or item-code scan",
-    description: "Requires stock.count.manage. Ambiguous product codes return candidate batches instead of selecting one silently.",
+    description: "Requires stock.count.record. Ambiguous product codes return candidate batches instead of selecting one silently.",
     tags: ["Stock"],
     parameters: [stockCountIdParameter],
     requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["code"], properties: { code: { type: "string", maxLength: 160 }, increment: { type: "integer", minimum: 1, default: 1 } } } } } },
@@ -21270,7 +21270,7 @@ apiDocs.paths["/stock/counts/{id}/scan"] = {
   },
 };
 apiDocs.paths["/stock/counts/{id}/submit"] = {
-  post: { summary: "Submit a fully counted session for approval", description: "Requires stock.count.manage. Blocks uncounted items and unexplained variances.", tags: ["Stock"], parameters: [stockCountIdParameter], responses: stockCountResponses },
+  post: { summary: "Submit a fully counted session for approval", description: "Requires stock.count.submit. Blocks uncounted items and unexplained variances.", tags: ["Stock"], parameters: [stockCountIdParameter], responses: stockCountResponses },
 };
 apiDocs.paths["/stock/counts/{id}/approve"] = {
   post: {
@@ -21285,7 +21285,7 @@ apiDocs.paths["/stock/counts/{id}/approve"] = {
 apiDocs.paths["/stock/counts/{id}/reopen"] = {
   post: {
     summary: "Return a submitted or approved count for correction",
-    description: "Requires stock.count.approve. A reviewer note is mandatory and the session returns to IN_PROGRESS.",
+    description: "Requires stock.count.reopen. A reviewer note is mandatory and the session returns to IN_PROGRESS.",
     tags: ["Stock"],
     parameters: [stockCountIdParameter],
     requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["reviewerNote"], properties: { reviewerNote: { type: "string", minLength: 1, maxLength: 2000 } } } } } },
@@ -21295,7 +21295,7 @@ apiDocs.paths["/stock/counts/{id}/reopen"] = {
 apiDocs.paths["/stock/counts/{id}/cancel"] = {
   post: {
     summary: "Cancel an editable physical count",
-    description: "Requires stock.count.manage. Cancels only DRAFT or IN_PROGRESS sessions, preserves the immutable snapshot and audit events, and never changes inventory.",
+    description: "Requires stock.count.cancel. Cancels only DRAFT or IN_PROGRESS sessions, preserves the immutable snapshot and audit events, and never changes inventory.",
     tags: ["Stock"],
     parameters: [stockCountIdParameter],
     requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["note"], properties: { note: { type: "string", minLength: 1, maxLength: 2000 } } } } } },
