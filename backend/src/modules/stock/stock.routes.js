@@ -81,9 +81,9 @@ router.post("/adjustments", auth, permission("stock.adjustments.create"), create
 router.put("/adjustments/:id", auth, permission("stock.adjustments.update"), updateStockAdjustment);
 router.delete("/adjustments/:id", auth, permission("stock.adjustments.delete"), deleteStockAdjustment);
 
-router.get("/transfers/options", auth, permission("stock.view"), permission("stock.transfer"), getStockTransferOptions);
-router.get("/transfers", auth, permission("stock.view"), getStockTransfers);
-router.post("/transfers", auth, permission("stock.transfer"), createStockTransfer);
+router.get("/transfers/options", auth, permission("stock.transfers.view"), permission("stock.transfers.create"), getStockTransferOptions);
+router.get("/transfers", auth, permission("stock.transfers.view"), getStockTransfers);
+router.post("/transfers", auth, permission("stock.transfers.create"), createStockTransfer);
 router.put("/transfers/:id", auth, permission("stock.transfer"), updateStockTransfer);
 router.delete("/transfers/:id", auth, permission("stock.delete"), deleteStockTransfer);
 

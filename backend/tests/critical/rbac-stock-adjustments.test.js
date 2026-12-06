@@ -36,7 +36,7 @@ test('all five adjustment routes use the new guards; transfers, valuation, count
     assert.ok(routes.includes(`router.${method}("${url}", auth, permission("stock.adjustments.${key}"),`), `${method} ${url}`);
   }
   assert.doesNotMatch(routes, /"\/adjustments[^"]*",\s*auth,\s*permission\("stock\.(view|adjust|delete)"\)/);
-  for (const line of ['router.get("/transfers", auth, permission("stock.view")', 'router.post("/transfers", auth, permission("stock.transfer")', 'router.put("/transfers/:id", auth, permission("stock.transfer")', 'router.delete("/transfers/:id", auth, permission("stock.delete")',
+  for (const line of ['router.get("/transfers", auth, permission("stock.transfers.view")', 'router.post("/transfers", auth, permission("stock.transfers.create")', 'router.put("/transfers/:id", auth, permission("stock.transfer")', 'router.delete("/transfers/:id", auth, permission("stock.delete")',
     'router.get("/valuation", auth, permission("stock.view")', 'router.put("/valuation/:id", auth, permission("stock.adjust")', 'router.post("/valuation/:id/revalue", auth, permission("stock.adjust")',
     'router.post("/counts/:id/post", auth, permission("stock.count.post")', 'router.post("/batches", auth, permission("stock.batches.create")', 'router.put("/manage/:id", auth, permission("products.update"), permission("stock.manage.update")']) assert.ok(routes.includes(line), line);
 });
@@ -68,7 +68,7 @@ test('view-only users receive filter locations but no product or batch choices; 
 });
 
 test('catalog, migration, seed, role SQL and docs add exactly the four adjustment permissions', () => {
-  assert.equal(PERMISSION_CATALOG.length, 162); assert.equal(new Set(PERMISSION_CATALOG.map(x => x.key)).size, 162);
+  assert.equal(PERMISSION_CATALOG.length, 165); assert.equal(new Set(PERMISSION_CATALOG.map(x => x.key)).size, 165);
   const snapshot = require('../../src/modules/role/permission-catalog.stock-adjustments.v1.json');
   assert.deepEqual(snapshot.map(x => x.key), NEW);
   const sql = read('prisma/migrations/20261204170000_granular_stock_adjustment_permissions/migration.sql');
@@ -105,7 +105,7 @@ test('stock transfer options are a dedicated company-scoped lookup that never de
     assert.deepEqual(Object.keys(data).sort(), ['batches', 'products', 'stores', 'warehouses']);
   }
   const routes = read('src/modules/stock/stock.routes.js');
-  assert.ok(routes.includes('router.get("/transfers/options", auth, permission("stock.view"), permission("stock.transfer"), getStockTransferOptions);'));
+  assert.ok(routes.includes('router.get("/transfers/options", auth, permission("stock.transfers.view"), permission("stock.transfers.create"), getStockTransferOptions);'));
   assert.ok(routes.indexOf('"/transfers/options"') < routes.indexOf('router.get("/transfers", auth'));
   const controller = read('src/modules/stock/stock.controller.js');
   const block = controller.slice(controller.indexOf('const getStockTransferOptions'), controller.indexOf('const getStockAdjustments'));
@@ -114,16 +114,16 @@ test('stock transfer options are a dedicated company-scoped lookup that never de
 
 test('adjustment rights never grant transfer rights, and transfer rights never grant adjustment rights', () => {
   const adjustment = ['stock.adjustments.view', 'stock.adjustments.create', 'stock.adjustments.update', 'stock.adjustments.delete'];
-  const transferGuards = ['stock.view', 'stock.transfer'];
+  const transferGuards = ['stock.transfers.view', 'stock.transfers.create'];
   for (const grant of adjustment) for (const required of transferGuards) assert.equal(hasPermission(actor(grant), required), false, `${grant} -> ${required}`);
-  for (const grant of ['stock.view', 'stock.transfer', 'stock.delete']) for (const required of adjustment) assert.equal(hasPermission(actor(grant), required), false, `${grant} -> ${required}`);
+  for (const grant of ['stock.view', 'stock.transfer', 'stock.delete', ...transferGuards, 'stock.transfers.export']) for (const required of adjustment) assert.equal(hasPermission(actor(grant), required), false, `${grant} -> ${required}`);
   const run = (user, keys) => { const seen = []; let reached = false; const chain = keys.map(k => permission(k));
     const step = i => i === chain.length ? (reached = true) : chain[i]({ user }, { status() { return this; }, json(body) { seen.push(body.requiredPermission); } }, () => step(i + 1));
     step(0); return { reached, seen }; };
-  assert.deepEqual(run(actor('stock.view'), ['stock.view', 'stock.transfer']), { reached: false, seen: ['stock.transfer'] });
-  assert.deepEqual(run(actor('stock.transfer'), ['stock.view', 'stock.transfer']), { reached: false, seen: ['stock.view'] });
-  assert.deepEqual(run(actor(...adjustment), ['stock.view', 'stock.transfer']), { reached: false, seen: ['stock.view'] });
-  assert.equal(run(actor('stock.view', 'stock.transfer'), ['stock.view', 'stock.transfer']).reached, true);
+  assert.deepEqual(run(actor('stock.transfers.view'), ['stock.transfers.view', 'stock.transfers.create']), { reached: false, seen: ['stock.transfers.create'] });
+  assert.deepEqual(run(actor('stock.transfers.create'), ['stock.transfers.view', 'stock.transfers.create']), { reached: false, seen: ['stock.transfers.view'] });
+  assert.deepEqual(run(actor(...adjustment), ['stock.transfers.view', 'stock.transfers.create']), { reached: false, seen: ['stock.transfers.view'] });
+  assert.equal(run(actor('stock.transfers.view', 'stock.transfers.create'), ['stock.transfers.view', 'stock.transfers.create']).reached, true);
 });
 
 test('cross-module dependency: only the adjustment page uses the adjustment lookup and the transfer page uses its own', () => {

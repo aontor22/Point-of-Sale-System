@@ -468,7 +468,7 @@ function App() {
             <Route path="/stock/manage" element={withPermission("stock.manage.view", <ManageStock />)} />
             <Route path="/stock/batches" element={withPermission("stock.batches.view", <StockBatches />)} />
             <Route path="/stock/adjustment" element={withPermission("stock.adjustments.view", <StockAdjustment />)} />
-            <Route path="/stock/transfer" element={withPermission("stock.transfer", <StockTransfer />)} />
+            <Route path="/stock/transfer" element={withPermission("stock.transfers.view", <StockTransfer />)} />
             <Route path="/stock/alert-settings" element={withPermission("stock.update", <StockAlertSetting />)} />
             <Route path="/stock/physical-count" element={withPermission("stock.count.view", <PhysicalStockCount />)} />
             <Route path="/reports/stock-valuation" element={withPermission("reports.view", <StockValuationReport />)} />

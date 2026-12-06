@@ -119,6 +119,9 @@ VALUES
   ('stock', 'update', 'stock.update', 'Update stock'),
   ('stock', 'adjust', 'stock.adjust', 'Adjust stock'),
   ('stock', 'transfer', 'stock.transfer', 'Transfer stock'),
+  ('stock', 'transfers.view', 'stock.transfers.view', 'View stock transfers'),
+  ('stock', 'transfers.create', 'stock.transfers.create', 'Create stock transfers'),
+  ('stock', 'transfers.export', 'stock.transfers.export', 'Export stock transfers'),
   ('stock', 'delete', 'stock.delete', 'Delete stock records'),
   ('stock', 'count.view', 'stock.count.view', 'View physical stock counts'),
   ('stock', 'count.manage', 'stock.count.manage', 'Create and enter physical stock counts'),
@@ -234,7 +237,7 @@ BEGIN
           'suppliers.view','suppliers.create','suppliers.update','suppliers.delete',
           'sales.view','sales.create','sales.update','sales.delete','pos.view','pos.create','pos.scanner.manage',
           'purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.delete','purchases.orders.delete','purchases.returns.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post',
-          'stock.view','stock.adjustments.view','stock.update','stock.adjust','stock.adjustments.create','stock.adjustments.update','stock.transfer','stock.delete','stock.adjustments.delete','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
+          'stock.view','stock.adjustments.view','stock.update','stock.adjust','stock.adjustments.create','stock.adjustments.update','stock.transfer','stock.transfers.view','stock.transfers.create','stock.transfers.export','stock.delete','stock.adjustments.delete','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
           'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse',
           'reports.view','reports.export',
           'promo.view','promo.create','promo.update','promo.delete',
@@ -247,7 +250,7 @@ BEGIN
           'categories.view','brands.view','units.view','warranties.view','stores.view','warehouses.view',
           'customers.view','customers.create','customers.update','billers.view','suppliers.view','suppliers.create','suppliers.update',
           'sales.view','sales.create','sales.update','pos.view','pos.create','pos.scanner.manage',
-          'purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','stock.view','stock.adjustments.view','stock.update','stock.adjust','stock.adjustments.create','stock.adjustments.update','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
+          'purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','stock.view','stock.adjustments.view','stock.update','stock.adjust','stock.adjustments.create','stock.adjustments.update','stock.transfer','stock.transfers.view','stock.transfers.create','stock.transfers.export','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post',
           'manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse',
           'reports.view','reports.export','promo.view','promo.update','stock.manage.view','stock.manage.update','stock.manage.export','stock.batches.view','stock.batches.create','stock.batches.update'
         ]::TEXT[]),
@@ -256,7 +259,7 @@ BEGIN
         ]::TEXT[]),
         ('inventory-manager', ARRAY[
           'dashboard.view','products.view','products.export','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','products.create','products.import','products.update','categories.view','brands.view','units.view','warranties.view',
-          'stores.view','warehouses.view','suppliers.view','purchases.landed-cost.view','purchases.landed-cost.post','stock.view','stock.adjustments.view','stock.update','stock.adjust','stock.adjustments.create','stock.adjustments.update','stock.transfer','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse','reports.view','reports.export','stock.manage.view','stock.manage.update','stock.manage.export','stock.batches.view','stock.batches.create','stock.batches.update'
+          'stores.view','warehouses.view','suppliers.view','purchases.landed-cost.view','purchases.landed-cost.post','stock.view','stock.adjustments.view','stock.update','stock.adjust','stock.adjustments.create','stock.adjustments.update','stock.transfer','stock.transfers.view','stock.transfers.create','stock.transfers.export','stock.count.view','stock.count.manage','stock.count.approve','stock.count.post','manufacturing.view','manufacturing.bom.manage','manufacturing.order.manage','manufacturing.complete','manufacturing.reverse','reports.view','reports.export','stock.manage.view','stock.manage.update','stock.manage.export','stock.batches.view','stock.batches.create','stock.batches.update'
         ]::TEXT[]),
         ('purchase-manager', ARRAY[
           'dashboard.view','purchases.view','purchases.orders.view','purchases.returns.view','purchases.create','purchases.orders.create','purchases.returns.create','purchases.update','purchases.orders.update','purchases.returns.update','purchases.returns.complete','purchases.delete','purchases.orders.delete','purchases.returns.delete','purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','suppliers.view','suppliers.create','suppliers.update','suppliers.delete','products.view','products.export','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','warehouses.view','manufacturing.view','reports.view','reports.export'

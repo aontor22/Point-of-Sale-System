@@ -14,7 +14,7 @@ const keys = actions.map(a=>`hrm.employees.${a}`);
 const actor = (...grants) => ({id:'actor',companyId:'c',roleType:'MANAGER',role:{companyId:'c',status:true,permissions:grants.map(key=>({permission:{key}}))}});
 function statusFor(guard, user) { let status=200; const res={status(n){status=n;return this},json(){return this}}; guard({user},res,()=>{});return status; }
 test('four independent employee CRUD grants; legacy CRUD not runtime aliases',()=>{
- assert.deepEqual(rows.map(r=>r.key),keys);assert.equal(PERMISSION_CATALOG.length,162);
+ assert.deepEqual(rows.map(r=>r.key),keys);assert.equal(PERMISSION_CATALOG.length,165);
  for(const [i,key] of keys.entries()) {
   assert.equal(PERMISSION_CATALOG.filter(p=>p.key===key).length,1);
   for(const target of keys) assert.equal(hasPermission(actor(key),target),key===target);
