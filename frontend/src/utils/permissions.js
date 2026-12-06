@@ -34,7 +34,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/stock/adjustment": "stock.adjustments.view",
   "/stock/transfer": "stock.transfers.view",
   "/stock/physical-count": "stock.count.view",
-  "/stock/alert-settings": "stock.update",
+  "/stock/alert-settings": "stock.alerts.view",
   "/reports/stock-valuation": "reports.view",
 
   "/reports": "reports.view",
@@ -264,6 +264,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (["stock.manage.export", "stock.transfers.export"].includes(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*");
   if (/^stock\.manage\.(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*");
   if (/^stock\.(batches|adjustments|transfers)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
+  if (/^stock\.alerts\.(view|update|generate)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
   // Physical count capabilities use the same explicit broad grants as the backend.
   if (/^stock\.count\.(view|create|record|submit|cancel|approve|reopen|post|export|manage)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
   // Match existing backend stock grants for the stock page actions.
@@ -481,6 +482,7 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
 
   if (value.startsWith("/stock/adjustment")) return "stock.adjustments";
   if (value.startsWith("/stock/transfer")) return "stock.transfers";
+  if (value.startsWith("/stock/alert-settings")) return "stock.alerts";
   if (value.startsWith("/stock/physical-count")) return "stock.count";
   if (value.startsWith("/stock")) return "stock";
   if (value.startsWith("/reports/stock-valuation")) return "reports";
@@ -555,6 +557,13 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
     : getActionFromLabel(labelOrAction);
   const moduleName = getPermissionModuleFromPath(path);
 
+  if (moduleName === "stock.alerts") {
+    const label = String(labelOrAction || "").trim().toLowerCase();
+    if (/^generate\b/.test(label)) return "stock.alerts.generate";
+    if (action === "update" || /^save\b/.test(label)) return "stock.alerts.update";
+    if (action === "view") return "stock.alerts.view";
+    return null;
+  }
   if (moduleName === "stock.count") {
     const label = String(labelOrAction || "").trim().toLowerCase();
     if (/^(return for correction|reopen)\b/.test(label)) return "stock.count.reopen";

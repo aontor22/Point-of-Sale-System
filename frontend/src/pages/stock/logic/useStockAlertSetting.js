@@ -6,6 +6,7 @@ import {
   updateStockAlertSetting,
 } from "@/services/stockAlertService";
 
+import { can } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import { resolveAssetUrl } from "@/lib/api";
 
@@ -82,6 +83,7 @@ export function useStockAlertSetting() {
   const formFields = STOCK_ALERT_FORM_FIELDS;
 
   const loadSettings = useCallback(async () => {
+    if (!can("stock.alerts.view")) return;
     try {
       setLoading(true);
 
@@ -185,6 +187,7 @@ export function useStockAlertSetting() {
   };
 
   const handleEditSave = async (updated) => {
+    if (!can("stock.alerts.view") || !can("stock.alerts.update")) return;
     try {
       if (!selectedItem?.id) return;
 
@@ -209,6 +212,7 @@ export function useStockAlertSetting() {
   };
 
   const handleGenerateAlerts = async () => {
+    if (!can("stock.alerts.view") || !can("stock.alerts.generate")) return;
     try {
       setGeneratingAlerts(true);
       const result = await generateStockNotifications();
