@@ -165,3 +165,54 @@ test("closing a fiscal period catches up all automatic posting batches", () => {
   assert.match(service, /maxPasses = 50/);
   assert.match(controller, /syncAccountingUntilCaughtUp/);
 });
+
+
+test("manufacturing reversal journals have distinct entry numbers and preserve original posting idempotency", async () => {
+  const { postSourceEntryTx } = loadPure();
+  const created = [];
+  const tx = {
+    journalEntry: {
+      findFirst: async ({ where }) => created.find(row => row.companyId === where.companyId && row.sourceKey === where.sourceKey) || null,
+      create: async ({ data }) => {
+        assert.ok(!created.some(row => row.companyId === data.companyId &&
+          (row.entryNo === data.entryNo || row.requestId === data.requestId || row.sourceKey === data.sourceKey)),
+          "Duplicate journal identity");
+        const row = { ...data, id: `je-${created.length + 1}`, lines: data.lines.create };
+        created.push(row);
+        return row;
+      },
+    },
+    fiscalPeriod: { findFirst: async () => ({ id: "period-1", name: "2026-07", status: "OPEN" }) },
+  };
+  const sourceId = "abcdef12-3456-4000-8000-000000000001";
+  const payload = {
+    companyId: "company-1", sourceType: "MANUFACTURING", sourceId,
+    entryDate: "2026-07-25", description: "Production",
+    lines: [
+      { accountId: "a1", accountType: "INVENTORY", accountCode: "1200", accountName: "Inventory", debit: 8, credit: 0 },
+      { accountId: "a2", accountType: "INVENTORY", accountCode: "1200", accountName: "Inventory", debit: 0, credit: 8 },
+    ],
+  };
+  const original = await postSourceEntryTx(tx, payload);
+  assert.equal(original.journalEntry.entryNo, "AUTO-MANUFACT-abcdef123456");
+  const reversePayload = { ...payload, sourceType: "MANUFACTURING_REVERSAL", description: "Reversal", requestHash: "qa-reversal-hash",
+    lines: payload.lines.map(line => ({ ...line, debit: line.credit, credit: line.debit })) };
+  const reversal = await postSourceEntryTx(tx, reversePayload);
+  assert.equal(reversal.duplicate, false);
+  assert.equal(reversal.journalEntry.entryNo, `AUTO-MFGREV-${sourceId}`);
+  assert.equal(reversal.journalEntry.sourceKey, `MANUFACTURING_REVERSAL:${sourceId}`);
+  assert.equal(reversal.journalEntry.requestId, `AUTO:MANUFACTURING_REVERSAL:${sourceId}`);
+  assert.equal(reversal.journalEntry.totalDebit, 8);
+  assert.equal(reversal.journalEntry.totalCredit, 8);
+  assert.deepEqual(reversal.journalEntry.lines.map(line => [line.debit, line.credit]), [[0, 8], [8, 0]]);
+  assert.equal((await postSourceEntryTx(tx, payload)).duplicate, true);
+  const retry = await postSourceEntryTx(tx, reversePayload);
+  assert.equal(retry.duplicate, true);
+  assert.equal(retry.journalEntry.id, reversal.journalEntry.id);
+  await assert.rejects(() => postSourceEntryTx(tx, { ...reversePayload, requestHash: "changed" }), /different payload/);
+  assert.equal(created.length, 2);
+  const otherId = "abcdef12-3456-4000-8000-000000000002";
+  const another = await postSourceEntryTx(tx, { ...reversePayload, sourceId: otherId });
+  assert.notEqual(another.journalEntry.entryNo, reversal.journalEntry.entryNo);
+  assert.equal(created.length, 3);
+});

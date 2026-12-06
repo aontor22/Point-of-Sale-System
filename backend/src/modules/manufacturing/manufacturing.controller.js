@@ -2,17 +2,30 @@
 
 const ExcelJS = require("exceljs");
 const service = require("./manufacturing.service");
+const { hasPermission } = require("../../middleware/permission.middleware");
 
 const send = (res, data, message, status = 200) =>
   res.status(status).json({ success: true, message, data });
 
 const getManufacturingOptions = async (req, res, next) => {
   try {
-    send(
-      res,
-      await service.getManufacturingOptions({ companyId: req.user.companyId }),
-      "Manufacturing options fetched"
-    );
+    const canViewBom = hasPermission(req.user, "manufacturing.bom.view");
+    const canEditBom = canViewBom && (hasPermission(req.user, "manufacturing.bom.create") || hasPermission(req.user, "manufacturing.bom.update"));
+    const canCreateOrder = hasPermission(req.user, "manufacturing.order.view") && hasPermission(req.user, "manufacturing.order.create");
+    if (!canEditBom && !canCreateOrder) {
+      return send(res, { products: [], boms: [], warehouses: [], stores: [] }, "Manufacturing options fetched");
+    }
+    const options = await service.getManufacturingOptions({ companyId: req.user.companyId });
+    const boms = canCreateOrder ? options.boms.map(bom => canViewBom ? bom : ({
+      id: bom.id, code: bom.code, version: bom.version, yieldQuantity: bom.yieldQuantity,
+      finishedProduct: { name: bom.finishedProduct?.name }, componentCount: bom.items.length,
+    })) : [];
+    send(res, {
+      products: canEditBom ? options.products : [],
+      boms,
+      warehouses: canCreateOrder ? options.warehouses : [],
+      stores: canCreateOrder ? options.stores : [],
+    }, "Manufacturing options fetched");
   } catch (error) {
     next(error);
   }

@@ -90,7 +90,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/purchases/purchases-order": "purchases.orders.view",
   "/purchases/landed-costs": "purchases.landed-cost.view",
 
-  "/manufacturing": "manufacturing.view",
+  "/manufacturing": ["manufacturing.bom.view", "manufacturing.order.view"],
 
   "/promo": "promo.view",
   "/promo/coupons": "promo.view",
@@ -248,6 +248,7 @@ export const isSuperAdmin = (user = getStoredUser()) => {
 };
 
 export const hasPermission = (requiredPermission, user = getStoredUser()) => {
+  if (Array.isArray(requiredPermission)) return requiredPermission.length > 0 && requiredPermission.some(key => typeof key === "string" && key.trim() && hasPermission(key, user));
   const permissionKey = extractPermissionKey(requiredPermission);
 
   if (!permissionKey) return true;
@@ -256,6 +257,9 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
+  if (/^manufacturing\.(?:(bom|order)\.(view|create|update|activate|archive|delete|release|replan|cancel|export)|complete|reverse)$/.test(permissionKey)) {
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("manufacturing.*") || permissions.includes("manufacturing.manage");
+  }
   // Sales/POS use the same explicit broad grants as the existing backend.
   if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey) || permissionKey === "pos.scanner.manage") {
     const moduleName = permissionKey.split(".")[0];
@@ -581,6 +585,19 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
     if (["view", "create", "export"].includes(action)) return `stock.count.${action}`;
     return null;
   }
+  if (moduleName === "manufacturing") {
+    const label = String(labelOrAction || "").trim().toLowerCase();
+    if (/^new bom\b/.test(label)) return "manufacturing.bom.create";
+    if (/^new order\b/.test(label)) return "manufacturing.order.create";
+    if (/^release\b/.test(label)) return "manufacturing.order.release";
+    if (/^replan\b/.test(label)) return "manufacturing.order.replan";
+    if (/^post production\b/.test(label)) return "manufacturing.complete";
+    if (/^reverse\b/.test(label)) return "manufacturing.reverse";
+    if (/^cancel order\b/.test(label)) return "manufacturing.order.cancel";
+    if (action === "export") return "manufacturing.order.export";
+    // Ambiguous BOM/order actions are explicitly guarded by the page.
+    return null;
+  }
   if (!action || !moduleName) return null;
 
   if (path.toLowerCase() === "/stock/manage") {
@@ -607,7 +624,6 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "reports") return action === "view" ? "reports.view" : "reports.export";
   if (moduleName === "settings") return action === "view" ? "settings.view" : "settings.update";
   if (moduleName === "roles") return action === "view" ? "roles.view" : "roles.manage";
-  if (moduleName === "manufacturing") return action === "view" ? "manufacturing.view" : "manufacturing.order.manage";
 
   if (moduleName === "finance.bank") return action === "view" ? "finance.view" : "finance.bank.manage";
   if (moduleName === "finance.transfer") return action === "view" ? "finance.view" : "finance.transfer.manage";

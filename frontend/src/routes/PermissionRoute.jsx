@@ -23,7 +23,7 @@ function AccessDenied({ permission, featureDenied = false, feature = "" }) {
         </p>
         {!featureDenied && permission && (
           <p className="mt-3 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-            Required permission: <span className="font-medium">{permission}</span>
+            Required permission: <span className="font-medium">{Array.isArray(permission) ? permission.join(" or ") : permission}</span>
           </p>
         )}
       </div>
