@@ -5507,6 +5507,18 @@ const apiDocs = {
         "description": "Requires customers.create permission. Accepts JSON with image/imageUrl or multipart/form-data with file field image. External URLs are securely imported into the company Cloudinary folder before the database record is saved. Managed Cloudinary URLs are reused, Base64 images are rejected, and uploaded files take precedence over URLs."
       }
     },
+    "/customers/options": {
+      "get": {
+        "summary": "Get customer custom field configuration",
+        "description": "Requires customers.view. Returns only the current company's customer custom field enable flag and label; does not require settings.view.",
+        "tags": ["Customers"],
+        "responses": {
+          "200": { "description": "Customer custom field configuration", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden - requires customers.view" }
+        }
+      }
+    },
     "/customers/{id}": {
       "get": {
         "summary": "Get customer by ID",

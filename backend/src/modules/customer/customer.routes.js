@@ -1,6 +1,7 @@
 const express = require("express");
 const multer = require("multer");
 const {
+  getCustomerOptions,
   getCustomers,
   getCustomerById,
   createCustomer,
@@ -28,6 +29,7 @@ const peopleImageUpload = multer({
 const router = express.Router();
 
 router.get("/", auth, permission("customers.view"), getCustomers);
+router.get("/options", auth, permission("customers.view"), getCustomerOptions);
 router.get("/:id", auth, permission("customers.view"), getCustomerById);
 router.post("/", auth, permission("customers.create"), peopleImageUpload.single("image"), createCustomer);
 router.put("/:id", auth, permission("customers.update"), peopleImageUpload.single("image"), updateCustomer);

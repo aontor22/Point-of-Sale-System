@@ -1,6 +1,11 @@
 
 import api from "@/lib/api";
 
+export const getCustomerOptions = async () => {
+    const response = await api.get("/customers/options");
+    return response.data.data;
+};
+
 export const getCustomers = async (params = {}) => {
     const response = await api.get("/customers", { params });
     return response.data.data;
