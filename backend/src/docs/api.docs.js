@@ -21615,37 +21615,37 @@ const manufacturingResponses = {
 const manufacturingIdParameter = { in: "path", name: "id", required: true, schema: { type: "string" } };
 
 apiDocs.paths["/manufacturing/options"] = {
-  get: { summary: "Get manufacturing products, active BOMs and locations", description: "Requires manufacturing.view.", tags: ["Manufacturing"], responses: manufacturingResponses },
+  get: { summary: "Get manufacturing products, active BOMs and locations", description: "Requires either manufacturing.bom.view or manufacturing.order.view; form lookups are scoped to authorized BOM editing or order creation.", tags: ["Manufacturing"], responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/boms"] = {
-  get: { summary: "List bill-of-material revisions", description: "Requires manufacturing.view. Supports company-scoped search, status and product filters.", tags: ["Manufacturing"], responses: manufacturingResponses },
-  post: { summary: "Create a draft bill of material", description: "Requires manufacturing.bom.manage. Validates unique components, active company products and positive yield quantities.", tags: ["Manufacturing"], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingBomPayload" } } } }, responses: manufacturingResponses },
+  get: { summary: "List bill-of-material revisions", description: "Requires manufacturing.bom.view. Supports company-scoped search, status and product filters.", tags: ["Manufacturing"], responses: manufacturingResponses },
+  post: { summary: "Create a draft bill of material", description: "Requires manufacturing.bom.create. Validates unique components, active company products and positive yield quantities.", tags: ["Manufacturing"], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingBomPayload" } } } }, responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/boms/{id}/activate"] = {
-  post: { summary: "Activate a BOM revision", description: "Requires manufacturing.bom.manage. Deactivates the previous revision for the finished product and rejects direct or indirect BOM cycles.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  post: { summary: "Activate a BOM revision", description: "Requires manufacturing.bom.activate. Deactivates the previous revision for the finished product and rejects direct or indirect BOM cycles.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/boms/{id}/archive"] = {
-  post: { summary: "Archive a BOM revision", description: "Requires manufacturing.bom.manage. Open manufacturing orders prevent archival.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  post: { summary: "Archive a BOM revision", description: "Requires manufacturing.bom.archive. Open manufacturing orders prevent archival.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/boms/{id}"] = {
-  get: { summary: "Get a BOM revision", description: "Requires manufacturing.view.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
-  put: { summary: "Update a draft BOM revision", description: "Requires manufacturing.bom.manage. Active, inactive and archived revisions are immutable.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingBomPayload" } } } }, responses: manufacturingResponses },
-  delete: { summary: "Delete an unused draft BOM", description: "Requires manufacturing.bom.manage.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  get: { summary: "Get a BOM revision", description: "Requires manufacturing.bom.view.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  put: { summary: "Update a draft BOM revision", description: "Requires manufacturing.bom.update. Active, inactive and archived revisions are immutable.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingBomPayload" } } } }, responses: manufacturingResponses },
+  delete: { summary: "Delete an unused draft BOM", description: "Requires manufacturing.bom.delete.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/orders"] = {
-  get: { summary: "List manufacturing orders", description: "Requires manufacturing.view. Returns lifecycle, material-cost and output summaries.", tags: ["Manufacturing"], responses: manufacturingResponses },
-  post: { summary: "Create a manufacturing order", description: "Requires manufacturing.order.manage. Uses an active BOM, one location and an idempotency key.", tags: ["Manufacturing"], parameters: [{ in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingOrderPayload" } } } }, responses: manufacturingResponses },
+  get: { summary: "List manufacturing orders", description: "Requires manufacturing.order.view. Returns lifecycle, material-cost and output summaries.", tags: ["Manufacturing"], responses: manufacturingResponses },
+  post: { summary: "Create a manufacturing order", description: "Requires manufacturing.order.create. Uses an active BOM, one location and an idempotency key.", tags: ["Manufacturing"], parameters: [{ in: "header", name: "Idempotency-Key", schema: { type: "string", minLength: 8, maxLength: 120 } }], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingOrderPayload" } } } }, responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/orders/{id}/export"] = {
-  get: { summary: "Export manufacturing material allocations", description: "Requires manufacturing.view. Exports BOM, component, FIFO batch, planned/consumed quantity and cost rows as XLSX or CSV.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter, { in: "query", name: "format", schema: { type: "string", enum: ["xlsx", "csv"], default: "xlsx" } }], responses: { ...manufacturingResponses, "200": { description: "Manufacturing export file" }, "413": { description: "Export exceeds 10,000 material rows" } } },
+  get: { summary: "Export manufacturing material allocations", description: "Requires manufacturing.order.export and manufacturing.order.view. Exports BOM, component, FIFO batch, planned/consumed quantity and cost rows as XLSX or CSV.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter, { in: "query", name: "format", schema: { type: "string", enum: ["xlsx", "csv"], default: "xlsx" } }], responses: { ...manufacturingResponses, "200": { description: "Manufacturing export file" }, "413": { description: "Export exceeds 10,000 material rows" } } },
 };
 apiDocs.paths["/manufacturing/orders/{id}/release"] = {
-  post: { summary: "Release and plan manufacturing materials", description: "Requires manufacturing.order.manage. Calculates BOM demand with wastage and allocates exact company/location batches in FEFO/FIFO order without changing stock.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  post: { summary: "Release and plan manufacturing materials", description: "Requires manufacturing.order.release. Calculates BOM demand with wastage and allocates exact company/location batches in FEFO/FIFO order without changing stock.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/orders/{id}/replan-materials"] = {
   post: {
     summary: "Replan remaining manufacturing materials",
-    description: "Requires manufacturing.order.manage and an 8-120 character idempotency key in the Idempotency-Key header or requestId body field. For a RELEASED or IN_PROGRESS order, a serializable transaction preserves every consumed and historical allocation, recalculates only the remaining full-order BOM requirement, selects currently available company/location batches in deterministic FEFO/FIFO order, records immutable before/after plan snapshots and audit history, and does not mutate inventory or accounting. Replanning is blocked by active physical stock counts and insufficient aggregate or batch stock.",
+    description: "Requires manufacturing.order.replan and an 8-120 character idempotency key in the Idempotency-Key header or requestId body field. For a RELEASED or IN_PROGRESS order, a serializable transaction preserves every consumed and historical allocation, recalculates only the remaining full-order BOM requirement, selects currently available company/location batches in deterministic FEFO/FIFO order, records immutable before/after plan snapshots and audit history, and does not mutate inventory or accounting. Replanning is blocked by active physical stock counts and insufficient aggregate or batch stock.",
     tags: ["Manufacturing"],
     parameters: [
       manufacturingIdParameter,
@@ -21673,11 +21673,11 @@ apiDocs.paths["/manufacturing/orders/{id}/completions/{completionId}/reverse"] =
   },
 };
 apiDocs.paths["/manufacturing/orders/{id}/cancel"] = {
-  post: { summary: "Cancel a draft or released manufacturing order", description: "Requires manufacturing.order.manage. Cancellation is blocked after any partial production is posted, so no inventory history is silently reversed.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingCancelPayload" } } } }, responses: manufacturingResponses },
+  post: { summary: "Cancel a draft or released manufacturing order", description: "Requires manufacturing.order.cancel. Cancellation is blocked after any partial production is posted, so no inventory history is silently reversed.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/ManufacturingCancelPayload" } } } }, responses: manufacturingResponses },
 };
 apiDocs.paths["/manufacturing/orders/{id}"] = {
-  get: { summary: "Get manufacturing order details", description: "Requires manufacturing.view. Returns BOM, location, exact material batches, cumulative output, immutable completion runs and lifecycle events.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
-  delete: { summary: "Delete a draft manufacturing order", description: "Requires manufacturing.order.manage. Released or historical orders remain immutable.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  get: { summary: "Get manufacturing order details", description: "Requires manufacturing.order.view. Returns BOM, location, exact material batches, cumulative output, immutable completion runs and lifecycle events.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
+  delete: { summary: "Delete a draft manufacturing order", description: "Requires manufacturing.order.delete. Released or historical orders remain immutable.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
 
 apiDocs["x-documentation-audit"].routeOperations = 390;

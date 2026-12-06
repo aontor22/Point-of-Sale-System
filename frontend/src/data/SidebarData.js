@@ -121,7 +121,7 @@ export const sidebarData = [
     {
         title: "Manufacturing",
         items: [
-            { name: "BOM & Manufacturing", icon: Factory, path: "/manufacturing", permission: "manufacturing.view" }
+            { name: "BOM & Manufacturing", icon: Factory, path: "/manufacturing", permission: ["manufacturing.bom.view", "manufacturing.order.view"] }
         ]
     }, {
         title: "Sales",

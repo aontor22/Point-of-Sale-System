@@ -63,7 +63,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { hasPermission } from "@/utils/permissions";
+import { getStoredUser, hasPermission } from "@/utils/permissions";
 import {
   activateBom,
   archiveBom,
@@ -191,12 +191,25 @@ function SummaryCard({ label, value, helper, icon: Icon }) {
 }
 
 export default function Manufacturing() {
-  const canManageBom = hasPermission("manufacturing.bom.manage");
-  const canManageOrder = hasPermission("manufacturing.order.manage");
-  const canComplete = hasPermission("manufacturing.complete");
-  const canReverse = hasPermission("manufacturing.reverse");
-
-  const [tab, setTab] = useState("orders");
+  const canViewBom = hasPermission("manufacturing.bom.view");
+  const canViewOrder = hasPermission("manufacturing.order.view");
+  const allowed = (action) => hasPermission(`manufacturing.${action.startsWith("bom.") ? "bom" : "order"}.view`) && hasPermission(`manufacturing.${action}`);
+  const canBomCreate = allowed("bom.create");
+  const canBomUpdate = allowed("bom.update");
+  const canBomActivate = allowed("bom.activate");
+  const canBomArchive = allowed("bom.archive");
+  const canBomDelete = allowed("bom.delete");
+  const canOrderCreate = allowed("order.create");
+  const canOrderRelease = allowed("order.release");
+  const canOrderReplan = allowed("order.replan");
+  const canOrderCancel = allowed("order.cancel");
+  const canOrderDelete = allowed("order.delete");
+  const canOrderExport = allowed("order.export");
+  const canComplete = allowed("complete");
+  const canReverse = allowed("reverse");
+  const needsOptions = canBomCreate || canBomUpdate || canOrderCreate;
+  const [selectedTab, setTab] = useState("orders");
+  const tab = selectedTab === "boms" && canViewBom ? "boms" : canViewOrder ? "orders" : "boms";
   const [options, setOptions] = useState({ products: [], boms: [], warehouses: [], stores: [] });
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [summaryVisible, setSummaryVisible] = useState(true);
@@ -239,14 +252,16 @@ export default function Manufacturing() {
   const [actionLoading, setActionLoading] = useState("");
 
   const loadOptions = useCallback(async () => {
+    if (!needsOptions) { setOptions({ products: [], boms: [], warehouses: [], stores: [] }); return; }
     try {
       setOptions(await getManufacturingOptions());
     } catch (error) {
       appToast.error(errorMessage(error, "Failed to load manufacturing options"));
     }
-  }, []);
+  }, [needsOptions]);
 
   const loadBoms = useCallback(async () => {
+    if (!hasPermission("manufacturing.bom.view")) return;
     try {
       setBomLoading(true);
       const result = await getBoms({
@@ -264,9 +279,10 @@ export default function Manufacturing() {
     } finally {
       setBomLoading(false);
     }
-  }, [bomSearch, bomStatus, bomPagination.page, bomPagination.limit]);
+  }, [canViewBom, bomSearch, bomStatus, bomPagination.page, bomPagination.limit]);
 
   const loadOrders = useCallback(async () => {
+    if (!hasPermission("manufacturing.order.view")) return;
     try {
       setOrderLoading(true);
       const result = await getManufacturingOrders({
@@ -284,7 +300,7 @@ export default function Manufacturing() {
     } finally {
       setOrderLoading(false);
     }
-  }, [orderSearch, orderStatus, orderPagination.page, orderPagination.limit]);
+  }, [canViewOrder, orderSearch, orderStatus, orderPagination.page, orderPagination.limit]);
 
   useEffect(() => {
     loadOptions();
@@ -304,12 +320,14 @@ export default function Manufacturing() {
   );
 
   const openNewBom = () => {
+    if (!allowed("bom.create")) return;
     setBomEditingId("");
     setBomForm(emptyBomForm());
     setBomOpen(true);
   };
 
   const openEditBom = async (id) => {
+    if (!allowed("bom.update")) return;
     try {
       setActionLoading(`bom-edit:${id}`);
       const result = await getBom(id);
@@ -339,6 +357,7 @@ export default function Manufacturing() {
   };
 
   const submitBom = async () => {
+    if (!allowed(bomEditingId ? "bom.update" : "bom.create")) return;
     try {
       setSaving(true);
       const payload = {
@@ -370,6 +389,7 @@ export default function Manufacturing() {
   };
 
   const runBomAction = async (type, row) => {
+    if (!["activate", "archive", "delete"].includes(type) || !allowed(`bom.${type}`)) return;
     try {
       setActionLoading(`${type}:${row.id}`);
       if (type === "activate") {
@@ -392,11 +412,13 @@ export default function Manufacturing() {
   };
 
   const openNewOrder = () => {
+    if (!allowed("order.create")) return;
     setOrderForm(emptyOrderForm());
     setOrderOpen(true);
   };
 
   const submitOrder = async () => {
+    if (!allowed("order.create")) return;
     try {
       setSaving(true);
       await createManufacturingOrder({
@@ -421,6 +443,7 @@ export default function Manufacturing() {
   };
 
   const openDetail = async (id) => {
+    if (!hasPermission("manufacturing.order.view")) return;
     try {
       setDetailLoading(true);
       setDetailOpen(true);
@@ -435,6 +458,7 @@ export default function Manufacturing() {
   };
 
   const runRelease = async (row) => {
+    if (!allowed("order.release")) return;
     try {
       setActionLoading(`release:${row.id}`);
       await releaseManufacturingOrder(row.id);
@@ -448,6 +472,7 @@ export default function Manufacturing() {
   };
 
   const openReplan = (row) => {
+    if (!allowed("order.replan")) return;
     setDetailOpen(false);
     setReplanTarget(row);
     setReplanReason("");
@@ -455,6 +480,7 @@ export default function Manufacturing() {
   };
 
   const submitReplan = async () => {
+    if (!allowed("order.replan")) return;
     try {
       setSaving(true);
       const result = await replanManufacturingMaterials(replanTarget.id, {
@@ -474,6 +500,7 @@ export default function Manufacturing() {
   };
 
   const openComplete = (row) => {
+    if (!allowed("complete")) return;
     const remainingQuantity = Math.max(
       0,
       Number(row.plannedQuantity || 0) - Number(row.completedQuantity || 0)
@@ -489,6 +516,7 @@ export default function Manufacturing() {
   };
 
   const submitComplete = async () => {
+    if (!allowed("complete")) return;
     try {
       setSaving(true);
       const result = await completeManufacturingOrder(completeTarget.id, {
@@ -513,12 +541,14 @@ export default function Manufacturing() {
   };
 
   const openReverse = (order, completion) => {
+    if (!allowed("reverse")) return;
     setReverseTarget({ order, completion });
     setReverseReason("");
     setReverseOpen(true);
   };
 
   const submitReverse = async () => {
+    if (!allowed("reverse")) return;
     try {
       setSaving(true);
       const result = await reverseManufacturingCompletion(
@@ -540,6 +570,7 @@ export default function Manufacturing() {
   };
 
   const submitCancel = async () => {
+    if (!allowed("order.cancel")) return;
     try {
       setSaving(true);
       await cancelManufacturingOrder(cancelTarget.id, cancelNote);
@@ -555,6 +586,7 @@ export default function Manufacturing() {
   };
 
   const runDeleteOrder = async (row) => {
+    if (!allowed("order.delete")) return;
     if (!window.confirm(`Delete draft manufacturing order ${row.orderNo}?`)) return;
     try {
       setActionLoading(`delete-order:${row.id}`);
@@ -569,9 +601,13 @@ export default function Manufacturing() {
   };
 
   const runExport = async (row, format) => {
+    if (!allowed("order.export")) return;
     try {
       setActionLoading(`export:${row.id}:${format}`);
+      const owner = getStoredUser();
       const response = await exportManufacturingOrder(row.id, format);
+      const current = getStoredUser();
+      if (!owner?.id || current?.id !== owner.id || current?.companyId !== owner.companyId || !allowed("order.export")) return;
       saveAs(
         response.data,
         getDownloadName(response.headers?.["content-disposition"], `${row.orderNo}.${format}`)
@@ -638,7 +674,7 @@ export default function Manufacturing() {
             )}
           </Button>
 
-          {tab === "boms" && canManageBom ? (
+          {tab === "boms" && canBomCreate ? (
             <Button
               size="sm"
               className="h-10 rounded-md bg-[#0b5ed7] px-4 font-semibold text-white hover:bg-[#0a58ca]"
@@ -647,7 +683,7 @@ export default function Manufacturing() {
               <Plus className="mr-2 h-4 w-4" /> New BOM
             </Button>
           ) : null}
-          {tab === "orders" && canManageOrder ? (
+          {tab === "orders" && canOrderCreate ? (
             <Button
               size="sm"
               className="h-10 rounded-md bg-[#0b5ed7] px-4 font-semibold text-white hover:bg-[#0a58ca]"
@@ -661,20 +697,20 @@ export default function Manufacturing() {
 
       {summaryVisible ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <SummaryCard label="Active BOMs" value={bomSummary.ACTIVE || 0} helper="Current production recipes" icon={Boxes} />
-          <SummaryCard label="Released Orders" value={orderSummary.RELEASED || 0} helper="Materials allocated, waiting to post" icon={Play} />
-          <SummaryCard label="Posted Units" value={orderSummary.completedUnits || 0} helper="Partial and completed output" icon={PackageCheck} />
-          <SummaryCard label="Material Cost" value={formatMoney(orderSummary.materialCost)} helper="Posted manufacturing value" icon={Factory} />
+          {canViewBom ? <SummaryCard label="Active BOMs" value={bomSummary.ACTIVE || 0} helper="Current production recipes" icon={Boxes} /> : null}
+          {canViewOrder ? <SummaryCard label="Released Orders" value={orderSummary.RELEASED || 0} helper="Materials allocated, waiting to post" icon={Play} /> : null}
+          {canViewOrder ? <SummaryCard label="Posted Units" value={orderSummary.completedUnits || 0} helper="Partial and completed output" icon={PackageCheck} /> : null}
+          {canViewOrder ? <SummaryCard label="Material Cost" value={formatMoney(orderSummary.materialCost)} helper="Posted manufacturing value" icon={Factory} /> : null}
         </div>
       ) : null}
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="border bg-white dark:border-slate-700 dark:bg-slate-900">
-          <TabsTrigger value="orders">Manufacturing Orders</TabsTrigger>
-          <TabsTrigger value="boms">Bills of Material</TabsTrigger>
+          {canViewOrder ? <TabsTrigger value="orders">Manufacturing Orders</TabsTrigger> : null}
+          {canViewBom ? <TabsTrigger value="boms">Bills of Material</TabsTrigger> : null}
         </TabsList>
 
-        <TabsContent value="boms" className="mt-3 space-y-4">
+        {canViewBom ? <TabsContent value="boms" className="mt-3 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-900">
             <div className="relative min-w-[260px] flex-1">
               <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -768,7 +804,7 @@ export default function Manufacturing() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-44">
-                            {canManageBom && row.status === "DRAFT" ? (
+                            {canBomUpdate && row.status === "DRAFT" ? (
                               <DropdownMenuItem
                                 forceVisible
                                 disabled={actionLoading === `bom-edit:${row.id}`}
@@ -777,7 +813,7 @@ export default function Manufacturing() {
                                 <FilePenLine className="h-4 w-4" /> Edit
                               </DropdownMenuItem>
                             ) : null}
-                            {canManageBom && ["DRAFT", "INACTIVE"].includes(row.status) ? (
+                            {canBomActivate && ["DRAFT", "INACTIVE"].includes(row.status) ? (
                               <DropdownMenuItem
                                 forceVisible
                                 onClick={() => runBomAction("activate", row)}
@@ -785,7 +821,7 @@ export default function Manufacturing() {
                                 <CheckCircle2 className="h-4 w-4" /> Activate
                               </DropdownMenuItem>
                             ) : null}
-                            {canManageBom && row.status !== "ARCHIVED" ? (
+                            {canBomArchive && row.status !== "ARCHIVED" ? (
                               <DropdownMenuItem
                                 forceVisible
                                 onClick={() => runBomAction("archive", row)}
@@ -793,7 +829,7 @@ export default function Manufacturing() {
                                 <Archive className="h-4 w-4" /> Archive
                               </DropdownMenuItem>
                             ) : null}
-                            {canManageBom && row.status === "DRAFT" ? (
+                            {canBomDelete && row.status === "DRAFT" ? (
                               <DropdownMenuItem
                                 forceVisible
                                 variant="destructive"
@@ -819,9 +855,9 @@ export default function Manufacturing() {
           </div>
 
           <Pagination pagination={bomPagination} setPagination={setBomPagination} />
-        </TabsContent>
+        </TabsContent> : null}
 
-        <TabsContent value="orders" className="mt-3 space-y-4">
+        {canViewOrder ? <TabsContent value="orders" className="mt-3 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-900">
             <div className="relative min-w-[260px] flex-1">
               <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -911,10 +947,10 @@ export default function Manufacturing() {
                             <DropdownMenuItem forceVisible onClick={() => openDetail(row.id)}>
                               <Eye className="h-4 w-4" /> View
                             </DropdownMenuItem>
-                            <DropdownMenuItem forceVisible onClick={() => runExport(row, "xlsx")}>
+                            {canOrderExport ? <DropdownMenuItem forceVisible onClick={() => runExport(row, "xlsx")}>
                               <Download className="h-4 w-4" /> Export XLSX
-                            </DropdownMenuItem>
-                            {canManageOrder && row.status === "DRAFT" ? (
+                            </DropdownMenuItem> : null}
+                            {canOrderRelease && row.status === "DRAFT" ? (
                               <DropdownMenuItem
                                 forceVisible
                                 disabled={actionLoading === `release:${row.id}`}
@@ -923,7 +959,7 @@ export default function Manufacturing() {
                                 <Play className="h-4 w-4" /> Release Order
                               </DropdownMenuItem>
                             ) : null}
-                            {canManageOrder && ["RELEASED", "IN_PROGRESS"].includes(row.status) ? (
+                            {canOrderReplan && ["RELEASED", "IN_PROGRESS"].includes(row.status) ? (
                               <DropdownMenuItem forceVisible onClick={() => openReplan(row)}>
                                 <Shuffle className="h-4 w-4" /> Replan Materials
                               </DropdownMenuItem>
@@ -933,10 +969,11 @@ export default function Manufacturing() {
                                 <PackageCheck className="h-4 w-4" /> Post Production
                               </DropdownMenuItem>
                             ) : null}
-                            {canManageOrder && ["DRAFT", "RELEASED"].includes(row.status) ? (
+                            {canOrderCancel && ["DRAFT", "RELEASED"].includes(row.status) ? (
                               <DropdownMenuItem
                                 forceVisible
                                 onClick={() => {
+                                  if (!allowed("order.cancel")) return;
                                   setCancelTarget(row);
                                   setCancelNote("");
                                   setCancelOpen(true);
@@ -945,7 +982,7 @@ export default function Manufacturing() {
                                 <XCircle className="h-4 w-4" /> Cancel Order
                               </DropdownMenuItem>
                             ) : null}
-                            {canManageOrder && row.status === "DRAFT" ? (
+                            {canOrderDelete && row.status === "DRAFT" ? (
                               <DropdownMenuItem
                                 forceVisible
                                 variant="destructive"
@@ -971,21 +1008,21 @@ export default function Manufacturing() {
           </div>
 
           <Pagination pagination={orderPagination} setPagination={setOrderPagination} />
-        </TabsContent>
+        </TabsContent> : null}
       </Tabs>
       <Footer />
 
-      <BomDialog open={bomOpen} setOpen={setBomOpen} form={bomForm} setForm={setBomForm} products={options.products || []} productMap={productMap} editing={Boolean(bomEditingId)} saving={saving} submit={submitBom} />
-      <OrderDialog open={orderOpen} setOpen={setOrderOpen} form={orderForm} setForm={setOrderForm} options={options} saving={saving} submit={submitOrder} />
+      <BomDialog open={bomOpen && (bomEditingId ? canBomUpdate : canBomCreate)} setOpen={setBomOpen} form={bomForm} setForm={setBomForm} products={options.products || []} productMap={productMap} editing={Boolean(bomEditingId)} saving={saving} submit={submitBom} />
+      <OrderDialog open={orderOpen && canOrderCreate} setOpen={setOrderOpen} form={orderForm} setForm={setOrderForm} options={options} saving={saving} submit={submitOrder} />
 
-      <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+      <Dialog open={detailOpen && canViewOrder} onOpenChange={setDetailOpen}>
         <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
           <DialogHeader><DialogTitle>Manufacturing Order Details</DialogTitle><DialogDescription>Exact planned/consumed batches, output and lifecycle history.</DialogDescription></DialogHeader>
-          {detailLoading ? <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" /> : detail ? <OrderDetail order={detail} canReverse={canReverse} canReplan={canManageOrder} busy={saving} onReverse={openReverse} onReplan={openReplan} /> : null}
+          {detailLoading ? <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin" /> : detail ? <OrderDetail order={detail} canReverse={canReverse} canReplan={canOrderReplan} busy={saving} onReverse={openReverse} onReplan={openReplan} /> : null}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={completeOpen} onOpenChange={(open) => !saving && setCompleteOpen(open)}>
+      <Dialog open={completeOpen && canComplete} onOpenChange={(open) => !saving && setCompleteOpen(open)}>
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>Post Manufacturing Output</DialogTitle><DialogDescription>Post some or all remaining units. Material consumption, stock movements, cost and accounting are committed atomically for this run.</DialogDescription></DialogHeader>
           <div className="space-y-4">
@@ -1002,7 +1039,7 @@ export default function Manufacturing() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={replanOpen} onOpenChange={(open) => !saving && setReplanOpen(open)}>
+      <Dialog open={replanOpen && canOrderReplan} onOpenChange={(open) => !saving && setReplanOpen(open)}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Replan Remaining Materials</DialogTitle>
@@ -1049,7 +1086,7 @@ export default function Manufacturing() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={reverseOpen} onOpenChange={(open) => !saving && setReverseOpen(open)}>
+      <Dialog open={reverseOpen && canReverse} onOpenChange={(open) => !saving && setReverseOpen(open)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Reverse Production Run</DialogTitle>
@@ -1083,7 +1120,7 @@ export default function Manufacturing() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={cancelOpen} onOpenChange={(open) => !saving && setCancelOpen(open)}>
+      <Dialog open={cancelOpen && canOrderCancel} onOpenChange={(open) => !saving && setCancelOpen(open)}>
         <DialogContent><DialogHeader><DialogTitle>Cancel Manufacturing Order</DialogTitle><DialogDescription>Draft or released orders can be cancelled before inventory is posted.</DialogDescription></DialogHeader><div className="space-y-2"><Label>Cancellation Note *</Label><Textarea value={cancelNote} onChange={(event) => setCancelNote(event.target.value)} /></div><DialogFooter><Button variant="outline" onClick={() => setCancelOpen(false)} disabled={saving}>Back</Button><Button variant="destructive" onClick={submitCancel} disabled={saving || !cancelNote.trim()}>Cancel Order</Button></DialogFooter></DialogContent>
       </Dialog>
     </div>
@@ -1206,7 +1243,7 @@ function BomDialog({ open, setOpen, form, setForm, products, productMap, editing
 
 function OrderDialog({ open, setOpen, form, setForm, options, saving, submit }) {
   const selectedBom = (options.boms || []).find((bom) => bom.id === form.bomId);
-  return <Dialog open={open} onOpenChange={(value) => !saving && setOpen(value)}><DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>New Manufacturing Order</DialogTitle><DialogDescription>Release will plan exact FEFO/FIFO batches. Completion will revalidate and post stock atomically.</DialogDescription></DialogHeader><div className="grid gap-4 md:grid-cols-2"><div className="space-y-2 md:col-span-2"><Label>Active BOM *</Label><Select value={form.bomId} onValueChange={(value) => setForm((p) => ({ ...p, bomId: value }))}><SelectTrigger><SelectValue placeholder="Select active BOM" /></SelectTrigger><SelectContent>{(options.boms || []).map((bom) => <SelectItem key={bom.id} value={bom.id}>{bom.code} v{bom.version} — {bom.finishedProduct?.name}</SelectItem>)}</SelectContent></Select>{selectedBom ? <p className="text-xs text-muted-foreground">Yield {selectedBom.yieldQuantity}; {selectedBom.items?.length || 0} components</p> : null}</div><div className="space-y-2"><Label>Order No</Label><Input value={form.orderNo} onChange={(event) => setForm((p) => ({ ...p, orderNo: event.target.value }))} placeholder="Auto generated when blank" /></div><div className="space-y-2"><Label>Planned Output *</Label><Input type="number" min="1" value={form.plannedQuantity} onChange={(event) => setForm((p) => ({ ...p, plannedQuantity: event.target.value }))} /></div><div className="space-y-2"><Label>Location Type *</Label><Select value={form.locationType} onValueChange={(value) => setForm((p) => ({ ...p, locationType: value, warehouseId: "", storeId: "" }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="warehouse">Warehouse</SelectItem><SelectItem value="store">Store</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label>{form.locationType === "warehouse" ? "Warehouse" : "Store"} *</Label>{form.locationType === "warehouse" ? <Select value={form.warehouseId} onValueChange={(value) => setForm((p) => ({ ...p, warehouseId: value }))}><SelectTrigger><SelectValue placeholder="Select warehouse" /></SelectTrigger><SelectContent>{(options.warehouses || []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select> : <Select value={form.storeId} onValueChange={(value) => setForm((p) => ({ ...p, storeId: value }))}><SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger><SelectContent>{(options.stores || []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select>}</div><div className="space-y-2 md:col-span-2"><Label>Output Batch No</Label><Input value={form.outputBatchNo} onChange={(event) => setForm((p) => ({ ...p, outputBatchNo: event.target.value }))} placeholder="Defaults to MFG-{order number}" /></div><div className="space-y-2"><Label>Manufactured Date</Label><Input type="date" value={form.manufacturedDate} onChange={(event) => setForm((p) => ({ ...p, manufacturedDate: event.target.value }))} /></div><div className="space-y-2"><Label>Expiry Date</Label><Input type="date" value={form.expiryDate} onChange={(event) => setForm((p) => ({ ...p, expiryDate: event.target.value }))} /></div><div className="space-y-2 md:col-span-2"><Label>Notes</Label><Textarea value={form.notes} onChange={(event) => setForm((p) => ({ ...p, notes: event.target.value }))} /></div></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button><Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Create Order</Button></DialogFooter></DialogContent></Dialog>;
+  return <Dialog open={open} onOpenChange={(value) => !saving && setOpen(value)}><DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>New Manufacturing Order</DialogTitle><DialogDescription>Release will plan exact FEFO/FIFO batches. Completion will revalidate and post stock atomically.</DialogDescription></DialogHeader><div className="grid gap-4 md:grid-cols-2"><div className="space-y-2 md:col-span-2"><Label>Active BOM *</Label><Select value={form.bomId} onValueChange={(value) => setForm((p) => ({ ...p, bomId: value }))}><SelectTrigger><SelectValue placeholder="Select active BOM" /></SelectTrigger><SelectContent>{(options.boms || []).map((bom) => <SelectItem key={bom.id} value={bom.id}>{bom.code} v{bom.version} — {bom.finishedProduct?.name}</SelectItem>)}</SelectContent></Select>{selectedBom ? <p className="text-xs text-muted-foreground">Yield {selectedBom.yieldQuantity}; {selectedBom.componentCount ?? selectedBom.items?.length ?? 0} components</p> : null}</div><div className="space-y-2"><Label>Order No</Label><Input value={form.orderNo} onChange={(event) => setForm((p) => ({ ...p, orderNo: event.target.value }))} placeholder="Auto generated when blank" /></div><div className="space-y-2"><Label>Planned Output *</Label><Input type="number" min="1" value={form.plannedQuantity} onChange={(event) => setForm((p) => ({ ...p, plannedQuantity: event.target.value }))} /></div><div className="space-y-2"><Label>Location Type *</Label><Select value={form.locationType} onValueChange={(value) => setForm((p) => ({ ...p, locationType: value, warehouseId: "", storeId: "" }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="warehouse">Warehouse</SelectItem><SelectItem value="store">Store</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label>{form.locationType === "warehouse" ? "Warehouse" : "Store"} *</Label>{form.locationType === "warehouse" ? <Select value={form.warehouseId} onValueChange={(value) => setForm((p) => ({ ...p, warehouseId: value }))}><SelectTrigger><SelectValue placeholder="Select warehouse" /></SelectTrigger><SelectContent>{(options.warehouses || []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select> : <Select value={form.storeId} onValueChange={(value) => setForm((p) => ({ ...p, storeId: value }))}><SelectTrigger><SelectValue placeholder="Select store" /></SelectTrigger><SelectContent>{(options.stores || []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select>}</div><div className="space-y-2 md:col-span-2"><Label>Output Batch No</Label><Input value={form.outputBatchNo} onChange={(event) => setForm((p) => ({ ...p, outputBatchNo: event.target.value }))} placeholder="Defaults to MFG-{order number}" /></div><div className="space-y-2"><Label>Manufactured Date</Label><Input type="date" value={form.manufacturedDate} onChange={(event) => setForm((p) => ({ ...p, manufacturedDate: event.target.value }))} /></div><div className="space-y-2"><Label>Expiry Date</Label><Input type="date" value={form.expiryDate} onChange={(event) => setForm((p) => ({ ...p, expiryDate: event.target.value }))} /></div><div className="space-y-2 md:col-span-2"><Label>Notes</Label><Textarea value={form.notes} onChange={(event) => setForm((p) => ({ ...p, notes: event.target.value }))} /></div></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)} disabled={saving}>Cancel</Button><Button onClick={submit} disabled={saving}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Create Order</Button></DialogFooter></DialogContent></Dialog>;
 }
 
 function OrderDetail({ order, canReverse, canReplan, busy, onReverse, onReplan }) {

@@ -167,7 +167,11 @@ const postSourceEntryTx = async (tx, { companyId, userId = null, sourceType, sou
   const journalEntry = await tx.journalEntry.create({
     data: {
       companyId,
-      entryNo: `AUTO-${String(sourceType).replace(/[^A-Z0-9]/gi, "").slice(0, 8).toUpperCase()}-${String(sourceId).replace(/-/g, "").slice(0, 12)}`,
+      // Production and its reversal share a completion ID; the legacy eight-character
+      // source prefix collides. Keep all other journal numbers and existing rows intact.
+      entryNo: sourceType === "MANUFACTURING_REVERSAL"
+        ? `AUTO-MFGREV-${sourceId}`
+        : `AUTO-${String(sourceType).replace(/[^A-Z0-9]/gi, "").slice(0, 8).toUpperCase()}-${String(sourceId).replace(/-/g, "").slice(0, 12)}`,
       requestId: `AUTO:${sourceKey}`.slice(0, 120),
       requestHash: requestHash || crypto.createHash("sha256").update(JSON.stringify({ sourceKey, totalDebit, totalCredit })).digest("hex"),
       entryDate: normalizeDate(entryDate),

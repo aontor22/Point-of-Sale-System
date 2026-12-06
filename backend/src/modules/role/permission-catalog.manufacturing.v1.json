@@ -1,0 +1,80 @@
+[
+  {
+    "module": "manufacturing",
+    "action": "bom.view",
+    "key": "manufacturing.bom.view",
+    "description": "View bill of material revisions"
+  },
+  {
+    "module": "manufacturing",
+    "action": "bom.create",
+    "key": "manufacturing.bom.create",
+    "description": "Create draft bills of material"
+  },
+  {
+    "module": "manufacturing",
+    "action": "bom.update",
+    "key": "manufacturing.bom.update",
+    "description": "Edit draft bills of material"
+  },
+  {
+    "module": "manufacturing",
+    "action": "bom.activate",
+    "key": "manufacturing.bom.activate",
+    "description": "Activate BOM revisions"
+  },
+  {
+    "module": "manufacturing",
+    "action": "bom.archive",
+    "key": "manufacturing.bom.archive",
+    "description": "Archive BOM revisions"
+  },
+  {
+    "module": "manufacturing",
+    "action": "bom.delete",
+    "key": "manufacturing.bom.delete",
+    "description": "Delete unused draft bills of material"
+  },
+  {
+    "module": "manufacturing",
+    "action": "order.view",
+    "key": "manufacturing.order.view",
+    "description": "View manufacturing orders"
+  },
+  {
+    "module": "manufacturing",
+    "action": "order.create",
+    "key": "manufacturing.order.create",
+    "description": "Create manufacturing orders"
+  },
+  {
+    "module": "manufacturing",
+    "action": "order.release",
+    "key": "manufacturing.order.release",
+    "description": "Release orders and plan materials"
+  },
+  {
+    "module": "manufacturing",
+    "action": "order.replan",
+    "key": "manufacturing.order.replan",
+    "description": "Replan remaining manufacturing materials"
+  },
+  {
+    "module": "manufacturing",
+    "action": "order.cancel",
+    "key": "manufacturing.order.cancel",
+    "description": "Cancel eligible manufacturing orders"
+  },
+  {
+    "module": "manufacturing",
+    "action": "order.delete",
+    "key": "manufacturing.order.delete",
+    "description": "Delete draft manufacturing orders"
+  },
+  {
+    "module": "manufacturing",
+    "action": "order.export",
+    "key": "manufacturing.order.export",
+    "description": "Export manufacturing material allocations"
+  }
+]

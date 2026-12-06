@@ -563,7 +563,7 @@ function App() {
             />
             <Route
               path="/manufacturing"
-              element={withPermission("manufacturing.view", <Manufacturing />)}
+              element={withPermission(["manufacturing.bom.view", "manufacturing.order.view"], <Manufacturing />)}
             />
 
             <Route path="/promo/coupons" element={withPermission("promo.view", <Coupons />)} />
