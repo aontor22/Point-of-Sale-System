@@ -46,7 +46,7 @@ import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
 import { appToast } from "@/components/ui/AppToast";
-import { getSubscriptionCapacity } from "@/utils/permissions";
+import { getSubscriptionCapacity, hasPermission } from "@/utils/permissions";
 import {
     getStores,
     createStore,
@@ -55,6 +55,9 @@ import {
 } from "@/services/storeService";
 
 export default function StorePage() {
+    const canCreate = hasPermission("stores.create");
+    const canUpdate = hasPermission("stores.update");
+    const canDelete = hasPermission("stores.delete");
     const [stores, setStores] = useState([]);
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -204,6 +207,7 @@ export default function StorePage() {
     const storeCapacity = getSubscriptionCapacity("stores", summary.activeStores);
 
     const openAddStore = () => {
+        if (!hasPermission("stores.create")) return;
         if (storeCapacity.reached) {
             appToast.error(`Your current plan allows up to ${storeCapacity.limit} active stores.`);
             return;
@@ -273,6 +277,10 @@ export default function StorePage() {
     };
 
     const handleAddSave = async (formData) => {
+        if (!hasPermission("stores.create")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!formData.name?.trim()) {
             appToast.error("Store name is required");
             return;
@@ -290,6 +298,10 @@ export default function StorePage() {
     };
 
     const handleEditSave = async (formData) => {
+        if (!hasPermission("stores.update")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!selectedStore?.id) return;
 
         if (!formData.name?.trim()) {
@@ -308,11 +320,15 @@ export default function StorePage() {
     };
 
     const handleDelete = async (id, name) => {
+        if (!hasPermission("stores.delete")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         const confirmed = window.confirm(
             `Are you sure you want to delete "${name}"?`
         );
 
-        if (!confirmed) return;
+        if (!confirmed || !hasPermission("stores.delete")) return;
 
         try {
             setDeletingId(id);
@@ -345,7 +361,8 @@ export default function StorePage() {
 
                     <ButtonComponent
                         title="Add Store"
-                        isVisible={isInventoryReportVisible}
+                        isVisible={isInventoryReportVisible && canCreate}
+                        permission="stores.create"
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
                         onClick={openAddStore}
@@ -495,27 +512,34 @@ export default function StorePage() {
                                                         View
                                                     </DropdownMenuItem>
 
-                                                    <DropdownMenuItem
-                                                        className="gap-2"
-                                                        onClick={() => {
-                                                            setSelectedStore(r);
-                                                            setEditOpen(true);
-                                                        }}
-                                                    >
-                                                        <Edit className="h-4 w-4" />
-                                                        Edit
-                                                    </DropdownMenuItem>
+                                                    {canUpdate && (
+                                                        <DropdownMenuItem
+                                                            forceVisible
+                                                            className="gap-2"
+                                                            onClick={() => {
+                                                                if (!hasPermission("stores.update")) return;
+                                                                setSelectedStore(r);
+                                                                setEditOpen(true);
+                                                            }}
+                                                        >
+                                                            <Edit className="h-4 w-4" />
+                                                            Edit
+                                                        </DropdownMenuItem>
+                                                    )}
 
-                                                    <DropdownMenuItem
-                                                        className="gap-2 text-destructive"
-                                                        onClick={() => handleDelete(r.id, r.name)}
-                                                        disabled={deletingId === r.id}
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                        {deletingId === r.id
-                                                            ? "Deleting..."
-                                                            : "Delete"}
-                                                    </DropdownMenuItem>
+                                                    {canDelete && (
+                                                        <DropdownMenuItem
+                                                            forceVisible
+                                                            className="gap-2 text-destructive"
+                                                            onClick={() => handleDelete(r.id, r.name)}
+                                                            disabled={deletingId === r.id}
+                                                        >
+                                                            <Trash2 className="h-4 w-4" />
+                                                            {deletingId === r.id
+                                                                ? "Deleting..."
+                                                                : "Delete"}
+                                                        </DropdownMenuItem>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -604,7 +628,7 @@ export default function StorePage() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canUpdate}
                 onOpenChange={setEditOpen}
                 title="Edit store"
                 description="Update the store information."
@@ -614,7 +638,7 @@ export default function StorePage() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && canCreate}
                 onOpenChange={setAddOpen}
                 title="Add store"
                 description="Create a new store entry."
