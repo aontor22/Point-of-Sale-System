@@ -40,6 +40,18 @@ const generateCustomerCode = async (companyId) => {
   return `CU${String(count + 1).padStart(3, "0")}`;
 };
 
+const getCustomerOptions = async (req, res, next) => {
+  try {
+    const policy = await getCustomFieldPolicy(req.user.companyId, "customer");
+    return res.status(200).json({
+      success: true,
+      data: { enableCustomFields: policy.enabled, customerCustomField: policy.label },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getCustomers = async (req, res, next) => {
   try {
     const { search, status, page = 1, limit = 10 } = req.query;
@@ -383,6 +395,7 @@ const deleteCustomer = async (req, res, next) => {
 };
 
 module.exports = {
+  getCustomerOptions,
   getCustomers,
   getCustomerById,
   createCustomer,

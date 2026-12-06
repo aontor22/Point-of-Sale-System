@@ -276,8 +276,8 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (/^stock\.(view|adjust|delete)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("stock.*") || permissions.includes("stock.manage");
   }
-  // Product, reference and location CRUD use the same explicit broad grants as the backend.
-  if (/^(products|categories|subCategories|brands|units|warranties|warehouses|stores)\.(view|create|update|delete)$/.test(permissionKey)) {
+  // Product, reference, location and customer CRUD use the same explicit broad grants as the backend.
+  if (/^(products|categories|subCategories|brands|units|warranties|warehouses|stores|customers)\.(view|create|update|delete)$/.test(permissionKey)) {
     const moduleName = permissionKey.split(".")[0];
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
   }

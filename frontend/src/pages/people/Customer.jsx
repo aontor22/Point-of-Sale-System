@@ -52,17 +52,17 @@ import { resolveAssetUrl } from "@/lib/api";
 import { appToast } from "@/components/ui/AppToast";
 import {
     getCustomers,
+    getCustomerOptions,
     createCustomer,
     updateCustomer,
     deleteCustomer,
 } from "@/services/customerService";
-import { getSettingsPage } from "@/services/settingsService";
-import {
-    mergeRuntimeSettings,
-    toSettingBoolean,
-} from "@/utils/runtimeSettings";
+import { hasPermission } from "@/utils/permissions";
 
 export default function CustomerPage() {
+    const canCreate = hasPermission("customers.create");
+    const canUpdate = hasPermission("customers.update");
+    const canDelete = hasPermission("customers.delete");
     const [customers, setCustomers] = useState([]);
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -92,21 +92,11 @@ export default function CustomerPage() {
 
         const loadCustomFieldSettings = async () => {
             try {
-                const response = await getSettingsPage("other", "custom-fields");
+                const customFields = await getCustomerOptions();
                 if (!active) return;
-                const customFields = mergeRuntimeSettings(
-                    response?.settings || {},
-                    {
-                        enableCustomFields: false,
-                        customerCustomField: "",
-                    }
-                );
                 setCustomFieldSettings({
-                    enableCustomFields: toSettingBoolean(
-                        customFields.enableCustomFields,
-                        false
-                    ),
-                    customerCustomField: String(customFields.customerCustomField || "").trim(),
+                    enableCustomFields: customFields?.enableCustomFields === true,
+                    customerCustomField: String(customFields?.customerCustomField || "").trim(),
                 });
             } catch {
                 if (active) {
@@ -485,6 +475,10 @@ export default function CustomerPage() {
     };
 
     const handleAddSave = async (formData) => {
+        if (!hasPermission("customers.create")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!formData.name?.trim()) {
             appToast.error("Customer name is required");
             return;
@@ -502,6 +496,10 @@ export default function CustomerPage() {
     };
 
     const handleEditSave = async (formData) => {
+        if (!hasPermission("customers.update")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!selectedCustomer?.id) return;
 
         if (!formData.name?.trim()) {
@@ -524,11 +522,15 @@ export default function CustomerPage() {
     };
 
     const handleDelete = async (id, name) => {
+        if (!hasPermission("customers.delete")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         const confirmed = window.confirm(
             `Are you sure you want to delete "${name}"?`
         );
 
-        if (!confirmed) return;
+        if (!confirmed || !hasPermission("customers.delete")) return;
 
         try {
             setDeletingId(id);
@@ -561,10 +563,12 @@ export default function CustomerPage() {
 
                     <ButtonComponent
                         title="Add Customer"
-                        isVisible={isInventoryReportVisible}
+                        isVisible={isInventoryReportVisible && canCreate}
+                        permission="customers.create"
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
                         onClick={() => {
+                            if (!hasPermission("customers.create")) return;
                             setSelectedCustomer(null);
                             setAddOpen(true);
                         }}
@@ -736,9 +740,12 @@ export default function CustomerPage() {
                                                         View
                                                     </DropdownMenuItem>
 
+                                                    {canUpdate && (
                                                     <DropdownMenuItem
+                                                        forceVisible
                                                         className="gap-2"
                                                         onClick={() => {
+                                                            if (!hasPermission("customers.update")) return;
                                                             setSelectedCustomer(r);
                                                             setEditOpen(true);
                                                         }}
@@ -746,8 +753,11 @@ export default function CustomerPage() {
                                                         <Edit className="h-4 w-4" />
                                                         Edit
                                                     </DropdownMenuItem>
+                                                    )}
 
+                                                    {canDelete && (
                                                     <DropdownMenuItem
+                                                        forceVisible
                                                         className="gap-2 text-destructive"
                                                         onClick={() => handleDelete(r.id, r.name)}
                                                         disabled={deletingId === r.id}
@@ -757,6 +767,7 @@ export default function CustomerPage() {
                                                             ? "Deleting..."
                                                             : "Delete"}
                                                     </DropdownMenuItem>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -847,7 +858,7 @@ export default function CustomerPage() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canUpdate}
                 onOpenChange={setEditOpen}
                 title="Edit customer"
                 description="Update the customer information."
@@ -867,7 +878,7 @@ export default function CustomerPage() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && canCreate}
                 onOpenChange={setAddOpen}
                 title="Add customer"
                 description="Create a new customer entry."
