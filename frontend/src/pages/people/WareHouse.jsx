@@ -48,6 +48,7 @@ import DynamicFormModal from "@/components/common/DynamicFormModal";
 import { resolveAssetUrl } from "@/lib/api";
 
 import { appToast } from "@/components/ui/AppToast";
+import { hasPermission } from "@/utils/permissions";
 import {
     getWarehouses,
     createWarehouse,
@@ -56,6 +57,9 @@ import {
 } from "@/services/warehouseService";
 
 export default function WarehousePage() {
+    const canCreate = hasPermission("warehouses.create");
+    const canUpdate = hasPermission("warehouses.update");
+    const canDelete = hasPermission("warehouses.delete");
     const [warehouses, setWarehouses] = useState([]);
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -375,6 +379,10 @@ export default function WarehousePage() {
     };
 
     const handleAddSave = async (formData) => {
+        if (!hasPermission("warehouses.create")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!formData.name?.trim()) {
             appToast.error("Warehouse name is required");
             return;
@@ -392,6 +400,10 @@ export default function WarehousePage() {
     };
 
     const handleEditSave = async (formData) => {
+        if (!hasPermission("warehouses.update")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!selectedWarehouse?.id) return;
 
         if (!formData.name?.trim()) {
@@ -414,11 +426,15 @@ export default function WarehousePage() {
     };
 
     const handleDelete = async (id, name) => {
+        if (!hasPermission("warehouses.delete")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         const confirmed = window.confirm(
             `Are you sure you want to delete "${name}"?`
         );
 
-        if (!confirmed) return;
+        if (!confirmed || !hasPermission("warehouses.delete")) return;
 
         try {
             setDeletingId(id);
@@ -451,10 +467,12 @@ export default function WarehousePage() {
 
                     <ButtonComponent
                         title="Add Warehouse"
-                        isVisible={isInventoryReportVisible}
+                        isVisible={isInventoryReportVisible && canCreate}
+                        permission="warehouses.create"
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
                         onClick={() => {
+                            if (!hasPermission("warehouses.create")) return;
                             setSelectedWarehouse(null);
                             setAddOpen(true);
                         }}
@@ -655,27 +673,34 @@ export default function WarehousePage() {
                                                         View
                                                     </DropdownMenuItem>
 
-                                                    <DropdownMenuItem
-                                                        className="gap-2"
-                                                        onClick={() => {
-                                                            setSelectedWarehouse(r);
-                                                            setEditOpen(true);
-                                                        }}
-                                                    >
-                                                        <Edit className="h-4 w-4" />
-                                                        Edit
-                                                    </DropdownMenuItem>
+                                                    {canUpdate && (
+                                                        <DropdownMenuItem
+                                                            forceVisible
+                                                            className="gap-2"
+                                                            onClick={() => {
+                                                                if (!hasPermission("warehouses.update")) return;
+                                                                setSelectedWarehouse(r);
+                                                                setEditOpen(true);
+                                                            }}
+                                                        >
+                                                            <Edit className="h-4 w-4" />
+                                                            Edit
+                                                        </DropdownMenuItem>
+                                                    )}
 
-                                                    <DropdownMenuItem
-                                                        className="gap-2 text-destructive"
-                                                        onClick={() => handleDelete(r.id, r.name)}
-                                                        disabled={deletingId === r.id}
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                        {deletingId === r.id
-                                                            ? "Deleting..."
-                                                            : "Delete"}
-                                                    </DropdownMenuItem>
+                                                    {canDelete && (
+                                                        <DropdownMenuItem
+                                                            forceVisible
+                                                            className="gap-2 text-destructive"
+                                                            onClick={() => handleDelete(r.id, r.name)}
+                                                            disabled={deletingId === r.id}
+                                                        >
+                                                            <Trash2 className="h-4 w-4" />
+                                                            {deletingId === r.id
+                                                                ? "Deleting..."
+                                                                : "Delete"}
+                                                        </DropdownMenuItem>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -766,7 +791,7 @@ export default function WarehousePage() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canUpdate}
                 onOpenChange={setEditOpen}
                 title="Edit warehouse"
                 description="Update the warehouse information."
@@ -776,7 +801,7 @@ export default function WarehousePage() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && canCreate}
                 onOpenChange={setAddOpen}
                 title="Add warehouse"
                 description="Create a new warehouse entry."
