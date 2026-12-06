@@ -20889,7 +20889,7 @@ const apiDocs = {
     "routePaths": 178,
     "tags": 35,
     "notes": [
-      "Every Express API route under /api is represented in paths.",
+      "Every business API operation mounted through the API router is represented in paths.",
       "Public liveness and readiness probes support deployment monitoring without exposing secrets.",
       "Scheduled company backups are stored as authenticated raw Cloudinary assets and exposed only through permission-protected temporary download links.",
       "Report exports are permission-protected, company-scoped and available as PDF, XLSX and CSV.",
@@ -21692,9 +21692,6 @@ apiDocs.paths["/manufacturing/orders/{id}"] = {
   delete: { summary: "Delete a draft manufacturing order", description: "Requires manufacturing.order.delete. Released or historical orders remain immutable.", tags: ["Manufacturing"], parameters: [manufacturingIdParameter], responses: manufacturingResponses },
 };
 
-apiDocs["x-documentation-audit"].routeOperations = 390;
-apiDocs["x-documentation-audit"].routePaths = 267;
-apiDocs["x-documentation-audit"].auditedAt = "2026-08-02";
 apiDocs["x-documentation-audit"].notes.push(
   "Partial returns, finance operations, cash closing and journals are documented as atomic, idempotent and company-scoped operations.",
   "Chart of accounts, automatic source posting, fiscal-period locking and journal-backed financial statements are documented.",
@@ -21889,4 +21886,44 @@ for (const [resource, grants] of [["manage", "stock.manage.view"], ["batches", "
     responses: { "200": { description: "Scoped options" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
   } };
 }
+// Step 13E6B1: generated route-level access metadata (no runtime source scanning).
+const routeAccess = require("./route-access.generated.json");
+const { PERMISSION_CATALOG } = require("../modules/role/permission-catalog");
+const documentedMethods = new Set(["get", "post", "put", "patch", "delete"]);
+let operationCount = 0;
+let matchedAccessCount = 0;
+for (const [routePath, pathItem] of Object.entries(apiDocs.paths)) {
+  for (const [method, operation] of Object.entries(pathItem)) {
+    if (!documentedMethods.has(method)) continue;
+    operationCount += 1;
+    const access = routeAccess[`${method.toUpperCase()} ${routePath}`];
+    // Synchronization checks fail in CI; stale documentation must not block API startup.
+    if (!access) continue;
+    matchedAccessCount += 1;
+    operation["x-route-access"] = access;
+    if (access.authentication === "jwt") {
+      // All authenticated routes accept the globally documented cookie OR bearer JWT.
+      delete operation.security;
+      operation.responses = {
+        ...operation.responses,
+        "401": operation.responses?.["401"] || { description: "Missing, invalid or revoked authentication" },
+        "403": operation.responses?.["403"] || { description: "Forbidden by authorization or access policy" },
+      };
+    } else operation.security = [];
+    const gates = [access.allOf.length ? access.allOf.join(" AND ") : "", ...access.anyOf.map(group => `(${group.join(" OR ")})`)].filter(Boolean);
+    const authText = access.authentication === "jwt" ? "Cookie or bearer JWT" : access.authentication === "scanner-session-token" ? "Scanner session token in request body (not JWT)" : "No JWT required";
+    const conditional = access.conditional.map(group => `${group.when}: ${group.allOf.join(" AND ")}`);
+    const routeNote = [`Authentication: ${authText}.`, `Route permission gates: ${gates.join(" AND ") || "none declared"}.`, ...conditional.map(value => `Conditional gate: ${value}.`)].join(" ");
+    operation.description = [operation.description, routeNote].filter(Boolean).join("\n\n");
+  }
+}
+Object.assign(apiDocs["x-documentation-audit"], {
+  auditedAt: "2026-12-07",
+  routeOperations: operationCount,
+  routePaths: Object.keys(apiDocs.paths).length,
+  tags: apiDocs.tags.length,
+  catalogPermissions: PERMISSION_CATALOG.length,
+  routeAccessComplete: matchedAccessCount === operationCount && matchedAccessCount === Object.keys(routeAccess).length,
+});
+apiDocs["x-documentation-audit"].notes.push("Route-level JWT and permission gates are synchronized with mounted Express routers; controller, tenant, entitlement, state and request-specific restrictions still apply.");
 module.exports = apiDocs;

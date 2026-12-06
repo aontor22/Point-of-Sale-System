@@ -141,3 +141,56 @@ test("report export API documents formats, permission errors and row limits", ()
   assert.ok(operation.responses?.["403"]);
   assert.ok(operation.responses?.["413"]);
 });
+
+test("Swagger route access metadata matches mounted authentication and permission middleware", () => {
+  const { collectRouteAccess, renderAccessMap } = require("../../scripts/sync-api-docs");
+  const expected = collectRouteAccess();
+  const generated = require("../../src/docs/route-access.generated.json");
+  assert.deepEqual(generated, expected);
+  assert.equal(fs.readFileSync(path.join(backendRoot, "src/docs/route-access.generated.json"), "utf8"), renderAccessMap(expected));
+  for (const { method, path: routePath } of getActualOperations()) {
+    const access = expected[`${method.toUpperCase()} ${routePath}`];
+    const operation = swaggerSpec.paths[routePath][method];
+    assert.deepEqual(operation["x-route-access"], access);
+    if (access.authentication === "jwt") {
+      assert.deepEqual(operation.security ?? swaggerSpec.security, [{ cookieAuth: [] }, { bearerAuth: [] }]);
+      assert.ok(operation.responses["401"]);
+      assert.ok(operation.responses["403"]);
+    } else assert.deepEqual(operation.security, []);
+  }
+  const audit = swaggerSpec["x-documentation-audit"];
+  assert.equal(audit.routeAccessComplete, true);
+  assert.equal(audit.routeOperations, getActualOperations().length);
+  assert.equal(audit.routePaths, Object.keys(swaggerSpec.paths).length);
+  assert.equal(audit.tags, swaggerSpec.tags.length);
+  assert.equal(audit.catalogPermissions, require("../../src/modules/role/permission-catalog").PERMISSION_CATALOG.length);
+  assert.equal(swaggerSpec.components.securitySchemes.cookieAuth.name, process.env.AUTH_COOKIE_NAME || "zensoft_pos_token");
+});
+
+test("route access preserves AND, OR, conditional permissions and scanner session authentication", () => {
+  const access = (route, method = "get") => swaggerSpec.paths[route][method]["x-route-access"];
+  assert.deepEqual(access("/stock/manage/{id}", "put").allOf, ["products.update", "stock.manage.update"]);
+  assert.deepEqual(access("/stock/batches/options").allOf, ["stock.batches.view"]);
+  assert.deepEqual(access("/stock/batches/options").anyOf, [["stock.batches.create", "stock.batches.update"]]);
+  assert.deepEqual(access("/manufacturing/options").anyOf, [["manufacturing.bom.view", "manufacturing.order.view"]]);
+  assert.deepEqual(access("/products").conditional, [{ when: "export=1", allOf: ["products.export"] }]);
+  assert.deepEqual(access("/products/barcode-qr/options").conditional, [
+    { when: "mode=barcode", allOf: ["products.print.barcode"] },
+    { when: "mode=qr", allOf: ["products.print.qr"] },
+    { when: "mode omitted", allOf: ["products.print.barcode", "products.print.qr"] },
+  ]);
+  assert.equal(access("/pos/scan-sessions/{sessionId}/scans", "post").authentication, "scanner-session-token");
+  assert.equal(access("/pos/scan-sessions", "post").authentication, "jwt");
+  assert.deepEqual(access("/pos/scan-sessions", "post").allOf, ["pos.view", "pos.scanner.manage"]);
+  assert.deepEqual(access("/customers/options").allOf, ["customers.view"]);
+  assert.deepEqual(access("/suppliers/{id}", "delete").allOf, ["suppliers.delete"]);
+});
+
+test("Markdown API index is synchronized with Swagger and uses the correct production server", () => {
+  const { renderGuide } = require("../../scripts/sync-api-docs");
+  const guide = fs.readFileSync(path.join(backendRoot, "../docs/API_DOCUMENTATION.md"), "utf8");
+  assert.equal(guide, renderGuide(swaggerSpec, guide));
+  assert.ok(guide.includes(swaggerSpec.servers[0].url));
+  assert.equal([...guide.matchAll(/^\| (GET|POST|PUT|PATCH|DELETE) \| /gm)].length, getActualOperations().length);
+  assert.match(guide, /Scanner session token \(body\)/);
+});
