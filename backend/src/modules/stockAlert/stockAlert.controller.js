@@ -5,6 +5,8 @@ const {
   toBoolean,
 } = require("../../utils/settingsPolicy");
 
+const { getReferenceChoices } = require("../product/product-reference-access");
+
 const includeProduct = {
   warehouse: true,
   store: true,
@@ -57,6 +59,20 @@ const createNotificationIfMissing = async ({
   );
 
   return true;
+};
+
+// Same location choices as the former Product Create lookup, without unrelated permissions/data.
+const getStockAlertOptions = async (req, res, next) => {
+  try {
+    const companyId = req.user.companyId;
+    const [warehouses, stores] = await Promise.all([
+      getReferenceChoices(prisma, companyId, "warehouse", 100),
+      getReferenceChoices(prisma, companyId, "store", 100),
+    ]);
+    return res.status(200).json({ success: true, data: { warehouses, stores } });
+  } catch (error) {
+    next(error);
+  }
 };
 
 const getStockAlertSettings = async (req, res, next) => {
@@ -349,6 +365,7 @@ const generateStockNotifications = async (req, res, next) => {
 
 module.exports = {
   getStockAlertSettings,
+  getStockAlertOptions,
   updateStockAlertSetting,
   generateStockNotifications,
 };

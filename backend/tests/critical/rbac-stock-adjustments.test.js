@@ -68,7 +68,7 @@ test('view-only users receive filter locations but no product or batch choices; 
 });
 
 test('catalog, migration, seed, role SQL and docs add exactly the four adjustment permissions', () => {
-  assert.equal(PERMISSION_CATALOG.length, 171); assert.equal(new Set(PERMISSION_CATALOG.map(x => x.key)).size, 171);
+  assert.equal(PERMISSION_CATALOG.length, 174); assert.equal(new Set(PERMISSION_CATALOG.map(x => x.key)).size, 174);
   const snapshot = require('../../src/modules/role/permission-catalog.stock-adjustments.v1.json');
   assert.deepEqual(snapshot.map(x => x.key), NEW);
   const sql = read('prisma/migrations/20261204170000_granular_stock_adjustment_permissions/migration.sql');

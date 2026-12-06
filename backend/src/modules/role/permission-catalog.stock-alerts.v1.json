@@ -1,0 +1,20 @@
+[
+  {
+    "module": "stock",
+    "action": "alerts.view",
+    "key": "stock.alerts.view",
+    "description": "View stock alert settings and location filters"
+  },
+  {
+    "module": "stock",
+    "action": "alerts.update",
+    "key": "stock.alerts.update",
+    "description": "Update product stock alert thresholds"
+  },
+  {
+    "module": "stock",
+    "action": "alerts.generate",
+    "key": "stock.alerts.generate",
+    "description": "Generate low-stock and expiry notifications"
+  }
+]

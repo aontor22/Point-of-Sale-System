@@ -1,5 +1,10 @@
 import api from "@/lib/api";
 
+export const getStockAlertOptions = async () => {
+  const response = await api.get("/stock-alert-settings/options");
+  return response.data.data;
+};
+
 export const getStockAlertSettings = async (params = {}) => {
   const response = await api.get("/stock-alert-settings", { params });
   return response.data.data;

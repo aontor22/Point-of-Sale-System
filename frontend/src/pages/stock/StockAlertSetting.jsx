@@ -42,7 +42,8 @@ import Footer from "@/components/ui/Footer";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
-import { getCreateProductOptions } from "@/services/productService";
+import { getStockAlertOptions } from "@/services/stockAlertService";
+import { can } from "@/utils/permissions";
 
 import {
   useStockAlertSetting,
@@ -96,6 +97,9 @@ export default function StockAlertSetting() {
     handleRefresh,
   } = useStockAlertSetting();
 
+  const canUpdate = can("stock.alerts.update");
+  const canGenerate = can("stock.alerts.generate");
+
   const [options, setOptions] = useState({
     warehouses: [],
     stores: [],
@@ -104,7 +108,8 @@ export default function StockAlertSetting() {
   useEffect(() => {
     const loadOptions = async () => {
       try {
-        const data = await getCreateProductOptions();
+        if (!can("stock.alerts.view")) return;
+        const data = await getStockAlertOptions();
 
         setOptions({
           warehouses: data.warehouses || [],
@@ -132,7 +137,7 @@ export default function StockAlertSetting() {
         />
 
         <div className="flex gap-2">
-          <Button
+          {canGenerate && <Button
             type="button"
             onClick={handleGenerateAlerts}
             disabled={generatingAlerts}
@@ -144,7 +149,7 @@ export default function StockAlertSetting() {
               <BellRing className="h-4 w-4" />
             )}
             Generate Alerts
-          </Button>
+          </Button>}
 
           <Button
             type="button"
@@ -373,15 +378,16 @@ export default function StockAlertSetting() {
                           <Eye className="h-4 w-4" /> View
                         </DropdownMenuItem>
 
-                        <DropdownMenuItem
+                        {canUpdate && <DropdownMenuItem
                           className="gap-2"
                           onClick={() => {
+                            if (!can("stock.alerts.view") || !can("stock.alerts.update")) return;
                             setSelectedItem(r);
                             setEditOpen(true);
                           }}
                         >
                           <Edit className="h-4 w-4" /> Edit Alert Qty
-                        </DropdownMenuItem>
+                        </DropdownMenuItem>}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -470,7 +476,7 @@ export default function StockAlertSetting() {
       />
 
       <DynamicFormModal
-        open={editOpen}
+        open={editOpen && canUpdate && can("stock.alerts.view")}
         onOpenChange={setEditOpen}
         title="Edit stock alert"
         description="Update product alert quantity."

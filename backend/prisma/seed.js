@@ -84,6 +84,8 @@ async function main() {
     ["purchases", "landed-cost.manage", "purchases.landed-cost.manage"],
     ["purchases", "landed-cost.post", "purchases.landed-cost.post"],
     ["stock", "view", "stock.view"],
+    ["stock", "alerts.view", "stock.alerts.view"],
+    ["stock", "alerts.generate", "stock.alerts.generate"],
     ["stock", "transfers.view", "stock.transfers.view"],
     ["stock", "manage.view", "stock.manage.view"],
     ["stock", "manage.update", "stock.manage.update"],

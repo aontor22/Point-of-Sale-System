@@ -15199,9 +15199,22 @@ const apiDocs = {
         }
       }
     },
+    "/stock-alert-settings/options": {
+      "get": {
+        "summary": "Get stock alert location filters",
+        "description": "Requires stock.alerts.view. Returns up to 100 company-scoped ID/name choices per location type; no product-create or location page permission is needed.",
+        "tags": ["Stock Alert Settings"],
+        "responses": {
+          "200": { "description": "Warehouse and store choices", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden - requires stock.alerts.view" }
+        }
+      }
+    },
     "/stock-alert-settings": {
       "get": {
         "summary": "Get stock alert settings",
+        "description": "Requires stock.alerts.view. Returns existing company stock alert settings.",
         "tags": [
           "Stock Alert Settings"
         ],
@@ -15253,6 +15266,7 @@ const apiDocs = {
     "/stock-alert-settings/{id}": {
       "put": {
         "summary": "Update stock alert setting",
+        "description": "Requires stock.alerts.update. Updates only the selected company product alert threshold.",
         "tags": [
           "Stock Alert Settings"
         ],
@@ -15323,7 +15337,7 @@ const apiDocs = {
           "Stock Alert Settings"
         ],
         "summary": "Generate low-stock and expiry notifications",
-        "description": "Requires stock.view. Creates user notifications for low-stock products, expired batches and batches expiring within 30 days. Duplicate notifications with the same title/link are skipped for 24 hours.",
+        "description": "Requires stock.alerts.generate. Creates user notifications for low-stock products, expired batches and batches expiring within 30 days. Duplicate notifications with the same title/link are skipped for 24 hours.",
         "responses": {
           "200": {
             "description": "Stock notifications generated successfully",
@@ -15350,7 +15364,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.view"
+            "description": "Forbidden - requires stock.alerts.generate"
           }
         }
       }
