@@ -55,7 +55,12 @@ import {
     deleteSupplier,
 } from "@/services/supplierService";
 
+import { hasPermission } from "@/utils/permissions";
+
 export default function SupplierPage() {
+    const canCreate = hasPermission("suppliers.create");
+    const canUpdate = hasPermission("suppliers.update");
+    const canDelete = hasPermission("suppliers.delete");
     const [suppliers, setSuppliers] = useState([]);
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -396,6 +401,10 @@ export default function SupplierPage() {
     };
 
     const handleAddSave = async (formData) => {
+        if (!hasPermission("suppliers.create")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!formData.name?.trim()) {
             appToast.error("Supplier name is required");
             return;
@@ -413,6 +422,10 @@ export default function SupplierPage() {
     };
 
     const handleEditSave = async (formData) => {
+        if (!hasPermission("suppliers.update")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!selectedSupplier?.id) return;
 
         if (!formData.name?.trim()) {
@@ -435,11 +448,15 @@ export default function SupplierPage() {
     };
 
     const handleDelete = async (id, name) => {
+        if (!hasPermission("suppliers.delete")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         const confirmed = window.confirm(
             `Are you sure you want to delete "${name}"?`
         );
 
-        if (!confirmed) return;
+        if (!confirmed || !hasPermission("suppliers.delete")) return;
 
         try {
             setDeletingId(id);
@@ -472,10 +489,12 @@ export default function SupplierPage() {
 
                     <ButtonComponent
                         title="Add Supplier"
-                        isVisible={isInventoryReportVisible}
+                        isVisible={isInventoryReportVisible && canCreate}
+                        permission="suppliers.create"
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
                         onClick={() => {
+                            if (!hasPermission("suppliers.create")) return;
                             setSelectedSupplier(null);
                             setAddOpen(true);
                         }}
@@ -638,9 +657,12 @@ export default function SupplierPage() {
                                                         View
                                                     </DropdownMenuItem>
 
+                                                    {canUpdate && (
                                                     <DropdownMenuItem
+                                                        forceVisible
                                                         className="gap-2"
                                                         onClick={() => {
+                                                            if (!hasPermission("suppliers.update")) return;
                                                             setSelectedSupplier(r);
                                                             setEditOpen(true);
                                                         }}
@@ -648,8 +670,11 @@ export default function SupplierPage() {
                                                         <Edit className="h-4 w-4" />
                                                         Edit
                                                     </DropdownMenuItem>
+                                                    )}
 
+                                                    {canDelete && (
                                                     <DropdownMenuItem
+                                                        forceVisible
                                                         className="gap-2 text-destructive"
                                                         onClick={() => handleDelete(r.id, r.name)}
                                                         disabled={deletingId === r.id}
@@ -659,6 +684,7 @@ export default function SupplierPage() {
                                                             ? "Deleting..."
                                                             : "Delete"}
                                                     </DropdownMenuItem>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -749,7 +775,7 @@ export default function SupplierPage() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canUpdate}
                 onOpenChange={setEditOpen}
                 title="Edit supplier"
                 description="Update the supplier information."
@@ -759,7 +785,7 @@ export default function SupplierPage() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && canCreate}
                 onOpenChange={setAddOpen}
                 title="Add supplier"
                 description="Create a new supplier entry."
