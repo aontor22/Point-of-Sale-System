@@ -57,7 +57,12 @@ import {
     deleteBiller,
 } from "@/services/billerService";
 
+import { hasPermission } from "@/utils/permissions";
+
 export default function BillersPage() {
+    const canCreate = hasPermission("billers.create");
+    const canUpdate = hasPermission("billers.update");
+    const canDelete = hasPermission("billers.delete");
     const [billers, setBillers] = useState([]);
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -379,6 +384,10 @@ export default function BillersPage() {
     };
 
     const handleAddSave = async (formData) => {
+        if (!hasPermission("billers.create")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!formData.name?.trim()) {
             appToast.error("Biller name is required");
             return;
@@ -396,6 +405,10 @@ export default function BillersPage() {
     };
 
     const handleEditSave = async (formData) => {
+        if (!hasPermission("billers.update")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         if (!selectedBiller?.id) return;
 
         if (!formData.name?.trim()) {
@@ -418,11 +431,15 @@ export default function BillersPage() {
     };
 
     const handleDelete = async (id, name) => {
+        if (!hasPermission("billers.delete")) {
+            appToast.error("You do not have permission to perform this action");
+            return;
+        }
         const confirmed = window.confirm(
             `Are you sure you want to delete "${name}"?`
         );
 
-        if (!confirmed) return;
+        if (!confirmed || !hasPermission("billers.delete")) return;
 
         try {
             setDeletingId(id);
@@ -455,10 +472,12 @@ export default function BillersPage() {
 
                     <ButtonComponent
                         title="Add Biller"
-                        isVisible={isInventoryReportVisible}
+                        isVisible={isInventoryReportVisible && canCreate}
+                        permission="billers.create"
                         className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
                         icon={<PlusCircle size={16} />}
                         onClick={() => {
+                            if (!hasPermission("billers.create")) return;
                             setSelectedBiller(null);
                             setAddOpen(true);
                         }}
@@ -633,9 +652,12 @@ export default function BillersPage() {
                                                         View
                                                     </DropdownMenuItem>
 
+                                                    {canUpdate && (
                                                     <DropdownMenuItem
+                                                        forceVisible
                                                         className="gap-2"
                                                         onClick={() => {
+                                                            if (!hasPermission("billers.update")) return;
                                                             setSelectedBiller(r);
                                                             setEditOpen(true);
                                                         }}
@@ -643,8 +665,11 @@ export default function BillersPage() {
                                                         <Edit className="h-4 w-4" />
                                                         Edit
                                                     </DropdownMenuItem>
+                                                    )}
 
+                                                    {canDelete && (
                                                     <DropdownMenuItem
+                                                        forceVisible
                                                         className="gap-2 text-destructive"
                                                         onClick={() => handleDelete(r.id, r.name)}
                                                         disabled={deletingId === r.id}
@@ -654,6 +679,7 @@ export default function BillersPage() {
                                                             ? "Deleting..."
                                                             : "Delete"}
                                                     </DropdownMenuItem>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -744,7 +770,7 @@ export default function BillersPage() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canUpdate}
                 onOpenChange={setEditOpen}
                 title="Edit biller"
                 description="Update the biller information."
@@ -754,7 +780,7 @@ export default function BillersPage() {
             />
 
             <DynamicFormModal
-                open={addOpen}
+                open={addOpen && canCreate}
                 onOpenChange={setAddOpen}
                 title="Add biller"
                 description="Create a new biller entry."
