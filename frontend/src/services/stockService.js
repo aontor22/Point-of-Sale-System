@@ -85,6 +85,11 @@ export const deleteStockTransfer = async (id) => {
   return response.data;
 };
 
+export const getStockValuationOptions = async () => {
+  const response = await api.get("/stock/valuation/options");
+  return response.data.data;
+};
+
 export const getStockValuation = async (params = {}) => {
   const response = await api.get("/stock/valuation", { params });
   return response.data.data;

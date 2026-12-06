@@ -40,7 +40,8 @@ import InventoryCard from "@/components/ui/stockValuationHeader";
 import DynamicViewModal from "@/components/common/DynamicViewModal";
 import DynamicFormModal from "@/components/common/DynamicFormModal";
 
-import { getCreateProductOptions } from "@/services/productService";
+import { getStockValuationOptions } from "@/services/stockService";
+import { hasPermission } from "@/utils/permissions";
 
 import {
     useStockValuation,
@@ -52,6 +53,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 export { STOCK_VALUATION_VIEW_FIELDS, STOCK_VALUATION_FORM_FIELDS };
 
 export default function ProductsPage() {
+    const canRevalue = hasPermission("stock.valuation.revalue");
     const [options, setOptions] = useState({
         categories: [],
     });
@@ -106,7 +108,8 @@ export default function ProductsPage() {
     useEffect(() => {
         const loadOptions = async () => {
             try {
-                const data = await getCreateProductOptions();
+                if (!hasPermission("stock.valuation.view")) return;
+                const data = await getStockValuationOptions();
 
                 setOptions({
                     categories: data.categories || [],
@@ -271,15 +274,16 @@ export default function ProductsPage() {
                                                 >
                                                     <Eye className="h-4 w-4" /> View
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem
+                                                {canRevalue && <DropdownMenuItem
                                                     className="gap-2"
                                                     onClick={() => {
+                                                        if (!hasPermission("stock.valuation.view") || !hasPermission("stock.valuation.revalue")) return;
                                                         setSelectedItem(r);
                                                         setEditOpen(true);
                                                     }}
                                                 >
                                                     <Edit className="h-4 w-4" /> Edit
-                                                </DropdownMenuItem>
+                                                </DropdownMenuItem>}
 
                                             </DropdownMenuContent>
                                         </DropdownMenu>
@@ -368,7 +372,7 @@ export default function ProductsPage() {
             />
 
             <DynamicFormModal
-                open={editOpen}
+                open={editOpen && canRevalue && hasPermission("stock.valuation.view")}
                 onOpenChange={setEditOpen}
                 title="Revalue inventory cost"
                 description="Quantity cannot be changed here. Enter a new cost and an audit reason."

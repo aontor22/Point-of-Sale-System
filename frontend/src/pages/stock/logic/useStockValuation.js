@@ -96,6 +96,7 @@ export function useStockValuation() {
   });
 
   const loadStockValuation = useCallback(async () => {
+    if (!hasPermission("stock.valuation.view")) return;
     try {
       setLoading(true);
       const data = await getStockValuation({
@@ -180,7 +181,7 @@ export function useStockValuation() {
   };
 
   const handleEditSave = async (updated) => {
-    if (!hasPermission("stock.adjust")) {
+    if (!hasPermission("stock.valuation.view") || !hasPermission("stock.valuation.revalue")) {
       appToast.error("You do not have permission to revalue stock.");
       return;
     }

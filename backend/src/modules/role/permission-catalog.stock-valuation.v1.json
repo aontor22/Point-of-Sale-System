@@ -1,0 +1,14 @@
+[
+  {
+    "module": "stock",
+    "action": "valuation.view",
+    "key": "stock.valuation.view",
+    "description": "View stock valuation and category filters"
+  },
+  {
+    "module": "stock",
+    "action": "valuation.revalue",
+    "key": "stock.valuation.revalue",
+    "description": "Revalue inventory cost with audit history"
+  }
+]

@@ -19,6 +19,7 @@ const {
   updateStockTransfer,
   deleteStockTransfer,
   getStockValuation,
+  getStockValuationOptions,
   createStockValuation,
   updateStockValuation,
   revalueStockValuation,
@@ -87,10 +88,11 @@ router.post("/transfers", auth, permission("stock.transfers.create"), createStoc
 router.put("/transfers/:id", auth, permission("stock.transfer"), updateStockTransfer);
 router.delete("/transfers/:id", auth, permission("stock.delete"), deleteStockTransfer);
 
-router.get("/valuation", auth, permission("stock.view"), getStockValuation);
+router.get("/valuation/options", auth, permission("stock.valuation.view"), getStockValuationOptions);
+router.get("/valuation", auth, permission("stock.valuation.view"), getStockValuation);
 router.post("/valuation", auth, permission("products.create"), createStockValuation);
-router.put("/valuation/:id", auth, permission("stock.adjust"), updateStockValuation);
-router.post("/valuation/:id/revalue", auth, permission("stock.adjust"), revalueStockValuation);
+router.put("/valuation/:id", auth, permission("stock.valuation.revalue"), updateStockValuation);
+router.post("/valuation/:id/revalue", auth, permission("stock.valuation.revalue"), revalueStockValuation);
 router.delete("/valuation/:id", auth, permission("products.delete"), deleteStockValuation);
 
 router.get("/batches/options", auth, permission("stock.batches.view"), anyPermission(["stock.batches.create", "stock.batches.update"]), getStockBatchOptions);

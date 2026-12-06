@@ -88,7 +88,7 @@ test("direct product quantity overwrite and unsafe product deletion are blocked"
 test("Stock Valuation is read-only for quantity and uses a dedicated revaluation API", () => {
   assert.match(
     routeSource,
-    /router\.post\("\/valuation\/:id\/revalue",\s*auth,\s*permission\("stock\.adjust"\),\s*revalueStockValuation\)/
+    /router\.post\("\/valuation\/:id\/revalue",\s*auth,\s*permission\("stock\.valuation\.revalue"\),\s*revalueStockValuation\)/
   );
   assert.match(stockControllerSource, /const revalueStockValuation = async/);
   assert.match(stockControllerSource, /action: "STOCK_REVALUATION"/);
