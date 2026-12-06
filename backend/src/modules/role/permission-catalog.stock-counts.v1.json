@@ -1,0 +1,38 @@
+[
+  {
+    "module": "stock",
+    "action": "count.create",
+    "key": "stock.count.create",
+    "description": "Create physical stock count snapshots"
+  },
+  {
+    "module": "stock",
+    "action": "count.record",
+    "key": "stock.count.record",
+    "description": "Start and record physical stock counts (manual, scan and unexpected items)"
+  },
+  {
+    "module": "stock",
+    "action": "count.submit",
+    "key": "stock.count.submit",
+    "description": "Submit physical stock counts for approval"
+  },
+  {
+    "module": "stock",
+    "action": "count.cancel",
+    "key": "stock.count.cancel",
+    "description": "Cancel unposted physical stock counts"
+  },
+  {
+    "module": "stock",
+    "action": "count.reopen",
+    "key": "stock.count.reopen",
+    "description": "Return physical stock counts for correction"
+  },
+  {
+    "module": "stock",
+    "action": "count.export",
+    "key": "stock.count.export",
+    "description": "Export physical stock count sheets"
+  }
+]

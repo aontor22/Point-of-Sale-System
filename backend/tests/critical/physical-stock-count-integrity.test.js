@@ -52,12 +52,18 @@ test("Prisma schema and migration define company-scoped batch-level stock counts
   assert.match(migrationSource, /stock\.count\.post/);
 });
 
-test("routes enforce separate view, manage, approve and post permissions", () => {
-  assert.match(routeSource, /"\/counts\/options"[\s\S]*"stock\.count\.view"/);
-  assert.match(routeSource, /router\.post\("\/counts"[\s\S]*"stock\.count\.manage"/);
-  assert.match(routeSource, /"\/counts\/:id\/approve"[\s\S]*"stock\.count\.approve"/);
-  assert.match(routeSource, /"\/counts\/:id\/post"[\s\S]*"stock\.count\.post"/);
-  assert.match(routeSource, /"\/counts\/:id\/cancel"[\s\S]*"stock\.count\.manage"/);
+test("routes enforce separate view, record, submit, review, cancel, export and post permissions", () => {
+  for (const route of [
+    'router.get("/counts/options", auth, permission("stock.count.view"), getStockCountOptions);',
+    'router.post("/counts", auth, permission("stock.count.create"), createStockCount);',
+    'router.post("/counts/:id/start", auth, permission("stock.count.record"), startStockCount);',
+    'router.post("/counts/:id/submit", auth, permission("stock.count.submit"), submitStockCount);',
+    'router.post("/counts/:id/approve", auth, permission("stock.count.approve"), approveStockCount);',
+    'router.post("/counts/:id/reopen", auth, permission("stock.count.reopen"), reopenStockCount);',
+    'router.post("/counts/:id/post", auth, permission("stock.count.post"), postStockCount);',
+    'router.post("/counts/:id/cancel", auth, permission("stock.count.cancel"), cancelStockCount);',
+    'router.get("/counts/:id/export", auth, permission("stock.count.view"), permission("stock.count.export"), exportStockCount);',
+  ]) assert.ok(routeSource.includes(route), route);
   assert.match(controllerSource, /Idempotency-Key/);
   assert.match(
     controllerSource,

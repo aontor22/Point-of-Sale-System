@@ -55,17 +55,17 @@ const router = express.Router();
 
 router.get("/counts/options", auth, permission("stock.count.view"), getStockCountOptions);
 router.get("/counts", auth, permission("stock.count.view"), getStockCounts);
-router.post("/counts", auth, permission("stock.count.manage"), createStockCount);
+router.post("/counts", auth, permission("stock.count.create"), createStockCount);
 router.get("/counts/:id", auth, permission("stock.count.view"), getStockCount);
-router.get("/counts/:id/export", auth, permission("stock.count.view"), exportStockCount);
-router.post("/counts/:id/start", auth, permission("stock.count.manage"), startStockCount);
-router.post("/counts/:id/items", auth, permission("stock.count.manage"), addStockCountItem);
-router.put("/counts/:id/items/:itemId", auth, permission("stock.count.manage"), updateStockCountItem);
-router.post("/counts/:id/scan", auth, permission("stock.count.manage"), scanStockCountItem);
-router.post("/counts/:id/submit", auth, permission("stock.count.manage"), submitStockCount);
+router.get("/counts/:id/export", auth, permission("stock.count.view"), permission("stock.count.export"), exportStockCount);
+router.post("/counts/:id/start", auth, permission("stock.count.record"), startStockCount);
+router.post("/counts/:id/items", auth, permission("stock.count.record"), addStockCountItem);
+router.put("/counts/:id/items/:itemId", auth, permission("stock.count.record"), updateStockCountItem);
+router.post("/counts/:id/scan", auth, permission("stock.count.record"), scanStockCountItem);
+router.post("/counts/:id/submit", auth, permission("stock.count.submit"), submitStockCount);
 router.post("/counts/:id/approve", auth, permission("stock.count.approve"), approveStockCount);
-router.post("/counts/:id/reopen", auth, permission("stock.count.approve"), reopenStockCount);
-router.post("/counts/:id/cancel", auth, permission("stock.count.manage"), cancelStockCount);
+router.post("/counts/:id/reopen", auth, permission("stock.count.reopen"), reopenStockCount);
+router.post("/counts/:id/cancel", auth, permission("stock.count.cancel"), cancelStockCount);
 router.post("/counts/:id/post", auth, permission("stock.count.post"), postStockCount);
 
 router.get("/integrity", auth, permission("stock.view"), getStockIntegrityReport);
