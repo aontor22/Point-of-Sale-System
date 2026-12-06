@@ -15620,7 +15620,7 @@ const apiDocs = {
           "Stock"
         ],
         "summary": "Get company-scoped stock transfer options",
-        "description": "Requires stock.view and stock.transfer. Returns active products, product batches, warehouses and stores for the authenticated company. Independent of stock adjustment permissions.",
+        "description": "Requires stock.transfers.view and stock.transfers.create. Returns active products, product batches, warehouses and stores for the authenticated company. Independent of stock adjustment permissions.",
         "responses": {
           "200": {
             "description": "Stock transfer options fetched successfully",
@@ -15636,7 +15636,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires stock.view and stock.transfer"
+            "description": "Forbidden - requires stock.transfers.view and stock.transfers.create"
           }
         }
       }
@@ -16178,6 +16178,7 @@ const apiDocs = {
     "/stock/transfers": {
       "get": {
         "summary": "Get stock transfers",
+        "description": "Requires stock.transfers.view. Browser export of the current page additionally requires stock.transfers.export.",
         "tags": [
           "Stock"
         ],
@@ -16227,6 +16228,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create an immutable batch-backed stock transfer",
+        "description": "Requires stock.transfers.create.",
         "tags": [
           "Stock"
         ],

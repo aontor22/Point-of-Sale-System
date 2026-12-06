@@ -53,6 +53,7 @@ export { STOCK_TRANSFER_VIEW_FIELDS, STOCK_TRANSFER_FORM_FIELDS };
 
 export default function StockTransfer() {
   const {
+    canCreate,
     search,
     setSearch,
     loading,
@@ -113,6 +114,8 @@ export default function StockTransfer() {
 
           <ButtonComponent
             title="Add Transfer"
+            isVisible={canCreate}
+            permission="stock.transfers.create"
             icon={<PlusCircle className="mr-2 h-4 w-4" />}
             onClick={handleAddClick}
             className="bg-[#0b5ed7] mt-2.5 text-white hover:bg-[#0a58ca]"
@@ -333,7 +336,7 @@ export default function StockTransfer() {
       />
 
       <DynamicFormModal
-        open={addOpen}
+        open={addOpen && canCreate}
         onOpenChange={setAddOpen}
         title={saving ? "Saving transfer..." : "Add transfer"}
         description={

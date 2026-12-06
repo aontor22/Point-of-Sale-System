@@ -29,7 +29,7 @@ test('page actions resolve to their own adjustment permission, while export and 
  assert.equal(getPermissionForUiAction('edit',p),'stock.adjustments.update');
  assert.equal(getPermissionForUiAction('delete',p),'stock.adjustments.delete');
  assert.equal(getPermissionForUiAction('export',p),'reports.export');
- assert.equal(getPermissionForUiAction('create','/stock/transfer'),'stock.transfer');
+ assert.equal(getPermissionForUiAction('create','/stock/transfer'),'stock.transfers.create');
  assert.equal(getPermissionForUiAction('create','/stock/batches'),'stock.batches.create');
 });
 test('route, hook handlers and page controls enforce the independent grants',()=>{
@@ -50,9 +50,10 @@ test('the Stock Transfer page loads its lookups from its own endpoint and keeps 
  const hook=read('frontend/src/pages/stock/logic/useStockTransfer.js'),service=read('frontend/src/services/stockService.js');
  assert.ok(hook.includes('getStockTransferOptions')&&!hook.includes('getStockAdjustmentOptions'));
  assert.ok(service.includes('api.get("/stock/transfers/options")'));
- assert.equal(getPermissionForPath('/stock/transfer'),'stock.transfer');
+ assert.equal(getPermissionForPath('/stock/transfer'),'stock.transfers.view');
  for(const grant of NEW){const u=actor(grant);assert.equal(canAccessPath('/stock/transfer',u),false,grant);}
  for(const grant of ['stock.transfer','stock.view']){assert.equal(canAccessPath('/stock/adjustment',actor(grant)),false,grant);}
- assert.equal(canAccessPath('/stock/transfer',actor('stock.transfer')),true);
- assert.equal(getPermissionForUiAction('create','/stock/transfer'),'stock.transfer');
+ assert.equal(canAccessPath('/stock/transfer',actor('stock.transfer')),false);
+ assert.equal(canAccessPath('/stock/transfer',actor('stock.transfers.view')),true);
+ assert.equal(getPermissionForUiAction('create','/stock/transfer'),'stock.transfers.create');
 });

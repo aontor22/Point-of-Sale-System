@@ -8,6 +8,7 @@ import {
   getStockTransfers,
 } from "@/services/stockService";
 
+import { getStoredUser, hasPermission } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 
 export const STOCK_TRANSFER_VIEW_FIELDS = [
@@ -132,7 +133,17 @@ const makePageList = (currentPage, totalPages) => {
   return pages;
 };
 
+// Exports use only the currently loaded page. Recheck identity and rights after lazy imports.
+const createTransferAccessGuard = (...keys) => {
+  const owner = getStoredUser();
+  return () => {
+    const current = getStoredUser();
+    return Boolean(owner?.id && owner.id === current?.id && owner.companyId === current.companyId && owner.authVersion === current.authVersion && keys.every(key => hasPermission(key, current)));
+  };
+};
+
 export function useStockTransfer() {
+  const canCreate = hasPermission("stock.transfers.view") && hasPermission("stock.transfers.create");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -160,9 +171,12 @@ export function useStockTransfer() {
   }, [search]);
 
   const loadOptions = useCallback(async () => {
+    const allowed = createTransferAccessGuard("stock.transfers.view", "stock.transfers.create");
+    if (!allowed()) { setOptions(EMPTY_OPTIONS); setOptionsLoading(false); return; }
     try {
       setOptionsLoading(true);
       const data = await getStockTransferOptions();
+      if (!allowed()) return;
       setOptions({
         products: Array.isArray(data?.products) ? data.products : [],
         batches: Array.isArray(data?.batches) ? data.batches : [],
@@ -182,6 +196,8 @@ export function useStockTransfer() {
   }, []);
 
   const loadTransfers = useCallback(async () => {
+    const allowed = createTransferAccessGuard("stock.transfers.view");
+    if (!allowed()) { setRows([]); setLoading(false); return; }
     try {
       setLoading(true);
       const data = await getStockTransfers({
@@ -190,6 +206,7 @@ export function useStockTransfer() {
         limit: rowsPerPage,
       });
 
+      if (!allowed()) return;
       setRows((data.transfers || []).map(mapTransferRow));
       setServerTotalPages(
         Math.max(1, Number(data.pagination?.totalPages || 1))
@@ -207,7 +224,7 @@ export function useStockTransfer() {
 
   useEffect(() => {
     loadOptions();
-  }, [loadOptions, refreshVersion]);
+  }, [loadOptions, refreshVersion, canCreate]);
 
   useEffect(() => {
     loadTransfers();
@@ -377,6 +394,7 @@ export function useStockTransfer() {
   };
 
   const handleAddSave = async (data) => {
+    if (!hasPermission("stock.transfers.view") || !hasPermission("stock.transfers.create")) return;
     if (saving || !validateTransfer(data)) return;
 
     try {
@@ -440,7 +458,10 @@ export function useStockTransfer() {
   const pageItems = makePageList(currentPage, totalPages);
 
   const handleExportPdf = async () => {
+    const allowed = createTransferAccessGuard("stock.transfers.view", "stock.transfers.export");
+    if (!allowed()) return;
     const { jsPDF, autoTable } = await loadPdfLibraries();
+    if (!allowed()) return;
     const doc = new jsPDF();
     const columns = [
       "From Warehouse",
@@ -475,7 +496,10 @@ export function useStockTransfer() {
     }));
 
   const handleExportXls = async () => {
+    const allowed = createTransferAccessGuard("stock.transfers.view", "stock.transfers.export");
+    if (!allowed()) return;
     const XLSX = await loadSpreadsheetLibrary();
+    if (!allowed()) return;
     const worksheet = XLSX.utils.json_to_sheet(makeExportRows());
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "StockTransfer");
@@ -483,7 +507,10 @@ export function useStockTransfer() {
   };
 
   const handleExportCurrentCsv = async () => {
+    const allowed = createTransferAccessGuard("stock.transfers.view", "stock.transfers.export");
+    if (!allowed()) return;
     const XLSX = await loadSpreadsheetLibrary();
+    if (!allowed()) return;
     const worksheet = XLSX.utils.json_to_sheet(makeExportRows());
     const csv = XLSX.utils.sheet_to_csv(worksheet);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -507,11 +534,13 @@ export function useStockTransfer() {
   };
 
   const handleAddClick = () => {
+    if (!hasPermission("stock.transfers.view") || !hasPermission("stock.transfers.create")) return;
     setSelectedItem(null);
     setAddOpen(true);
   };
 
   return {
+    canCreate,
     search,
     setSearch,
     loading,

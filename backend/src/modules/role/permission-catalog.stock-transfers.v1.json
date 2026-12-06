@@ -1,0 +1,20 @@
+[
+  {
+    "module": "stock",
+    "action": "transfers.view",
+    "key": "stock.transfers.view",
+    "description": "View stock transfers"
+  },
+  {
+    "module": "stock",
+    "action": "transfers.create",
+    "key": "stock.transfers.create",
+    "description": "Create stock transfers"
+  },
+  {
+    "module": "stock",
+    "action": "transfers.export",
+    "key": "stock.transfers.export",
+    "description": "Export stock transfers"
+  }
+]
