@@ -1,5 +1,6 @@
 const { randomUUID } = require("node:crypto");
 const prisma = require("../../config/prisma");
+const { getReferenceChoices } = require("../product/product-reference-access");
 const { getStockPageOptions } = require("./stock-page-options");
 const { hasPermission } = require("../../middleware/permission.middleware");
 const {
@@ -1825,6 +1826,15 @@ const deleteStockTransfer = async (_req, res) =>
       "Posted stock transfers cannot be deleted because batch and movement history must remain auditable.",
   });
 
+const getStockValuationOptions = async (req, res, next) => {
+  try {
+    const categories = await getReferenceChoices(prisma, req.user.companyId, "category", 100);
+    return res.status(200).json({ success: true, data: { categories } });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getStockValuation = async (req, res, next) => {
   try {
     const { search, categoryId, status, page = 1, limit = 10 } = req.query;
@@ -2386,6 +2396,7 @@ module.exports = {
   updateStockTransfer,
   deleteStockTransfer,
   getStockValuation,
+  getStockValuationOptions,
   createStockValuation,
   updateStockValuation,
   revalueStockValuation,

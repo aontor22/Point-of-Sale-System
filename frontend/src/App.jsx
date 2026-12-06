@@ -471,7 +471,7 @@ function App() {
             <Route path="/stock/transfer" element={withPermission("stock.transfers.view", <StockTransfer />)} />
             <Route path="/stock/alert-settings" element={withPermission("stock.alerts.view", <StockAlertSetting />)} />
             <Route path="/stock/physical-count" element={withPermission("stock.count.view", <PhysicalStockCount />)} />
-            <Route path="/reports/stock-valuation" element={withPermission("reports.view", <StockValuationReport />)} />
+            <Route path="/reports/stock-valuation" element={withPermission("stock.valuation.view", <StockValuationReport />)} />
 
             <Route path="/reports/sales-report" element={withPermission("reports.view", <SaleReports />)} />
             <Route path="/reports/purchases-report" element={withPermission("reports.view", <PurchaseReports />)} />

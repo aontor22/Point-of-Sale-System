@@ -16401,9 +16401,22 @@ const apiDocs = {
         ]
       }
     },
+    "/stock/valuation/options": {
+      "get": {
+        "summary": "Get stock valuation category filters",
+        "description": "Requires stock.valuation.view. Returns up to 100 company-scoped category ID/name choices.",
+        "tags": ["Stock"],
+        "responses": {
+          "200": { "description": "Category choices", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } },
+          "401": { "description": "Unauthorized" },
+          "403": { "description": "Forbidden - requires stock.valuation.view" }
+        }
+      }
+    },
     "/stock/valuation": {
       "get": {
         "summary": "Get stock valuation",
+        "description": "Requires stock.valuation.view. Returns the existing company inventory valuation.",
         "tags": [
           "Stock"
         ],
@@ -16510,7 +16523,7 @@ const apiDocs = {
     "/stock/valuation/{id}": {
       "put": {
         "summary": "Revalue product cost from Stock Valuation",
-        "description": "Updates cost only, aligns active batch costs, and writes an auditable zero-quantity stock movement. Requires stock.adjust.",
+        "description": "Updates cost only, aligns active batch costs, and writes an auditable zero-quantity stock movement. Requires stock.valuation.revalue.",
         "tags": [
           "Stock"
         ],
@@ -16609,7 +16622,7 @@ const apiDocs = {
     "/stock/valuation/{id}/revalue": {
       "post": {
         "summary": "Revalue product inventory cost",
-        "description": "Changes product and active batch cost without changing quantity, and records an audit movement. Requires stock.adjust.",
+        "description": "Changes product and active batch cost without changing quantity, and records an audit movement. Requires stock.valuation.revalue.",
         "tags": ["Stock"],
         "parameters": [
           {

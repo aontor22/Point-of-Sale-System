@@ -37,7 +37,7 @@ test('all five adjustment routes use the new guards; transfers, valuation, count
   }
   assert.doesNotMatch(routes, /"\/adjustments[^"]*",\s*auth,\s*permission\("stock\.(view|adjust|delete)"\)/);
   for (const line of ['router.get("/transfers", auth, permission("stock.transfers.view")', 'router.post("/transfers", auth, permission("stock.transfers.create")', 'router.put("/transfers/:id", auth, permission("stock.transfer")', 'router.delete("/transfers/:id", auth, permission("stock.delete")',
-    'router.get("/valuation", auth, permission("stock.view")', 'router.put("/valuation/:id", auth, permission("stock.adjust")', 'router.post("/valuation/:id/revalue", auth, permission("stock.adjust")',
+    'router.get("/valuation", auth, permission("stock.valuation.view")', 'router.put("/valuation/:id", auth, permission("stock.valuation.revalue")', 'router.post("/valuation/:id/revalue", auth, permission("stock.valuation.revalue")',
     'router.post("/counts/:id/post", auth, permission("stock.count.post")', 'router.post("/batches", auth, permission("stock.batches.create")', 'router.put("/manage/:id", auth, permission("products.update"), permission("stock.manage.update")']) assert.ok(routes.includes(line), line);
 });
 
@@ -68,7 +68,7 @@ test('view-only users receive filter locations but no product or batch choices; 
 });
 
 test('catalog, migration, seed, role SQL and docs add exactly the four adjustment permissions', () => {
-  assert.equal(PERMISSION_CATALOG.length, 174); assert.equal(new Set(PERMISSION_CATALOG.map(x => x.key)).size, 174);
+  assert.equal(PERMISSION_CATALOG.length, 176); assert.equal(new Set(PERMISSION_CATALOG.map(x => x.key)).size, 176);
   const snapshot = require('../../src/modules/role/permission-catalog.stock-adjustments.v1.json');
   assert.deepEqual(snapshot.map(x => x.key), NEW);
   const sql = read('prisma/migrations/20261204170000_granular_stock_adjustment_permissions/migration.sql');

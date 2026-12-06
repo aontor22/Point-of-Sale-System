@@ -43,7 +43,7 @@ test('route, hook handlers and page controls enforce the independent grants',()=
  assert.ok(page.includes('{canUpdate && (')&&page.includes('{canDelete && ('));
  assert.ok(page.includes('hasPermission("stock.adjustments.update")')&&page.includes('hasPermission("stock.adjustments.delete")'));
  for(const k of ['createStockAdjustment(buildPayload(data))','updateStockAdjustment(selectedItem.id, buildPayload(data))','deleteStockAdjustment(row.id)']) assert.ok(hook.includes(k),k);
- assert.ok(read('frontend/src/pages/stock/logic/useStockValuation.js').includes('hasPermission("stock.adjust")'));
+ assert.ok(read('frontend/src/pages/stock/logic/useStockValuation.js').includes('hasPermission("stock.valuation.revalue")'));
 });
 
 test('the Stock Transfer page loads its lookups from its own endpoint and keeps its own page permission',()=>{
