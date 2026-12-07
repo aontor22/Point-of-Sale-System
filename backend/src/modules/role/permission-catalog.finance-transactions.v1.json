@@ -1,0 +1,62 @@
+[
+  {
+    "module": "finance",
+    "action": "expenses.view",
+    "key": "finance.expenses.view",
+    "description": "View expense records"
+  },
+  {
+    "module": "finance",
+    "action": "expenses.create",
+    "key": "finance.expenses.create",
+    "description": "Create expense records"
+  },
+  {
+    "module": "finance",
+    "action": "expenses.update",
+    "key": "finance.expenses.update",
+    "description": "Update expense records"
+  },
+  {
+    "module": "finance",
+    "action": "expenses.delete",
+    "key": "finance.expenses.delete",
+    "description": "Delete expense records"
+  },
+  {
+    "module": "finance",
+    "action": "expenses.export",
+    "key": "finance.expenses.export",
+    "description": "Export expense records"
+  },
+  {
+    "module": "finance",
+    "action": "income.view",
+    "key": "finance.income.view",
+    "description": "View income records"
+  },
+  {
+    "module": "finance",
+    "action": "income.create",
+    "key": "finance.income.create",
+    "description": "Create income records"
+  },
+  {
+    "module": "finance",
+    "action": "income.update",
+    "key": "finance.income.update",
+    "description": "Update income records"
+  },
+  {
+    "module": "finance",
+    "action": "income.delete",
+    "key": "finance.income.delete",
+    "description": "Delete income records"
+  },
+  {
+    "module": "finance",
+    "action": "income.export",
+    "key": "finance.income.export",
+    "description": "Export income records"
+  }
+]

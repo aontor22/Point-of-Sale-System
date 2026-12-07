@@ -21887,6 +21887,16 @@ for (const [resource, grants] of [["manage", "stock.manage.view"], ["batches", "
     responses: { "200": { description: "Scoped options" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
   } };
 }
+// Step 13E7A: independent expense and income permissions and minimal choices.
+for (const resource of ["expenses", "income"]) {
+  const path = `/finance/${resource}`;
+  apiDocs.paths[path].get.parameters.push({ name: "export", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Export requests require the matching explicit export permission in addition to view." });
+  apiDocs.paths[`${path}/options`] = { get: {
+    tags: ["Finance & Accounts"], summary: `Get ${resource} form choices`,
+    description: "Company-scoped category IDs, names and payment methods only; no bank-account data.",
+    responses: { "200": { description: "Scoped options" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+  } };
+}
 // Step 13E6B1: generated route-level access metadata (no runtime source scanning).
 const routeAccess = require("./route-access.generated.json");
 const { PERMISSION_CATALOG } = require("../modules/role/permission-catalog");
