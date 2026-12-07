@@ -62,6 +62,12 @@ function collectRouteAccess() {
         if (middleware === "auth" || nonAccessMiddleware.has(middleware)) continue;
         if (middleware === "requireProductPrint") {
           conditional.push({ when: "mode=barcode", allOf: ["products.print.barcode"] }, { when: "mode=qr", allOf: ["products.print.qr"] }, { when: "mode omitted", allOf: ["products.print.barcode", "products.print.qr"] });
+        } else if (middleware === "requireLedgerPartyView") {
+          assert.ok(["GET /ledgers/parties", "GET /ledgers/statement", "POST /ledgers/settlements"].includes(id));
+          conditional.push({ when: "partyType=CUSTOMER", allOf: ["ledgers.customer.view"] }, { when: "partyType=SUPPLIER", allOf: ["ledgers.supplier.view"] });
+        } else if (middleware === "requireLedgerExport") {
+          assert.equal(id, "GET /ledgers/statement");
+          conditional.push({ when: "partyType=CUSTOMER and export=1", allOf: ["ledgers.customer.export"] }, { when: "partyType=SUPPLIER and export=1", allOf: ["ledgers.supplier.export"] });
         } else if (middleware === "requireProductExport") {
           conditional.push({ when: "export=1", allOf: ["products.export"] });
         } else {

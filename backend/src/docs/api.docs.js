@@ -6087,7 +6087,7 @@ const apiDocs = {
     "/ledgers/options": {
       "get": {
         "summary": "Get party ledger options",
-        "description": "Returns company-scoped customers, suppliers, payment methods and statement transaction types.",
+        "description": "Returns company-scoped customers and suppliers only for the corresponding ledger view grants (unauthorized party arrays are empty), plus payment methods and statement transaction types.",
         "tags": ["Party Ledgers"],
         "responses": {
           "200": {"description": "Ledger options fetched successfully", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiSuccessResponse"}}}},
@@ -6119,13 +6119,14 @@ const apiDocs = {
     "/ledgers/statement": {
       "get": {
         "summary": "Get a customer or supplier statement",
-        "description": "Builds a running ledger from opening balance, invoices, bills, payments, returns, exchanges and manual settlements. Includes aging, advance and credit-limit status.",
+        "description": "Builds a running ledger from opening balance, invoices, bills, payments, returns, exchanges and manual settlements. Includes aging, advance and credit-limit status. Explicit export=1 requests additionally require the matching ledger export permission; normal paginated reads remain available to viewers.",
         "tags": ["Party Ledgers"],
         "parameters": [
           {"in": "query", "name": "partyType", "required": true, "schema": {"type": "string", "enum": ["CUSTOMER", "SUPPLIER"]}},
           {"in": "query", "name": "partyId", "required": true, "schema": {"type": "string"}},
           {"in": "query", "name": "startDate", "schema": {"type": "string", "format": "date"}},
           {"in": "query", "name": "endDate", "schema": {"type": "string", "format": "date"}},
+          {"in": "query", "name": "export", "schema": {"type": "string", "enum": ["0", "1"]}, "description": "1 for CSV or print statement retrieval; requires the corresponding export grant."},
           {"in": "query", "name": "transactionType", "schema": {"type": "string"}},
           {"in": "query", "name": "page", "schema": {"type": "integer", "minimum": 1}},
           {"in": "query", "name": "limit", "schema": {"type": "integer", "minimum": 1, "maximum": 200}}
@@ -6142,7 +6143,7 @@ const apiDocs = {
     "/ledgers/settlements": {
       "post": {
         "summary": "Create an atomic customer or supplier settlement",
-        "description": "Requires finance.create. Uses a Serializable Prisma transaction, requestId idempotency, optimistic invoice claims, FIFO or explicit due allocation, unapplied advance tracking, payment reconciliation and audit history.",
+        "description": "Requires finance.create and the corresponding party ledger view permission. Uses a Serializable Prisma transaction, requestId idempotency, optimistic invoice claims, FIFO or explicit due allocation, unapplied advance tracking, payment reconciliation and audit history.",
         "tags": ["Party Ledgers"],
         "requestBody": {
           "required": true,

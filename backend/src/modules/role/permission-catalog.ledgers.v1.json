@@ -1,0 +1,26 @@
+[
+  {
+    "module": "ledgers",
+    "action": "customer.view",
+    "key": "ledgers.customer.view",
+    "description": "View customer ledger statements"
+  },
+  {
+    "module": "ledgers",
+    "action": "customer.export",
+    "key": "ledgers.customer.export",
+    "description": "Export and print customer ledger statements"
+  },
+  {
+    "module": "ledgers",
+    "action": "supplier.view",
+    "key": "ledgers.supplier.view",
+    "description": "View supplier ledger statements"
+  },
+  {
+    "module": "ledgers",
+    "action": "supplier.export",
+    "key": "ledgers.supplier.export",
+    "description": "Export and print supplier ledger statements"
+  }
+]

@@ -1,6 +1,6 @@
 const express = require("express");
 const { auth } = require("../../middleware/auth.middleware");
-const { permission } = require("../../middleware/permission.middleware");
+const { permission, anyPermission } = require("../../middleware/permission.middleware");
 const {
   getLedgerOptions,
   getLedgerParties,
@@ -8,11 +8,13 @@ const {
   postPartySettlement,
 } = require("./ledger.controller");
 
+const { requireLedgerPartyView, requireLedgerExport } = require("./ledger-access.middleware");
+
 const router = express.Router();
 
-router.get("/options", auth, permission("finance.view"), getLedgerOptions);
-router.get("/parties", auth, permission("finance.view"), getLedgerParties);
-router.get("/statement", auth, permission("finance.view"), getPartyStatement);
-router.post("/settlements", auth, permission("finance.create"), postPartySettlement);
+router.get("/options", auth, anyPermission(["ledgers.customer.view", "ledgers.supplier.view"]), getLedgerOptions);
+router.get("/parties", auth, requireLedgerPartyView, getLedgerParties);
+router.get("/statement", auth, requireLedgerPartyView, requireLedgerExport, getPartyStatement);
+router.post("/settlements", auth, permission("finance.create"), requireLedgerPartyView, postPartySettlement);
 
 module.exports = router;
