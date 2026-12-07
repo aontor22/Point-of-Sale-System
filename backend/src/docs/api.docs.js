@@ -12593,7 +12593,7 @@ const apiDocs = {
     "/reports/{reportKey}/export": {
       "get": {
         "summary": "Export a filtered report",
-        "description": "Generates the complete filtered report as PDF, XLSX or CSV. Requires reports.export. Exports are company-scoped, capped at 10,000 rows and returned as a private no-store attachment.",
+        "description": "Generates the complete filtered report as PDF, XLSX or CSV. Requires matching report view and export grants. Exports are company-scoped, capped at 10,000 rows and returned as a private no-store attachment.",
         "tags": [
           "Reports"
         ],
@@ -12680,7 +12680,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Missing reports.export permission"
+            "description": "Missing matching report view or export permission"
           },
           "404": {
             "description": "Unsupported report type"
@@ -13144,6 +13144,8 @@ const apiDocs = {
     "/reports/options": {
       "get": {
         "summary": "Get report options",
+        "description": "Returns only lookup sets for the authorized reportKey; when omitted, returns the union of permitted report lookup sets.",
+        "parameters": [{ "name": "reportKey", "in": "query", "required": false, "schema": { "type": "string", "enum": ["sales", "purchases", "inventory", "invoices", "suppliers", "customers", "products", "expenses", "incomes", "taxes", "profit-loss", "annual"] } }],
         "tags": [
           "Reports"
         ],
@@ -21939,6 +21941,7 @@ for (const [routePath, pathItem] of Object.entries(apiDocs.paths)) {
         "403": operation.responses?.["403"] || { description: "Forbidden by authorization or access policy" },
       };
     } else operation.security = [];
+    if (routePath.startsWith("/reports/")) operation.description = [operation.description, "A tenant company is required; platform analytics uses the separate super-admin API."].filter(Boolean).join(" ");
     const gates = [access.allOf.length ? access.allOf.join(" AND ") : "", ...access.anyOf.map(group => `(${group.join(" OR ")})`)].filter(Boolean);
     const authText = access.authentication === "jwt" ? "Cookie or bearer JWT" : access.authentication === "scanner-session-token" ? "Scanner session token in request body (not JWT)" : "No JWT required";
     const conditional = access.conditional.map(group => `${group.when}: ${group.allOf.join(" AND ")}`);
@@ -21947,7 +21950,7 @@ for (const [routePath, pathItem] of Object.entries(apiDocs.paths)) {
   }
 }
 Object.assign(apiDocs["x-documentation-audit"], {
-  auditedAt: "2026-12-07",
+  auditedAt: "2026-12-08",
   routeOperations: operationCount,
   routePaths: Object.keys(apiDocs.paths).length,
   tags: apiDocs.tags.length,

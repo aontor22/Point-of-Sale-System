@@ -1,0 +1,146 @@
+[
+  {
+    "module": "reports",
+    "action": "sales.view",
+    "key": "reports.sales.view",
+    "description": "View sales report"
+  },
+  {
+    "module": "reports",
+    "action": "sales.export",
+    "key": "reports.sales.export",
+    "description": "Export sales report"
+  },
+  {
+    "module": "reports",
+    "action": "purchases.view",
+    "key": "reports.purchases.view",
+    "description": "View purchases report"
+  },
+  {
+    "module": "reports",
+    "action": "purchases.export",
+    "key": "reports.purchases.export",
+    "description": "Export purchases report"
+  },
+  {
+    "module": "reports",
+    "action": "inventory.view",
+    "key": "reports.inventory.view",
+    "description": "View inventory report"
+  },
+  {
+    "module": "reports",
+    "action": "inventory.export",
+    "key": "reports.inventory.export",
+    "description": "Export inventory report"
+  },
+  {
+    "module": "reports",
+    "action": "invoices.view",
+    "key": "reports.invoices.view",
+    "description": "View invoices report"
+  },
+  {
+    "module": "reports",
+    "action": "invoices.export",
+    "key": "reports.invoices.export",
+    "description": "Export invoices report"
+  },
+  {
+    "module": "reports",
+    "action": "suppliers.view",
+    "key": "reports.suppliers.view",
+    "description": "View suppliers report"
+  },
+  {
+    "module": "reports",
+    "action": "suppliers.export",
+    "key": "reports.suppliers.export",
+    "description": "Export suppliers report"
+  },
+  {
+    "module": "reports",
+    "action": "customers.view",
+    "key": "reports.customers.view",
+    "description": "View customers report"
+  },
+  {
+    "module": "reports",
+    "action": "customers.export",
+    "key": "reports.customers.export",
+    "description": "Export customers report"
+  },
+  {
+    "module": "reports",
+    "action": "products.view",
+    "key": "reports.products.view",
+    "description": "View products report"
+  },
+  {
+    "module": "reports",
+    "action": "products.export",
+    "key": "reports.products.export",
+    "description": "Export products report"
+  },
+  {
+    "module": "reports",
+    "action": "expenses.view",
+    "key": "reports.expenses.view",
+    "description": "View expenses report"
+  },
+  {
+    "module": "reports",
+    "action": "expenses.export",
+    "key": "reports.expenses.export",
+    "description": "Export expenses report"
+  },
+  {
+    "module": "reports",
+    "action": "incomes.view",
+    "key": "reports.incomes.view",
+    "description": "View incomes report"
+  },
+  {
+    "module": "reports",
+    "action": "incomes.export",
+    "key": "reports.incomes.export",
+    "description": "Export incomes report"
+  },
+  {
+    "module": "reports",
+    "action": "taxes.view",
+    "key": "reports.taxes.view",
+    "description": "View taxes report"
+  },
+  {
+    "module": "reports",
+    "action": "taxes.export",
+    "key": "reports.taxes.export",
+    "description": "Export taxes report"
+  },
+  {
+    "module": "reports",
+    "action": "profit-loss.view",
+    "key": "reports.profit-loss.view",
+    "description": "View profit loss report"
+  },
+  {
+    "module": "reports",
+    "action": "profit-loss.export",
+    "key": "reports.profit-loss.export",
+    "description": "Export profit loss report"
+  },
+  {
+    "module": "reports",
+    "action": "annual.view",
+    "key": "reports.annual.view",
+    "description": "View annual report"
+  },
+  {
+    "module": "reports",
+    "action": "annual.export",
+    "key": "reports.annual.export",
+    "description": "Export annual report"
+  }
+]

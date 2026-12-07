@@ -16,7 +16,7 @@ const nonAccessMiddleware = new Set([
   'backupUpload.single("backup")', "brandLogoFields", "employeePhotoUpload",
   "userAvatarUpload", "profileAvatarUpload", "registrationIpLimit", "registrationUserLimit",
   "punchIpLimit", "punchUserLimit", "selfStatusIpLimit", "selfStatusUserLimit",
-  "selfRevokeIpLimit", "selfRevokeUserLimit", "loginPreviewRateLimit", "loginRateLimit", "posRemoteScanRateLimit",
+  "requireReportTenant", "selfRevokeIpLimit", "selfRevokeUserLimit", "loginPreviewRateLimit", "loginRateLimit", "posRemoteScanRateLimit",
 ]);
 const normalize = value => value.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
 
@@ -60,7 +60,11 @@ function collectRouteAccess() {
       const auth = rest.includes("auth");
       for (const middleware of rest) {
         if (middleware === "auth" || nonAccessMiddleware.has(middleware)) continue;
-        if (middleware === "requireProductPrint") {
+        if (middleware === "requireReportExport" || middleware === "requireReportOptions") {
+          const { REPORT_KEYS } = require("../src/modules/report/report-access");
+          if (middleware === "requireReportOptions") anyOf.push(REPORT_KEYS.map(key => `reports.${key}.view`));
+          for (const key of REPORT_KEYS) conditional.push({ when: `reportKey=${key}`, allOf: [`reports.${key}.view`, ...(middleware === "requireReportExport" ? [`reports.${key}.export`] : [])] });
+        } else if (middleware === "requireProductPrint") {
           conditional.push({ when: "mode=barcode", allOf: ["products.print.barcode"] }, { when: "mode=qr", allOf: ["products.print.qr"] }, { when: "mode omitted", allOf: ["products.print.barcode", "products.print.qr"] });
         } else if (middleware === "requireLedgerPartyView") {
           assert.ok(["GET /ledgers/parties", "GET /ledgers/statement", "POST /ledgers/settlements"].includes(id));

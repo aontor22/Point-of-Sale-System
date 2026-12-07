@@ -38,18 +38,18 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/reports/stock-valuation": "stock.valuation.view",
 
   "/reports": "reports.view",
-  "/reports/sales-report": "reports.view",
-  "/reports/purchases-report": "reports.view",
-  "/reports/inventory-report": "reports.view",
-  "/reports/invoice-report": "reports.view",
-  "/reports/supplier-report": "reports.view",
-  "/reports/customer-report": "reports.view",
-  "/reports/product-report": "reports.view",
-  "/reports/expense-report": "reports.view",
-  "/reports/income-report": "reports.view",
-  "/reports/tax-report": "reports.view",
-  "/reports/profit-&-loss": "reports.view",
-  "/reports/annual-report": "reports.view",
+  "/reports/sales-report": "reports.sales.view",
+  "/reports/purchases-report": "reports.purchases.view",
+  "/reports/inventory-report": "reports.inventory.view",
+  "/reports/invoice-report": "reports.invoices.view",
+  "/reports/supplier-report": "reports.suppliers.view",
+  "/reports/customer-report": "reports.customers.view",
+  "/reports/product-report": "reports.products.view",
+  "/reports/expense-report": "reports.expenses.view",
+  "/reports/income-report": "reports.incomes.view",
+  "/reports/tax-report": "reports.taxes.view",
+  "/reports/profit-&-loss": "reports.profit-loss.view",
+  "/reports/annual-report": "reports.annual.view",
 
   "/peoples": "customers.view",
   "/peoples/customers": "customers.view",
@@ -258,6 +258,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
+  if (/^reports\.(sales|purchases|inventory|invoices|suppliers|customers|products|expenses|incomes|taxes|profit-loss|annual)\.(view|export)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("reports.*") || permissions.includes("reports.manage");
   if (/^manufacturing\.(?:(bom|order)\.(view|create|update|activate|archive|delete|release|replan|cancel|export)|complete|reverse)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("manufacturing.*") || permissions.includes("manufacturing.manage");
   }
@@ -633,6 +634,8 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (["finance.balance-sheet", "finance.trial-balance", "finance.cash-flow", "finance.account-statement"].includes(moduleName) && ["view", "export"].includes(action)) return `${moduleName}.${action}`;
   if (["finance.expenses", "finance.income", "finance.bank", "finance.transfer"].includes(moduleName)) return `${moduleName}.${action}`;
   if (action === "export" && ["/products", "/products/expired"].includes(path.toLowerCase())) return "products.export";
+  const reportView = ROUTE_PERMISSION_BY_PATH[path.toLowerCase()];
+  if (typeof reportView === "string" && /^reports\.[^.]+\.view$/.test(reportView) && ["view", "export"].includes(action)) return reportView.replace(/\.view$/, `.${action}`);
   if (action === "export") return "reports.export";
   if (action === "view" && path.toLowerCase() === "/products/expired") return "products.expired.view";
   if (action === "view" && path.toLowerCase() === "/products/low-stock") return "products.low-stock.view";
