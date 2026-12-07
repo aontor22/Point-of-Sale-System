@@ -11,4 +11,8 @@ module.exports = {
   requireIncomeExport: requireExport("finance.income.export"),
   requireBankExport: requireExport("finance.bank.export"),
   requireTransferExport: requireExport("finance.transfer.export"),
+  requireBalanceSheetExport: requireExport("finance.balance-sheet.export"),
+  requireTrialBalanceExport: requireExport("finance.trial-balance.export"),
+  requireCashFlowExport: requireExport("finance.cash-flow.export"),
+  requireAccountStatementExport: requireExport("finance.account-statement.export"),
 };

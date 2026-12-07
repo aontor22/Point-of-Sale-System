@@ -25,7 +25,7 @@ test("physical count routes separate record, submit, cancellation, review and ex
  assert.ok(!routes.includes('permission("stock.count.manage")'));
 });
 test("count catalog and migration retain existing keys and only copy equivalent legacy grants",()=>{
- assert.equal(PERMISSION_CATALOG.length,219);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,219);
+ assert.equal(PERMISSION_CATALOG.length,228);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,228);
  assert.deepEqual(snapshot.map(p=>p.key),["create","record","submit","cancel","reopen","export"].map(k=>"stock.count."+k));
  const sql=read("backend/prisma/migrations/20261206160000_granular_physical_stock_count_permissions/migration.sql");
  for(const row of snapshot){const old=row.key.endsWith(".export")?"stock.count.view":row.key.endsWith(".reopen")?"stock.count.approve":"stock.count.manage";assert.ok(sql.includes(`('${row.key}', g.keys && ARRAY['${old}','stock.*','stock.manage','*'])`));}

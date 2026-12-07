@@ -21072,7 +21072,7 @@ apiDocs.paths["/finance/accounting/sync"] = {
 apiDocs.paths["/finance/financial-statements"] = {
   get: {
     summary: "Get journal-backed trial balance, profit and loss, balance sheet and cash flow",
-    description: "Read-only report generation. Use POST /finance/accounting/sync when missing operational transactions must first be posted to the ledger.",
+    description: "Read-only report generation. Returns only sections authorized by the corresponding finance.balance-sheet.view, finance.trial-balance.view, finance.cash-flow.view or finance.profit-loss.view grant; omitted sections are not returned. This is not a file export endpoint. Use POST /finance/accounting/sync when missing operational transactions must first be posted to the ledger.",
     tags: ["Finance & Accounts"],
     parameters: [
       { in: "query", name: "startDate", schema: { type: "string", format: "date" } },
@@ -21101,6 +21101,10 @@ apiDocs.paths["/finance/account-statement"].get.parameters = [
   { in: "query", name: "accountId", schema: { type: "string", format: "uuid" } },
 ];
 apiDocs.paths["/finance/account-statement"].get.description = "Read-only, company-scoped posted journal statement with search and pagination.";
+for (const path of ["/finance/balance-sheet", "/finance/trial-balance", "/finance/cash-flow", "/finance/account-statement", "/finance/general-ledger"]) {
+  const operation = apiDocs.paths[path].get;
+  operation.parameters = [...(operation.parameters || []), { in: "query", name: "export", schema: { type: "string", enum: ["0", "1"] }, description: "Export requires the matching explicit export permission in addition to view." }];
+}
 
 apiDocs.paths["/finance/tax-codes"] = {
   get: { summary: "List company VAT and tax codes", tags: ["Finance & Accounts"], responses: accountingResponses },

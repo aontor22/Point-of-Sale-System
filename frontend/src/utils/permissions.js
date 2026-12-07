@@ -63,10 +63,10 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/finance/income": "finance.income.view",
   "/finance/bank-accounts": "finance.bank.view",
   "/finance/money-transfer": "finance.transfer.view",
-  "/finance/balance-sheet": "finance.view",
-  "/finance/trial-balance": "finance.view",
-  "/finance/cash-flow": "finance.view",
-  "/finance/account-statement": "finance.view",
+  "/finance/balance-sheet": "finance.balance-sheet.view",
+  "/finance/trial-balance": "finance.trial-balance.view",
+  "/finance/cash-flow": "finance.cash-flow.view",
+  "/finance/account-statement": "finance.account-statement.view",
   "/finance/party-ledger": ["ledgers.customer.view", "ledgers.supplier.view"],
 
   "/hrm": "hrm.view",
@@ -267,8 +267,9 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (/^ledgers\.(customer|supplier)\.(view|export)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("ledgers.*") || permissions.includes("ledgers.manage");
   }
-  if (/^finance\.(expenses|income|bank|transfer)\.export$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*");
-  if (/^finance\.(expenses|income|bank|transfer)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("finance.*") || permissions.includes("finance.manage");
+  if (/^finance\.(expenses|income|bank|transfer|balance-sheet|trial-balance|cash-flow|account-statement)\.export$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*");
+  if (/^finance\.(expenses|income|bank|transfer|balance-sheet|trial-balance|cash-flow|account-statement)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("finance.*") || permissions.includes("finance.manage");
+  if (permissionKey === "finance.profit-loss.view") return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("finance.*") || permissions.includes("finance.manage");
   // Sales/POS use the same explicit broad grants as the existing backend.
   if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey) || permissionKey === "pos.scanner.manage") {
     const moduleName = permissionKey.split(".")[0];
@@ -520,6 +521,10 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/finance/income")) return "finance.income";
   if (value.startsWith("/finance/bank-accounts")) return "finance.bank";
   if (value.startsWith("/finance/money-transfer")) return "finance.transfer";
+  if (value.startsWith("/finance/balance-sheet")) return "finance.balance-sheet";
+  if (value.startsWith("/finance/trial-balance")) return "finance.trial-balance";
+  if (value.startsWith("/finance/cash-flow")) return "finance.cash-flow";
+  if (value.startsWith("/finance/account-statement")) return "finance.account-statement";
   if (value.startsWith("/finance")) return "finance";
 
   if (value === "/hrm/departments" || value.startsWith("/hrm/departments/")) return "hrm.departments";
@@ -625,6 +630,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (path.toLowerCase() === "/stock/batches") {
     if (["view", "create", "update", "delete"].includes(action)) return `stock.batches.${action}`;
   }
+  if (["finance.balance-sheet", "finance.trial-balance", "finance.cash-flow", "finance.account-statement"].includes(moduleName) && ["view", "export"].includes(action)) return `${moduleName}.${action}`;
   if (["finance.expenses", "finance.income", "finance.bank", "finance.transfer"].includes(moduleName)) return `${moduleName}.${action}`;
   if (action === "export" && ["/products", "/products/expired"].includes(path.toLowerCase())) return "products.export";
   if (action === "export") return "reports.export";

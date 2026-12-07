@@ -1,4 +1,5 @@
 const accounting = require("./accounting.service");
+const { hasPermission } = require("../../middleware/permission.middleware");
 const compliance = require("./compliance.service");
 const send = (res, data, message = "Success", status = 200) => res.status(status).json({ success: true, message, data });
 const syncBatchSize = value => {
@@ -29,7 +30,14 @@ const syncAccounting = async (req, res, next) => {
     }), "Accounting sources synchronized");
   } catch (e) { next(e); }
 };
-const getStatements = async (req, res, next) => { try { send(res, await accounting.getFinancialStatements({ ...req.query, companyId: req.user.companyId, userId: req.user.id, autoSync: false }), "Financial statements fetched"); } catch (e) { next(e); } };
+const getStatements = async (req, res, next) => {
+  try {
+    const statements = await accounting.getFinancialStatements({ ...req.query, companyId: req.user.companyId, userId: req.user.id, autoSync: false });
+    const scopes = { balanceSheet: "finance.balance-sheet.view", trialBalance: "finance.trial-balance.view", cashFlow: "finance.cash-flow.view", profitLoss: "finance.profit-loss.view" };
+    const visible = Object.fromEntries(Object.entries(scopes).filter(([, key]) => hasPermission(req.user, key)).map(([name]) => [name, statements[name]]));
+    send(res, visible, "Financial statements fetched");
+  } catch (e) { next(e); }
+};
 const getGeneralLedger = async (req, res, next) => { try { send(res, await accounting.getGeneralLedger({ ...req.query, companyId: req.user.companyId }), "General ledger fetched"); } catch (e) { next(e); } };
 
 module.exports = { getAccounts, createAccount, updateAccount, getFiscalPeriods, createFiscalPeriod, closeFiscalPeriod, reopenFiscalPeriod, lockFiscalPeriod, syncAccounting, getStatements, getGeneralLedger };

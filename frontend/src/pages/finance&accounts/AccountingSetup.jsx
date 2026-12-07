@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { hasPermission } from "@/utils/permissions";
 import { useCurrency } from "@/context/CurrencyContext";
 import {
   changeFiscalPeriod,
@@ -44,6 +45,10 @@ const stickyTableHeaderClassName = "sticky top-0 z-10 bg-slate-200 dark:bg-slate
 
 export default function AccountingSetup() {
   const { formatMoney } = useCurrency();
+  const canLedger = hasPermission("finance.account-statement.view");
+  const statementScopes = { profitLoss: "finance.profit-loss.view", balanceSheet: "finance.balance-sheet.view", cashFlow: "finance.cash-flow.view", trialBalance: "finance.trial-balance.view" };
+  const canStatement = name => hasPermission(statementScopes[name]);
+  const canStatements = Object.keys(statementScopes).some(canStatement);
   const [tab, setTab] = useState("accounts");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -81,6 +86,8 @@ export default function AccountingSetup() {
   };
 
   const loadStatements = async () => {
+    if (!Object.keys(statementScopes).some(canStatement)) return;
+    setStatements(null);
     try {
       setSaving(true);
       const data = await getFinancialStatements(filters);
@@ -91,6 +98,8 @@ export default function AccountingSetup() {
   };
 
   const loadLedger = async () => {
+    if (!hasPermission("finance.account-statement.view")) return;
+    setLedger({ items: [], summary: {} });
     try {
       setSaving(true);
       setLedger(await getGeneralLedger({ ...filters, accountId: accountId === "all" ? undefined : accountId, limit: 500 }));
@@ -119,7 +128,7 @@ export default function AccountingSetup() {
     <FinancePageShell contentClassName="space-y-5">
         <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div className="space-y-1"><ProductsHeader title="Accounting Control" breadcrumbs={[{ label: "Dashboard" }, { label: "Accounting Control", active: true }]} /><p className="text-sm text-slate-500 dark:text-slate-400">Chart of accounts, VAT controls, bank reconciliation, fixed assets, payroll accounting, budgets and journal-backed statements.</p></div>
-          <div className="flex gap-2"><Button variant="outline" onClick={loadBase}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button><Button disabled={saving} onClick={() => execute(() => syncAccounting(250), "Operational transactions synchronized")}><RotateCcw className="mr-2 h-4 w-4" />Sync Posting</Button></div>
+          <div className="flex gap-2"><Button variant="outline" onClick={loadBase}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button><Button disabled={saving || !hasPermission("finance.update")} onClick={() => { if (hasPermission("finance.update")) execute(() => syncAccounting(250), "Operational transactions synchronized"); }}><RotateCcw className="mr-2 h-4 w-4" />Sync Posting</Button></div>
         </header>
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -127,7 +136,7 @@ export default function AccountingSetup() {
         </div>
 
         <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-2">
-          {[ ["accounts", "Chart of Accounts", BookOpenCheck], ["periods", "Fiscal Periods", CalendarRange], ["tax", "VAT & Tax", ReceiptText], ["bank-recon", "Bank Reconciliation", Landmark], ["planning", "Assets, Payroll & Budget", BriefcaseBusiness], ["ledger", "General Ledger", Scale], ["statements", "Statements", FileBarChart] ].map(([key, label, Icon]) => <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}>{React.createElement(Icon, { className: "mr-2 h-4 w-4" })}{label}</Button>)}
+          {[ ["accounts", "Chart of Accounts", BookOpenCheck], ["periods", "Fiscal Periods", CalendarRange], ["tax", "VAT & Tax", ReceiptText], ["bank-recon", "Bank Reconciliation", Landmark], ["planning", "Assets, Payroll & Budget", BriefcaseBusiness], ["ledger", "General Ledger", Scale], ["statements", "Statements", FileBarChart] ].filter(([key]) => key === "ledger" ? canLedger : key === "statements" ? canStatements : true).map(([key, label, Icon]) => <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}>{React.createElement(Icon, { className: "mr-2 h-4 w-4" })}{label}</Button>)}
         </div>
 
         {tab === "accounts" && <div className="grid items-start gap-5 xl:grid-cols-[380px_1fr]">
@@ -154,19 +163,19 @@ export default function AccountingSetup() {
 
         {tab === "planning" && <PlanningControls accounts={accounts} formatMoney={formatMoney} />}
 
-        {(tab === "ledger" || tab === "statements") && <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm"><div className="flex flex-wrap items-end gap-3"><div><Label>Start Date</Label><Input type="date" value={filters.startDate} onChange={(e) => setFilters({ ...filters, startDate: e.target.value })} /></div><div><Label>End Date</Label><Input type="date" value={filters.endDate} onChange={(e) => setFilters({ ...filters, endDate: e.target.value })} /></div>{tab === "ledger" && <div className="min-w-64"><Label>Account</Label><Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All accounts</SelectItem>{accounts.map((item) => <SelectItem key={item.id} value={item.id}>{item.code} — {item.name}</SelectItem>)}</SelectContent></Select></div>}<Button disabled={saving} onClick={tab === "ledger" ? loadLedger : loadStatements}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Generate</Button></div></section>}
+        {((tab === "ledger" && canLedger) || (tab === "statements" && canStatements)) && <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm"><div className="flex flex-wrap items-end gap-3"><div><Label>Start Date</Label><Input type="date" value={filters.startDate} onChange={(e) => setFilters({ ...filters, startDate: e.target.value })} /></div><div><Label>End Date</Label><Input type="date" value={filters.endDate} onChange={(e) => setFilters({ ...filters, endDate: e.target.value })} /></div>{tab === "ledger" && canLedger && <div className="min-w-64"><Label>Account</Label><Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All accounts</SelectItem>{accounts.map((item) => <SelectItem key={item.id} value={item.id}>{item.code} — {item.name}</SelectItem>)}</SelectContent></Select></div>}<Button disabled={saving} onClick={tab === "ledger" ? loadLedger : loadStatements}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Generate</Button></div></section>}
 
-        {tab === "ledger" && <section className={scrollableTableClassName}><Table className="min-w-[900px]"><TableHeader className={stickyTableHeaderClassName}><TableRow><TableHead>Date</TableHead><TableHead>Entry</TableHead><TableHead>Account</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Debit</TableHead><TableHead className="text-right">Credit</TableHead><TableHead className="text-right">Balance</TableHead></TableRow></TableHeader><TableBody>{(ledger.items || []).map((item) => <TableRow key={item.id}><TableCell>{String(item.date).slice(0, 10)}</TableCell><TableCell>{item.entryNo}</TableCell><TableCell>{item.accountCode} — {item.accountName}</TableCell><TableCell>{item.description}</TableCell><TableCell className="text-right">{formatMoney(item.debit)}</TableCell><TableCell className="text-right">{formatMoney(item.credit)}</TableCell><TableCell className="text-right font-semibold">{formatMoney(item.balance)}</TableCell></TableRow>)}</TableBody></Table></section>}
+        {tab === "ledger" && canLedger && <section className={scrollableTableClassName}><Table className="min-w-[900px]"><TableHeader className={stickyTableHeaderClassName}><TableRow><TableHead>Date</TableHead><TableHead>Entry</TableHead><TableHead>Account</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Debit</TableHead><TableHead className="text-right">Credit</TableHead><TableHead className="text-right">Balance</TableHead></TableRow></TableHeader><TableBody>{(ledger.items || []).map((item) => <TableRow key={item.id}><TableCell>{String(item.date).slice(0, 10)}</TableCell><TableCell>{item.entryNo}</TableCell><TableCell>{item.accountCode} — {item.accountName}</TableCell><TableCell>{item.description}</TableCell><TableCell className="text-right">{formatMoney(item.debit)}</TableCell><TableCell className="text-right">{formatMoney(item.credit)}</TableCell><TableCell className="text-right font-semibold">{formatMoney(item.balance)}</TableCell></TableRow>)}</TableBody></Table></section>}
 
-        {tab === "statements" && !statements && (
+        {tab === "statements" && canStatements && !statements && (
           <section className="flex min-h-44 items-center justify-center rounded-2xl border border-dashed bg-white p-6 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div><FileBarChart className="mx-auto h-8 w-8 text-slate-400" /><p className="mt-3 font-medium">Generate financial statements</p><p className="mt-1 text-sm text-slate-500">Select a date range above, then generate the latest journal-backed reports.</p></div>
           </section>
         )}
 
-        {tab === "statements" && statements && (
+        {tab === "statements" && canStatements && statements && (
           <div className="grid gap-5 xl:grid-cols-2">
-            <section className="rounded-2xl border bg-white p-5 shadow-sm">
+            {canStatement("profitLoss") && statements.profitLoss && <section className="rounded-2xl border bg-white p-5 shadow-sm">
               <h2 className="mb-4 font-semibold">Profit & Loss</h2>
               <div className="mb-4 space-y-2">
                 <div className="flex justify-between"><span>Revenue</span><b>{formatMoney(statements.profitLoss.summary.totalRevenue)}</b></div>
@@ -174,8 +183,8 @@ export default function AccountingSetup() {
                 <div className="flex justify-between border-t pt-2 text-lg"><span>Net Profit</span><b>{formatMoney(statements.profitLoss.summary.netProfit)}</b></div>
               </div>
               <div className="max-h-80 overflow-auto rounded-lg border [&_[data-slot=table-container]]:overflow-visible"><Table><TableHeader className={stickyTableHeaderClassName}><TableRow><TableHead>Account</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader><TableBody>{statements.profitLoss.items.map((item) => <TableRow key={`${item.section}-${item.id}`}><TableCell>{item.accountCode} — {item.accountName}</TableCell><TableCell className="text-right">{formatMoney(item.amount)}</TableCell></TableRow>)}</TableBody></Table></div>
-            </section>
-            <section className="rounded-2xl border bg-white p-5 shadow-sm">
+            </section>}
+            {canStatement("balanceSheet") && statements.balanceSheet && <section className="rounded-2xl border bg-white p-5 shadow-sm">
               <h2 className="mb-4 font-semibold">Balance Sheet</h2>
               <div className="mb-4 space-y-2">
                 <div className="flex justify-between"><span>Assets</span><b>{formatMoney(statements.balanceSheet.summary.assets)}</b></div>
@@ -184,27 +193,27 @@ export default function AccountingSetup() {
                 <div className="flex justify-between border-t pt-2"><span>Difference</span><b>{formatMoney(statements.balanceSheet.summary.difference)}</b></div>
               </div>
               <div className="max-h-80 overflow-auto rounded-lg border [&_[data-slot=table-container]]:overflow-visible"><Table><TableHeader className={stickyTableHeaderClassName}><TableRow><TableHead>Section</TableHead><TableHead>Account</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader><TableBody>{statements.balanceSheet.items.map((item) => <TableRow key={`${item.section}-${item.id}`}><TableCell>{item.section}</TableCell><TableCell>{item.account || item.accountName}</TableCell><TableCell className="text-right">{formatMoney(item.amount)}</TableCell></TableRow>)}</TableBody></Table></div>
-            </section>
-            <section className="rounded-2xl border bg-white p-5 shadow-sm">
+            </section>}
+            {canStatement("cashFlow") && statements.cashFlow && <section className="rounded-2xl border bg-white p-5 shadow-sm">
               <h2 className="mb-4 font-semibold">Cash Flow</h2>
               <div className="space-y-2">
                 <div className="flex justify-between"><span>Cash and bank inflow</span><b>{formatMoney(statements.cashFlow.summary.inflow)}</b></div>
                 <div className="flex justify-between"><span>Cash and bank outflow</span><b>{formatMoney(statements.cashFlow.summary.outflow)}</b></div>
                 <div className="flex justify-between border-t pt-2 text-lg"><span>Net Cash Flow</span><b>{formatMoney(statements.cashFlow.summary.netCashFlow)}</b></div>
               </div>
-            </section>
-            <section className="rounded-2xl border bg-white p-5 shadow-sm">
+            </section>}
+            {((canStatement("trialBalance") && statements.trialBalance) || (canStatement("balanceSheet") && statements.balanceSheet)) && <section className="rounded-2xl border bg-white p-5 shadow-sm">
               <h2 className="mb-4 font-semibold">Control Check</h2>
               <div className="space-y-2">
-                <div className="flex justify-between"><span>Trial balance difference</span><b>{formatMoney(statements.trialBalance.summary.difference)}</b></div>
-                <div className="flex justify-between"><span>Trial balance</span><b>{statements.trialBalance.summary.balanced ? "Balanced" : "Out of balance"}</b></div>
-                <div className="flex justify-between"><span>Balance sheet</span><b>{statements.balanceSheet.summary.balanced ? "Balanced" : "Out of balance"}</b></div>
+                {canStatement("trialBalance") && statements.trialBalance && <div className="flex justify-between"><span>Trial balance difference</span><b>{formatMoney(statements.trialBalance.summary.difference)}</b></div>}
+                {canStatement("trialBalance") && statements.trialBalance && <div className="flex justify-between"><span>Trial balance</span><b>{statements.trialBalance.summary.balanced ? "Balanced" : "Out of balance"}</b></div>}
+                {canStatement("balanceSheet") && statements.balanceSheet && <div className="flex justify-between"><span>Balance sheet</span><b>{statements.balanceSheet.summary.balanced ? "Balanced" : "Out of balance"}</b></div>}
               </div>
-            </section>
-            <section className="rounded-2xl border bg-white p-5 shadow-sm xl:col-span-2">
+            </section>}
+            {canStatement("trialBalance") && statements.trialBalance && <section className="rounded-2xl border bg-white p-5 shadow-sm xl:col-span-2">
               <h2 className="mb-4 font-semibold">Trial Balance</h2>
               <div className="max-h-80 overflow-auto rounded-lg border [&_[data-slot=table-container]]:overflow-visible"><Table><TableHeader className={stickyTableHeaderClassName}><TableRow><TableHead>Code</TableHead><TableHead>Account</TableHead><TableHead className="text-right">Debit</TableHead><TableHead className="text-right">Credit</TableHead></TableRow></TableHeader><TableBody>{statements.trialBalance.items.map((item) => <TableRow key={item.id}><TableCell>{item.accountCode}</TableCell><TableCell>{item.accountName}</TableCell><TableCell className="text-right">{formatMoney(item.debit)}</TableCell><TableCell className="text-right">{formatMoney(item.credit)}</TableCell></TableRow>)}</TableBody></Table></div>
-            </section>
+            </section>}
           </div>
         )}
     </FinancePageShell>
