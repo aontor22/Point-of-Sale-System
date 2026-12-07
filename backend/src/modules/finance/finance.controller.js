@@ -733,6 +733,20 @@ const deleteBankAccount = async (req, res, next) => {
   }
 };
 
+// Transfer form choices only: no account number, balance or unrelated finance options.
+const getBankChoiceOptions = async (req, res, next) => {
+  try {
+    const bankAccounts = await prisma.bankAccount.findMany({
+      where: { companyId: req.user.companyId },
+      select: { id: true, accountName: true, bankName: true },
+      orderBy: { accountName: "asc" },
+    });
+    return res.status(200).json({ success: true, data: { bankAccounts } });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getMoneyTransfers = async (req, res, next) => {
   try {
     await ensureFinanceTables();
@@ -767,16 +781,16 @@ const getMoneyTransfers = async (req, res, next) => {
       prisma.$queryRawUnsafe(
         `SELECT COUNT(*)::int AS total, COALESCE(SUM(mt."amount"), 0)::numeric AS "totalAmount"
          FROM "MoneyTransfer" mt
-         LEFT JOIN "BankAccount" fa ON fa."id"=mt."fromAccountId"
-         LEFT JOIN "BankAccount" ta ON ta."id"=mt."toAccountId"
+         LEFT JOIN "BankAccount" fa ON fa."id"=mt."fromAccountId" AND fa."companyId"=mt."companyId"
+         LEFT JOIN "BankAccount" ta ON ta."id"=mt."toAccountId" AND ta."companyId"=mt."companyId"
          WHERE ${whereSql}`,
         ...values
       ),
       prisma.$queryRawUnsafe(
         `SELECT mt.*, COALESCE(fa."accountName", mt."fromAccount") AS "fromAccountName", COALESCE(ta."accountName", mt."toAccount") AS "toAccountName"
          FROM "MoneyTransfer" mt
-         LEFT JOIN "BankAccount" fa ON fa."id"=mt."fromAccountId"
-         LEFT JOIN "BankAccount" ta ON ta."id"=mt."toAccountId"
+         LEFT JOIN "BankAccount" fa ON fa."id"=mt."fromAccountId" AND fa."companyId"=mt."companyId"
+         LEFT JOIN "BankAccount" ta ON ta."id"=mt."toAccountId" AND ta."companyId"=mt."companyId"
          WHERE ${whereSql} ORDER BY mt."transferDate" DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
         ...values,
         safeLimit,
@@ -973,6 +987,7 @@ const getAccountStatement = async (req, res, next) => {
 
 module.exports = {
   getFinanceOptions,
+  getBankChoiceOptions,
   getExpenseOptions,
   getIncomeOptions,
   getExpenses,

@@ -20,7 +20,7 @@ import {
   syncTaxAccounting,
   updateTaxCode,
 } from "@/services/accountingService";
-import { getBankAccounts } from "@/services/financeService";
+import { getReconciliationBankOptions } from "@/services/financeService";
 import { getBankTransactions } from "@/services/financeOperationsService";
 
 const today = () => {
@@ -95,7 +95,7 @@ export function BankReconciliationControls({ formatMoney }) {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const [banks, txs, recons] = await Promise.all([getBankAccounts({ limit: 200 }), getBankTransactions({ limit: 500 }), getBankReconciliations({ limit: 100 })]);
+      const [banks, txs, recons] = await Promise.all([getReconciliationBankOptions(), getBankTransactions({ limit: 500 }), getBankReconciliations({ limit: 100 })]);
       setBankAccounts(banks.bankAccounts || []); setTransactions(txs.bankTransactions || []); setReconciliations(recons.reconciliations || []);
     } catch (error) { appToast.error(error?.response?.data?.message || "Failed to load bank reconciliation"); }
     finally { setLoading(false); }

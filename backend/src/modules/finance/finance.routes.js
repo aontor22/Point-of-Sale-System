@@ -3,6 +3,7 @@ const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
 const {
   getFinanceOptions,
+  getBankChoiceOptions,
   getExpenseOptions,
   getIncomeOptions,
   getExpenses,
@@ -79,7 +80,7 @@ const {
 
 const { getFixedAssets, createFixedAsset, depreciateAsset, disposeAsset, getBudgets, createBudget, updateBudget, approveBudget, getBudgetVariance, getPayrollAccounting, accruePayroll, payPayroll } = require("./planning.controller");
 
-const { requireExpenseExport, requireIncomeExport } = require("./finance-transaction-access.middleware");
+const { requireExpenseExport, requireIncomeExport, requireBankExport, requireTransferExport } = require("./finance-transaction-access.middleware");
 const router = express.Router();
 
 router.get("/fixed-assets", auth, permission("finance.view"), getFixedAssets);
@@ -102,6 +103,7 @@ router.get("/tax-summary", auth, permission("finance.view"), getTaxSummary);
 router.post("/tax-adjustments", auth, permission("finance.create"), createTaxAdjustment);
 router.post("/tax-accounting/sync", auth, permission("finance.update"), syncTaxAccounting);
 
+router.get("/bank-reconciliations/options", auth, permission("finance.view"), getBankChoiceOptions);
 router.get("/bank-reconciliations", auth, permission("finance.view"), getBankReconciliations);
 router.post("/bank-reconciliations", auth, permission("finance.bank.manage"), createBankReconciliation);
 router.post("/bank-reconciliations/:id/auto-match", auth, permission("finance.bank.manage"), autoMatchBankReconciliation);
@@ -158,43 +160,44 @@ router.post("/income", auth, permission("finance.income.create"), createIncome);
 router.put("/income/:id", auth, permission("finance.income.update"), updateIncome);
 router.delete("/income/:id", auth, permission("finance.income.delete"), deleteIncome);
 
-router.get("/bank-accounts", auth, permission("finance.view"), getBankAccounts);
+router.get("/bank-accounts", auth, permission("finance.bank.view"), requireBankExport, getBankAccounts);
 router.post(
   "/bank-accounts",
   auth,
-  permission("finance.bank.manage"),
+  permission("finance.bank.create"),
   createBankAccount
 );
 router.put(
   "/bank-accounts/:id",
   auth,
-  permission("finance.bank.manage"),
+  permission("finance.bank.update"),
   updateBankAccount
 );
 router.delete(
   "/bank-accounts/:id",
   auth,
-  permission("finance.bank.manage"),
+  permission("finance.bank.delete"),
   deleteBankAccount
 );
 
-router.get("/money-transfer", auth, permission("finance.view"), getMoneyTransfers);
+router.get("/money-transfer/options", auth, permission("finance.transfer.view"), getBankChoiceOptions);
+router.get("/money-transfer", auth, permission("finance.transfer.view"), requireTransferExport, getMoneyTransfers);
 router.post(
   "/money-transfer",
   auth,
-  permission("finance.transfer.manage"),
+  permission("finance.transfer.create"),
   createMoneyTransfer
 );
 router.put(
   "/money-transfer/:id",
   auth,
-  permission("finance.transfer.manage"),
+  permission("finance.transfer.update"),
   updateMoneyTransfer
 );
 router.delete(
   "/money-transfer/:id",
   auth,
-  permission("finance.transfer.manage"),
+  permission("finance.transfer.delete"),
   deleteMoneyTransfer
 );
 

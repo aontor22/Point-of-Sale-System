@@ -115,7 +115,7 @@ const csvCell = (value) => {
 export default function FinanceTablePage({ config }) {
   const { formatMoney } = useCurrency();
   const readOnly = config.readOnly === true;
-  // Only expense/income opt in; all other shared table configurations keep their existing behavior.
+  // Only configurations with an explicit permissionScope opt in to granular guards.
   const allowed = action => !config.permissionScope || (hasPermission(`${config.permissionScope}.view`) && hasPermission(`${config.permissionScope}.${action}`));
   const canCreate = allowed("create");
   const canUpdate = allowed("update");

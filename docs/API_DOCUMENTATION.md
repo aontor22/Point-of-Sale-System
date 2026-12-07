@@ -6,10 +6,10 @@ Generated from the checked project source and the runtime OpenAPI definition.
 
 - OpenAPI version: 3.0.3
 - Backend API version: 1.0.0
-- Documented route paths: 311
-- Documented HTTP operations: 437
+- Documented route paths: 313
+- Documented HTTP operations: 439
 - Tags/modules: 37
-- Catalog permissions: 209
+- Catalog permissions: 219
 - Last synchronization: 2026-12-07
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -208,10 +208,11 @@ Finance and accounts APIs
 | GET | `/finance/accounts` | Cookie / Bearer JWT | `finance.view` | List the company chart of accounts |
 | POST | `/finance/accounts` | Cookie / Bearer JWT | `finance.create` | Create a chart account |
 | GET | `/finance/balance-sheet` | Cookie / Bearer JWT | `finance.view` | Get Balance Sheet |
-| DELETE | `/finance/bank-accounts/{id}` | Cookie / Bearer JWT | `finance.bank.manage` | Delete bank account |
-| PUT | `/finance/bank-accounts/{id}` | Cookie / Bearer JWT | `finance.bank.manage` | Update bank account |
-| GET | `/finance/bank-accounts` | Cookie / Bearer JWT | `finance.view` | Get bank accounts |
-| POST | `/finance/bank-accounts` | Cookie / Bearer JWT | `finance.bank.manage` | Create bank account |
+| DELETE | `/finance/bank-accounts/{id}` | Cookie / Bearer JWT | `finance.bank.delete` | Delete bank account |
+| PUT | `/finance/bank-accounts/{id}` | Cookie / Bearer JWT | `finance.bank.update` | Update bank account |
+| GET | `/finance/bank-accounts` | Cookie / Bearer JWT | `finance.bank.view`; export=1: `finance.bank.export` | Get bank accounts |
+| POST | `/finance/bank-accounts` | Cookie / Bearer JWT | `finance.bank.create` | Create bank account |
+| GET | `/finance/bank-reconciliations/options` | Cookie / Bearer JWT | `finance.view` | Get reconciliation account choices |
 | POST | `/finance/bank-reconciliations/{id}/auto-match` | Cookie / Bearer JWT | `finance.bank.manage` | Auto-match statement lines to book transactions by amount and date |
 | POST | `/finance/bank-reconciliations/{id}/complete` | Cookie / Bearer JWT | `finance.bank.manage` | Complete a balanced bank reconciliation and freeze its snapshot |
 | POST | `/finance/bank-reconciliations/{id}/lines/{lineId}/match` | Cookie / Bearer JWT | `finance.bank.manage` | Match, unmatch or review a bank statement line |
@@ -260,10 +261,11 @@ Finance and accounts APIs
 | POST | `/finance/journal-entries/{id}/void` | Cookie / Bearer JWT | `finance.update` | Void a posted journal through an automatic reversing entry |
 | GET | `/finance/journal-entries` | Cookie / Bearer JWT | `finance.view` | List double-entry journals |
 | POST | `/finance/journal-entries` | Cookie / Bearer JWT | `finance.create` | Create an idempotent balanced journal draft |
-| DELETE | `/finance/money-transfer/{id}` | Cookie / Bearer JWT | `finance.transfer.manage` | Delete money transfer |
-| PUT | `/finance/money-transfer/{id}` | Cookie / Bearer JWT | `finance.transfer.manage` | Update money transfer |
-| GET | `/finance/money-transfer` | Cookie / Bearer JWT | `finance.view` | Get money transfers |
-| POST | `/finance/money-transfer` | Cookie / Bearer JWT | `finance.transfer.manage` | Create money transfer |
+| GET | `/finance/money-transfer/options` | Cookie / Bearer JWT | `finance.transfer.view` | Get money transfer account choices |
+| DELETE | `/finance/money-transfer/{id}` | Cookie / Bearer JWT | `finance.transfer.delete` | Delete money transfer |
+| PUT | `/finance/money-transfer/{id}` | Cookie / Bearer JWT | `finance.transfer.update` | Update money transfer |
+| GET | `/finance/money-transfer` | Cookie / Bearer JWT | `finance.transfer.view`; export=1: `finance.transfer.export` | Get money transfers |
+| POST | `/finance/money-transfer` | Cookie / Bearer JWT | `finance.transfer.create` | Create money transfer |
 | GET | `/finance/operations/options` | Cookie / Bearer JWT | `finance.view` | Get finance operation options |
 | GET | `/finance/options` | Cookie / Bearer JWT | `finance.view` | Get finance form options |
 | POST | `/finance/payroll-accounting/{id}/accrue` | Cookie / Bearer JWT | `finance.update` | Accrue gross payroll, deductions and net payable |

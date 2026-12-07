@@ -82,6 +82,10 @@ function collectRouteAccess() {
           const resource = middleware === "requireExpenseExport" ? "expenses" : "income";
           assert.equal(id, `GET /finance/${resource}`);
           conditional.push({ when: "export=1", allOf: [`finance.${resource}.export`] });
+        } else if (middleware === "requireBankExport" || middleware === "requireTransferExport") {
+          const bank = middleware === "requireBankExport";
+          assert.equal(id, `GET /finance/${bank ? "bank-accounts" : "money-transfer"}`);
+          conditional.push({ when: "export=1", allOf: [`finance.${bank ? "bank" : "transfer"}.export`] });
         } else if (middleware === "requireProductExport") {
           conditional.push({ when: "export=1", allOf: ["products.export"] });
         } else {
