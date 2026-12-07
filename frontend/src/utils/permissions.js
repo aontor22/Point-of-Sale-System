@@ -67,6 +67,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/finance/trial-balance": "finance.view",
   "/finance/cash-flow": "finance.view",
   "/finance/account-statement": "finance.view",
+  "/finance/party-ledger": ["ledgers.customer.view", "ledgers.supplier.view"],
 
   "/hrm": "hrm.view",
   "/hrm/employees": "hrm.employees.view",
@@ -259,6 +260,9 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   const permissions = normalizePermissions(user);
   if (/^manufacturing\.(?:(bom|order)\.(view|create|update|activate|archive|delete|release|replan|cancel|export)|complete|reverse)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("manufacturing.*") || permissions.includes("manufacturing.manage");
+  }
+  if (/^ledgers\.(customer|supplier)\.(view|export)$/.test(permissionKey)) {
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("ledgers.*") || permissions.includes("ledgers.manage");
   }
   // Sales/POS use the same explicit broad grants as the existing backend.
   if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey) || permissionKey === "pos.scanner.manage") {

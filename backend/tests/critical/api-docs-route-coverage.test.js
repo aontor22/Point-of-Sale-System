@@ -184,6 +184,10 @@ test("route access preserves AND, OR, conditional permissions and scanner sessio
   assert.deepEqual(access("/pos/scan-sessions", "post").allOf, ["pos.view", "pos.scanner.manage"]);
   assert.deepEqual(access("/customers/options").allOf, ["customers.view"]);
   assert.deepEqual(access("/suppliers/{id}", "delete").allOf, ["suppliers.delete"]);
+  assert.deepEqual(access("/ledgers/options").anyOf, [["ledgers.customer.view", "ledgers.supplier.view"]]);
+  assert.deepEqual(access("/ledgers/settlements", "post").allOf, ["finance.create"]);
+  assert.deepEqual(access("/ledgers/parties").conditional, [{ when: "partyType=CUSTOMER", allOf: ["ledgers.customer.view"] }, { when: "partyType=SUPPLIER", allOf: ["ledgers.supplier.view"] }]);
+  assert.deepEqual(access("/ledgers/statement").conditional.slice(2), [{ when: "partyType=CUSTOMER and export=1", allOf: ["ledgers.customer.export"] }, { when: "partyType=SUPPLIER and export=1", allOf: ["ledgers.supplier.export"] }]);
 });
 
 test("Markdown API index is synchronized with Swagger and uses the correct production server", () => {

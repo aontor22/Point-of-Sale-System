@@ -271,7 +271,8 @@ test("ledger API, frontend statement and backups expose the complete workflow", 
   const sidebar = read(path.join(frontendRoot, "frontend/src/data/SidebarData.js"));
 
   assert.match(routeIndex, /"\/ledgers"/);
-  assert.match(routes, /permission\("finance\.view"\)/);
+  assert.match(routes, /anyPermission\(\["ledgers\.customer\.view", "ledgers\.supplier\.view"\]\)/);
+  assert.match(routes, /requireLedgerPartyView, requireLedgerExport, getPartyStatement/);
   assert.match(routes, /permission\("finance\.create"\)/);
   assert.match(service, /isolationLevel:\s*"Serializable"/);
   assert.match(service, /error\?\.code !== "P2034"/);

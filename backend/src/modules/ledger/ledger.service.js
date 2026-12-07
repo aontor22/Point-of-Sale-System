@@ -576,7 +576,7 @@ const getStatementData = async ({
   };
 };
 
-const getLedgerOptionsData = async (companyId) => {
+const getLedgerOptionsData = async (companyId, { customers: canViewCustomers, suppliers: canViewSuppliers } = {}) => {
   const select = {
     id: true,
     code: true,
@@ -587,8 +587,8 @@ const getLedgerOptionsData = async (companyId) => {
     status: true,
   };
   const [customers, suppliers] = await Promise.all([
-    prisma.customer.findMany({ where: { companyId }, select, orderBy: { name: "asc" } }),
-    prisma.supplier.findMany({ where: { companyId }, select, orderBy: { name: "asc" } }),
+    canViewCustomers ? prisma.customer.findMany({ where: { companyId }, select, orderBy: { name: "asc" } }) : [],
+    canViewSuppliers ? prisma.supplier.findMany({ where: { companyId }, select, orderBy: { name: "asc" } }) : [],
   ]);
   const normalize = (row) => ({
     ...row,

@@ -47,6 +47,14 @@ import {
   getPartyStatement,
 } from "@/services/ledgerService";
 import FinancePageShell from "./FinancePageShell";
+import { getStoredUser, hasPermission } from "@/utils/permissions";
+
+const ledgerPermission = (type, action) => `ledgers.${type.toLowerCase()}.${action}`;
+const canViewLedger = type => hasPermission(ledgerPermission(type, "view"));
+const canExportLedger = type => canViewLedger(type) && hasPermission(ledgerPermission(type, "export"));
+const canSettleLedger = type => canViewLedger(type) && hasPermission(["finance.create", "finance.*", "finance.manage", "*"]);
+const sameOwner = (owner, current) => Boolean(owner?.id && owner?.companyId && owner.id === current?.id && owner.companyId === current?.companyId);
+
 
 const money = (value) => Number(value || 0).toLocaleString(undefined, {
   minimumFractionDigits: 2,
@@ -97,7 +105,19 @@ const transactionLabel = (value) =>
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export default function PartyLedger() {
-  const [partyType, setPartyType] = useState("CUSTOMER");
+  const owner = getStoredUser();
+  const customer = canViewLedger("CUSTOMER");
+  const supplier = canViewLedger("SUPPLIER");
+  if (!customer && !supplier) return null;
+  return <PartyLedgerContent key={JSON.stringify([owner?.companyId, owner?.id, customer, supplier])} />;
+}
+
+function PartyLedgerContent() {
+  const canViewCustomers = canViewLedger("CUSTOMER");
+  const canViewSuppliers = canViewLedger("SUPPLIER");
+  const [partyType, setPartyType] = useState(canViewCustomers ? "CUSTOMER" : "SUPPLIER");
+  const canExport = canExportLedger(partyType);
+  const canSettle = canSettleLedger(partyType);
   const [options, setOptions] = useState({ customers: [], suppliers: [], paymentMethods: [], transactionTypes: [] });
   const [parties, setParties] = useState([]);
   const [partyPagination, setPartyPagination] = useState(null);
@@ -136,9 +156,14 @@ export default function PartyLedger() {
   );
 
   useEffect(() => {
+    let active = true;
+    const owner = getStoredUser();
     getLedgerOptions()
-      .then((data) => setOptions(data || {}))
-      .catch((error) => appToast.error(error.response?.data?.message || "Failed to load ledger options"));
+      .then((data) => {
+        if (active && sameOwner(owner, getStoredUser())) setOptions(data || {});
+      })
+      .catch((error) => active && appToast.error(error.response?.data?.message || "Failed to load ledger options"));
+    return () => { active = false; };
   }, [refreshVersion]);
 
   useEffect(() => {
@@ -151,10 +176,12 @@ export default function PartyLedger() {
 
   useEffect(() => {
     let active = true;
+    const owner = getStoredUser();
+    if (!canViewLedger(partyType)) return;
     setLoading(true);
     getLedgerParties({ partyType, search: debouncedSearch, page: partyPage, limit: 10 })
       .then((data) => {
-        if (!active) return;
+        if (!active || !sameOwner(owner, getStoredUser()) || !canViewLedger(partyType)) return;
         const rows = data?.parties || [];
         setParties(rows);
         setPartyPagination(data?.pagination || null);
@@ -171,11 +198,12 @@ export default function PartyLedger() {
   }, [partyType, debouncedSearch, partyPage, refreshVersion]);
 
   useEffect(() => {
-    if (!selectedPartyId) {
+    if (!selectedPartyId || !canViewLedger(partyType)) {
       setStatement(null);
       return;
     }
     let active = true;
+    const owner = getStoredUser();
     setStatementLoading(true);
     getPartyStatement({
       partyType,
@@ -186,7 +214,7 @@ export default function PartyLedger() {
       page: statementPage,
       limit: 50,
     })
-      .then((data) => active && setStatement(data))
+      .then((data) => active && sameOwner(owner, getStoredUser()) && canViewLedger(partyType) && setStatement(data))
       .catch((error) => appToast.error(error.response?.data?.message || "Failed to load party statement"))
       .finally(() => active && setStatementLoading(false));
     return () => {
@@ -195,6 +223,11 @@ export default function PartyLedger() {
   }, [partyType, selectedPartyId, startDate, endDate, transactionType, statementPage, refreshVersion]);
 
   const changePartyType = (value) => {
+    if (!canViewLedger(value)) return;
+    setParties([]);
+    setPartyPagination(null);
+    setPageSummary(null);
+    setSettlementOpen(false);
     setPartyType(value);
     setSelectedPartyId("");
     setStatement(null);
@@ -209,6 +242,7 @@ export default function PartyLedger() {
   };
 
   const openSettlement = () => {
+    if (!canSettleLedger(partyType)) return;
     if (!selectedPartyId) {
       appToast.error(`Select a ${partyType.toLowerCase()} first`);
       return;
@@ -228,6 +262,7 @@ export default function PartyLedger() {
 
   const submitSettlement = async (event) => {
     event.preventDefault();
+    if (!canSettleLedger(partyType) || !selectedPartyId) return;
     const isAdjustment = form.type === "ADJUSTMENT";
     const amount = isAdjustment ? Math.abs(Number(form.adjustmentImpact || 0)) : Number(form.amount || 0);
     if (!(amount > 0)) {
@@ -262,6 +297,11 @@ export default function PartyLedger() {
   };
 
   const loadCompleteStatement = async () => {
+    const owner = getStoredUser();
+    const checkAccess = () => {
+      if (!sameOwner(owner, getStoredUser()) || !canExportLedger(partyType)) throw new Error("Ledger export permission changed");
+    };
+    checkAccess();
     if (!selectedPartyId) throw new Error("Select a party first");
     const params = {
       partyType,
@@ -271,21 +311,28 @@ export default function PartyLedger() {
       transactionType,
       page: 1,
       limit: 200,
+      export: 1,
     };
     const first = await getPartyStatement(params);
+    checkAccess();
     const totalPages = Number(first?.pagination?.totalPages || 1);
     const items = [...(first?.items || [])];
     for (let page = 2; page <= totalPages; page += 1) {
+      checkAccess();
       const next = await getPartyStatement({ ...params, page });
+      checkAccess();
       items.push(...(next?.items || []));
     }
     return { ...first, items };
   };
 
   const exportCsv = async () => {
+    if (!canExportLedger(partyType)) return;
+    const owner = getStoredUser();
     try {
       setExporting(true);
       const complete = await loadCompleteStatement();
+      if (!sameOwner(owner, getStoredUser()) || !canExportLedger(partyType)) return;
       if (!complete.items.length) {
         appToast.error("No statement rows to export");
         return;
@@ -322,6 +369,8 @@ export default function PartyLedger() {
   };
 
   const printCompleteStatement = async () => {
+    if (!canExportLedger(partyType)) return;
+    const owner = getStoredUser();
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
       appToast.error("Allow pop-ups to print the complete statement");
@@ -332,6 +381,7 @@ export default function PartyLedger() {
     try {
       setPrinting(true);
       const complete = await loadCompleteStatement();
+      if (!sameOwner(owner, getStoredUser()) || !canExportLedger(partyType)) { printWindow.close(); return; }
       const party = complete?.party || selectedParty || {};
       const summaryData = complete?.summary || {};
       const tableRows = (complete?.items || []).map((item) => `
@@ -387,17 +437,17 @@ export default function PartyLedger() {
           </div>
           <div className="flex flex-wrap gap-2 print:hidden">
             <Button variant="outline" onClick={() => setRefreshVersion((value) => value + 1)}><RefreshCw />Refresh</Button>
-            <Button variant="outline" onClick={exportCsv} disabled={exporting}>{exporting ? <Loader2 className="animate-spin" /> : <Download />}CSV</Button>
-            <Button variant="outline" onClick={printCompleteStatement} disabled={printing}>{printing ? <Loader2 className="animate-spin" /> : <Printer />}Print</Button>
-            <Button onClick={openSettlement}><PlusCircle />New Settlement</Button>
+            {canExport && <Button variant="outline" onClick={exportCsv} disabled={exporting}>{exporting ? <Loader2 className="animate-spin" /> : <Download />}CSV</Button>}
+            {canExport && <Button variant="outline" onClick={printCompleteStatement} disabled={printing}>{printing ? <Loader2 className="animate-spin" /> : <Printer />}Print</Button>}
+            {canSettle && <Button onClick={openSettlement}><PlusCircle />New Settlement</Button>}
           </div>
         </div>
 
         <div className="grid items-start gap-4 xl:grid-cols-[360px_1fr]">
           <section className="self-start space-y-4 rounded-xl border bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 print:hidden">
             <div className="grid grid-cols-2 gap-2">
-              <Button variant={partyType === "CUSTOMER" ? "default" : "outline"} onClick={() => changePartyType("CUSTOMER")}>Customers</Button>
-              <Button variant={partyType === "SUPPLIER" ? "default" : "outline"} onClick={() => changePartyType("SUPPLIER")}>Suppliers</Button>
+              {canViewCustomers && <Button variant={partyType === "CUSTOMER" ? "default" : "outline"} onClick={() => changePartyType("CUSTOMER")}>Customers</Button>}
+              {canViewSuppliers && <Button variant={partyType === "SUPPLIER" ? "default" : "outline"} onClick={() => changePartyType("SUPPLIER")}>Suppliers</Button>}
             </div>
             <div className="relative">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -476,7 +526,7 @@ export default function PartyLedger() {
             </section>
           </main>
         </div>
-      <Dialog open={settlementOpen} onOpenChange={setSettlementOpen}>
+      <Dialog open={settlementOpen && canSettle} onOpenChange={setSettlementOpen}>
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>New {partyType === "CUSTOMER" ? "Customer" : "Supplier"} Settlement</DialogTitle><DialogDescription>Record and reconcile payment for {selectedParty?.name || "the selected party"}. Receipts/payments can automatically clear oldest dues.</DialogDescription></DialogHeader>
           <form onSubmit={submitSettlement} className="space-y-4">

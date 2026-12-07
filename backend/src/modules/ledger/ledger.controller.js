@@ -1,3 +1,4 @@
+const { hasPermission } = require("../../middleware/permission.middleware");
 const {
   getLedgerOptionsData,
   getPartiesData,
@@ -7,7 +8,10 @@ const {
 
 const getLedgerOptions = async (req, res, next) => {
   try {
-    const data = await getLedgerOptionsData(req.user.companyId);
+    const data = await getLedgerOptionsData(req.user.companyId, {
+      customers: hasPermission(req.user, "ledgers.customer.view"),
+      suppliers: hasPermission(req.user, "ledgers.supplier.view"),
+    });
     return res.status(200).json({ success: true, message: "Ledger options fetched successfully", data });
   } catch (error) {
     next(error);

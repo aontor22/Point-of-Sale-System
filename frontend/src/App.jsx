@@ -530,7 +530,7 @@ function App() {
             <Route path="/finance/trial-balance" element={withPermission("finance.view", <TrialBalance />)} />
             <Route path="/finance/cash-flow" element={withPermission("finance.view", <CashFlow />)} />
             <Route path="/finance/account-statement" element={withPermission("finance.view", <AccountStatement />)} />
-            <Route path="/finance/party-ledger" element={withPermission("finance.view", <PartyLedger />)} />
+            <Route path="/finance/party-ledger" element={withPermission(["ledgers.customer.view", "ledgers.supplier.view"], <PartyLedger />)} />
             <Route path="/finance/operations" element={withPermission("finance.view", <FinanceOperations />)} />
             <Route path="/finance/accounting" element={withPermission("finance.view", <AccountingSetup />)} />
 
