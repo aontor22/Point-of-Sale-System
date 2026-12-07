@@ -261,6 +261,9 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (/^manufacturing\.(?:(bom|order)\.(view|create|update|activate|archive|delete|release|replan|cancel|export)|complete|reverse)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("manufacturing.*") || permissions.includes("manufacturing.manage");
   }
+  if (/^ledgers\.(customer\.(receipt|refund|adjust)|supplier\.(payment|refund|adjust))$/.test(permissionKey)) {
+    return permissions.includes(permissionKey) || permissions.includes("*");
+  }
   if (/^ledgers\.(customer|supplier)\.(view|export)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("ledgers.*") || permissions.includes("ledgers.manage");
   }

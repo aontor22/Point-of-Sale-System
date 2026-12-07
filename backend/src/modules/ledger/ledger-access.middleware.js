@@ -16,4 +16,23 @@ const requireLedgerExport = (req, res, next) => {
   return permission(`ledgers.${req.query.partyType.trim().toLowerCase()}.export`)(req, res, next);
 };
 
-module.exports = { requireLedgerPartyView, requireLedgerExport };
+const settlementPermissions = new Map([
+  ["CUSTOMER:CUSTOMER_RECEIPT", "ledgers.customer.receipt"],
+  ["CUSTOMER:CUSTOMER_REFUND", "ledgers.customer.refund"],
+  ["CUSTOMER:ADJUSTMENT", "ledgers.customer.adjust"],
+  ["SUPPLIER:SUPPLIER_PAYMENT", "ledgers.supplier.payment"],
+  ["SUPPLIER:SUPPLIER_REFUND", "ledgers.supplier.refund"],
+  ["SUPPLIER:ADJUSTMENT", "ledgers.supplier.adjust"],
+]);
+
+const requireLedgerSettlement = (req, res, next) => {
+  const party = req.body?.partyType;
+  const type = req.body?.type;
+  const key = typeof party === "string" && typeof type === "string"
+    ? settlementPermissions.get(`${party.trim().toUpperCase()}:${type.trim().toUpperCase()}`)
+    : undefined;
+  if (!key) return res.status(400).json({ success: false, message: "Settlement type does not match the selected party type" });
+  return permission(key)(req, res, next);
+};
+
+module.exports = { requireLedgerPartyView, requireLedgerExport, requireLedgerSettlement };

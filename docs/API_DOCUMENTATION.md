@@ -9,7 +9,7 @@ Generated from the checked project source and the runtime OpenAPI definition.
 - Documented route paths: 309
 - Documented HTTP operations: 435
 - Tags/modules: 37
-- Catalog permissions: 193
+- Catalog permissions: 199
 - Last synchronization: 2026-12-07
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -294,7 +294,7 @@ Customer and supplier balances, statements, aging and atomic settlement APIs
 |---|---|---|---|---|
 | GET | `/ledgers/options` | Cookie / Bearer JWT | (`ledgers.customer.view` OR `ledgers.supplier.view`) | Get party ledger options |
 | GET | `/ledgers/parties` | Cookie / Bearer JWT | partyType=CUSTOMER: `ledgers.customer.view`; partyType=SUPPLIER: `ledgers.supplier.view` | Get customer or supplier ledger balances |
-| POST | `/ledgers/settlements` | Cookie / Bearer JWT | `finance.create`; partyType=CUSTOMER: `ledgers.customer.view`; partyType=SUPPLIER: `ledgers.supplier.view` | Create an atomic customer or supplier settlement |
+| POST | `/ledgers/settlements` | Cookie / Bearer JWT | partyType=CUSTOMER: `ledgers.customer.view`; partyType=SUPPLIER: `ledgers.supplier.view`; partyType=CUSTOMER and type=CUSTOMER_RECEIPT: `ledgers.customer.receipt`; partyType=CUSTOMER and type=CUSTOMER_REFUND: `ledgers.customer.refund`; partyType=CUSTOMER and type=ADJUSTMENT: `ledgers.customer.adjust`; partyType=SUPPLIER and type=SUPPLIER_PAYMENT: `ledgers.supplier.payment`; partyType=SUPPLIER and type=SUPPLIER_REFUND: `ledgers.supplier.refund`; partyType=SUPPLIER and type=ADJUSTMENT: `ledgers.supplier.adjust` | Create an atomic customer or supplier settlement |
 | GET | `/ledgers/statement` | Cookie / Bearer JWT | partyType=CUSTOMER: `ledgers.customer.view`; partyType=SUPPLIER: `ledgers.supplier.view`; partyType=CUSTOMER and export=1: `ledgers.customer.export`; partyType=SUPPLIER and export=1: `ledgers.supplier.export` | Get a customer or supplier statement |
 
 ### HRM

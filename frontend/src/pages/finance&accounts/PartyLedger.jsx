@@ -52,7 +52,9 @@ import { getStoredUser, hasPermission } from "@/utils/permissions";
 const ledgerPermission = (type, action) => `ledgers.${type.toLowerCase()}.${action}`;
 const canViewLedger = type => hasPermission(ledgerPermission(type, "view"));
 const canExportLedger = type => canViewLedger(type) && hasPermission(ledgerPermission(type, "export"));
-const canSettleLedger = type => canViewLedger(type) && hasPermission(["finance.create", "finance.*", "finance.manage", "*"]);
+const canSettleLedger = (party, type) => canViewLedger(party) && (type !== undefined
+  ? settlementTypes[party]?.some(([value, , key]) => value === type && hasPermission(key))
+  : settlementTypes[party]?.some(([, , key]) => hasPermission(key)));
 const sameOwner = (owner, current) => Boolean(owner?.id && owner?.companyId && owner.id === current?.id && owner.companyId === current?.companyId);
 
 
@@ -87,16 +89,18 @@ const escapeHtml = (value) =>
 
 const settlementTypes = {
   CUSTOMER: [
-    ["CUSTOMER_RECEIPT", "Receive customer payment"],
-    ["CUSTOMER_REFUND", "Refund customer"],
-    ["ADJUSTMENT", "Balance adjustment"],
+    ["CUSTOMER_RECEIPT", "Receive customer payment", "ledgers.customer.receipt"],
+    ["CUSTOMER_REFUND", "Refund customer", "ledgers.customer.refund"],
+    ["ADJUSTMENT", "Balance adjustment", "ledgers.customer.adjust"],
   ],
   SUPPLIER: [
-    ["SUPPLIER_PAYMENT", "Pay supplier"],
-    ["SUPPLIER_REFUND", "Receive supplier refund"],
-    ["ADJUSTMENT", "Balance adjustment"],
+    ["SUPPLIER_PAYMENT", "Pay supplier", "ledgers.supplier.payment"],
+    ["SUPPLIER_REFUND", "Receive supplier refund", "ledgers.supplier.refund"],
+    ["ADJUSTMENT", "Balance adjustment", "ledgers.supplier.adjust"],
   ],
 };
+
+const allowedSettlementTypes = party => (settlementTypes[party] || []).filter(([, , key]) => hasPermission(key));
 
 const transactionLabel = (value) =>
   String(value || "")
@@ -109,7 +113,7 @@ export default function PartyLedger() {
   const customer = canViewLedger("CUSTOMER");
   const supplier = canViewLedger("SUPPLIER");
   if (!customer && !supplier) return null;
-  return <PartyLedgerContent key={JSON.stringify([owner?.companyId, owner?.id, customer, supplier])} />;
+  return <PartyLedgerContent key={JSON.stringify([owner?.companyId, owner?.id, customer, supplier, ...allowedSettlementTypes("CUSTOMER").map(row => row[0]), ...allowedSettlementTypes("SUPPLIER").map(row => row[0])])} />;
 }
 
 function PartyLedgerContent() {
@@ -139,7 +143,7 @@ function PartyLedgerContent() {
   const [printing, setPrinting] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [form, setForm] = useState({
-    type: "CUSTOMER_RECEIPT",
+    type: allowedSettlementTypes(partyType)[0]?.[0] || "",
     amount: "",
     adjustmentImpact: "",
     paymentMethod: "CASH",
@@ -237,7 +241,7 @@ function PartyLedgerContent() {
     setStatementPage(1);
     setForm((current) => ({
       ...current,
-      type: value === "CUSTOMER" ? "CUSTOMER_RECEIPT" : "SUPPLIER_PAYMENT",
+      type: allowedSettlementTypes(value)[0]?.[0] || "",
     }));
   };
 
@@ -248,7 +252,7 @@ function PartyLedgerContent() {
       return;
     }
     setForm({
-      type: partyType === "CUSTOMER" ? "CUSTOMER_RECEIPT" : "SUPPLIER_PAYMENT",
+      type: allowedSettlementTypes(partyType)[0]?.[0] || "",
       amount: "",
       adjustmentImpact: "",
       paymentMethod: "CASH",
@@ -262,7 +266,7 @@ function PartyLedgerContent() {
 
   const submitSettlement = async (event) => {
     event.preventDefault();
-    if (!canSettleLedger(partyType) || !selectedPartyId) return;
+    if (!canSettleLedger(partyType, form.type) || !selectedPartyId || saving) return;
     const isAdjustment = form.type === "ADJUSTMENT";
     const amount = isAdjustment ? Math.abs(Number(form.adjustmentImpact || 0)) : Number(form.amount || 0);
     if (!(amount > 0)) {
@@ -530,13 +534,13 @@ function PartyLedgerContent() {
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>New {partyType === "CUSTOMER" ? "Customer" : "Supplier"} Settlement</DialogTitle><DialogDescription>Record and reconcile payment for {selectedParty?.name || "the selected party"}. Receipts/payments can automatically clear oldest dues.</DialogDescription></DialogHeader>
           <form onSubmit={submitSettlement} className="space-y-4">
-            <div><Label>Settlement type</Label><Select value={form.type} onValueChange={(value) => setForm((current) => ({ ...current, type: value }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{settlementTypes[partyType].map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
+            <div><Label>Settlement type</Label><Select value={form.type} onValueChange={(value) => setForm((current) => ({ ...current, type: value }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{allowedSettlementTypes(partyType).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
             {form.type === "ADJUSTMENT" ? <div><Label>Signed balance impact</Label><Input type="number" step="0.01" value={form.adjustmentImpact} onChange={(event) => setForm((current) => ({ ...current, adjustmentImpact: event.target.value }))} placeholder="Positive increases due; negative reduces due" required /></div> : <div><Label>Amount</Label><Input type="number" min="0.01" step="0.01" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} required /></div>}
             {form.type !== "ADJUSTMENT" && <div><Label>Payment method</Label><Select value={form.paymentMethod} onValueChange={(value) => setForm((current) => ({ ...current, paymentMethod: value }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{(options.paymentMethods || []).map((method) => <SelectItem key={method} value={method}>{transactionLabel(method)}</SelectItem>)}</SelectContent></Select></div>}
             <div className="grid gap-3 sm:grid-cols-2"><div><Label>Reference</Label><Input value={form.referenceNo} onChange={(event) => setForm((current) => ({ ...current, referenceNo: event.target.value }))} placeholder="Receipt / cheque / transaction" /></div><div><Label>Effective date</Label><Input type="date" value={form.effectiveAt} onChange={(event) => setForm((current) => ({ ...current, effectiveAt: event.target.value }))} /></div></div>
             {isAllocatableType && <label className="flex items-center gap-2 rounded-lg border p-3 text-sm dark:border-slate-800"><input type="checkbox" checked={form.autoAllocate} onChange={(event) => setForm((current) => ({ ...current, autoAllocate: event.target.checked }))} /><span>Automatically settle oldest outstanding invoices; keep any excess as advance.</span></label>}
             <div><Label>Note</Label><Textarea value={form.note} onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))} placeholder="Optional settlement note" /></div>
-            <DialogFooter><Button type="button" variant="outline" onClick={() => setSettlementOpen(false)}>Cancel</Button><Button type="submit" disabled={saving}>{saving && <Loader2 className="animate-spin" />}Process Settlement</Button></DialogFooter>
+            <DialogFooter><Button type="button" variant="outline" onClick={() => setSettlementOpen(false)}>Cancel</Button><Button type="submit" disabled={saving || !canSettleLedger(partyType, form.type)}>{saving && <Loader2 className="animate-spin" />}Process Settlement</Button></DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
