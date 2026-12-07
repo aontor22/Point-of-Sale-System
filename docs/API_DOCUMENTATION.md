@@ -9,8 +9,8 @@ Generated from the checked project source and the runtime OpenAPI definition.
 - Documented route paths: 313
 - Documented HTTP operations: 439
 - Tags/modules: 37
-- Catalog permissions: 228
-- Last synchronization: 2026-12-07
+- Catalog permissions: 252
+- Last synchronization: 2026-12-08
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
 - OpenAPI JSON: `/api/docs.json`
@@ -476,20 +476,20 @@ Reporting APIs
 
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
-| GET | `/reports/annual` | Cookie / Bearer JWT | `reports.view` | Get annual report |
-| GET | `/reports/customers` | Cookie / Bearer JWT | `reports.view` | Get customer report |
-| GET | `/reports/expenses` | Cookie / Bearer JWT | `reports.view` | Get expense report |
-| GET | `/reports/incomes` | Cookie / Bearer JWT | `reports.view` | Get income report |
-| GET | `/reports/inventory` | Cookie / Bearer JWT | `reports.view` | Get inventory report |
-| GET | `/reports/invoices` | Cookie / Bearer JWT | `reports.view` | Get invoice report |
-| GET | `/reports/options` | Cookie / Bearer JWT | `reports.view` | Get report options |
-| GET | `/reports/products` | Cookie / Bearer JWT | `reports.view` | Get product report |
-| GET | `/reports/profit-loss` | Cookie / Bearer JWT | `reports.view` | Get profit loss report |
-| GET | `/reports/purchases` | Cookie / Bearer JWT | `reports.view` | Get purchase report |
-| GET | `/reports/sales` | Cookie / Bearer JWT | `reports.view` | Get sales report |
-| GET | `/reports/suppliers` | Cookie / Bearer JWT | `reports.view` | Get supplier report |
-| GET | `/reports/taxes` | Cookie / Bearer JWT | `reports.view` | Get tax report |
-| GET | `/reports/{reportKey}/export` | Cookie / Bearer JWT | `reports.export` | Export a filtered report |
+| GET | `/reports/annual` | Cookie / Bearer JWT | `reports.annual.view` | Get annual report |
+| GET | `/reports/customers` | Cookie / Bearer JWT | `reports.customers.view` | Get customer report |
+| GET | `/reports/expenses` | Cookie / Bearer JWT | `reports.expenses.view` | Get expense report |
+| GET | `/reports/incomes` | Cookie / Bearer JWT | `reports.incomes.view` | Get income report |
+| GET | `/reports/inventory` | Cookie / Bearer JWT | `reports.inventory.view` | Get inventory report |
+| GET | `/reports/invoices` | Cookie / Bearer JWT | `reports.invoices.view` | Get invoice report |
+| GET | `/reports/options` | Cookie / Bearer JWT | (`reports.sales.view` OR `reports.purchases.view` OR `reports.inventory.view` OR `reports.invoices.view` OR `reports.suppliers.view` OR `reports.customers.view` OR `reports.products.view` OR `reports.expenses.view` OR `reports.incomes.view` OR `reports.taxes.view` OR `reports.profit-loss.view` OR `reports.annual.view`); reportKey=sales: `reports.sales.view`; reportKey=purchases: `reports.purchases.view`; reportKey=inventory: `reports.inventory.view`; reportKey=invoices: `reports.invoices.view`; reportKey=suppliers: `reports.suppliers.view`; reportKey=customers: `reports.customers.view`; reportKey=products: `reports.products.view`; reportKey=expenses: `reports.expenses.view`; reportKey=incomes: `reports.incomes.view`; reportKey=taxes: `reports.taxes.view`; reportKey=profit-loss: `reports.profit-loss.view`; reportKey=annual: `reports.annual.view` | Get report options |
+| GET | `/reports/products` | Cookie / Bearer JWT | `reports.products.view` | Get product report |
+| GET | `/reports/profit-loss` | Cookie / Bearer JWT | `reports.profit-loss.view` | Get profit loss report |
+| GET | `/reports/purchases` | Cookie / Bearer JWT | `reports.purchases.view` | Get purchase report |
+| GET | `/reports/sales` | Cookie / Bearer JWT | `reports.sales.view` | Get sales report |
+| GET | `/reports/suppliers` | Cookie / Bearer JWT | `reports.suppliers.view` | Get supplier report |
+| GET | `/reports/taxes` | Cookie / Bearer JWT | `reports.taxes.view` | Get tax report |
+| GET | `/reports/{reportKey}/export` | Cookie / Bearer JWT | reportKey=sales: `reports.sales.view` AND `reports.sales.export`; reportKey=purchases: `reports.purchases.view` AND `reports.purchases.export`; reportKey=inventory: `reports.inventory.view` AND `reports.inventory.export`; reportKey=invoices: `reports.invoices.view` AND `reports.invoices.export`; reportKey=suppliers: `reports.suppliers.view` AND `reports.suppliers.export`; reportKey=customers: `reports.customers.view` AND `reports.customers.export`; reportKey=products: `reports.products.view` AND `reports.products.export`; reportKey=expenses: `reports.expenses.view` AND `reports.expenses.export`; reportKey=incomes: `reports.incomes.view` AND `reports.incomes.export`; reportKey=taxes: `reports.taxes.view` AND `reports.taxes.export`; reportKey=profit-loss: `reports.profit-loss.view` AND `reports.profit-loss.export`; reportKey=annual: `reports.annual.view` AND `reports.annual.export` | Export a filtered report |
 
 ### Roles & Permissions
 

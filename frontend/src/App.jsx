@@ -473,47 +473,47 @@ function App() {
             <Route path="/stock/physical-count" element={withPermission("stock.count.view", <PhysicalStockCount />)} />
             <Route path="/reports/stock-valuation" element={withPermission("stock.valuation.view", <StockValuationReport />)} />
 
-            <Route path="/reports/sales-report" element={withPermission("reports.view", <SaleReports />)} />
-            <Route path="/reports/purchases-report" element={withPermission("reports.view", <PurchaseReports />)} />
+            <Route path="/reports/sales-report" element={withPermission("reports.sales.view", <SaleReports />)} />
+            <Route path="/reports/purchases-report" element={withPermission("reports.purchases.view", <PurchaseReports />)} />
             <Route
               path="/reports/inventory-report"
-              element={withPermission("reports.view", <InventoryReports />)}
+              element={withPermission("reports.inventory.view", <InventoryReports />)}
             />
             <Route
               path="/reports/invoice-report"
-              element={withPermission("reports.view", <InvoiceReports />)}
+              element={withPermission("reports.invoices.view", <InvoiceReports />)}
             />
             <Route
               path="/reports/supplier-report"
-              element={withPermission("reports.view", <SupplierReports />)}
+              element={withPermission("reports.suppliers.view", <SupplierReports />)}
             />
             <Route
               path="/reports/customer-report"
-              element={withPermission("reports.view", <CustomerReports />)}
+              element={withPermission("reports.customers.view", <CustomerReports />)}
             />
             <Route
               path="/reports/product-report"
-              element={withPermission("reports.view", <ProductReports />)}
+              element={withPermission("reports.products.view", <ProductReports />)}
             />
             <Route
               path="/reports/expense-report"
-              element={withPermission("reports.view", <ExpenseReports />)}
+              element={withPermission("reports.expenses.view", <ExpenseReports />)}
             />
             <Route
               path="/reports/income-report"
-              element={withPermission("reports.view", <IncomeReports />)}
+              element={withPermission("reports.incomes.view", <IncomeReports />)}
             />
             <Route
               path="/reports/tax-report"
-              element={withPermission("reports.view", <TaxReports />)}
+              element={withPermission("reports.taxes.view", <TaxReports />)}
             />
             <Route
               path="/reports/profit-&-loss"
-              element={withPermission("reports.view", <ProfitLossReports />)}
+              element={withPermission("reports.profit-loss.view", <ProfitLossReports />)}
             />
             <Route
               path="/reports/annual-report"
-              element={withPermission("reports.view", <AnnualReports />)}
+              element={withPermission("reports.annual.view", <AnnualReports />)}
             />
 
             <Route path="/peoples/customers" element={withPermission("customers.view", <Customer />)} />

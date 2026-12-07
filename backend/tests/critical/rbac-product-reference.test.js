@@ -12,7 +12,7 @@ const read = file => fs.readFileSync(path.join(__dirname, "../..", file), "utf8"
 test("existing product/reference CRUD grants remain independent and catalog is unchanged", () => {
   for (const grant of keys) for (const needed of keys) assert.equal(hasPermission(actor(grant), needed), grant === needed);
   for (const key of keys) assert.ok(PERMISSION_CATALOG.some(p => p.key === key), key);
-  assert.equal(PERMISSION_CATALOG.length, 228);
+  assert.equal(PERMISSION_CATALOG.length, 252);
   for (const [folder, prefix] of [["product", "products"], ["category", "categories"], ["subCategory", "subCategories"], ["brand", "brands"], ["unit", "units"], ["warranty", "warranties"]]) {
     const routes = read(`src/modules/${folder}/${folder}.routes.js`);
     for (const [method, route, action] of [["get", "/:id", "view"], ["post", "/", "create"], ["put", "/:id", "update"], ["delete", "/:id", "delete"]]) assert.ok(routes.includes(`router.${method}("${route}", auth, permission("${prefix}.${action}")`));

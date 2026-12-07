@@ -1,7 +1,7 @@
 import api from "@/lib/api";
 
-export const getReportOptions = async () => {
-  const response = await api.get("/reports/options");
+export const getReportOptions = async (reportKey) => {
+  const response = await api.get("/reports/options", { params: { reportKey } });
   return response.data.data;
 };
 
@@ -32,13 +32,15 @@ const getBlobErrorMessage = async (error) => {
   }
 };
 
-export const downloadReportExport = async (reportKey, format, params = {}) => {
+export const downloadReportExport = async (reportKey, format, params = {}, allowed) => {
+  if (typeof allowed !== "function" || !allowed()) throw new Error("Report export access changed");
   try {
     const response = await api.get(`/reports/${reportKey}/export`, {
       params: { ...params, format },
       responseType: "blob",
     });
 
+    if (!allowed()) throw new Error("Report export access changed");
     const fallback = `${reportKey}-report.${format}`;
     const filename = getDownloadFilename(
       response.headers?.["content-disposition"],

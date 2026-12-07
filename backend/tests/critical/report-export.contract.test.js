@@ -11,11 +11,11 @@ const projectRoot = path.resolve(backendRoot, "..");
 const read = (relativePath) =>
   fs.readFileSync(path.join(projectRoot, relativePath), "utf8");
 
-test("report export route requires reports.export permission", () => {
+test("report export route requires matching report access guard", () => {
   const source = read("backend/src/modules/report/report.routes.js");
   assert.match(
     source,
-    /router\.get\([\s\S]*["']\/:reportKey\/export["'][\s\S]*permission\(["']reports\.export["']\)[\s\S]*exportReport/
+    /router\.get\([\s\S]*["']\/:reportKey\/export["'][\s\S]*requireReportExport[\s\S]*exportReport/
   );
 });
 
@@ -46,7 +46,7 @@ test("report page sends active filters and exposes PDF XLSX CSV buttons", () => 
   const buttons = read("frontend/src/components/ui/ExportButtonSale.jsx");
   const service = read("frontend/src/services/reportService.js");
 
-  assert.match(page, /downloadReportExport\(config\.reportKey, format, filters\)/);
+  assert.match(page, /downloadReportExport\(config\.reportKey, format, filters, allowed\)/);
   assert.match(page, /onExportPdf=\{\(\) => handleExport\("pdf"\)\}/);
   assert.match(page, /onExportXls=\{\(\) => handleExport\("xlsx"\)\}/);
   assert.match(page, /onExportCsv=\{\(\) => handleExport\("csv"\)\}/);

@@ -20,26 +20,29 @@ const {
 const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
 
+const { requireReportTenant, requireReportExport, requireReportOptions } = require("./report-access");
+
 const router = express.Router();
 
-router.get("/options", auth, permission("reports.view"), getReportOptions);
+router.get("/options", auth, requireReportTenant, requireReportOptions, getReportOptions);
 
-router.get("/sales", auth, permission("reports.view"), getSalesReport);
-router.get("/purchases", auth, permission("reports.view"), getPurchaseReport);
-router.get("/inventory", auth, permission("reports.view"), getInventoryReport);
-router.get("/invoices", auth, permission("reports.view"), getInvoiceReport);
-router.get("/suppliers", auth, permission("reports.view"), getSupplierReport);
-router.get("/customers", auth, permission("reports.view"), getCustomerReport);
-router.get("/products", auth, permission("reports.view"), getProductReport);
-router.get("/expenses", auth, permission("reports.view"), getExpenseReport);
-router.get("/incomes", auth, permission("reports.view"), getIncomeReport);
-router.get("/taxes", auth, permission("reports.view"), getTaxReport);
-router.get("/profit-loss", auth, permission("reports.view"), getProfitLossReport);
-router.get("/annual", auth, permission("reports.view"), getAnnualReport);
+router.get("/sales", auth, requireReportTenant, permission("reports.sales.view"), getSalesReport);
+router.get("/purchases", auth, requireReportTenant, permission("reports.purchases.view"), getPurchaseReport);
+router.get("/inventory", auth, requireReportTenant, permission("reports.inventory.view"), getInventoryReport);
+router.get("/invoices", auth, requireReportTenant, permission("reports.invoices.view"), getInvoiceReport);
+router.get("/suppliers", auth, requireReportTenant, permission("reports.suppliers.view"), getSupplierReport);
+router.get("/customers", auth, requireReportTenant, permission("reports.customers.view"), getCustomerReport);
+router.get("/products", auth, requireReportTenant, permission("reports.products.view"), getProductReport);
+router.get("/expenses", auth, requireReportTenant, permission("reports.expenses.view"), getExpenseReport);
+router.get("/incomes", auth, requireReportTenant, permission("reports.incomes.view"), getIncomeReport);
+router.get("/taxes", auth, requireReportTenant, permission("reports.taxes.view"), getTaxReport);
+router.get("/profit-loss", auth, requireReportTenant, permission("reports.profit-loss.view"), getProfitLossReport);
+router.get("/annual", auth, requireReportTenant, permission("reports.annual.view"), getAnnualReport);
 router.get(
   "/:reportKey/export",
   auth,
-  permission("reports.export"),
+  requireReportTenant,
+  requireReportExport,
   exportReport
 );
 

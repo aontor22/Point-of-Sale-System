@@ -100,44 +100,47 @@ const sendReport = (res, title, allRows, summary, req) => {
 const getReportOptions = async (req, res, next) => {
   try {
     const companyId = req.user.companyId;
+    const allowed = req.reportOptionKeys;
+    if (!(allowed instanceof Set)) return res.status(403).json({ success: false, message: "Forbidden report options" });
+    const lookup = (key, query) => allowed.has(key) ? query() : Promise.resolve([]);
 
     const [stores, products, categories, brands, units, customers, suppliers] =
       await Promise.all([
-        prisma.store.findMany({
+        lookup("stores", () => prisma.store.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
           select: { id: true, name: true },
-        }),
-        prisma.product.findMany({
+        })),
+        lookup("products", () => prisma.product.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
           select: { id: true, name: true, sku: true },
-        }),
-        prisma.category.findMany({
+        })),
+        lookup("categories", () => prisma.category.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
           select: { id: true, name: true },
-        }),
-        prisma.brand.findMany({
+        })),
+        lookup("brands", () => prisma.brand.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
           select: { id: true, name: true },
-        }),
-        prisma.unit.findMany({
+        })),
+        lookup("units", () => prisma.unit.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
           select: { id: true, name: true, shortName: true },
-        }),
-        prisma.customer.findMany({
+        })),
+        lookup("customers", () => prisma.customer.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
           select: { id: true, name: true, code: true },
-        }),
-        prisma.supplier.findMany({
+        })),
+        lookup("suppliers", () => prisma.supplier.findMany({
           where: { companyId, status: true },
           orderBy: { name: "asc" },
           select: { id: true, name: true, code: true },
-        }),
+        })),
       ]);
 
     return res.status(200).json({

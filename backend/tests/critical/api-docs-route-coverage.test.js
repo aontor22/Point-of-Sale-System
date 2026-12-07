@@ -133,7 +133,7 @@ test("managed-image entity create and update APIs document JSON and multipart in
 test("report export API documents formats, permission errors and row limits", () => {
   const operation = apiDocs.paths["/reports/{reportKey}/export"]?.get;
   assert.ok(operation);
-  assert.match(operation.description || "", /reports\.export/i);
+  assert.match(operation.description || "", /matching report view and export grants/i);
   assert.match(operation.description || "", /10,000/i);
 
   const format = operation.parameters.find((item) => item.name === "format");

@@ -45,6 +45,8 @@ import { resolveAssetUrl } from "@/lib/api";
 import { useCurrency } from "@/context/CurrencyContext";
 import { appToast } from "@/components/ui/AppToast";
 
+import { createReportGuard } from "@/utils/reportAccess";
+
 const defaultSummaryIcons = [ShoppingCart, DollarSign, UsersRound, Package];
 
 const formatValue = (value, type, formatMoney) => {
@@ -342,6 +344,24 @@ export default function ReportsTablePage({ config }) {
     year: new Date().getFullYear(),
   });
 
+  const authEpoch = useRef(0);
+  useEffect(() => {
+    const invalidate = () => { authEpoch.current += 1; };
+    const onStorage = event => { if (event.key === "zensoft_pos_user" || event.key === null) invalidate(); };
+    window.addEventListener("zensoft:auth-changed", invalidate);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      invalidate();
+      window.removeEventListener("zensoft:auth-changed", invalidate);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+  const createGuard = useCallback((action = "view") => {
+    const epoch = authEpoch.current;
+    const allowed = createReportGuard(config.reportKey, action);
+    return () => epoch === authEpoch.current && allowed();
+  }, [config.reportKey]);
+
   const filtersRef = useRef(filters);
   const paginationRef = useRef(pagination);
   filtersRef.current = filters;
@@ -357,19 +377,24 @@ export default function ReportsTablePage({ config }) {
     return rows.reduce((sum, row) => sum + Number(row[config.totalKey] || 0), 0);
   }, [rows, config.showTotalRow, config.totalKey]);
 
-  const loadOptions = async () => {
+  const loadOptions = useCallback(async () => {
+    const allowed = createGuard();
+    if (!allowed()) return;
     try {
-      const data = await getReportOptions();
+      const data = await getReportOptions(config.reportKey);
+      if (!allowed()) return;
       setOptions(data || {});
     } catch (error) {
       console.error("Failed to load report options", error);
     }
-  };
+  }, [config.reportKey, createGuard]);
 
   const loadReport = useCallback(async (
     nextPage = paginationRef.current.page,
     nextLimit = paginationRef.current.limit
   ) => {
+    const allowed = createGuard();
+    if (!allowed()) return;
     try {
       setLoading(true);
 
@@ -380,6 +405,7 @@ export default function ReportsTablePage({ config }) {
       };
 
       const data = await getReportData(config.reportKey, params);
+      if (!allowed()) return;
 
       setRows(data.rows || []);
       setSummary(data.summary || {});
@@ -398,11 +424,11 @@ export default function ReportsTablePage({ config }) {
     } finally {
       setLoading(false);
     }
-  }, [config.reportKey, config.title]);
+  }, [config.reportKey, config.title, createGuard]);
 
   useEffect(() => {
     loadOptions();
-  }, []);
+  }, [loadOptions]);
 
   useEffect(() => {
     loadReport(1, paginationRef.current.limit);
@@ -425,11 +451,15 @@ export default function ReportsTablePage({ config }) {
   };
 
   const handleExport = async (format) => {
+    const allowed = createGuard("export");
+    if (!allowed()) return;
     try {
       setExportingFormat(format);
-      const filename = await downloadReportExport(config.reportKey, format, filters);
+      const filename = await downloadReportExport(config.reportKey, format, filters, allowed);
+      if (!allowed()) return;
       appToast.success(`${filename} downloaded successfully`);
     } catch (error) {
+      if (!allowed()) return;
       console.error(`Failed to export ${config.title}`, error);
       appToast.error(error?.message || "Failed to export report");
     } finally {
@@ -485,12 +515,12 @@ export default function ReportsTablePage({ config }) {
           </h3>
 
           <div className="ml-auto flex items-center gap-2">
-            <ExportsButtonSale
+            {createReportGuard(config.reportKey, "export")() && <ExportsButtonSale
               onExportPdf={() => handleExport("pdf")}
               onExportXls={() => handleExport("xlsx")}
               onExportCsv={() => handleExport("csv")}
               loadingFormat={exportingFormat}
-            />
+            />}
           </div>
         </div>
 
