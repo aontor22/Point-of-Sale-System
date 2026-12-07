@@ -59,8 +59,8 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/peoples/warehouses": "warehouses.view",
 
   "/finance": "finance.view",
-  "/finance/expenses": "finance.view",
-  "/finance/income": "finance.view",
+  "/finance/expenses": "finance.expenses.view",
+  "/finance/income": "finance.income.view",
   "/finance/bank-accounts": "finance.bank.manage",
   "/finance/money-transfer": "finance.transfer.manage",
   "/finance/balance-sheet": "finance.view",
@@ -267,6 +267,8 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (/^ledgers\.(customer|supplier)\.(view|export)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("ledgers.*") || permissions.includes("ledgers.manage");
   }
+  if (/^finance\.(expenses|income)\.export$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*");
+  if (/^finance\.(expenses|income)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("finance.*") || permissions.includes("finance.manage");
   // Sales/POS use the same explicit broad grants as the existing backend.
   if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey) || permissionKey === "pos.scanner.manage") {
     const moduleName = permissionKey.split(".")[0];
@@ -514,6 +516,8 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/sales/pos")) return "pos";
   if (value.startsWith("/sales")) return "sales";
 
+  if (value.startsWith("/finance/expenses")) return "finance.expenses";
+  if (value.startsWith("/finance/income")) return "finance.income";
   if (value.startsWith("/finance/bank-accounts")) return "finance.bank";
   if (value.startsWith("/finance/money-transfer")) return "finance.transfer";
   if (value.startsWith("/finance")) return "finance";
@@ -621,6 +625,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (path.toLowerCase() === "/stock/batches") {
     if (["view", "create", "update", "delete"].includes(action)) return `stock.batches.${action}`;
   }
+  if (["finance.expenses", "finance.income"].includes(moduleName)) return `${moduleName}.${action}`;
   if (action === "export" && ["/products", "/products/expired"].includes(path.toLowerCase())) return "products.export";
   if (action === "export") return "reports.export";
   if (action === "view" && path.toLowerCase() === "/products/expired") return "products.expired.view";

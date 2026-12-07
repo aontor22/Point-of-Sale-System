@@ -3,6 +3,8 @@ const { auth } = require("../../middleware/auth.middleware");
 const { permission } = require("../../middleware/permission.middleware");
 const {
   getFinanceOptions,
+  getExpenseOptions,
+  getIncomeOptions,
   getExpenses,
   createExpense,
   updateExpense,
@@ -77,6 +79,7 @@ const {
 
 const { getFixedAssets, createFixedAsset, depreciateAsset, disposeAsset, getBudgets, createBudget, updateBudget, approveBudget, getBudgetVariance, getPayrollAccounting, accruePayroll, payPayroll } = require("./planning.controller");
 
+const { requireExpenseExport, requireIncomeExport } = require("./finance-transaction-access.middleware");
 const router = express.Router();
 
 router.get("/fixed-assets", auth, permission("finance.view"), getFixedAssets);
@@ -143,15 +146,17 @@ router.post("/journal-entries/:id/post", auth, permission("finance.update"), pos
 router.post("/journal-entries/:id/void", auth, permission("finance.update"), voidJournalEntry);
 
 
-router.get("/expenses", auth, permission("finance.view"), getExpenses);
-router.post("/expenses", auth, permission("finance.create"), createExpense);
-router.put("/expenses/:id", auth, permission("finance.update"), updateExpense);
-router.delete("/expenses/:id", auth, permission("finance.delete"), deleteExpense);
+router.get("/expenses/options", auth, permission("finance.expenses.view"), getExpenseOptions);
+router.get("/expenses", auth, permission("finance.expenses.view"), requireExpenseExport, getExpenses);
+router.post("/expenses", auth, permission("finance.expenses.create"), createExpense);
+router.put("/expenses/:id", auth, permission("finance.expenses.update"), updateExpense);
+router.delete("/expenses/:id", auth, permission("finance.expenses.delete"), deleteExpense);
 
-router.get("/income", auth, permission("finance.view"), getIncomes);
-router.post("/income", auth, permission("finance.create"), createIncome);
-router.put("/income/:id", auth, permission("finance.update"), updateIncome);
-router.delete("/income/:id", auth, permission("finance.delete"), deleteIncome);
+router.get("/income/options", auth, permission("finance.income.view"), getIncomeOptions);
+router.get("/income", auth, permission("finance.income.view"), requireIncomeExport, getIncomes);
+router.post("/income", auth, permission("finance.income.create"), createIncome);
+router.put("/income/:id", auth, permission("finance.income.update"), updateIncome);
+router.delete("/income/:id", auth, permission("finance.income.delete"), deleteIncome);
 
 router.get("/bank-accounts", auth, permission("finance.view"), getBankAccounts);
 router.post(

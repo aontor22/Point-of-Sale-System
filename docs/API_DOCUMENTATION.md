@@ -6,10 +6,10 @@ Generated from the checked project source and the runtime OpenAPI definition.
 
 - OpenAPI version: 3.0.3
 - Backend API version: 1.0.0
-- Documented route paths: 309
-- Documented HTTP operations: 435
+- Documented route paths: 311
+- Documented HTTP operations: 437
 - Tags/modules: 37
-- Catalog permissions: 199
+- Catalog permissions: 209
 - Last synchronization: 2026-12-07
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -234,10 +234,11 @@ Finance and accounts APIs
 | GET | `/finance/daily-closings/preview` | Cookie / Bearer JWT | `finance.view` | Preview server-calculated daily closing |
 | GET | `/finance/daily-closings` | Cookie / Bearer JWT | `finance.view` | List immutable daily closings |
 | POST | `/finance/daily-closings` | Cookie / Bearer JWT | `finance.update` | Close a cash session through the daily-closing endpoint |
-| DELETE | `/finance/expenses/{id}` | Cookie / Bearer JWT | `finance.delete` | Delete expense |
-| PUT | `/finance/expenses/{id}` | Cookie / Bearer JWT | `finance.update` | Update expense |
-| GET | `/finance/expenses` | Cookie / Bearer JWT | `finance.view` | Get expenses |
-| POST | `/finance/expenses` | Cookie / Bearer JWT | `finance.create` | Create expense |
+| GET | `/finance/expenses/options` | Cookie / Bearer JWT | `finance.expenses.view` | Get expenses form choices |
+| DELETE | `/finance/expenses/{id}` | Cookie / Bearer JWT | `finance.expenses.delete` | Delete expense |
+| PUT | `/finance/expenses/{id}` | Cookie / Bearer JWT | `finance.expenses.update` | Update expense |
+| GET | `/finance/expenses` | Cookie / Bearer JWT | `finance.expenses.view`; export=1: `finance.expenses.export` | Get expenses |
+| POST | `/finance/expenses` | Cookie / Bearer JWT | `finance.expenses.create` | Create expense |
 | GET | `/finance/financial-statements` | Cookie / Bearer JWT | `finance.view` | Get journal-backed trial balance, profit and loss, balance sheet and cash flow |
 | GET | `/finance/fiscal-periods/{id}/close-preview` | Cookie / Bearer JWT | `finance.view` | Preview draft journals, tax controls and period net income before closing |
 | POST | `/finance/fiscal-periods/{id}/close` | Cookie / Bearer JWT | `finance.update` | Close a fiscal period after draft journals are cleared |
@@ -250,10 +251,11 @@ Finance and accounts APIs
 | GET | `/finance/fixed-assets` | Cookie / Bearer JWT | `finance.view` | List fixed assets and depreciation history |
 | POST | `/finance/fixed-assets` | Cookie / Bearer JWT | `finance.create` | Acquire, operationally pay, and automatically post a fixed asset |
 | GET | `/finance/general-ledger` | Cookie / Bearer JWT | `finance.view` | Get account-level journal lines with running balance |
-| DELETE | `/finance/income/{id}` | Cookie / Bearer JWT | `finance.delete` | Delete income |
-| PUT | `/finance/income/{id}` | Cookie / Bearer JWT | `finance.update` | Update income |
-| GET | `/finance/income` | Cookie / Bearer JWT | `finance.view` | Get income records |
-| POST | `/finance/income` | Cookie / Bearer JWT | `finance.create` | Create income |
+| GET | `/finance/income/options` | Cookie / Bearer JWT | `finance.income.view` | Get income form choices |
+| DELETE | `/finance/income/{id}` | Cookie / Bearer JWT | `finance.income.delete` | Delete income |
+| PUT | `/finance/income/{id}` | Cookie / Bearer JWT | `finance.income.update` | Update income |
+| GET | `/finance/income` | Cookie / Bearer JWT | `finance.income.view`; export=1: `finance.income.export` | Get income records |
+| POST | `/finance/income` | Cookie / Bearer JWT | `finance.income.create` | Create income |
 | POST | `/finance/journal-entries/{id}/post` | Cookie / Bearer JWT | `finance.update` | Post a balanced journal and apply bank/cash impacts atomically |
 | POST | `/finance/journal-entries/{id}/void` | Cookie / Bearer JWT | `finance.update` | Void a posted journal through an automatic reversing entry |
 | GET | `/finance/journal-entries` | Cookie / Bearer JWT | `finance.view` | List double-entry journals |

@@ -43,6 +43,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCurrency } from "@/context/CurrencyContext";
+import { getStoredUser, hasPermission } from "@/utils/permissions";
 import FinancePageShell from "./FinancePageShell";
 
 const formatDate = (value) => {
@@ -114,6 +115,12 @@ const csvCell = (value) => {
 export default function FinanceTablePage({ config }) {
   const { formatMoney } = useCurrency();
   const readOnly = config.readOnly === true;
+  // Only expense/income opt in; all other shared table configurations keep their existing behavior.
+  const allowed = action => !config.permissionScope || (hasPermission(`${config.permissionScope}.view`) && hasPermission(`${config.permissionScope}.${action}`));
+  const canCreate = allowed("create");
+  const canUpdate = allowed("update");
+  const canDelete = allowed("delete");
+  const canExport = allowed("export");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [categoryId, setCategoryId] = useState("all");
@@ -210,7 +217,7 @@ export default function FinanceTablePage({ config }) {
   };
 
   const handleSave = async (payload, mode) => {
-    if (saving) return;
+    if (saving || !allowed(mode === "add" ? "create" : "update")) return;
     if (!config.createItem && mode === "add") return;
     if (!config.updateItem && mode === "edit") return;
 
@@ -235,7 +242,7 @@ export default function FinanceTablePage({ config }) {
   };
 
   const handleDelete = async (item) => {
-    if (!config.deleteItem) return;
+    if (!config.deleteItem || !allowed("delete")) return;
     if (!window.confirm(`Delete this ${config.singleTitle}?`)) return;
 
     try {
@@ -252,15 +259,27 @@ export default function FinanceTablePage({ config }) {
   };
 
   const handleExport = async () => {
+    if (!allowed("export") || exporting) return;
+    const owner = getStoredUser();
+    const ensureExport = () => {
+      if (!config.permissionScope) return;
+      const current = getStoredUser();
+      if (!owner?.id || !owner?.companyId || current?.id !== owner.id || current?.companyId !== owner.companyId || !allowed("export")) throw new Error("Export authorization changed");
+    };
+    const exportParams = config.permissionScope ? { ...params, export: "1" } : params;
     try {
+      ensureExport();
       setExporting(true);
-      const firstPage = await config.getList({ ...params, page: 1, limit: 100 });
+      const firstPage = await config.getList({ ...exportParams, page: 1, limit: 100 });
+      ensureExport();
       const rowsFrom = (data) => data?.[config.dataKey] || data?.items || [];
       const exportRows = [...rowsFrom(firstPage)];
       const exportPages = Math.max(1, Number(firstPage?.pagination?.totalPages || 1));
 
       for (let exportPage = 2; exportPage <= exportPages; exportPage += 1) {
-        const nextPage = await config.getList({ ...params, page: exportPage, limit: 100 });
+        ensureExport();
+        const nextPage = await config.getList({ ...exportParams, page: exportPage, limit: 100 });
+        ensureExport();
         exportRows.push(...rowsFrom(nextPage));
       }
 
@@ -276,6 +295,7 @@ export default function FinanceTablePage({ config }) {
       const csv = csvRows
         .map((row) => row.map(csvCell).join(","))
         .join("\n");
+      ensureExport();
       const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -435,16 +455,18 @@ export default function FinanceTablePage({ config }) {
             />
           )}
 
-          <ButtonComponent
+          {canExport && <ButtonComponent
+            permission={config.permissionScope ? `${config.permissionScope}.export` : undefined}
             title={exporting ? "Exporting" : "Export"}
             className="bg-green-600 text-white gap-2 hover:bg-orange-600"
             icon={exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
             onClick={handleExport}
             disabled={exporting}
-          />
+          />}
 
-          {config.createItem && (
+          {config.createItem && canCreate && (
             <ButtonComponent
+              permission={config.permissionScope ? `${config.permissionScope}.create` : undefined}
               title={`Add ${config.singleTitle}`}
               className="bg-blue-600 text-white gap-2 hover:bg-orange-600"
               icon={<Plus size={16} />}
@@ -525,7 +547,7 @@ export default function FinanceTablePage({ config }) {
                           >
                             <Eye className="h-4 w-4" /> View
                           </DropdownMenuItem>
-                          {config.updateItem && (!config.canEdit || config.canEdit(row)) && (
+                          {config.updateItem && canUpdate && (!config.canEdit || config.canEdit(row)) && (
                             <DropdownMenuItem
                               className="gap-2"
                               onClick={() => {
@@ -536,7 +558,7 @@ export default function FinanceTablePage({ config }) {
                               <Edit className="h-4 w-4" /> Edit
                             </DropdownMenuItem>
                           )}
-                          {config.deleteItem && (!config.canDelete || config.canDelete(row)) && (
+                          {config.deleteItem && canDelete && (!config.canDelete || config.canDelete(row)) && (
                             <DropdownMenuItem
                               className="gap-2 text-destructive"
                               onClick={() => handleDelete(row)}
@@ -611,9 +633,9 @@ export default function FinanceTablePage({ config }) {
         fields={viewFields.map((field) => ({ key: field.key, label: field.label }))}
       />
 
-      {config.createItem && (
+      {config.createItem && canCreate && (
         <DynamicFormModal
-          open={addOpen}
+          open={addOpen && canCreate}
           onOpenChange={setAddOpen}
           title={`Add ${config.singleTitle}`}
           description={`Create a new ${config.singleTitle.toLowerCase()} record.`}
@@ -623,9 +645,9 @@ export default function FinanceTablePage({ config }) {
         />
       )}
 
-      {config.updateItem && (
+      {config.updateItem && canUpdate && (
         <DynamicFormModal
-          open={editOpen}
+          open={editOpen && canUpdate}
           onOpenChange={setEditOpen}
           title={`Edit ${config.singleTitle}`}
           description={`Update the selected ${config.singleTitle.toLowerCase()} record.`}

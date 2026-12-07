@@ -205,6 +205,29 @@ const getFinanceOptions = async (req, res, next) => {
   }
 };
 
+// Minimal company-scoped choices for the two transaction pages. Do not expose bank balances.
+const transactionOptions = (model, key) => async (req, res, next) => {
+  try {
+    const categories = await prisma[model].findMany({ where: { companyId: req.user.companyId }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+    return res.status(200).json({ success: true, data: { [key]: categories, paymentMethods: Array.from(PAYMENT_METHODS) } });
+  } catch (error) {
+    next(error);
+  }
+};
+const getExpenseOptions = transactionOptions("expenseCategory", "expenseCategories");
+const getIncomeOptions = transactionOptions("incomeCategory", "incomeCategories");
+
+const validTransactionCategory = async (model, companyId, categoryId) => {
+  if (categoryId === undefined || categoryId === null || categoryId === "") return true;
+  if (typeof categoryId !== "string") return false;
+  return Boolean(await prisma[model].findFirst({ where: { id: categoryId, companyId }, select: { id: true } }));
+};
+
+// Existing invalid historical references are not rewritten; never expose a foreign category.
+const normalizeTransactionRow = row => normalizeRow(row.category && row.category.companyId !== row.companyId
+  ? { ...row, categoryId: null, category: null }
+  : row);
+
 const getExpenses = async (req, res, next) => {
   try {
     const { search = "", categoryId, status, paymentMethod, startDate, endDate, page = 1, limit = 10 } = req.query;
@@ -215,7 +238,7 @@ const getExpenses = async (req, res, next) => {
 
     const where = {
       companyId,
-      ...(categoryId && categoryId !== "all" && { categoryId }),
+      ...(categoryId && categoryId !== "all" && { categoryId, category: { is: { companyId } } }),
       ...(status && status !== "all" && { status: normalizeExpenseStatus(status) }),
       ...(paymentMethod && paymentMethod !== "all" && { paymentMethod: normalizePaymentMethod(paymentMethod) }),
       ...getDateWhere(startDate, endDate, "expenseDate"),
@@ -223,7 +246,7 @@ const getExpenses = async (req, res, next) => {
         OR: [
           { description: { contains: search, mode: "insensitive" } },
           { vendor: { contains: search, mode: "insensitive" } },
-          { category: { is: { name: { contains: search, mode: "insensitive" } } } },
+          { category: { is: { companyId, name: { contains: search, mode: "insensitive" } } } },
         ],
       }),
     };
@@ -240,8 +263,8 @@ const getExpenses = async (req, res, next) => {
       success: true,
       message: "Expenses fetched successfully",
       data: {
-        expenses: expenses.map(normalizeRow),
-        items: expenses.map(normalizeRow),
+        expenses: expenses.map(normalizeTransactionRow),
+        items: expenses.map(normalizeTransactionRow),
         summary: {
           totalAmount: toNumber(aggregate._sum.amount),
           totalTransactions: aggregate._count.id || 0,
@@ -305,6 +328,9 @@ const createExpense = async (req, res, next) => {
 
     await accounting.assertPeriodEditable({ companyId, entryDate: expenseDate });
     const budgetControl = await planning.assertBudgetAvailable({ companyId, accountSystemKey: "OPERATING_EXPENSE", entryDate: expenseDate, amount });
+    if (!(await validTransactionCategory("expenseCategory", req.user.companyId, req.body.categoryId))) {
+      return res.status(400).json({ success: false, message: "Invalid expense category" });
+    }
     const categoryId =
       req.body.categoryId ||
       (await getOrCreateExpenseCategory(
@@ -327,7 +353,7 @@ const createExpense = async (req, res, next) => {
       include: { category: true },
     });
 
-    return res.status(201).json({ success: true, message: "Expense created successfully", data: { expense: normalizeRow(expense), budgetWarning: budgetControl.warning ? budgetControl : null } });
+    return res.status(201).json({ success: true, message: "Expense created successfully", data: { expense: normalizeTransactionRow(expense), budgetWarning: budgetControl.warning ? budgetControl : null } });
   } catch (error) {
     next(error);
   }
@@ -347,6 +373,9 @@ const updateExpense = async (req, res, next) => {
       }
     }
 
+    if (!(await validTransactionCategory("expenseCategory", req.user.companyId, req.body.categoryId))) {
+      return res.status(400).json({ success: false, message: "Invalid expense category" });
+    }
     const categoryId = req.body.categoryId || (await getOrCreateExpenseCategory(req.user.companyId, req.body.category));
     const data = {
       ...(categoryId && { categoryId }),
@@ -359,7 +388,7 @@ const updateExpense = async (req, res, next) => {
     };
 
     const expense = await prisma.expense.update({ where: { id: req.params.id }, data, include: { category: true } });
-    return res.status(200).json({ success: true, message: "Expense updated successfully", data: { expense: normalizeRow(expense) } });
+    return res.status(200).json({ success: true, message: "Expense updated successfully", data: { expense: normalizeTransactionRow(expense) } });
   } catch (error) {
     next(error);
   }
@@ -388,7 +417,7 @@ const getIncomes = async (req, res, next) => {
 
     const where = {
       companyId,
-      ...(categoryId && categoryId !== "all" && { categoryId }),
+      ...(categoryId && categoryId !== "all" && { categoryId, category: { is: { companyId } } }),
       ...(status && status !== "all" && { status: normalizeIncomeStatus(status) }),
       ...(paymentMethod && paymentMethod !== "all" && { paymentMethod: normalizePaymentMethod(paymentMethod) }),
       ...getDateWhere(startDate, endDate, "incomeDate"),
@@ -396,7 +425,7 @@ const getIncomes = async (req, res, next) => {
         OR: [
           { source: { contains: search, mode: "insensitive" } },
           { invoiceNo: { contains: search, mode: "insensitive" } },
-          { category: { is: { name: { contains: search, mode: "insensitive" } } } },
+          { category: { is: { companyId, name: { contains: search, mode: "insensitive" } } } },
         ],
       }),
     };
@@ -413,8 +442,8 @@ const getIncomes = async (req, res, next) => {
       success: true,
       message: "Incomes fetched successfully",
       data: {
-        incomes: incomes.map(normalizeRow),
-        items: incomes.map(normalizeRow),
+        incomes: incomes.map(normalizeTransactionRow),
+        items: incomes.map(normalizeTransactionRow),
         summary: {
           totalAmount: toNumber(aggregate._sum.amount),
           totalTransactions: aggregate._count.id || 0,
@@ -439,6 +468,9 @@ const createIncome = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "Income amount must be greater than zero" });
     }
     await accounting.assertPeriodEditable({ companyId, entryDate: req.body.incomeDate || req.body.date || new Date() });
+    if (!(await validTransactionCategory("incomeCategory", req.user.companyId, req.body.categoryId))) {
+      return res.status(400).json({ success: false, message: "Invalid income category" });
+    }
     const categoryId = req.body.categoryId || (await getOrCreateIncomeCategory(companyId, req.body.category));
 
     const income = await prisma.income.create({
@@ -456,7 +488,7 @@ const createIncome = async (req, res, next) => {
       include: { category: true },
     });
 
-    return res.status(201).json({ success: true, message: "Income created successfully", data: { income: normalizeRow(income) } });
+    return res.status(201).json({ success: true, message: "Income created successfully", data: { income: normalizeTransactionRow(income) } });
   } catch (error) {
     next(error);
   }
@@ -476,6 +508,9 @@ const updateIncome = async (req, res, next) => {
       }
     }
 
+    if (!(await validTransactionCategory("incomeCategory", req.user.companyId, req.body.categoryId))) {
+      return res.status(400).json({ success: false, message: "Invalid income category" });
+    }
     const categoryId = req.body.categoryId || (await getOrCreateIncomeCategory(req.user.companyId, req.body.category));
     const data = {
       ...(req.body.source !== undefined && { source: req.body.source || "Income" }),
@@ -488,7 +523,7 @@ const updateIncome = async (req, res, next) => {
     };
 
     const income = await prisma.income.update({ where: { id: req.params.id }, data, include: { category: true } });
-    return res.status(200).json({ success: true, message: "Income updated successfully", data: { income: normalizeRow(income) } });
+    return res.status(200).json({ success: true, message: "Income updated successfully", data: { income: normalizeTransactionRow(income) } });
   } catch (error) {
     next(error);
   }
@@ -938,6 +973,8 @@ const getAccountStatement = async (req, res, next) => {
 
 module.exports = {
   getFinanceOptions,
+  getExpenseOptions,
+  getIncomeOptions,
   getExpenses,
   createExpense,
   updateExpense,

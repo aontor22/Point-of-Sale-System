@@ -5,6 +5,9 @@ export const getFinanceOptions = async () => {
   return response.data.data;
 };
 
+export const getExpenseOptions = async () => (await api.get("/finance/expenses/options")).data.data;
+export const getIncomeOptions = async () => (await api.get("/finance/income/options")).data.data;
+
 export const getExpenses = async (params = {}) => {
   const response = await api.get("/finance/expenses", { params });
   return response.data.data;
