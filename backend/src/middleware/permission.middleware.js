@@ -22,7 +22,7 @@ const permissionMatches = (userPermissions = [], requiredPermission = "") => {
   // Stock export was previously a separate reports.export capability.
   if (["stock.manage.export", "stock.transfers.export"].includes(permissionKey)) return false;
 
-  if (/^finance\.(expenses|income)\.export$/.test(permissionKey)) return false;
+  if (/^finance\.(expenses|income|bank|transfer)\.export$/.test(permissionKey)) return false;
 
   // Explicit financial mutation grants: legacy ledger wildcards alone never implied finance.create.
   if (/^ledgers\.(customer\.(receipt|refund|adjust)|supplier\.(payment|refund|adjust))$/.test(permissionKey)) return false;

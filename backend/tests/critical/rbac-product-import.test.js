@@ -29,7 +29,7 @@ test('four import APIs require the new permission before upload processing; ordi
   assert.equal((importDocs.match(/products\.import/g)||[]).length,7);assert.doesNotMatch(importDocs,/products\.create/);
 });
 test('catalog and migration add only import, preserve equivalent explicit grants and revoke affected sessions',()=>{
-  const rows=PERMISSION_CATALOG;assert.equal(rows.length,209);assert.equal(new Set(rows.map(x=>x.key)).size,209);
+  const rows=PERMISSION_CATALOG;assert.equal(rows.length,219);assert.equal(new Set(rows.map(x=>x.key)).size,219);
   const snapshot=require('../../src/modules/role/permission-catalog.products-import.v1.json');assert.deepEqual(snapshot.map(x=>x.key),['products.import']);
   const sql=read('prisma/migrations/20261204120000_granular_product_import_permission/migration.sql');
   assert.match(sql,/old_p\."key" = 'products\.create'/);assert.match(sql,/new_p\."key" = 'products\.import'/);

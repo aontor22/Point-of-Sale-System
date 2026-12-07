@@ -16,13 +16,13 @@ test('expense and income permissions match server independently, including page 
   }
   for(const r of resources) for(const a of actions) assert.equal(getPermissionForUiAction(a,`/finance/${r}`),`finance.${r}.${a}`);
 });
-test('only expense and income opt into guarded shared table actions and scoped options',()=>{
+test('expense and income retain guarded shared table actions and scoped options',()=>{
   const read=p=>fs.readFileSync(new URL(`../../${p}`,import.meta.url),'utf8');
   const ui=read('frontend/src/pages/finance&accounts/FinanceTablePage.jsx');
   const cfg=read('frontend/src/pages/finance&accounts/financeConfigs.jsx');
   const service=read('frontend/src/services/financeService.js');
   for(const r of resources) assert.ok(cfg.includes(`permissionScope: "finance.${r}"`));
-  assert.equal((cfg.match(/permissionScope:/g)||[]).length,2);
+  assert.equal((cfg.match(/permissionScope:/g)||[]).length,4);
   for(const fragment of ['getExpenseOptions','getIncomeOptions']) assert.ok(cfg.includes(fragment));
   for(const r of resources) assert.ok(service.includes(`/finance/${r}/options`));
   for(const fragment of ['!allowed(mode === "add" ? "create" : "update")','!allowed("delete")','!allowed("export")','config.updateItem && canUpdate','config.deleteItem && canDelete','config.createItem && canCreate','canExport && <ButtonComponent','export: "1"','ensureExport();','open={editOpen && canUpdate}']) assert.ok(ui.includes(fragment),fragment);

@@ -61,8 +61,8 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/finance": "finance.view",
   "/finance/expenses": "finance.expenses.view",
   "/finance/income": "finance.income.view",
-  "/finance/bank-accounts": "finance.bank.manage",
-  "/finance/money-transfer": "finance.transfer.manage",
+  "/finance/bank-accounts": "finance.bank.view",
+  "/finance/money-transfer": "finance.transfer.view",
   "/finance/balance-sheet": "finance.view",
   "/finance/trial-balance": "finance.view",
   "/finance/cash-flow": "finance.view",
@@ -267,8 +267,8 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (/^ledgers\.(customer|supplier)\.(view|export)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("ledgers.*") || permissions.includes("ledgers.manage");
   }
-  if (/^finance\.(expenses|income)\.export$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*");
-  if (/^finance\.(expenses|income)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("finance.*") || permissions.includes("finance.manage");
+  if (/^finance\.(expenses|income|bank|transfer)\.export$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*");
+  if (/^finance\.(expenses|income|bank|transfer)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("finance.*") || permissions.includes("finance.manage");
   // Sales/POS use the same explicit broad grants as the existing backend.
   if (/^(sales|pos)\.(view|create|update|delete)$/.test(permissionKey) || permissionKey === "pos.scanner.manage") {
     const moduleName = permissionKey.split(".")[0];
@@ -625,7 +625,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (path.toLowerCase() === "/stock/batches") {
     if (["view", "create", "update", "delete"].includes(action)) return `stock.batches.${action}`;
   }
-  if (["finance.expenses", "finance.income"].includes(moduleName)) return `${moduleName}.${action}`;
+  if (["finance.expenses", "finance.income", "finance.bank", "finance.transfer"].includes(moduleName)) return `${moduleName}.${action}`;
   if (action === "export" && ["/products", "/products/expired"].includes(path.toLowerCase())) return "products.export";
   if (action === "export") return "reports.export";
   if (action === "view" && path.toLowerCase() === "/products/expired") return "products.expired.view";
@@ -637,8 +637,6 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "settings") return action === "view" ? "settings.view" : "settings.update";
   if (moduleName === "roles") return action === "view" ? "roles.view" : "roles.manage";
 
-  if (moduleName === "finance.bank") return action === "view" ? "finance.view" : "finance.bank.manage";
-  if (moduleName === "finance.transfer") return action === "view" ? "finance.view" : "finance.transfer.manage";
 
   if (moduleName === "hrm.attendance") return `hrm.attendance.${action}`;
   if (moduleName === "hrm.payroll") return `hrm.payroll.${action}`;

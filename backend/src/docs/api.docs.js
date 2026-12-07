@@ -21897,6 +21897,20 @@ for (const resource of ["expenses", "income"]) {
     responses: { "200": { description: "Scoped options" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
   } };
 }
+// Step 13E7B: independent bank and transfer authorization.
+for (const resource of ["bank-accounts", "money-transfer"]) {
+  apiDocs.paths[`/finance/${resource}`].get.parameters.push({ name: "export", in: "query", schema: { type: "string", enum: ["0", "1"] }, description: "Export requires the matching explicit export permission in addition to view." });
+}
+apiDocs.paths["/finance/money-transfer/options"] = { get: {
+  tags: ["Finance & Accounts"], summary: "Get money transfer account choices",
+  description: "Company-scoped account IDs, account names and bank names only. Includes inactive accounts for existing drafts; completed transfers still require active accounts.",
+  responses: { "200": { description: "Scoped options" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+} };
+apiDocs.paths["/finance/bank-reconciliations/options"] = { get: {
+  tags: ["Finance & Accounts"], summary: "Get reconciliation account choices",
+  description: "Company-scoped account IDs, account names and bank names; preserves the existing reconciliation lookup without bank management access.",
+  responses: { "200": { description: "Scoped options" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+} };
 // Step 13E6B1: generated route-level access metadata (no runtime source scanning).
 const routeAccess = require("./route-access.generated.json");
 const { PERMISSION_CATALOG } = require("../modules/role/permission-catalog");

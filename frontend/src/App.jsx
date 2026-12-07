@@ -524,8 +524,8 @@ function App() {
 
             <Route path="/finance/expenses" element={withPermission("finance.expenses.view", <Expense />)} />
             <Route path="/finance/income" element={withPermission("finance.income.view", <Income />)} />
-            <Route path="/finance/bank-accounts" element={withPermission("finance.bank.manage", <BankAccounts />)} />
-            <Route path="/finance/money-transfer" element={withPermission("finance.transfer.manage", <MoneyTransfer />)} />
+            <Route path="/finance/bank-accounts" element={withPermission("finance.bank.view", <BankAccounts />)} />
+            <Route path="/finance/money-transfer" element={withPermission("finance.transfer.view", <MoneyTransfer />)} />
             <Route path="/finance/balance-sheet" element={withPermission("finance.view", <BalanceSheet />)} />
             <Route path="/finance/trial-balance" element={withPermission("finance.view", <TrialBalance />)} />
             <Route path="/finance/cash-flow" element={withPermission("finance.view", <CashFlow />)} />

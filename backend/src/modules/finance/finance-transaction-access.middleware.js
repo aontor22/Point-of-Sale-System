@@ -9,4 +9,6 @@ const requireExport = key => (req, res, next) => {
 module.exports = {
   requireExpenseExport: requireExport("finance.expenses.export"),
   requireIncomeExport: requireExport("finance.income.export"),
+  requireBankExport: requireExport("finance.bank.export"),
+  requireTransferExport: requireExport("finance.transfer.export"),
 };

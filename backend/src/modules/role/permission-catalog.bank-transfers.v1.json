@@ -1,0 +1,62 @@
+[
+  {
+    "module": "finance",
+    "action": "bank.view",
+    "key": "finance.bank.view",
+    "description": "View bank accounts"
+  },
+  {
+    "module": "finance",
+    "action": "bank.create",
+    "key": "finance.bank.create",
+    "description": "Create bank accounts"
+  },
+  {
+    "module": "finance",
+    "action": "bank.update",
+    "key": "finance.bank.update",
+    "description": "Update bank accounts"
+  },
+  {
+    "module": "finance",
+    "action": "bank.delete",
+    "key": "finance.bank.delete",
+    "description": "Delete bank accounts"
+  },
+  {
+    "module": "finance",
+    "action": "bank.export",
+    "key": "finance.bank.export",
+    "description": "Export bank accounts"
+  },
+  {
+    "module": "finance",
+    "action": "transfer.view",
+    "key": "finance.transfer.view",
+    "description": "View money transfers"
+  },
+  {
+    "module": "finance",
+    "action": "transfer.create",
+    "key": "finance.transfer.create",
+    "description": "Create money transfers"
+  },
+  {
+    "module": "finance",
+    "action": "transfer.update",
+    "key": "finance.transfer.update",
+    "description": "Update money transfers"
+  },
+  {
+    "module": "finance",
+    "action": "transfer.delete",
+    "key": "finance.transfer.delete",
+    "description": "Delete money transfers"
+  },
+  {
+    "module": "finance",
+    "action": "transfer.export",
+    "key": "finance.transfer.export",
+    "description": "Export money transfers"
+  }
+]
