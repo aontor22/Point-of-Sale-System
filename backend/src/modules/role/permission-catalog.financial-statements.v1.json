@@ -1,0 +1,56 @@
+[
+  {
+    "module": "finance",
+    "action": "balance-sheet.view",
+    "key": "finance.balance-sheet.view",
+    "description": "View balance sheet"
+  },
+  {
+    "module": "finance",
+    "action": "balance-sheet.export",
+    "key": "finance.balance-sheet.export",
+    "description": "Export balance sheet"
+  },
+  {
+    "module": "finance",
+    "action": "trial-balance.view",
+    "key": "finance.trial-balance.view",
+    "description": "View trial balance"
+  },
+  {
+    "module": "finance",
+    "action": "trial-balance.export",
+    "key": "finance.trial-balance.export",
+    "description": "Export trial balance"
+  },
+  {
+    "module": "finance",
+    "action": "cash-flow.view",
+    "key": "finance.cash-flow.view",
+    "description": "View cash flow"
+  },
+  {
+    "module": "finance",
+    "action": "cash-flow.export",
+    "key": "finance.cash-flow.export",
+    "description": "Export cash flow"
+  },
+  {
+    "module": "finance",
+    "action": "account-statement.view",
+    "key": "finance.account-statement.view",
+    "description": "View account statement and general ledger"
+  },
+  {
+    "module": "finance",
+    "action": "account-statement.export",
+    "key": "finance.account-statement.export",
+    "description": "Export account statement and general ledger"
+  },
+  {
+    "module": "finance",
+    "action": "profit-loss.view",
+    "key": "finance.profit-loss.view",
+    "description": "View journal-backed profit and loss"
+  }
+]

@@ -526,10 +526,10 @@ function App() {
             <Route path="/finance/income" element={withPermission("finance.income.view", <Income />)} />
             <Route path="/finance/bank-accounts" element={withPermission("finance.bank.view", <BankAccounts />)} />
             <Route path="/finance/money-transfer" element={withPermission("finance.transfer.view", <MoneyTransfer />)} />
-            <Route path="/finance/balance-sheet" element={withPermission("finance.view", <BalanceSheet />)} />
-            <Route path="/finance/trial-balance" element={withPermission("finance.view", <TrialBalance />)} />
-            <Route path="/finance/cash-flow" element={withPermission("finance.view", <CashFlow />)} />
-            <Route path="/finance/account-statement" element={withPermission("finance.view", <AccountStatement />)} />
+            <Route path="/finance/balance-sheet" element={withPermission("finance.balance-sheet.view", <BalanceSheet />)} />
+            <Route path="/finance/trial-balance" element={withPermission("finance.trial-balance.view", <TrialBalance />)} />
+            <Route path="/finance/cash-flow" element={withPermission("finance.cash-flow.view", <CashFlow />)} />
+            <Route path="/finance/account-statement" element={withPermission("finance.account-statement.view", <AccountStatement />)} />
             <Route path="/finance/party-ledger" element={withPermission(["ledgers.customer.view", "ledgers.supplier.view"], <PartyLedger />)} />
             <Route path="/finance/operations" element={withPermission("finance.view", <FinanceOperations />)} />
             <Route path="/finance/accounting" element={withPermission("finance.view", <AccountingSetup />)} />

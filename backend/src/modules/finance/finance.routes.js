@@ -1,6 +1,6 @@
 const express = require("express");
 const { auth } = require("../../middleware/auth.middleware");
-const { permission } = require("../../middleware/permission.middleware");
+const { permission, anyPermission } = require("../../middleware/permission.middleware");
 const {
   getFinanceOptions,
   getBankChoiceOptions,
@@ -80,7 +80,7 @@ const {
 
 const { getFixedAssets, createFixedAsset, depreciateAsset, disposeAsset, getBudgets, createBudget, updateBudget, approveBudget, getBudgetVariance, getPayrollAccounting, accruePayroll, payPayroll } = require("./planning.controller");
 
-const { requireExpenseExport, requireIncomeExport, requireBankExport, requireTransferExport } = require("./finance-transaction-access.middleware");
+const { requireExpenseExport, requireIncomeExport, requireBankExport, requireTransferExport, requireBalanceSheetExport, requireTrialBalanceExport, requireCashFlowExport, requireAccountStatementExport } = require("./finance-transaction-access.middleware");
 const router = express.Router();
 
 router.get("/fixed-assets", auth, permission("finance.view"), getFixedAssets);
@@ -120,8 +120,8 @@ router.post("/fiscal-periods/:id/close", auth, permission("finance.update"), clo
 router.post("/fiscal-periods/:id/reopen", auth, permission("finance.update"), reopenFiscalPeriod);
 router.post("/fiscal-periods/:id/lock", auth, permission("finance.update"), lockFiscalPeriod);
 router.post("/accounting/sync", auth, permission("finance.update"), syncAccounting);
-router.get("/financial-statements", auth, permission("finance.view"), getStatements);
-router.get("/general-ledger", auth, permission("finance.view"), getGeneralLedger);
+router.get("/financial-statements", auth, anyPermission(["finance.balance-sheet.view", "finance.trial-balance.view", "finance.cash-flow.view", "finance.profit-loss.view"]), getStatements);
+router.get("/general-ledger", auth, permission("finance.account-statement.view"), requireAccountStatementExport, getGeneralLedger);
 
 router.get("/options", auth, permission("finance.view"), getFinanceOptions);
 
@@ -201,9 +201,9 @@ router.delete(
   deleteMoneyTransfer
 );
 
-router.get("/balance-sheet", auth, permission("finance.view"), getBalanceSheet);
-router.get("/trial-balance", auth, permission("finance.view"), getTrialBalance);
-router.get("/cash-flow", auth, permission("finance.view"), getCashFlow);
-router.get("/account-statement", auth, permission("finance.view"), getAccountStatement);
+router.get("/balance-sheet", auth, permission("finance.balance-sheet.view"), requireBalanceSheetExport, getBalanceSheet);
+router.get("/trial-balance", auth, permission("finance.trial-balance.view"), requireTrialBalanceExport, getTrialBalance);
+router.get("/cash-flow", auth, permission("finance.cash-flow.view"), requireCashFlowExport, getCashFlow);
+router.get("/account-statement", auth, permission("finance.account-statement.view"), requireAccountStatementExport, getAccountStatement);
 
 module.exports = router;

@@ -9,7 +9,7 @@ Generated from the checked project source and the runtime OpenAPI definition.
 - Documented route paths: 313
 - Documented HTTP operations: 439
 - Tags/modules: 37
-- Catalog permissions: 219
+- Catalog permissions: 228
 - Last synchronization: 2026-12-07
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -202,12 +202,12 @@ Finance and accounts APIs
 
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
-| GET | `/finance/account-statement` | Cookie / Bearer JWT | `finance.view` | Get Account Statement |
+| GET | `/finance/account-statement` | Cookie / Bearer JWT | `finance.account-statement.view`; export=1: `finance.account-statement.export` | Get Account Statement |
 | POST | `/finance/accounting/sync` | Cookie / Bearer JWT | `finance.update` | Idempotently post missing operational transactions to the general ledger |
 | PUT | `/finance/accounts/{id}` | Cookie / Bearer JWT | `finance.update` | Update a chart account |
 | GET | `/finance/accounts` | Cookie / Bearer JWT | `finance.view` | List the company chart of accounts |
 | POST | `/finance/accounts` | Cookie / Bearer JWT | `finance.create` | Create a chart account |
-| GET | `/finance/balance-sheet` | Cookie / Bearer JWT | `finance.view` | Get Balance Sheet |
+| GET | `/finance/balance-sheet` | Cookie / Bearer JWT | `finance.balance-sheet.view`; export=1: `finance.balance-sheet.export` | Get Balance Sheet |
 | DELETE | `/finance/bank-accounts/{id}` | Cookie / Bearer JWT | `finance.bank.delete` | Delete bank account |
 | PUT | `/finance/bank-accounts/{id}` | Cookie / Bearer JWT | `finance.bank.update` | Update bank account |
 | GET | `/finance/bank-accounts` | Cookie / Bearer JWT | `finance.bank.view`; export=1: `finance.bank.export` | Get bank accounts |
@@ -224,7 +224,7 @@ Finance and accounts APIs
 | PUT | `/finance/budgets/{id}` | Cookie / Bearer JWT | `finance.update` | Update a draft budget |
 | GET | `/finance/budgets` | Cookie / Bearer JWT | `finance.view` | List annual budgets and account-month lines |
 | POST | `/finance/budgets` | Cookie / Bearer JWT | `finance.create` | Create a draft account-level budget |
-| GET | `/finance/cash-flow` | Cookie / Bearer JWT | `finance.view` | Get Cash Flow |
+| GET | `/finance/cash-flow` | Cookie / Bearer JWT | `finance.cash-flow.view`; export=1: `finance.cash-flow.export` | Get Cash Flow |
 | PUT | `/finance/cash-registers/{id}` | Cookie / Bearer JWT | `finance.update` | Update cash register metadata or status |
 | GET | `/finance/cash-registers` | Cookie / Bearer JWT | `finance.view` | List company cash registers |
 | POST | `/finance/cash-registers` | Cookie / Bearer JWT | `finance.create` | Create a cash register |
@@ -240,7 +240,7 @@ Finance and accounts APIs
 | PUT | `/finance/expenses/{id}` | Cookie / Bearer JWT | `finance.expenses.update` | Update expense |
 | GET | `/finance/expenses` | Cookie / Bearer JWT | `finance.expenses.view`; export=1: `finance.expenses.export` | Get expenses |
 | POST | `/finance/expenses` | Cookie / Bearer JWT | `finance.expenses.create` | Create expense |
-| GET | `/finance/financial-statements` | Cookie / Bearer JWT | `finance.view` | Get journal-backed trial balance, profit and loss, balance sheet and cash flow |
+| GET | `/finance/financial-statements` | Cookie / Bearer JWT | (`finance.balance-sheet.view` OR `finance.trial-balance.view` OR `finance.cash-flow.view` OR `finance.profit-loss.view`) | Get journal-backed trial balance, profit and loss, balance sheet and cash flow |
 | GET | `/finance/fiscal-periods/{id}/close-preview` | Cookie / Bearer JWT | `finance.view` | Preview draft journals, tax controls and period net income before closing |
 | POST | `/finance/fiscal-periods/{id}/close` | Cookie / Bearer JWT | `finance.update` | Close a fiscal period after draft journals are cleared |
 | POST | `/finance/fiscal-periods/{id}/lock` | Cookie / Bearer JWT | `finance.update` | Permanently lock a closed fiscal period |
@@ -251,7 +251,7 @@ Finance and accounts APIs
 | POST | `/finance/fixed-assets/{id}/dispose` | Cookie / Bearer JWT | `finance.update` | Depreciate through disposal, reconcile proceeds, and post gain or loss |
 | GET | `/finance/fixed-assets` | Cookie / Bearer JWT | `finance.view` | List fixed assets and depreciation history |
 | POST | `/finance/fixed-assets` | Cookie / Bearer JWT | `finance.create` | Acquire, operationally pay, and automatically post a fixed asset |
-| GET | `/finance/general-ledger` | Cookie / Bearer JWT | `finance.view` | Get account-level journal lines with running balance |
+| GET | `/finance/general-ledger` | Cookie / Bearer JWT | `finance.account-statement.view`; export=1: `finance.account-statement.export` | Get account-level journal lines with running balance |
 | GET | `/finance/income/options` | Cookie / Bearer JWT | `finance.income.view` | Get income form choices |
 | DELETE | `/finance/income/{id}` | Cookie / Bearer JWT | `finance.income.delete` | Delete income |
 | PUT | `/finance/income/{id}` | Cookie / Bearer JWT | `finance.income.update` | Update income |
@@ -277,7 +277,7 @@ Finance and accounts APIs
 | GET | `/finance/tax-codes` | Cookie / Bearer JWT | `finance.view` | List company VAT and tax codes |
 | POST | `/finance/tax-codes` | Cookie / Bearer JWT | `finance.create` | Create a VAT or tax code linked to a ledger account |
 | GET | `/finance/tax-summary` | Cookie / Bearer JWT | `finance.view` | Get output VAT, input VAT, withholding and net tax payable |
-| GET | `/finance/trial-balance` | Cookie / Bearer JWT | `finance.view` | Get Trial Balance |
+| GET | `/finance/trial-balance` | Cookie / Bearer JWT | `finance.trial-balance.view`; export=1: `finance.trial-balance.export` | Get Trial Balance |
 
 ### Health
 
