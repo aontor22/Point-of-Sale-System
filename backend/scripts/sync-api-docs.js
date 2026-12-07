@@ -65,6 +65,16 @@ function collectRouteAccess() {
         } else if (middleware === "requireLedgerPartyView") {
           assert.ok(["GET /ledgers/parties", "GET /ledgers/statement", "POST /ledgers/settlements"].includes(id));
           conditional.push({ when: "partyType=CUSTOMER", allOf: ["ledgers.customer.view"] }, { when: "partyType=SUPPLIER", allOf: ["ledgers.supplier.view"] });
+        } else if (middleware === "requireLedgerSettlement") {
+          assert.equal(id, "POST /ledgers/settlements");
+          conditional.push(
+            { when: "partyType=CUSTOMER and type=CUSTOMER_RECEIPT", allOf: ["ledgers.customer.receipt"] },
+            { when: "partyType=CUSTOMER and type=CUSTOMER_REFUND", allOf: ["ledgers.customer.refund"] },
+            { when: "partyType=CUSTOMER and type=ADJUSTMENT", allOf: ["ledgers.customer.adjust"] },
+            { when: "partyType=SUPPLIER and type=SUPPLIER_PAYMENT", allOf: ["ledgers.supplier.payment"] },
+            { when: "partyType=SUPPLIER and type=SUPPLIER_REFUND", allOf: ["ledgers.supplier.refund"] },
+            { when: "partyType=SUPPLIER and type=ADJUSTMENT", allOf: ["ledgers.supplier.adjust"] }
+          );
         } else if (middleware === "requireLedgerExport") {
           assert.equal(id, "GET /ledgers/statement");
           conditional.push({ when: "partyType=CUSTOMER and export=1", allOf: ["ledgers.customer.export"] }, { when: "partyType=SUPPLIER and export=1", allOf: ["ledgers.supplier.export"] });

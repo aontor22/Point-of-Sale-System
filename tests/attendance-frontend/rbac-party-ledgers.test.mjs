@@ -19,5 +19,5 @@ test('ledger page and sidebar allow either independent view and match backend gr
 });
 test('ledger tabs, export, print and settlement controls use explicit scoped authorization',()=>{
   const ui=read('frontend/src/pages/finance&accounts/PartyLedger.jsx');
-  for(const fragment of ['useState(canViewCustomers ? "CUSTOMER" : "SUPPLIER")','{canViewCustomers && <Button','{canViewSuppliers && <Button','if (!canViewLedger(value)) return;','if (!canSettleLedger(partyType) || !selectedPartyId) return;','open={settlementOpen && canSettle}','{canExport && <Button','export: 1','checkAccess();','sameOwner(owner, getStoredUser())','canViewLedger(type) && hasPermission(ledgerPermission(type, "export"))']) assert.ok(ui.includes(fragment),fragment);
+  for(const fragment of ['useState(canViewCustomers ? "CUSTOMER" : "SUPPLIER")','{canViewCustomers && <Button','{canViewSuppliers && <Button','if (!canViewLedger(value)) return;','if (!canSettleLedger(partyType, form.type) || !selectedPartyId || saving) return;','open={settlementOpen && canSettle}','{canExport && <Button','export: 1','checkAccess();','sameOwner(owner, getStoredUser())','canViewLedger(type) && hasPermission(ledgerPermission(type, "export"))']) assert.ok(ui.includes(fragment),fragment);
 });

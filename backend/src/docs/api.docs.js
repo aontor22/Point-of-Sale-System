@@ -6143,7 +6143,7 @@ const apiDocs = {
     "/ledgers/settlements": {
       "post": {
         "summary": "Create an atomic customer or supplier settlement",
-        "description": "Requires finance.create and the corresponding party ledger view permission. Uses a Serializable Prisma transaction, requestId idempotency, optimistic invoice claims, FIFO or explicit due allocation, unapplied advance tracking, payment reconciliation and audit history.",
+        "description": "Requires the corresponding party ledger view and explicit settlement action permission (receipt, payment, refund or adjustment). Legacy finance.create alone does not authorize settlements. Uses a Serializable Prisma transaction, requestId idempotency, optimistic invoice claims, FIFO or explicit due allocation, unapplied advance tracking, payment reconciliation and audit history.",
         "tags": ["Party Ledgers"],
         "requestBody": {
           "required": true,

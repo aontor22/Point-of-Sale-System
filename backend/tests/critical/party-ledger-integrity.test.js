@@ -273,7 +273,7 @@ test("ledger API, frontend statement and backups expose the complete workflow", 
   assert.match(routeIndex, /"\/ledgers"/);
   assert.match(routes, /anyPermission\(\["ledgers\.customer\.view", "ledgers\.supplier\.view"\]\)/);
   assert.match(routes, /requireLedgerPartyView, requireLedgerExport, getPartyStatement/);
-  assert.match(routes, /permission\("finance\.create"\)/);
+  assert.match(routes, /requireLedgerPartyView, requireLedgerSettlement, postPartySettlement/);
   assert.match(service, /isolationLevel:\s*"Serializable"/);
   assert.match(service, /error\?\.code !== "P2034"/);
   assert.match(service, /error\?\.code === "P2002"/);

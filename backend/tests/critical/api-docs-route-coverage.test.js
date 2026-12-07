@@ -185,7 +185,15 @@ test("route access preserves AND, OR, conditional permissions and scanner sessio
   assert.deepEqual(access("/customers/options").allOf, ["customers.view"]);
   assert.deepEqual(access("/suppliers/{id}", "delete").allOf, ["suppliers.delete"]);
   assert.deepEqual(access("/ledgers/options").anyOf, [["ledgers.customer.view", "ledgers.supplier.view"]]);
-  assert.deepEqual(access("/ledgers/settlements", "post").allOf, ["finance.create"]);
+  assert.deepEqual(access("/ledgers/settlements", "post").allOf, []);
+  assert.deepEqual(access("/ledgers/settlements", "post").conditional.slice(2), [
+    { when: "partyType=CUSTOMER and type=CUSTOMER_RECEIPT", allOf: ["ledgers.customer.receipt"] },
+    { when: "partyType=CUSTOMER and type=CUSTOMER_REFUND", allOf: ["ledgers.customer.refund"] },
+    { when: "partyType=CUSTOMER and type=ADJUSTMENT", allOf: ["ledgers.customer.adjust"] },
+    { when: "partyType=SUPPLIER and type=SUPPLIER_PAYMENT", allOf: ["ledgers.supplier.payment"] },
+    { when: "partyType=SUPPLIER and type=SUPPLIER_REFUND", allOf: ["ledgers.supplier.refund"] },
+    { when: "partyType=SUPPLIER and type=ADJUSTMENT", allOf: ["ledgers.supplier.adjust"] }
+  ]);
   assert.deepEqual(access("/ledgers/parties").conditional, [{ when: "partyType=CUSTOMER", allOf: ["ledgers.customer.view"] }, { when: "partyType=SUPPLIER", allOf: ["ledgers.supplier.view"] }]);
   assert.deepEqual(access("/ledgers/statement").conditional.slice(2), [{ when: "partyType=CUSTOMER and export=1", allOf: ["ledgers.customer.export"] }, { when: "partyType=SUPPLIER and export=1", allOf: ["ledgers.supplier.export"] }]);
 });

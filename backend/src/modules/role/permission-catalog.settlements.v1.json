@@ -1,0 +1,38 @@
+[
+  {
+    "module": "ledgers",
+    "action": "customer.receipt",
+    "key": "ledgers.customer.receipt",
+    "description": "Receive customer payment"
+  },
+  {
+    "module": "ledgers",
+    "action": "customer.refund",
+    "key": "ledgers.customer.refund",
+    "description": "Refund customer advance or credit"
+  },
+  {
+    "module": "ledgers",
+    "action": "customer.adjust",
+    "key": "ledgers.customer.adjust",
+    "description": "Adjust customer balance"
+  },
+  {
+    "module": "ledgers",
+    "action": "supplier.payment",
+    "key": "ledgers.supplier.payment",
+    "description": "Pay supplier"
+  },
+  {
+    "module": "ledgers",
+    "action": "supplier.refund",
+    "key": "ledgers.supplier.refund",
+    "description": "Receive supplier refund"
+  },
+  {
+    "module": "ledgers",
+    "action": "supplier.adjust",
+    "key": "ledgers.supplier.adjust",
+    "description": "Adjust supplier balance"
+  }
+]
