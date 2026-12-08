@@ -16,6 +16,7 @@ import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
 import PermissionRoute from "@/routes/PermissionRoute";
 import { getStoredUser } from "@/utils/permissions";
+import { getSettingsPageConfig } from "./pages/settings/settingsConfigs";
 import { isScopedSettingsSection, settingsSectionPermission } from "@/utils/financialSettingsAccess";
 
 import { CartProvider } from "@/context/CartContext1";
@@ -406,10 +407,15 @@ function AppLayout() {
 function ScopedSettingsPage() {
   const { section, page } = useParams();
   const normalizedSection = String(section || "general").toLowerCase();
-  const scoped = isScopedSettingsSection(normalizedSection);
+  const config = getSettingsPageConfig(normalizedSection, page);
+  // Resolve fallback pages before authorization; never render a different scope under the old grant.
+  if (config.section.key !== normalizedSection || (page && config.page.key !== page)) {
+    return <Navigate to={`/settings/${config.section.key}/${config.page.key}`} replace />;
+  }
+  const scoped = isScopedSettingsSection(normalizedSection, config.page.key);
   const user = getStoredUser();
   const identity = JSON.stringify([user?.companyId, user?.id, user?.authVersion, normalizedSection, page]);
-  return <PermissionRoute permission={settingsSectionPermission(normalizedSection, "view")}>
+  return <PermissionRoute permission={settingsSectionPermission(normalizedSection, "view", config.page.key)}>
     <SettingsPage key={scoped ? identity : "legacy-settings"} />
   </PermissionRoute>;
 }

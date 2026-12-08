@@ -96,11 +96,11 @@ function collectRouteAccess() {
           conditional.push({ when: "export=1", allOf: [`finance.${resource}.export`] });
         } else if (middleware === "requireRuntimeSettingsView") {
           assert.equal(id, "GET /settings/runtime/{section}/{page}");
-          anyOf.push(["settings.view", "settings.general.view", "settings.website.view", "settings.app.view"]);
+          anyOf.push(["settings.view", "settings.general.view", "settings.website.view", "settings.app.view", "settings.other.view"]);
         } else if (middleware === "requireSettingsView" || middleware === "requireSettingsUpdate") {
           const action = middleware === "requireSettingsView" ? "view" : "update";
           assert.ok(["GET /settings/{section}/{page}", "PUT /settings/{section}/{page}", "DELETE /settings/{section}/{page}"].includes(id));
-          conditional.push({ when: "normalized section=financial or section=system and page=currency", allOf: [`settings.financial.${action}`] }, ...(["general", "website", "app"].map(section => ({ when: `normalized section=${section}`, allOf: [`settings.${section}.${action}`] }))), { when: "other settings pages", allOf: [`settings.${action}`] });
+          conditional.push({ when: "normalized section=financial or section=system and page=currency", allOf: [`settings.financial.${action}`] }, ...(["general", "website", "app", "other"].map(section => ({ when: `normalized section=${section}`, allOf: [`settings.${section}.${action}`] }))), { when: "normalized section=system and page in (security, maintenance)", allOf: [`settings.system.${action}`] }, { when: "remaining legacy settings pages", allOf: [`settings.${action}`] });
         } else if (middleware === "requireProductExport") {
           conditional.push({ when: "export=1", allOf: ["products.export"] });
         } else {

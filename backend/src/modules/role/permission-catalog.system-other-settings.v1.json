@@ -1,0 +1,26 @@
+[
+  {
+    "module": "settings",
+    "action": "system.view",
+    "key": "settings.system.view",
+    "description": "View system settings"
+  },
+  {
+    "module": "settings",
+    "action": "system.update",
+    "key": "settings.system.update",
+    "description": "Update system settings"
+  },
+  {
+    "module": "settings",
+    "action": "other.view",
+    "key": "settings.other.view",
+    "description": "View other settings"
+  },
+  {
+    "module": "settings",
+    "action": "other.update",
+    "key": "settings.other.update",
+    "description": "Update other settings"
+  }
+]

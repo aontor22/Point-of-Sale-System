@@ -504,10 +504,10 @@ export default function SettingsPage() {
   const [loadingCloudinaryUsage, setLoadingCloudinaryUsage] = useState(false);
   const [cloudinaryUsageError, setCloudinaryUsageError] = useState("");
 
-  const scoped = isScopedSettingsSection(section.key);
-  const updatePermission = settingsSectionPermission(section.key, "update");
+  const scoped = isScopedSettingsSection(section.key, page.key);
+  const updatePermission = settingsSectionPermission(section.key, "update", page.key);
   const [financialLoaded, setFinancialLoaded] = useState(false);
-  const [financialGuard] = useState(() => createScopedSettingsGuard(section.key));
+  const [financialGuard] = useState(() => createScopedSettingsGuard(section.key, undefined, page.key));
   const financialAuthorized = () => financialGuard("update");
   const canUpdateSettings = scoped ? financialAuthorized() : can(updatePermission);
   const canSavePage = canUpdateSettings && (!scoped || (financialLoaded && !loading && !saving));
@@ -1186,11 +1186,11 @@ export default function SettingsPage() {
         <aside className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{t("Settings Menu")}</p>
           <div className="space-y-2">
-            {SETTINGS_SECTIONS.filter((item) => can(settingsSectionPermission(item.key, "view"))).map((item) => (
+            {SETTINGS_SECTIONS.filter((item) => item.pages.some((p) => can(settingsSectionPermission(item.key, "view", p.key)))).map((item) => (
               <div key={item.key} className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/60">
                 <p className="px-2 py-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t(item.title)}</p>
                 <div className="mt-1 space-y-1">
-                  {item.pages.map((settingsPage) => {
+                  {item.pages.filter((p) => can(settingsSectionPermission(item.key, "view", p.key))).map((settingsPage) => {
                     const active = item.key === section.key && settingsPage.key === page.key;
                     return (
                       <button

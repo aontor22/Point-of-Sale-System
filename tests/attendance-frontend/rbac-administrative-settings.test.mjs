@@ -14,6 +14,6 @@ test('scoped form guard rejects changed identity and missing live view or update
 test('runtime consumers use limited read API, while administrative forms retain exact guarded API',()=>{
  const files=['App.jsx','routes/PublicOnlyRoute.jsx','pages/UserLogin.jsx','components/ui/Footer.jsx','services/languageService.js','lib/printTemplates.js'];for(const file of files){const source=read(`frontend/src/${file}`);assert.match(source,/getRuntimeSettingsPage\(/);assert.doesNotMatch(source,/getSettingsPage\("(?:general|website|app)"/);}
  assert.match(read('frontend/src/services/settingsService.js'),/\/settings\/runtime\/\$\{section\}\/\$\{page\}/);
- const page=read('frontend/src/pages/settings/SettingsPage.jsx');assert.match(page,/createScopedSettingsGuard\(section.key\)/);assert.match(page,/getSettingsPage\(section.key, page.key\)/);assert.match(page,/financialLoaded && !loading && !saving/);assert.match(page,/can\(settingsSectionPermission\(item.key, "view"\)\)/);
+ const page=read('frontend/src/pages/settings/SettingsPage.jsx');assert.match(page,/createScopedSettingsGuard\(section.key, undefined, page.key\)/);assert.match(page,/getSettingsPage\(section.key, page.key\)/);assert.match(page,/financialLoaded && !loading && !saving/);assert.match(page,/can\(settingsSectionPermission\(item.key, "view", p.key\)\)/);
  const header=read('frontend/src/components/ui/header.jsx');for(const s of sections)assert.ok(header.includes(`canAccessPath("/settings/${s}", currentUser)`));
 });

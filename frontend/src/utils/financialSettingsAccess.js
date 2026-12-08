@@ -1,17 +1,18 @@
 import { getStoredUser, hasPermission, isSuperAdmin } from "./permissions.js";
 
+import { settingsSectionPermission } from "./settingsScope.js";
+export { isScopedSettingsSection, settingsSectionPermission } from "./settingsScope.js";
+
 // A pending form belongs to its original authenticated actor and tenant.
-export const isScopedSettingsSection = section => ["financial", "general", "website", "app"].includes(section);
-export const settingsSectionPermission = (section, action) => isScopedSettingsSection(section) ? `settings.${section}.${action}` : `settings.${action}`;
-export function createScopedSettingsGuard(section, getUser = getStoredUser) {
+export function createScopedSettingsGuard(section, getUser = getStoredUser, page) {
   const original = getUser();
   return action => {
     const user = getUser();
     return Boolean(["view", "update"].includes(action) && original?.id &&
       (original.companyId || isSuperAdmin(original)) && user?.id === original.id &&
       user.companyId === original.companyId && user.authVersion === original.authVersion &&
-      hasPermission(settingsSectionPermission(section, "view"), user) &&
-      hasPermission(settingsSectionPermission(section, action), user));
+      hasPermission(settingsSectionPermission(section, "view", page), user) &&
+      hasPermission(settingsSectionPermission(section, action, page), user));
   };
 }
 

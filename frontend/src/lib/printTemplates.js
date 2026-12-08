@@ -1,4 +1,4 @@
-import { getSettingsPage, getRuntimeSettingsPage } from "@/services/settingsService";
+import { getRuntimeSettingsPage } from "@/services/settingsService";
 import { mergeRuntimeSettings } from "@/utils/runtimeSettings";
 import {
   formatAppDateTime,
@@ -165,8 +165,8 @@ const fetchPrintSettings = async () => {
   const [company, invoice, printer, terms, localization] = await Promise.allSettled([
     getRuntimeSettingsPage("general", "company-profile"),
     getRuntimeSettingsPage("general", "invoice-receipt"),
-    getSettingsPage("other", "printer"),
-    getSettingsPage("other", "terms"),
+    getRuntimeSettingsPage("other", "printer"),
+    getRuntimeSettingsPage("other", "terms"),
     getRuntimeSettingsPage("general", "localization"),
   ]);
 
