@@ -21,5 +21,5 @@ test('payroll CRUD uses independent guards, minimal options and write-only respo
  assert.match(ctrl,/hasPermission\(actor, "hrm.payroll.view"\) \? normalizeDecimalRow\(publicPayroll\(row\)\) : \{ id: row.id \}/);
  assert.equal((ctrl.match(/payrollMutationForActor\(rows\[0\], req.user\)/g)||[]).length,2);
  assert.match(ctrl,/const getPayrollOptions =[\s\S]*?select: employeeLookupSelect/);
- assert.equal(PERMISSION_CATALOG.length,266);
+ assert.equal(PERMISSION_CATALOG.length,272);
 });

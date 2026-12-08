@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { clearAuth, getCurrentUser, validateSession } from "@/services/authService";
-import { getSettingsPage } from "@/services/settingsService";
+import { getRuntimeSettingsPage } from "@/services/settingsService";
 import { getDefaultLandingPath } from "@/utils/runtimeSettings";
 import AuthLoader from "@/components/ui/AuthLoader";
 
@@ -50,8 +50,8 @@ export default function PublicOnlyRoute() {
               signal: controller.signal,
             };
             const [basic, pos] = await Promise.all([
-              getSettingsPage("app", "basic", requestConfig),
-              getSettingsPage("app", "pos-settings", requestConfig),
+              getRuntimeSettingsPage("app", "basic", requestConfig),
+              getRuntimeSettingsPage("app", "pos-settings", requestConfig),
             ]);
 
             if (mounted) {

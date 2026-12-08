@@ -40,7 +40,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { formatAppDateTime } from "@/utils/dateTime";
 import { sidebarData } from "@/data/SidebarData";
-import { filterSidebarSections, canAccessMyAttendance } from "@/utils/permissions";
+import { filterSidebarSections, canAccessMyAttendance, canAccessPath } from "@/utils/permissions";
 
 const getInitials = (name = "") => {
     const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
@@ -607,9 +607,9 @@ const Header = ({ onToggleSidebar }) => {
                             </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-44 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/general")}>{t("General Setting")}</DropdownMenuItem>
-                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/website")}>{t("Website Settings")}</DropdownMenuItem>
-                            <DropdownMenuItem forceVisible onClick={() => navigate("/settings/app")}>{t("App Settings")}</DropdownMenuItem>
+                            {canAccessPath("/settings/general", currentUser) && <DropdownMenuItem forceVisible onClick={() => navigate("/settings/general")}>{t("General Setting")}</DropdownMenuItem>}
+                            {canAccessPath("/settings/website", currentUser) && <DropdownMenuItem forceVisible onClick={() => navigate("/settings/website")}>{t("Website Settings")}</DropdownMenuItem>}
+                            {canAccessPath("/settings/app", currentUser) && <DropdownMenuItem forceVisible onClick={() => navigate("/settings/app")}>{t("App Settings")}</DropdownMenuItem>}
                         </DropdownMenuContent>
                     </DropdownMenu>
 

@@ -287,6 +287,12 @@ VALUES
   ('hrm', 'leaves.update', 'hrm.leaves.update', 'Update HRM leaves'),
   ('hrm', 'leaves.delete', 'hrm.leaves.delete', 'Delete HRM leaves'),
 
+  ('settings', 'general.view', 'settings.general.view', 'View general settings'),
+  ('settings', 'general.update', 'settings.general.update', 'Update general settings'),
+  ('settings', 'website.view', 'settings.website.view', 'View website settings'),
+  ('settings', 'website.update', 'settings.website.update', 'Update website settings'),
+  ('settings', 'app.view', 'settings.app.view', 'View app settings'),
+  ('settings', 'app.update', 'settings.app.update', 'Update app settings'),
   ('settings', 'financial.view', 'settings.financial.view', 'View financial settings'),
   ('settings', 'financial.update', 'settings.financial.update', 'Update financial settings'),
   ('settings', 'view', 'settings.view', 'View settings'),
@@ -344,7 +350,7 @@ BEGIN
           'promo.view','promo.create','promo.update','promo.delete','promo.coupons.view','promo.coupons.create','promo.coupons.update','promo.coupons.delete','promo.gift-cards.view','promo.gift-cards.create','promo.gift-cards.update','promo.gift-cards.delete','promo.discounts.view','promo.discounts.create','promo.discounts.update','promo.discounts.delete',
           'finance.view','finance.balance-sheet.view','finance.trial-balance.view','finance.cash-flow.view','finance.account-statement.view','finance.profit-loss.view','finance.bank.view','finance.bank.create','finance.bank.update','finance.bank.delete','finance.bank.export','finance.transfer.view','finance.transfer.create','finance.transfer.update','finance.transfer.delete','finance.transfer.export','finance.expenses.view','finance.expenses.create','finance.expenses.update','finance.expenses.delete','finance.expenses.export','finance.income.view','finance.income.create','finance.income.update','finance.income.delete','finance.income.export','ledgers.customer.view','ledgers.customer.export','ledgers.supplier.view','ledgers.supplier.export','ledgers.customer.receipt','ledgers.customer.refund','ledgers.customer.adjust','ledgers.supplier.payment','ledgers.supplier.refund','ledgers.supplier.adjust','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage',
           'hrm.view','hrm.leaves.view','hrm.attendance.view','hrm.employees.view','hrm.departments.view','hrm.designations.view','hrm.shifts.view','hrm.holidays.view','hrm.create','hrm.leaves.create','hrm.employees.create','hrm.departments.create','hrm.designations.create','hrm.shifts.create','hrm.holidays.create','hrm.update','hrm.leaves.update','hrm.employees.update','hrm.departments.update','hrm.designations.update','hrm.shifts.update','hrm.holidays.update','hrm.delete','hrm.leaves.delete','hrm.employees.delete','hrm.departments.delete','hrm.designations.delete','hrm.shifts.delete','hrm.holidays.delete','hrm.attendance.manage','hrm.attendance.create','hrm.attendance.update','hrm.attendance.delete','hrm.payroll.view','hrm.payroll.manage','hrm.payroll.create','hrm.payroll.update','hrm.payroll.delete',
-          'settings.view','settings.update','settings.financial.view','settings.financial.update','stock.manage.view','stock.manage.update','stock.manage.export','stock.batches.view','stock.batches.create','stock.batches.update','stock.batches.delete'
+          'settings.view','settings.update','settings.general.view','settings.general.update','settings.website.view','settings.website.update','settings.app.view','settings.app.update','settings.financial.view','settings.financial.update','stock.manage.view','stock.manage.update','stock.manage.export','stock.batches.view','stock.batches.create','stock.batches.update','stock.batches.delete'
         ]::TEXT[]),
         ('manager', ARRAY[
           'dashboard.view','products.view','products.export','products.expired.view','products.low-stock.view','products.print.barcode','products.print.qr','products.create','products.import','products.update',

@@ -1,0 +1,38 @@
+[
+  {
+    "module": "settings",
+    "action": "general.view",
+    "key": "settings.general.view",
+    "description": "View general settings"
+  },
+  {
+    "module": "settings",
+    "action": "general.update",
+    "key": "settings.general.update",
+    "description": "Update general settings"
+  },
+  {
+    "module": "settings",
+    "action": "website.view",
+    "key": "settings.website.view",
+    "description": "View website settings"
+  },
+  {
+    "module": "settings",
+    "action": "website.update",
+    "key": "settings.website.update",
+    "description": "Update website settings"
+  },
+  {
+    "module": "settings",
+    "action": "app.view",
+    "key": "settings.app.view",
+    "description": "View app settings"
+  },
+  {
+    "module": "settings",
+    "action": "app.update",
+    "key": "settings.app.update",
+    "description": "Update app settings"
+  }
+]

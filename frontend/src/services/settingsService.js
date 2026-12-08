@@ -10,6 +10,11 @@ export const getSettingsPage = async (section, page, requestConfig = {}) => {
   return response.data.data;
 };
 
+export const getRuntimeSettingsPage = async (section, page, requestConfig = {}) => {
+  const response = await api.get(`/settings/runtime/${section}/${page}`, requestConfig);
+  return response.data.data;
+};
+
 export const getPublicWebsiteSettings = async () => {
   const companyId = String(import.meta.env.VITE_PUBLIC_COMPANY_ID || "").trim();
   const response = await api.get("/settings/public/website", {

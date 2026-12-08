@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { getSettingsPage } from "@/services/settingsService";
+import { getRuntimeSettingsPage } from "@/services/settingsService";
 
 const DEFAULT_FOOTER = {
   footerText: `2014-${new Date().getFullYear()} © ZensoftPOS. All Rights Reserved`,
@@ -89,7 +89,7 @@ const Footer = () => {
 
   const loadFooterSettings = useCallback(async () => {
     try {
-      const response = await getSettingsPage("website", "footer");
+      const response = await getRuntimeSettingsPage("website", "footer");
       applyFooterSettings(response?.settings || {});
     } catch (_error) {
       setFooterSettings(readCachedFooterSettings() || DEFAULT_FOOTER);
