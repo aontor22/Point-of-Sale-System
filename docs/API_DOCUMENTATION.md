@@ -9,7 +9,7 @@ Generated from the checked project source and the runtime OpenAPI definition.
 - Documented route paths: 314
 - Documented HTTP operations: 440
 - Tags/modules: 37
-- Catalog permissions: 264
+- Catalog permissions: 266
 - Last synchronization: 2026-12-08
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -157,8 +157,8 @@ Country-based currency preference and conversion APIs
 |---|---|---|---|---|
 | POST | `/currency/convert` | Cookie / Bearer JWT | — | Convert BDT amount to selected currency |
 | PUT | `/currency/preference` | Cookie / Bearer JWT | — | Save selected currency preference |
-| POST | `/currency/rates/reset` | Cookie / Bearer JWT | `settings.update` | Reset manual exchange-rate overrides |
-| PUT | `/currency/rates` | Cookie / Bearer JWT | `settings.update` | Save manual exchange rates |
+| POST | `/currency/rates/reset` | Cookie / Bearer JWT | `settings.financial.update` | Reset manual exchange-rate overrides |
+| PUT | `/currency/rates` | Cookie / Bearer JWT | `settings.financial.update` | Save manual exchange rates |
 | GET | `/currency` | Cookie / Bearer JWT | — | Get currency options and selected preference |
 
 ### Customers
@@ -536,9 +536,9 @@ Application settings APIs
 | GET | `/settings/cloudinary/usage` | Cookie / Bearer JWT | `settings.view` | Get Cloudinary usage dashboard |
 | GET | `/settings/public/website` | Public (no JWT) | — | Get public website settings |
 | POST | `/settings/system/email/test` | Cookie / Bearer JWT | `settings.update` | Test company SMTP settings |
-| DELETE | `/settings/{section}/{page}` | Cookie / Bearer JWT | `settings.update` | Reset settings page |
-| GET | `/settings/{section}/{page}` | Cookie / Bearer JWT | `settings.view` | Get settings page |
-| PUT | `/settings/{section}/{page}` | Cookie / Bearer JWT | `settings.update` | Update settings page |
+| DELETE | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; other settings pages: `settings.update` | Reset settings page |
+| GET | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.view`; other settings pages: `settings.view` | Get settings page |
+| PUT | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; other settings pages: `settings.update` | Update settings page |
 | GET | `/settings` | Cookie / Bearer JWT | `settings.view` | Get all settings |
 
 ### Stock

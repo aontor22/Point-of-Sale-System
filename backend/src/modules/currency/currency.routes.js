@@ -13,8 +13,8 @@ const router = express.Router();
 
 router.get("/", auth, getCurrencyState);
 router.put("/preference", auth, updateCurrencyPreference);
-router.put("/rates", auth, permission("settings.update"), updateCurrencyRates);
-router.post("/rates/reset", auth, permission("settings.update"), resetCurrencyRates);
+router.put("/rates", auth, permission("settings.financial.update"), updateCurrencyRates);
+router.post("/rates/reset", auth, permission("settings.financial.update"), resetCurrencyRates);
 router.post("/convert", auth, convertCurrency);
 
 module.exports = router;

@@ -3,6 +3,7 @@ import {
   Routes,
   Route,
   useLocation,
+  useParams,
   useNavigate,
   Navigate,
   Outlet,
@@ -14,6 +15,7 @@ import Sidebar from "./components/view/SidebarView";
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
 import PermissionRoute from "@/routes/PermissionRoute";
+import { getStoredUser } from "@/utils/permissions";
 
 import { CartProvider } from "@/context/CartContext1";
 import { CurrencyProvider } from "@/context/CurrencyContext";
@@ -396,6 +398,16 @@ function AppLayout() {
   );
 }
 
+function ScopedSettingsPage() {
+  const { section, page } = useParams();
+  const financial = String(section || "general").toLowerCase() === "financial";
+  const user = getStoredUser();
+  const identity = JSON.stringify([user?.companyId, user?.id, user?.authVersion, page]);
+  return <PermissionRoute permission={financial ? "settings.financial.view" : "settings.view"}>
+    <SettingsPage key={financial ? identity : "legacy-settings"} />
+  </PermissionRoute>;
+}
+
 const withPermission = (permission, element) => (
   <PermissionRoute permission={permission}>{element}</PermissionRoute>
 );
@@ -582,8 +594,8 @@ function App() {
             <Route path="/sales/pos/pos-2" element={withPermission("pos.view", <POS2 />)} />
             <Route path="/sales/pos/pos-3" element={withPermission("pos.view", <POS3 />)} />
 
-            <Route path="/settings/:section" element={withPermission("settings.view", <SettingsPage />)} />
-            <Route path="/settings/:section/:page" element={withPermission("settings.view", <SettingsPage />)} />
+            <Route path="/settings/:section" element={<ScopedSettingsPage />} />
+            <Route path="/settings/:section/:page" element={<ScopedSettingsPage />} />
 
             <Route
               path="*"

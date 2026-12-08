@@ -29,7 +29,8 @@ const BANK_TRANSFERS_V1 = require("./permission-catalog.bank-transfers.v1.json")
 const FINANCIAL_STATEMENTS_V1 = require("./permission-catalog.financial-statements.v1.json");
 const REPORTS_V1 = require("./permission-catalog.reports.v1.json");
 const PROMOTIONS_V1 = require("./permission-catalog.promotions.v1.json");
-const PERMISSION_CATALOG = Object.freeze([...V1, ...HRM_REFERENCE_V1, ...HRM_EMPLOYEES_V1, ...HRM_ATTENDANCE_READ_V1, ...HRM_ATTENDANCE_WRITE_V1, ...HRM_LEAVES_V1, ...HRM_PAYROLL_WRITE_V1, ...POS_SCANNER_V1, ...PURCHASES_V1, ...PRODUCTS_IMPORT_V1, ...PRODUCTS_PRINT_V1, ...PRODUCTS_REVIEW_V1, ...PRODUCTS_EXPORT_V1, ...STOCK_PAGES_V1, ...STOCK_ADJUSTMENTS_V1, ...STOCK_TRANSFERS_V1, ...STOCK_COUNTS_V1, ...STOCK_ALERTS_V1, ...STOCK_VALUATION_V1, ...MANUFACTURING_V1, ...LEDGERS_V1, ...SETTLEMENTS_V1, ...FINANCE_TRANSACTIONS_V1, ...BANK_TRANSFERS_V1, ...FINANCIAL_STATEMENTS_V1, ...REPORTS_V1, ...PROMOTIONS_V1].map(row => Object.freeze({ ...row })));
+const FINANCIAL_SETTINGS_V1 = require("./permission-catalog.financial-settings.v1.json");
+const PERMISSION_CATALOG = Object.freeze([...V1, ...HRM_REFERENCE_V1, ...HRM_EMPLOYEES_V1, ...HRM_ATTENDANCE_READ_V1, ...HRM_ATTENDANCE_WRITE_V1, ...HRM_LEAVES_V1, ...HRM_PAYROLL_WRITE_V1, ...POS_SCANNER_V1, ...PURCHASES_V1, ...PRODUCTS_IMPORT_V1, ...PRODUCTS_PRINT_V1, ...PRODUCTS_REVIEW_V1, ...PRODUCTS_EXPORT_V1, ...STOCK_PAGES_V1, ...STOCK_ADJUSTMENTS_V1, ...STOCK_TRANSFERS_V1, ...STOCK_COUNTS_V1, ...STOCK_ALERTS_V1, ...STOCK_VALUATION_V1, ...MANUFACTURING_V1, ...LEDGERS_V1, ...SETTLEMENTS_V1, ...FINANCE_TRANSACTIONS_V1, ...BANK_TRANSFERS_V1, ...FINANCIAL_STATEMENTS_V1, ...REPORTS_V1, ...PROMOTIONS_V1, ...FINANCIAL_SETTINGS_V1].map(row => Object.freeze({ ...row })));
 const byKey = new Map(PERMISSION_CATALOG.map(row => [row.key, row]));
 
 // Historical route fallback, not a new assignable catalog entry.
