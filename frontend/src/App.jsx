@@ -16,13 +16,14 @@ import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
 import PermissionRoute from "@/routes/PermissionRoute";
 import { getStoredUser } from "@/utils/permissions";
+import { isScopedSettingsSection, settingsSectionPermission } from "@/utils/financialSettingsAccess";
 
 import { CartProvider } from "@/context/CartContext1";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 
 import { logoutUser } from "@/services/authService";
-import { getSettingsPage } from "@/services/settingsService";
+import { getRuntimeSettingsPage } from "@/services/settingsService";
 import {
   mergeRuntimeSettings,
   toSettingBoolean,
@@ -203,15 +204,19 @@ function AppLayout() {
 
     const loadAppSettings = async () => {
       try {
-        const [basicResponse, appearanceResponse, localizationResponse] =
-          await Promise.all([
-            getSettingsPage("app", "basic"),
-            getSettingsPage("app", "appearance"),
-            getSettingsPage("general", "localization"),
+        const [basicResult, appearanceResult, localizationResult] =
+          await Promise.allSettled([
+            getRuntimeSettingsPage("app", "basic"),
+            getRuntimeSettingsPage("app", "appearance"),
+            getRuntimeSettingsPage("general", "localization"),
           ]);
 
         if (!mounted) return;
+        const basicResponse = basicResult.status === "fulfilled" ? basicResult.value : null;
+        const appearanceResponse = appearanceResult.status === "fulfilled" ? appearanceResult.value : null;
+        const localizationResponse = localizationResult.status === "fulfilled" ? localizationResult.value : null;
 
+        if (!basicResponse && !appearanceResponse && !localizationResponse) return;
         const basicValues = mergeRuntimeSettings(
           basicResponse?.settings || {},
           {
@@ -400,11 +405,12 @@ function AppLayout() {
 
 function ScopedSettingsPage() {
   const { section, page } = useParams();
-  const financial = String(section || "general").toLowerCase() === "financial";
+  const normalizedSection = String(section || "general").toLowerCase();
+  const scoped = isScopedSettingsSection(normalizedSection);
   const user = getStoredUser();
-  const identity = JSON.stringify([user?.companyId, user?.id, user?.authVersion, page]);
-  return <PermissionRoute permission={financial ? "settings.financial.view" : "settings.view"}>
-    <SettingsPage key={financial ? identity : "legacy-settings"} />
+  const identity = JSON.stringify([user?.companyId, user?.id, user?.authVersion, normalizedSection, page]);
+  return <PermissionRoute permission={settingsSectionPermission(normalizedSection, "view")}>
+    <SettingsPage key={scoped ? identity : "legacy-settings"} />
   </PermissionRoute>;
 }
 

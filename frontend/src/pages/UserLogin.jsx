@@ -12,7 +12,7 @@ import logo from "@/assets/image1.png";
 import user from "@/assets/user.webp";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getLoginUserPreview, loginUser } from "../services/authService";
-import { getSettingsPage } from "@/services/settingsService";
+import { getRuntimeSettingsPage } from "@/services/settingsService";
 import { getDefaultLandingPath } from "@/utils/runtimeSettings";
 
 const LOGIN_PREVIEW_ENABLED = ["1", "true", "yes", "on"].includes(
@@ -117,8 +117,8 @@ export default function UserLogin() {
       if (!redirectTo) {
         try {
           const [basic, pos] = await Promise.all([
-            getSettingsPage("app", "basic"),
-            getSettingsPage("app", "pos-settings"),
+            getRuntimeSettingsPage("app", "basic"),
+            getRuntimeSettingsPage("app", "pos-settings"),
           ]);
           redirectTo = getDefaultLandingPath(
             basic?.settings || {},

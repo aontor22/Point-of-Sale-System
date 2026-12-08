@@ -14940,7 +14940,7 @@ const apiDocs = {
     "/settings": {
       "get": {
         "summary": "Get all settings",
-        "description": "Requires settings.view. Financial settings and system/currency are included only with settings.financial.view. Returns authorized stored settings grouped by section and page.",
+        "description": "Requires settings.view. Financial settings and system/currency require settings.financial.view; general, website and app require their matching view grants. Returns authorized stored settings grouped by section and page.",
         "tags": [
           "Settings"
         ],
@@ -15061,10 +15061,22 @@ const apiDocs = {
         }
       }
     },
+    "/settings/runtime/{section}/{page}": {
+      "get": {
+        "summary": "Get limited runtime settings",
+        "description": "Requires authentication and settings.view or the matching general, website or app view permission. Only supported runtime pages and allowlisted scalar fields are returned, never administrative fields or metadata.",
+        "tags": ["Settings"],
+        "parameters": [
+          { "in": "path", "name": "section", "required": true, "schema": { "type": "string", "enum": ["general", "website", "app"] } },
+          { "in": "path", "name": "page", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Limited runtime settings", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiSuccessResponse" } } } }, "400": { "description": "Missing company scope" }, "401": { "description": "Unauthorized" }, "403": { "description": "Forbidden" }, "404": { "description": "Unsupported runtime page" } }
+      }
+    },
     "/settings/{section}/{page}": {
       "get": {
         "summary": "Get settings page",
-        "description": "Requires settings.financial.view for normalized financial pages and system/currency; other pages require settings.view.",
+        "description": "Requires settings.financial.view for normalized financial pages and system/currency; general, website and app require settings.<section>.view; other pages require settings.view.",
         "tags": [
           "Settings"
         ],
@@ -15111,7 +15123,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; other pages require settings.update.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website and app require settings.<section>.update; other pages require settings.update.",
         "tags": [
           "Settings"
         ],
@@ -15168,7 +15180,7 @@ const apiDocs = {
       },
       "delete": {
         "summary": "Reset settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; other pages require settings.update. Resets selected settings page to default/empty data.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website and app require settings.<section>.update; other pages require settings.update. Resets selected settings page to default/empty data.",
         "tags": [
           "Settings"
         ],

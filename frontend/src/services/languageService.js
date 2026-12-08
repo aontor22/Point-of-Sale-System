@@ -1,4 +1,4 @@
-import { getSettingsPage, updateSettingsPage } from "@/services/settingsService";
+import { getRuntimeSettingsPage, updateSettingsPage } from "@/services/settingsService";
 import { readSetting } from "@/utils/runtimeSettings";
 
 const LANGUAGE_FIELD = {
@@ -16,7 +16,7 @@ export const getLanguagePreference = async () => {
 };
 
 export const getLocalizationSettings = async () => {
-  const response = await getSettingsPage("general", "localization");
+  const response = await getRuntimeSettingsPage("general", "localization");
   return response?.settings || {};
 };
 

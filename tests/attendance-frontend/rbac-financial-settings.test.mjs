@@ -26,12 +26,12 @@ test('financial settings form guard requires matching owner and live view/update
 });
 test('settings routes use scoped guard and financial save/reset require successfully loaded values',()=>{
  const app=read('frontend/src/App.jsx'),page=read('frontend/src/pages/settings/SettingsPage.jsx');
- assert.match(app,/permission=\{financial \? "settings.financial.view" : "settings.view"\}/);
- assert.match(app,/key=\{financial \? identity : "legacy-settings"\}/);
+ assert.match(app,/permission=\{settingsSectionPermission\(normalizedSection, "view"\)\}/);
+ assert.match(app,/key=\{scoped \? identity : "legacy-settings"\}/);
  assert.match(app,/path="\/settings\/:section\/:page" element=\{<ScopedSettingsPage \/>\}/);
  assert.match(page,/financialLoaded && !loading && !saving/);
  assert.match(page,/response\?\.section !== section.key \|\| response\?\.page !== page.key/);
- assert.match(page,/if \(!canSavePage \|\| \(financial && !financialAuthorized\(\)\)\)/);
+ assert.match(page,/if \(!canSavePage \|\| \(scoped && !financialAuthorized\(\)\)\)/);
  assert.match(page,/SETTINGS_SECTIONS\.filter/);
  assert.match(page,/saveCurrencyRates\(getCurrencyRatesPayload\(payloadValues\)\);\s*if \(!financialAuthorized\(\)\) return/);
  assert.match(page,/resetCurrencyRates\(\);\s*if \(!financialAuthorized\(\)\) return/);

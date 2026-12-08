@@ -1,5 +1,5 @@
 "use strict";
-const { permission, hasPermission } = require("../../middleware/permission.middleware");
+const { permission, hasPermission, anyPermission } = require("../../middleware/permission.middleware");
 
 // Share the controller's canonicalization to prevent alternate-spelling bypasses.
 const normalizeSlug = (value = "") => String(value || "").trim().toLowerCase()
@@ -8,17 +8,56 @@ const isFinancialSettings = (section, page) => {
   const s = normalizeSlug(section), p = normalizeSlug(page);
   return s === "financial" || (s === "system" && p === "currency");
 };
-const settingsPermission = (section, page, action) =>
-  isFinancialSettings(section, page) ? `settings.financial.${action}` : `settings.${action}`;
+const ADMIN_SECTIONS = ["general", "website", "app"];
+const settingsPermission = (section, page, action) => {
+  const s = normalizeSlug(section);
+  if (isFinancialSettings(s, page)) return `settings.financial.${action}`;
+  return ADMIN_SECTIONS.includes(s) ? `settings.${s}.${action}` : `settings.${action}`;
+};
 const requireSettingsView = (req, res, next) =>
   permission(settingsPermission(req.params.section, req.params.page, "view"))(req, res, next);
 const requireSettingsUpdate = (req, res, next) =>
   permission(settingsPermission(req.params.section, req.params.page, "update"))(req, res, next);
 
-// The legacy aggregate endpoint remains available, but must not bypass the new
-// financial view grant, even with section/page query filters.
-const restrictAggregateSettings = (where, user) => hasPermission(user, "settings.financial.view")
-  ? where
-  : { ...where, NOT: { OR: [{ section: "financial" }, { section: "system", page: "currency" }] } };
+// Retain legacy aggregate entry permission but exclude every unauthorized administrative scope.
+const restrictAggregateSettings = (where, user) => {
+  const excluded = [];
+  if (!hasPermission(user, "settings.financial.view")) excluded.push({ section: "financial" }, { section: "system", page: "currency" });
+  for (const section of ADMIN_SECTIONS) if (!hasPermission(user, `settings.${section}.view`)) excluded.push({ section });
+  return excluded.length ? { ...where, NOT: { OR: excluded } } : where;
+};
 
-module.exports = { normalizeSlug, isFinancialSettings, settingsPermission, requireSettingsView, requireSettingsUpdate, restrictAggregateSettings };
+// Runtime reads are not full administrative settings. Legacy readers retain only
+// the fields already used by existing application consumers; no new roles gain legacy access.
+const RUNTIME_KEYS = Object.freeze({
+  "app/basic": ["appName", "defaultLanding", "sessionTimeout", "autoRefreshDashboard"],
+  "app/appearance": ["defaultTheme", "sidebarMode", "compactTable", "showAnimations"],
+  "app/pos-settings": ["defaultPosMode"],
+  "general/localization": ["timezone", "dateFormat", "timeFormat", "language"],
+  "general/company-profile": ["companyName", "businessEmail", "businessPhone", "businessAddress", "primaryColor", "invoiceFooter"],
+  "general/invoice-receipt": ["receiptNote", "showTaxOnInvoice"],
+  "website/footer": ["footerText", "showPoweredBy"],
+});
+const runtimeKeys = (section, page) => RUNTIME_KEYS[`${normalizeSlug(section)}/${normalizeSlug(page)}`] || null;
+const requireRuntimeSettingsView = (req, res, next) => {
+  const { section, page } = req.params;
+  if (!runtimeKeys(section, page)) return res.status(404).json({ success: false, message: "Unknown runtime settings page" });
+  return anyPermission(["settings.view", settingsPermission(section, page, "view")])(req, res, next);
+};
+const runtimeStoredKeys = keys => [...new Set(keys.flatMap(key => {
+  const separated = key.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+  return [key.toLowerCase(), separated, separated.replace(/-/g, "_")];
+}))];
+const projectRuntimeSettings = (rows, keys) => {
+  const result = {};
+  for (const key of keys) {
+    const aliases = runtimeStoredKeys([key]);
+    const row = rows.find(item => item.key === key.toLowerCase()) || rows.find(item => aliases.includes(item.key));
+    if (!row) continue;
+    let value;
+    try { value = JSON.parse(row.value); } catch { value = row.value; }
+    if (["string", "number", "boolean"].includes(typeof value)) result[key] = value;
+  }
+  return result;
+};
+module.exports = { normalizeSlug, isFinancialSettings, settingsPermission, requireSettingsView, requireSettingsUpdate, restrictAggregateSettings, runtimeKeys, runtimeStoredKeys, projectRuntimeSettings, requireRuntimeSettingsView };

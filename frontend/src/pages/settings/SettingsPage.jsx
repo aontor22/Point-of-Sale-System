@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
 import { can, isSuperAdmin } from "@/utils/permissions";
-import { createFinancialSettingsGuard } from "@/utils/financialSettingsAccess";
+import { createScopedSettingsGuard, isScopedSettingsSection, settingsSectionPermission } from "@/utils/financialSettingsAccess";
 import {
   flattenFields,
   getDefaultValues,
@@ -504,13 +504,13 @@ export default function SettingsPage() {
   const [loadingCloudinaryUsage, setLoadingCloudinaryUsage] = useState(false);
   const [cloudinaryUsageError, setCloudinaryUsageError] = useState("");
 
-  const financial = section.key === "financial";
-  const updatePermission = financial ? "settings.financial.update" : "settings.update";
+  const scoped = isScopedSettingsSection(section.key);
+  const updatePermission = settingsSectionPermission(section.key, "update");
   const [financialLoaded, setFinancialLoaded] = useState(false);
-  const [financialGuard] = useState(() => createFinancialSettingsGuard());
+  const [financialGuard] = useState(() => createScopedSettingsGuard(section.key));
   const financialAuthorized = () => financialGuard("update");
-  const canUpdateSettings = financial ? financialAuthorized() : can(updatePermission);
-  const canSavePage = canUpdateSettings && (!financial || (financialLoaded && !loading && !saving));
+  const canUpdateSettings = scoped ? financialAuthorized() : can(updatePermission);
+  const canSavePage = canUpdateSettings && (!scoped || (financialLoaded && !loading && !saving));
   const superAdminAccount = isSuperAdmin();
   const fields = useMemo(() => flattenFields(page), [page]);
 
@@ -523,15 +523,15 @@ export default function SettingsPage() {
   const loadSettings = async () => {
     try {
       setLoading(true);
-      if (financial) setFinancialLoaded(false);
+      if (scoped) setFinancialLoaded(false);
       const defaults = getDefaultValues(page);
-      if (financial && !financialGuard("view")) return;
+      if (scoped && !financialGuard("view")) return;
       const response = await getSettingsPage(section.key, page.key);
-      if (financial) {
+      if (scoped) {
         if (!financialGuard("view")) return;
         if (response?.section !== section.key || response?.page !== page.key ||
           !response.settings || typeof response.settings !== "object" || Array.isArray(response.settings)) {
-          throw new Error("Invalid financial settings response");
+          throw new Error("Invalid scoped settings response");
         }
       }
       const loadedValues = normalizeSettingsForPage(fields, response?.settings || {}, defaults);
@@ -544,7 +544,7 @@ export default function SettingsPage() {
       }
 
       setValues(nextValues);
-      if (financial) setFinancialLoaded(true);
+      if (scoped) setFinancialLoaded(true);
 
       if (isFooterSettingsPage(section.key, page.key)) {
         cacheFooterSettings(nextValues);
@@ -883,7 +883,7 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
-    if (!canSavePage || (financial && !financialAuthorized())) {
+    if (!canSavePage || (scoped && !financialAuthorized())) {
       appToast.error(t("You do not have permission to update settings"));
       return;
     }
@@ -896,7 +896,7 @@ export default function SettingsPage() {
         fields,
       });
 
-      if (financial && !financialAuthorized()) return;
+      if (scoped && !financialAuthorized()) return;
       let updatedCurrencyState = null;
 
       if (isCurrencySettingsPage(section.key, page.key) && payloadValues.currencyCode) {
@@ -910,6 +910,7 @@ export default function SettingsPage() {
 
       if (isLocalizationSettingsPage(section.key, page.key) && payloadValues.language) {
         await setLanguage(payloadValues.language);
+        if (scoped && !financialAuthorized()) return;
       }
 
       const loadedNextValues = normalizeSettingsForPage(fields, response?.settings || payloadValues, getDefaultValues(page));
@@ -982,7 +983,7 @@ export default function SettingsPage() {
   };
 
   const handleReset = async () => {
-    if (!canSavePage || (financial && !financialAuthorized())) {
+    if (!canSavePage || (scoped && !financialAuthorized())) {
       appToast.error(t("You do not have permission to reset settings"));
       return;
     }
@@ -991,9 +992,9 @@ export default function SettingsPage() {
 
     try {
       setSaving(true);
-      if (financial && !financialAuthorized()) return;
+      if (scoped && !financialAuthorized()) return;
       await resetSettingsPage(section.key, page.key);
-      if (financial && !financialAuthorized()) return;
+      if (scoped && !financialAuthorized()) return;
       const rawDefaultValues = getDefaultValues(page);
 
       let resetCurrencyState = null;
@@ -1009,6 +1010,7 @@ export default function SettingsPage() {
 
       if (isLocalizationSettingsPage(section.key, page.key) && rawDefaultValues.language) {
         await setLanguage(rawDefaultValues.language);
+        if (scoped && !financialAuthorized()) return;
       }
 
       const resetCurrencies = resetCurrencyState?.currencies || currencies;
@@ -1184,7 +1186,7 @@ export default function SettingsPage() {
         <aside className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{t("Settings Menu")}</p>
           <div className="space-y-2">
-            {SETTINGS_SECTIONS.filter((item) => can(item.key === "financial" ? "settings.financial.view" : "settings.view")).map((item) => (
+            {SETTINGS_SECTIONS.filter((item) => can(settingsSectionPermission(item.key, "view"))).map((item) => (
               <div key={item.key} className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/60">
                 <p className="px-2 py-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t(item.title)}</p>
                 <div className="mt-1 space-y-1">
@@ -1555,7 +1557,7 @@ export default function SettingsPage() {
                     field={field}
                     value={values[field.key]}
                     onChange={handleChange}
-                    disabled={!canUpdateSettings || loading || saving || (financial && !financialLoaded)}
+                    disabled={!canUpdateSettings || loading || saving || (scoped && !financialLoaded)}
                     t={t}
                   />
                 ))}

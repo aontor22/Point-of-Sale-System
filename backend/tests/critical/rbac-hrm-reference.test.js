@@ -16,7 +16,7 @@ const keys = resources.flatMap(r=>actions.map(a=>`hrm.${r}.${a}`));
 test('catalog has exactly sixteen distinct resource CRUD keys, all registered',()=>{
  assert.deepEqual(rows.map(p=>p.key),keys);
  for (const key of keys) assert.equal(PERMISSION_CATALOG.filter(p=>p.key===key).length,1);
- assert.equal(PERMISSION_CATALOG.length,266);
+ assert.equal(PERMISSION_CATALOG.length,272);
 });
 test('each granular right allows only its own operation and does not imply old HRM access',()=>{
  for (const key of keys) {

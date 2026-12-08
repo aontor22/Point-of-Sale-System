@@ -1,5 +1,5 @@
 const prisma = require("../../config/prisma");
-const { normalizeSlug, restrictAggregateSettings } = require("./settings-access");
+const { normalizeSlug, restrictAggregateSettings, runtimeKeys, runtimeStoredKeys, projectRuntimeSettings } = require("./settings-access");
 const {
   configureCloudinary,
   getCloudinaryEnv,
@@ -246,6 +246,21 @@ const getSettingsPage = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+const getRuntimeSettingsPage = async (req, res, next) => {
+  try {
+    const companyId = getCompanyScope(req);
+    if (!companyId) return res.status(400).json({ success: false, message: "A company scope is required" });
+    const section = normalizeSlug(req.params.section), page = normalizeSlug(req.params.page);
+    const keys = runtimeKeys(section, page);
+    if (!keys) return res.status(404).json({ success: false, message: "Unknown runtime settings page" });
+    const rows = await prisma.appSetting.findMany({
+      where: { companyId, section, page, key: { in: runtimeStoredKeys(keys) } },
+      select: { key: true, value: true }, orderBy: { key: "asc" },
+    });
+    res.status(200).json({ success: true, data: { section, page, settings: projectRuntimeSettings(rows, keys) } });
+  } catch (error) { next(error); }
 };
 
 const updateSettingsPage = async (req, res, next) => {
@@ -655,6 +670,7 @@ const getCloudinaryUsage = async (req, res, next) => {
 
 module.exports = {
   getAllSettings,
+  getRuntimeSettingsPage,
   getSettingsPage,
   updateSettingsPage,
   resetSettingsPage,
