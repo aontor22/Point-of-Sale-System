@@ -6,10 +6,10 @@ Generated from the checked project source and the runtime OpenAPI definition.
 
 - OpenAPI version: 3.0.3
 - Backend API version: 1.0.0
-- Documented route paths: 313
-- Documented HTTP operations: 439
+- Documented route paths: 314
+- Documented HTTP operations: 440
 - Tags/modules: 37
-- Catalog permissions: 252
+- Catalog permissions: 264
 - Last synchronization: 2026-12-08
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -425,18 +425,19 @@ Coupon, gift card and discount APIs
 
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
-| DELETE | `/promo/coupons/{id}` | Cookie / Bearer JWT | `promo.delete` | Delete coupon |
-| PUT | `/promo/coupons/{id}` | Cookie / Bearer JWT | `promo.update` | Update coupon |
-| GET | `/promo/coupons` | Cookie / Bearer JWT | `promo.view` | Get coupons |
-| POST | `/promo/coupons` | Cookie / Bearer JWT | `promo.create` | Create coupon |
-| DELETE | `/promo/discounts/{id}` | Cookie / Bearer JWT | `promo.delete` | Delete discount |
-| PUT | `/promo/discounts/{id}` | Cookie / Bearer JWT | `promo.update` | Update discount |
-| GET | `/promo/discounts` | Cookie / Bearer JWT | `promo.view` | Get discounts |
-| POST | `/promo/discounts` | Cookie / Bearer JWT | `promo.create` | Create discount |
-| DELETE | `/promo/gift-cards/{id}` | Cookie / Bearer JWT | `promo.delete` | Delete gift card |
-| PUT | `/promo/gift-cards/{id}` | Cookie / Bearer JWT | `promo.update` | Update gift card |
-| GET | `/promo/gift-cards` | Cookie / Bearer JWT | `promo.view` | Get gift cards |
-| POST | `/promo/gift-cards` | Cookie / Bearer JWT | `promo.create` | Create gift card |
+| DELETE | `/promo/coupons/{id}` | Cookie / Bearer JWT | `promo.coupons.delete` | Delete coupon |
+| PUT | `/promo/coupons/{id}` | Cookie / Bearer JWT | `promo.coupons.update` | Update coupon |
+| GET | `/promo/coupons` | Cookie / Bearer JWT | `promo.coupons.view` | Get coupons |
+| POST | `/promo/coupons` | Cookie / Bearer JWT | `promo.coupons.create` | Create coupon |
+| GET | `/promo/discounts/options` | Cookie / Bearer JWT | (`promo.discounts.create` OR `promo.discounts.update`) | Get discount target choices |
+| DELETE | `/promo/discounts/{id}` | Cookie / Bearer JWT | `promo.discounts.delete` | Delete discount |
+| PUT | `/promo/discounts/{id}` | Cookie / Bearer JWT | `promo.discounts.update` | Update discount |
+| GET | `/promo/discounts` | Cookie / Bearer JWT | `promo.discounts.view` | Get discounts |
+| POST | `/promo/discounts` | Cookie / Bearer JWT | `promo.discounts.create` | Create discount |
+| DELETE | `/promo/gift-cards/{id}` | Cookie / Bearer JWT | `promo.gift-cards.delete` | Delete gift card |
+| PUT | `/promo/gift-cards/{id}` | Cookie / Bearer JWT | `promo.gift-cards.update` | Update gift card |
+| GET | `/promo/gift-cards` | Cookie / Bearer JWT | `promo.gift-cards.view` | Get gift cards |
+| POST | `/promo/gift-cards` | Cookie / Bearer JWT | `promo.gift-cards.create` | Create gift card |
 
 ### Purchases
 

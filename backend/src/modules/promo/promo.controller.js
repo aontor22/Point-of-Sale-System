@@ -338,7 +338,18 @@ const createDeleteHandler = ({ delegate, label }) => async (req, res, next) => {
   }
 };
 
+const getDiscountOptions = async (req, res, next) => {
+  try {
+    const options = { where: { companyId: req.user.companyId, status: true }, select: { id: true, name: true }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: 100 };
+    const [categories, products] = await Promise.all([
+      prisma.category.findMany(options), prisma.product.findMany(options),
+    ]);
+    return res.status(200).json({ success: true, data: { categories, products } });
+  } catch (error) { next(error); }
+};
+
 module.exports = {
+  getDiscountOptions,
   getCoupons: createListHandler({ delegate: "coupon", dataKey: "coupons", searchFields: ["code", "name"] }),
   createCoupon,
   updateCoupon,

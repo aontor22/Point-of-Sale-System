@@ -27,6 +27,7 @@ const fields = [
 ];
 
 const config = {
+  permissionScope: "promo.gift-cards",
   title: "Gift Card",
   singular: "Gift Card",
   dataKey: "giftCards",

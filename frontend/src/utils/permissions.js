@@ -93,10 +93,10 @@ export const ROUTE_PERMISSION_BY_PATH = {
 
   "/manufacturing": ["manufacturing.bom.view", "manufacturing.order.view"],
 
-  "/promo": "promo.view",
-  "/promo/coupons": "promo.view",
-  "/promo/gift-card": "promo.view",
-  "/promo/discount": "promo.view",
+  "/promo": ["promo.coupons.view", "promo.gift-cards.view", "promo.discounts.view"],
+  "/promo/coupons": "promo.coupons.view",
+  "/promo/gift-card": "promo.gift-cards.view",
+  "/promo/discount": "promo.discounts.view",
 
   "/sales": "sales.view",
   "/sales/sales": "sales.view",
@@ -258,6 +258,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
+  if (/^promo\.(coupons|gift-cards|discounts)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("promo.*") || permissions.includes("promo.manage");
   if (/^reports\.(sales|purchases|inventory|invoices|suppliers|customers|products|expenses|incomes|taxes|profit-loss|annual)\.(view|export)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("reports.*") || permissions.includes("reports.manage");
   if (/^manufacturing\.(?:(bom|order)\.(view|create|update|activate|archive|delete|release|replan|cancel|export)|complete|reverse)$/.test(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("manufacturing.*") || permissions.includes("manufacturing.manage");
@@ -538,6 +539,9 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/hrm/payroll")) return "hrm.payroll";
   if (value.startsWith("/hrm")) return "hrm";
 
+  if (value === "/promo/coupons" || value.startsWith("/promo/coupons/")) return "promo.coupons";
+  if (value === "/promo/gift-card" || value.startsWith("/promo/gift-card/")) return "promo.gift-cards";
+  if (value === "/promo/discount" || value.startsWith("/promo/discount/")) return "promo.discounts";
   if (value.startsWith("/promo")) return "promo";
   if (value.startsWith("/reports")) return "reports";
   if (value.startsWith("/user/users")) return "users";

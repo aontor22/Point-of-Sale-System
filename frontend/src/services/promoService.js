@@ -59,3 +59,8 @@ export const deleteDiscount = async (id) => {
   const response = await api.delete(`/promo/discounts/${id}`);
   return response.data;
 };
+
+export const getDiscountOptions = async () => {
+  const response = await api.get("/promo/discounts/options");
+  return response.data.data;
+};
