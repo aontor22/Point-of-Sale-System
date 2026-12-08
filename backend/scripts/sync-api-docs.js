@@ -94,6 +94,10 @@ function collectRouteAccess() {
           const resource = { requireBalanceSheetExport: "balance-sheet", requireTrialBalanceExport: "trial-balance", requireCashFlowExport: "cash-flow", requireAccountStatementExport: "account-statement" }[middleware];
           assert.ok(id === `GET /finance/${resource}` || (resource === "account-statement" && id === "GET /finance/general-ledger"));
           conditional.push({ when: "export=1", allOf: [`finance.${resource}.export`] });
+        } else if (middleware === "requireSettingsView" || middleware === "requireSettingsUpdate") {
+          const action = middleware === "requireSettingsView" ? "view" : "update";
+          assert.ok(["GET /settings/{section}/{page}", "PUT /settings/{section}/{page}", "DELETE /settings/{section}/{page}"].includes(id));
+          conditional.push({ when: "normalized section=financial or section=system and page=currency", allOf: [`settings.financial.${action}`] }, { when: "other settings pages", allOf: [`settings.${action}`] });
         } else if (middleware === "requireProductExport") {
           conditional.push({ when: "export=1", allOf: ["products.export"] });
         } else {

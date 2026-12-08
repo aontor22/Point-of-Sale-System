@@ -1,0 +1,14 @@
+[
+  {
+    "module": "settings",
+    "action": "financial.view",
+    "key": "settings.financial.view",
+    "description": "View financial settings"
+  },
+  {
+    "module": "settings",
+    "action": "financial.update",
+    "key": "settings.financial.update",
+    "description": "Update financial settings"
+  }
+]

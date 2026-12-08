@@ -1,4 +1,5 @@
 const prisma = require("../../config/prisma");
+const { normalizeSlug, restrictAggregateSettings } = require("./settings-access");
 const {
   configureCloudinary,
   getCloudinaryEnv,
@@ -122,13 +123,6 @@ const summarizeCloudinaryResources = ({ imageResources, rawResources, prefix }) 
   };
 };
 
-const normalizeSlug = (value = "") =>
-  String(value || "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
 const safeJsonParse = (value, fallback = null) => {
   try {
     if (value === null || value === undefined || value === "") return fallback;
@@ -188,7 +182,7 @@ const getAllSettings = async (req, res, next) => {
     if (page) where.page = normalizeSlug(page);
 
     const rows = await prisma.appSetting.findMany({
-      where,
+      where: restrictAggregateSettings(where, req.user),
       orderBy: [{ section: "asc" }, { page: "asc" }, { key: "asc" }],
     });
 

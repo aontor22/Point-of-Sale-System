@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
 import { can, isSuperAdmin } from "@/utils/permissions";
+import { createFinancialSettingsGuard } from "@/utils/financialSettingsAccess";
 import {
   flattenFields,
   getDefaultValues,
@@ -476,7 +477,7 @@ function SettingField({ field, value, onChange, disabled, t }) {
 export default function SettingsPage() {
   const params = useParams();
   const navigate = useNavigate();
-  const sectionKey = params.section || "general";
+  const sectionKey = String(params.section || "general").toLowerCase();
   const pageKey = params.page;
   const { section, page } = getSettingsPageConfig(sectionKey, pageKey);
 
@@ -503,7 +504,13 @@ export default function SettingsPage() {
   const [loadingCloudinaryUsage, setLoadingCloudinaryUsage] = useState(false);
   const [cloudinaryUsageError, setCloudinaryUsageError] = useState("");
 
-  const canUpdateSettings = can("settings.update");
+  const financial = section.key === "financial";
+  const updatePermission = financial ? "settings.financial.update" : "settings.update";
+  const [financialLoaded, setFinancialLoaded] = useState(false);
+  const [financialGuard] = useState(() => createFinancialSettingsGuard());
+  const financialAuthorized = () => financialGuard("update");
+  const canUpdateSettings = financial ? financialAuthorized() : can(updatePermission);
+  const canSavePage = canUpdateSettings && (!financial || (financialLoaded && !loading && !saving));
   const superAdminAccount = isSuperAdmin();
   const fields = useMemo(() => flattenFields(page), [page]);
 
@@ -516,8 +523,17 @@ export default function SettingsPage() {
   const loadSettings = async () => {
     try {
       setLoading(true);
+      if (financial) setFinancialLoaded(false);
       const defaults = getDefaultValues(page);
+      if (financial && !financialGuard("view")) return;
       const response = await getSettingsPage(section.key, page.key);
+      if (financial) {
+        if (!financialGuard("view")) return;
+        if (response?.section !== section.key || response?.page !== page.key ||
+          !response.settings || typeof response.settings !== "object" || Array.isArray(response.settings)) {
+          throw new Error("Invalid financial settings response");
+        }
+      }
       const loadedValues = normalizeSettingsForPage(fields, response?.settings || {}, defaults);
       let nextValues = isCurrencySettingsPage(section.key, page.key)
         ? applyCurrencyDefaults(loadedValues, selectedCurrency, currencies)
@@ -528,6 +544,7 @@ export default function SettingsPage() {
       }
 
       setValues(nextValues);
+      if (financial) setFinancialLoaded(true);
 
       if (isFooterSettingsPage(section.key, page.key)) {
         cacheFooterSettings(nextValues);
@@ -866,7 +883,7 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
-    if (!canUpdateSettings) {
+    if (!canSavePage || (financial && !financialAuthorized())) {
       appToast.error(t("You do not have permission to update settings"));
       return;
     }
@@ -879,12 +896,16 @@ export default function SettingsPage() {
         fields,
       });
 
+      if (financial && !financialAuthorized()) return;
       let updatedCurrencyState = null;
 
       if (isCurrencySettingsPage(section.key, page.key) && payloadValues.currencyCode) {
         updatedCurrencyState = await saveCurrencyRates(getCurrencyRatesPayload(payloadValues));
+        if (!financialAuthorized()) return;
         await refreshCurrencyState(payloadValues.currencyCode);
+        if (!financialAuthorized()) return;
         await setCurrency(payloadValues.currencyCode);
+        if (!financialAuthorized()) return;
       }
 
       if (isLocalizationSettingsPage(section.key, page.key) && payloadValues.language) {
@@ -961,7 +982,7 @@ export default function SettingsPage() {
   };
 
   const handleReset = async () => {
-    if (!canUpdateSettings) {
+    if (!canSavePage || (financial && !financialAuthorized())) {
       appToast.error(t("You do not have permission to reset settings"));
       return;
     }
@@ -970,15 +991,20 @@ export default function SettingsPage() {
 
     try {
       setSaving(true);
+      if (financial && !financialAuthorized()) return;
       await resetSettingsPage(section.key, page.key);
+      if (financial && !financialAuthorized()) return;
       const rawDefaultValues = getDefaultValues(page);
 
       let resetCurrencyState = null;
 
       if (isCurrencySettingsPage(section.key, page.key) && rawDefaultValues.currencyCode) {
         resetCurrencyState = await resetCurrencyRates();
+        if (!financialAuthorized()) return;
         await refreshCurrencyState(rawDefaultValues.currencyCode);
+        if (!financialAuthorized()) return;
         await setCurrency(rawDefaultValues.currencyCode);
+        if (!financialAuthorized()) return;
       }
 
       if (isLocalizationSettingsPage(section.key, page.key) && rawDefaultValues.language) {
@@ -1097,7 +1123,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={handleReset}
-              disabled={loading || saving}
+              disabled={loading || saving || !canSavePage}
               className="inline-flex items-center gap-2 rounded-lg border border-red-100 bg-white px-4 py-2 text-sm font-medium text-red-600 shadow-sm transition hover:bg-red-50 disabled:opacity-60 dark:border-red-900/40 dark:bg-slate-900"
             >
               <RotateCcw className="h-4 w-4" />
@@ -1108,7 +1134,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={handleSave}
-              disabled={loading || saving}
+              disabled={loading || saving || !canSavePage}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
@@ -1158,7 +1184,7 @@ export default function SettingsPage() {
         <aside className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{t("Settings Menu")}</p>
           <div className="space-y-2">
-            {SETTINGS_SECTIONS.map((item) => (
+            {SETTINGS_SECTIONS.filter((item) => can(item.key === "financial" ? "settings.financial.view" : "settings.view")).map((item) => (
               <div key={item.key} className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800/60">
                 <p className="px-2 py-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t(item.title)}</p>
                 <div className="mt-1 space-y-1">
@@ -1529,7 +1555,7 @@ export default function SettingsPage() {
                     field={field}
                     value={values[field.key]}
                     onChange={handleChange}
-                    disabled={!canUpdateSettings || loading || saving}
+                    disabled={!canUpdateSettings || loading || saving || (financial && !financialLoaded)}
                     t={t}
                   />
                 ))}

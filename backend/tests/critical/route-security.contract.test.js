@@ -85,7 +85,7 @@ test("company backup APIs require settings.update", () => {
   }
 });
 
-test("currency rate mutations require settings.update", () => {
+test("currency rate mutations require settings.financial.update", () => {
   const operations = getRouteOperations().filter(
     (operation) =>
       operation.relativeFile === "currency/currency.routes.js" &&
@@ -94,7 +94,7 @@ test("currency rate mutations require settings.update", () => {
 
   assert.equal(operations.length, 2);
   for (const operation of operations) {
-    assert.match(operation.args, /permission\(["']settings\.update["']\)/);
+    assert.match(operation.args, /permission\(["']settings\.financial\.update["']\)/);
   }
 });
 

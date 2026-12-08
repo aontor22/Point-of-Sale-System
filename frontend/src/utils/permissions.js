@@ -113,13 +113,13 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/sales/pos/pos-2": "pos.view",
   "/sales/pos/pos-3": "pos.view",
 
-  "/settings": "settings.view",
+  "/settings": ["settings.view", "settings.financial.view"],
   "/settings/general": "settings.view",
   "/settings/website": "settings.view",
   "/settings/app": "settings.view",
   "/settings/system": "settings.view",
   "/settings/system/audit-log": "settings.view",
-  "/settings/financial": "settings.view",
+  "/settings/financial": "settings.financial.view",
   "/settings/other": "settings.view",
 };
 
@@ -258,6 +258,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
+  if (/^settings\.financial\.(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^promo\.(coupons|gift-cards|discounts)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("promo.*") || permissions.includes("promo.manage");
   if (/^reports\.(sales|purchases|inventory|invoices|suppliers|customers|products|expenses|incomes|taxes|profit-loss|annual)\.(view|export)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("reports.*") || permissions.includes("reports.manage");
   if (/^manufacturing\.(?:(bom|order)\.(view|create|update|activate|archive|delete|release|replan|cancel|export)|complete|reverse)$/.test(permissionKey)) {
@@ -386,6 +387,11 @@ export const getSubscriptionCapacity = (resource, currentCount = 0, user = getSt
 export const getPermissionForPath = (path = "") => {
   const currentPath = normalizePath(path);
   if (!currentPath) return null;
+
+  // Settings routes are parameterized; do not let the parent any-of grant
+  // authorize unrelated or unrecognized child sections.
+  if (/^\/settings\/financial(?:\/|$)/i.test(currentPath)) return "settings.financial.view";
+  if (/^\/settings\//i.test(currentPath)) return "settings.view";
 
   if (ROUTE_PERMISSION_BY_PATH[currentPath]) {
     return ROUTE_PERMISSION_BY_PATH[currentPath];
@@ -547,6 +553,7 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/user/users")) return "users";
   if (value.startsWith("/user/delete-account-request")) return "users";
   if (value.startsWith("/user/roles")) return "roles";
+  if (value === "/settings/financial" || value.startsWith("/settings/financial/")) return "settings.financial";
   if (value.startsWith("/settings")) return "settings";
 
   return null;
@@ -647,6 +654,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "dashboard") return "dashboard.view";
   if (moduleName === "superadmin") return action === "view" ? "superadmin.view" : "superadmin.manage";
   if (moduleName === "reports") return action === "view" ? "reports.view" : "reports.export";
+  if (moduleName === "settings.financial") return action === "view" ? "settings.financial.view" : "settings.financial.update";
   if (moduleName === "settings") return action === "view" ? "settings.view" : "settings.update";
   if (moduleName === "roles") return action === "view" ? "roles.view" : "roles.manage";
 

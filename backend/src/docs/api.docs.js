@@ -5306,7 +5306,7 @@ const apiDocs = {
           "Currency"
         ],
         "summary": "Save manual exchange rates",
-        "description": "Requires settings.update. Stores company-scoped currency-rate overrides in AppSetting. Rates must be positive and all supported non-BDT currencies must be supplied.",
+        "description": "Requires settings.financial.update. Stores company-scoped currency-rate overrides in AppSetting. Rates must be positive and all supported non-BDT currencies must be supplied.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5357,7 +5357,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.update"
+            "description": "Forbidden - requires settings.financial.update"
           }
         }
       }
@@ -5368,7 +5368,7 @@ const apiDocs = {
           "Currency"
         ],
         "summary": "Reset manual exchange-rate overrides",
-        "description": "Requires settings.update. Removes company-scoped rate overrides and returns the current default/environment currency state.",
+        "description": "Requires settings.financial.update. Removes company-scoped rate overrides and returns the current default/environment currency state.",
         "responses": {
           "200": {
             "description": "Currency rates reset successfully",
@@ -5384,7 +5384,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.update"
+            "description": "Forbidden - requires settings.financial.update"
           }
         }
       }
@@ -14940,7 +14940,7 @@ const apiDocs = {
     "/settings": {
       "get": {
         "summary": "Get all settings",
-        "description": "Requires settings.view permission. Returns all stored settings grouped by section and page.",
+        "description": "Requires settings.view. Financial settings and system/currency are included only with settings.financial.view. Returns authorized stored settings grouped by section and page.",
         "tags": [
           "Settings"
         ],
@@ -15064,7 +15064,7 @@ const apiDocs = {
     "/settings/{section}/{page}": {
       "get": {
         "summary": "Get settings page",
-        "description": "Requires settings.view permission.",
+        "description": "Requires settings.financial.view for normalized financial pages and system/currency; other pages require settings.view.",
         "tags": [
           "Settings"
         ],
@@ -15105,13 +15105,13 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.view permission"
+            "description": "Forbidden - requires the matching settings view permission"
           }
         }
       },
       "put": {
         "summary": "Update settings page",
-        "description": "Requires settings.update permission.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; other pages require settings.update.",
         "tags": [
           "Settings"
         ],
@@ -15162,13 +15162,13 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.update permission"
+            "description": "Forbidden - requires the matching settings update permission"
           }
         }
       },
       "delete": {
         "summary": "Reset settings page",
-        "description": "Requires settings.update permission. Resets selected settings page to default/empty data.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; other pages require settings.update. Resets selected settings page to default/empty data.",
         "tags": [
           "Settings"
         ],
@@ -15209,7 +15209,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.update permission"
+            "description": "Forbidden - requires the matching settings update permission"
           }
         }
       }
