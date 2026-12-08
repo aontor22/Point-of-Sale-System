@@ -9,7 +9,7 @@ Generated from the checked project source and the runtime OpenAPI definition.
 - Documented route paths: 315
 - Documented HTTP operations: 441
 - Tags/modules: 37
-- Catalog permissions: 272
+- Catalog permissions: 276
 - Last synchronization: 2026-12-08
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -535,11 +535,11 @@ Application settings APIs
 |---|---|---|---|---|
 | GET | `/settings/cloudinary/usage` | Cookie / Bearer JWT | `settings.view` | Get Cloudinary usage dashboard |
 | GET | `/settings/public/website` | Public (no JWT) | — | Get public website settings |
-| GET | `/settings/runtime/{section}/{page}` | Cookie / Bearer JWT | (`settings.view` OR `settings.general.view` OR `settings.website.view` OR `settings.app.view`) | Get limited runtime settings |
+| GET | `/settings/runtime/{section}/{page}` | Cookie / Bearer JWT | (`settings.view` OR `settings.general.view` OR `settings.website.view` OR `settings.app.view` OR `settings.other.view`) | Get limited runtime settings |
 | POST | `/settings/system/email/test` | Cookie / Bearer JWT | `settings.update` | Test company SMTP settings |
-| DELETE | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; other settings pages: `settings.update` | Reset settings page |
-| GET | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.view`; normalized section=general: `settings.general.view`; normalized section=website: `settings.website.view`; normalized section=app: `settings.app.view`; other settings pages: `settings.view` | Get settings page |
-| PUT | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; other settings pages: `settings.update` | Update settings page |
+| DELETE | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; remaining legacy settings pages: `settings.update` | Reset settings page |
+| GET | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.view`; normalized section=general: `settings.general.view`; normalized section=website: `settings.website.view`; normalized section=app: `settings.app.view`; normalized section=other: `settings.other.view`; normalized section=system and page in (security, maintenance): `settings.system.view`; remaining legacy settings pages: `settings.view` | Get settings page |
+| PUT | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; remaining legacy settings pages: `settings.update` | Update settings page |
 | GET | `/settings` | Cookie / Bearer JWT | `settings.view` | Get all settings |
 
 ### Stock

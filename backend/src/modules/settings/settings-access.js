@@ -8,10 +8,12 @@ const isFinancialSettings = (section, page) => {
   const s = normalizeSlug(section), p = normalizeSlug(page);
   return s === "financial" || (s === "system" && p === "currency");
 };
-const ADMIN_SECTIONS = ["general", "website", "app"];
+const ADMIN_SECTIONS = ["general", "website", "app", "other"];
+const SYSTEM_PAGES = ["security", "maintenance"];
 const settingsPermission = (section, page, action) => {
   const s = normalizeSlug(section);
   if (isFinancialSettings(s, page)) return `settings.financial.${action}`;
+  if (s === "system" && SYSTEM_PAGES.includes(normalizeSlug(page))) return `settings.system.${action}`;
   return ADMIN_SECTIONS.includes(s) ? `settings.${s}.${action}` : `settings.${action}`;
 };
 const requireSettingsView = (req, res, next) =>
@@ -24,6 +26,7 @@ const restrictAggregateSettings = (where, user) => {
   const excluded = [];
   if (!hasPermission(user, "settings.financial.view")) excluded.push({ section: "financial" }, { section: "system", page: "currency" });
   for (const section of ADMIN_SECTIONS) if (!hasPermission(user, `settings.${section}.view`)) excluded.push({ section });
+  if (!hasPermission(user, "settings.system.view")) excluded.push(...SYSTEM_PAGES.map(page => ({ section: "system", page })));
   return excluded.length ? { ...where, NOT: { OR: excluded } } : where;
 };
 
@@ -37,6 +40,8 @@ const RUNTIME_KEYS = Object.freeze({
   "general/company-profile": ["companyName", "businessEmail", "businessPhone", "businessAddress", "primaryColor", "invoiceFooter"],
   "general/invoice-receipt": ["receiptNote", "showTaxOnInvoice"],
   "website/footer": ["footerText", "showPoweredBy"],
+  "other/printer": ["defaultPrinter", "paperSize", "defaultPrintTemplate", "printCopies", "showQrOnPrint", "autoPrintReceipt", "printLogo"],
+  "other/terms": ["saleTerms", "showTermsOnInvoice"],
 });
 const runtimeKeys = (section, page) => RUNTIME_KEYS[`${normalizeSlug(section)}/${normalizeSlug(page)}`] || null;
 const requireRuntimeSettingsView = (req, res, next) => {

@@ -26,7 +26,7 @@ test('financial settings form guard requires matching owner and live view/update
 });
 test('settings routes use scoped guard and financial save/reset require successfully loaded values',()=>{
  const app=read('frontend/src/App.jsx'),page=read('frontend/src/pages/settings/SettingsPage.jsx');
- assert.match(app,/permission=\{settingsSectionPermission\(normalizedSection, "view"\)\}/);
+ assert.match(app,/permission=\{settingsSectionPermission\(normalizedSection, "view", config.page.key\)\}/);
  assert.match(app,/key=\{scoped \? identity : "legacy-settings"\}/);
  assert.match(app,/path="\/settings\/:section\/:page" element=\{<ScopedSettingsPage \/>\}/);
  assert.match(page,/financialLoaded && !loading && !saving/);

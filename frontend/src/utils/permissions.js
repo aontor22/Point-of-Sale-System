@@ -1,3 +1,4 @@
+import { settingsSectionPermission } from "./settingsScope.js";
 export const ROUTE_PERMISSION_BY_PATH = {
   "/dashboard": "dashboard.view",
   "/dashboard/admin": "dashboard.view",
@@ -113,14 +114,14 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/sales/pos/pos-2": "pos.view",
   "/sales/pos/pos-3": "pos.view",
 
-  "/settings": ["settings.view", "settings.financial.view", "settings.general.view", "settings.website.view", "settings.app.view"],
+  "/settings": ["settings.view", "settings.financial.view", "settings.general.view", "settings.website.view", "settings.app.view", "settings.system.view", "settings.other.view"],
   "/settings/general": "settings.general.view",
   "/settings/website": "settings.website.view",
   "/settings/app": "settings.app.view",
-  "/settings/system": "settings.view",
+  "/settings/system": "settings.system.view",
   "/settings/system/audit-log": "settings.view",
   "/settings/financial": "settings.financial.view",
-  "/settings/other": "settings.view",
+  "/settings/other": "settings.other.view",
 };
 
 export const SUBSCRIPTION_FEATURE_BY_PATH = {
@@ -258,7 +259,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
-  if (/^settings\.(financial|general|website|app)\.(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
+  if (/^settings\.(?:(financial|general|website|app|system|other)\.)?(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^promo\.(coupons|gift-cards|discounts)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("promo.*") || permissions.includes("promo.manage");
   if (/^reports\.(sales|purchases|inventory|invoices|suppliers|customers|products|expenses|incomes|taxes|profit-loss|annual)\.(view|export)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("reports.*") || permissions.includes("reports.manage");
   if (/^manufacturing\.(?:(bom|order)\.(view|create|update|activate|archive|delete|release|replan|cancel|export)|complete|reverse)$/.test(permissionKey)) {
@@ -390,8 +391,8 @@ export const getPermissionForPath = (path = "") => {
 
   // Settings routes are parameterized; do not let the parent any-of grant
   // authorize unrelated or unrecognized child sections.
-  const settingsSection = currentPath.match(/^\/settings\/(financial|general|website|app)(?:\/|$)/i)?.[1]?.toLowerCase();
-  if (settingsSection) return `settings.${settingsSection}.view`;
+  const settingsMatch = currentPath.toLowerCase().match(/^\/settings\/([^/]+)(?:\/([^/]+))?\/?$/);
+  if (settingsMatch) return settingsSectionPermission(settingsMatch[1], "view", settingsMatch[2]);
   if (/^\/settings\//i.test(currentPath)) return "settings.view";
 
   if (ROUTE_PERMISSION_BY_PATH[currentPath]) {
@@ -554,8 +555,8 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/user/users")) return "users";
   if (value.startsWith("/user/delete-account-request")) return "users";
   if (value.startsWith("/user/roles")) return "roles";
-  const settingsSection = value.match(/^\/settings\/(financial|general|website|app)(?:\/|$)/)?.[1];
-  if (settingsSection) return `settings.${settingsSection}`;
+  const settingsMatch = value.match(/^\/settings\/([^/]+)(?:\/([^/]+))?\/?$/);
+  if (settingsMatch) return settingsSectionPermission(settingsMatch[1], "view", settingsMatch[2]).replace(/\.view$/, "");
   if (value.startsWith("/settings")) return "settings";
 
   return null;
@@ -656,7 +657,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "dashboard") return "dashboard.view";
   if (moduleName === "superadmin") return action === "view" ? "superadmin.view" : "superadmin.manage";
   if (moduleName === "reports") return action === "view" ? "reports.view" : "reports.export";
-  if (/^settings\.(financial|general|website|app)$/.test(moduleName)) return `${moduleName}.${action === "view" ? "view" : "update"}`;
+  if (/^settings\.(financial|general|website|app|system|other)$/.test(moduleName)) return `${moduleName}.${action === "view" ? "view" : "update"}`;
   if (moduleName === "settings") return action === "view" ? "settings.view" : "settings.update";
   if (moduleName === "roles") return action === "view" ? "roles.view" : "roles.manage";
 
