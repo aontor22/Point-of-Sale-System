@@ -6,10 +6,9 @@ import {
   createDiscount,
   deleteDiscount,
   getDiscounts,
+  getDiscountOptions,
   updateDiscount,
 } from "@/services/promoService";
-import { getCategories } from "@/services/categoryService";
-import { getProducts } from "@/services/productService";
 
 const makeFields = ({ categories = [], products = [] } = {}) => [
   { name: "name", label: "Discount Name", required: true, placeholder: "Festival Discount" },
@@ -71,6 +70,7 @@ const makeFields = ({ categories = [], products = [] } = {}) => [
 ];
 
 const config = {
+  permissionScope: "promo.discounts",
   title: "Discount",
   singular: "Discount",
   dataKey: "discounts",
@@ -81,17 +81,7 @@ const config = {
     update: updateDiscount,
     delete: deleteDiscount,
   },
-  loadFormOptions: async () => {
-    const [categoryData, productData] = await Promise.all([
-      getCategories({ page: 1, limit: 100, status: true }),
-      getProducts({ page: 1, limit: 100, status: true }),
-    ]);
-
-    return {
-      categories: categoryData.categories || categoryData.items || [],
-      products: productData.products || productData.items || [],
-    };
-  },
+  loadFormOptions: getDiscountOptions,
   initialData: {
     discountType: "PERCENTAGE",
     appliesTo: "ALL_PRODUCTS",

@@ -566,9 +566,9 @@ function App() {
               element={withPermission(["manufacturing.bom.view", "manufacturing.order.view"], <Manufacturing />)}
             />
 
-            <Route path="/promo/coupons" element={withPermission("promo.view", <Coupons />)} />
-            <Route path="/promo/gift-card" element={withPermission("promo.view", <GiftCard />)} />
-            <Route path="/promo/discount" element={withPermission("promo.view", <Discount />)} />
+            <Route path="/promo/coupons" element={withPermission("promo.coupons.view", <Coupons />)} />
+            <Route path="/promo/gift-card" element={withPermission("promo.gift-cards.view", <GiftCard />)} />
+            <Route path="/promo/discount" element={withPermission("promo.discounts.view", <Discount />)} />
 
             <Route path="/sales/sales/online-orders" element={withPermission("sales.view", <OnlineOrders />)} />
             <Route path="/sales/sales/pos-orders" element={withPermission("sales.view", <POSOrders />)} />

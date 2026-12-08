@@ -21918,6 +21918,11 @@ apiDocs.paths["/finance/bank-reconciliations/options"] = { get: {
   responses: { "200": { description: "Scoped options" }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
 } };
 // Step 13E6B1: generated route-level access metadata (no runtime source scanning).
+apiDocs.paths["/promo/discounts/options"] = { get: {
+  tags: ["Promo"], summary: "Get discount target choices",
+  description: "Tenant-scoped active category and product IDs and names, at most 100 of each. Requires discount create or update access.",
+  responses: { "200": { description: "Scoped options", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
+} };
 const routeAccess = require("./route-access.generated.json");
 const { PERMISSION_CATALOG } = require("../modules/role/permission-catalog");
 const documentedMethods = new Set(["get", "post", "put", "patch", "delete"]);
@@ -21941,6 +21946,7 @@ for (const [routePath, pathItem] of Object.entries(apiDocs.paths)) {
         "403": operation.responses?.["403"] || { description: "Forbidden by authorization or access policy" },
       };
     } else operation.security = [];
+    if (routePath.startsWith("/promo/")) operation.description = [operation.description, "A tenant company is required."].filter(Boolean).join(" ");
     if (routePath.startsWith("/reports/")) operation.description = [operation.description, "A tenant company is required; platform analytics uses the separate super-admin API."].filter(Boolean).join(" ");
     const gates = [access.allOf.length ? access.allOf.join(" AND ") : "", ...access.anyOf.map(group => `(${group.join(" OR ")})`)].filter(Boolean);
     const authText = access.authentication === "jwt" ? "Cookie or bearer JWT" : access.authentication === "scanner-session-token" ? "Scanner session token in request body (not JWT)" : "No JWT required";

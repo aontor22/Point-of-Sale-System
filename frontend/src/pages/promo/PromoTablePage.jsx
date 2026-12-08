@@ -51,6 +51,8 @@ import {
 } from "@/components/ui/dialog";
 import PromoVisualCard from "@/components/ui/promo/PromoVisualCard";
 import { appToast } from "@/components/ui/AppToast";
+import { createPromoGuard } from "@/utils/promoAccess";
+import { getStoredUser } from "@/utils/permissions";
 import { useCurrency } from "@/context/CurrencyContext";
 
 const toInputDate = (value) => {
@@ -68,7 +70,29 @@ const normalizeInitialData = (data = {}) => ({
 });
 
 export default function PromoTablePage({ config }) {
+  const [, refreshAuth] = useState(0);
+  useEffect(() => {
+    const refresh = () => refreshAuth(value => value + 1);
+    window.addEventListener("zensoft:auth-changed", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("zensoft:auth-changed", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  const user = getStoredUser();
+  const identity = JSON.stringify([config.permissionScope, user?.id, user?.companyId, user?.authVersion]);
+  return <PromoTableContent key={identity} config={config} />;
+}
+
+function PromoTableContent({ config }) {
   const { formatMoney: formatCurrency } = useCurrency();
+  const user = getStoredUser();
+  const allowed = useMemo(() => createPromoGuard(config.permissionScope), [config.permissionScope, user?.id, user?.companyId, user?.authVersion]);
+  const canView = allowed("view");
+  const canCreate = allowed("create");
+  const canUpdate = allowed("update");
+  const canDelete = allowed("delete");
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -85,15 +109,16 @@ export default function PromoTablePage({ config }) {
   const [addOpen, setAddOpen] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [formOptions, setFormOptions] = useState({});
+  const editInitialData = useMemo(() => normalizeInitialData(selectedItem || config.initialData || {}), [selectedItem, config]);
 
   useEffect(() => {
     let active = true;
 
-    if (!config.loadFormOptions) return undefined;
+    if (!config.loadFormOptions || !((addOpen && canCreate) || (editOpen && canUpdate))) return undefined;
 
     config.loadFormOptions()
       .then((options) => {
-        if (active) setFormOptions(options || {});
+        if (active && ((addOpen && allowed("create")) || (editOpen && allowed("update")))) setFormOptions(options || {});
       })
       .catch((error) => {
         console.error(`Failed to load ${config.singular} form options:`, error);
@@ -103,11 +128,18 @@ export default function PromoTablePage({ config }) {
     return () => {
       active = false;
     };
-  }, [config]);
+  }, [config, allowed, canCreate, canUpdate, addOpen, editOpen]);
 
   const formFields = useMemo(
-    () => typeof config.formFields === "function" ? config.formFields(formOptions) : config.formFields,
-    [config, formOptions]
+    () => {
+      const options = { ...formOptions };
+      for (const [key, field] of [["categories", "category"], ["products", "product"]]) {
+        const chosen = editOpen ? selectedItem?.[field] : null;
+        if (chosen?.id && !(options[key] || []).some(item => item.id === chosen.id)) options[key] = [...(options[key] || []), chosen];
+      }
+      return typeof config.formFields === "function" ? config.formFields(options) : config.formFields;
+    },
+    [config, formOptions, selectedItem, editOpen]
   );
 
   const fetchItems = async ({
@@ -116,6 +148,7 @@ export default function PromoTablePage({ config }) {
     searchText = search,
     statusValue = status,
   } = {}) => {
+    if (!allowed("view")) return;
     try {
       setLoading(true);
 
@@ -130,6 +163,7 @@ export default function PromoTablePage({ config }) {
 
       const data = await config.service.get(params);
 
+      if (!allowed("view")) return;
       setItems(data[config.dataKey] || data.items || []);
       setPagination(data.pagination || null);
     } catch (error) {
@@ -152,7 +186,7 @@ export default function PromoTablePage({ config }) {
   useEffect(() => {
     fetchItems({ searchText: debouncedSearch });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, rowsPerPage, status, debouncedSearch, config, refreshVersion]);
+  }, [page, rowsPerPage, status, debouncedSearch, config, refreshVersion, allowed, canView]);
 
   const totalPages = pagination?.totalPages || 1;
   const currentPage = pagination?.page || page;
@@ -207,8 +241,10 @@ export default function PromoTablePage({ config }) {
   const normalizePayload = (formData) => config.normalizePayload(formData);
 
   const handleAddSave = async (formData) => {
+    if (!allowed("create")) return;
     try {
       await config.service.create(normalizePayload(formData));
+      if (!allowed("create")) return;
       setAddOpen(false);
       setPage(1);
       setRefreshVersion((version) => version + 1);
@@ -220,10 +256,11 @@ export default function PromoTablePage({ config }) {
   };
 
   const handleEditSave = async (formData) => {
-    if (!selectedItem?.id) return;
+    if (!allowed("update") || !selectedItem?.id) return;
 
     try {
       await config.service.update(selectedItem.id, normalizePayload(formData));
+      if (!allowed("update")) return;
       setEditOpen(false);
       setRefreshVersion((version) => version + 1);
       appToast.success(`${config.singular} updated successfully`);
@@ -234,13 +271,15 @@ export default function PromoTablePage({ config }) {
   };
 
   const handleDelete = async (item) => {
+    if (!allowed("delete")) return;
     const name = config.getTitle(item);
     const confirmed = window.confirm(`Are you sure you want to delete "${name}"?`);
-    if (!confirmed) return;
+    if (!confirmed || !allowed("delete")) return;
 
     try {
       setDeletingId(item.id);
       await config.service.delete(item.id);
+      if (!allowed("delete")) return;
       setRefreshVersion((version) => version + 1);
       appToast.success(`${config.singular} deleted successfully`);
     } catch (error) {
@@ -250,6 +289,8 @@ export default function PromoTablePage({ config }) {
       setDeletingId(null);
     }
   };
+
+  if (!canView) return null;
 
   return (
     <div className="space-y-4">
@@ -269,10 +310,12 @@ export default function PromoTablePage({ config }) {
 
           <ButtonComponent
             title={`Add ${config.singular}`}
-            isVisible
+            isVisible={canCreate}
+            permission={`${config.permissionScope}.create`}
             className="bg-orange-500 text-white gap-2 hover:bg-orange-600"
             icon={<PlusCircle size={16} />}
             onClick={() => {
+              if (!allowed("create")) return;
               setSelectedItem(null);
               setAddOpen(true);
             }}
@@ -385,29 +428,33 @@ export default function PromoTablePage({ config }) {
                           <DropdownMenuItem
                             className="gap-2"
                             onClick={() => {
+                              if (!allowed("view")) return;
                               setSelectedItem(item);
                               setViewOpen(true);
                             }}
                           >
                             <Eye className="h-4 w-4" /> View
                           </DropdownMenuItem>
-                          <DropdownMenuItem
+                          {canUpdate && <DropdownMenuItem
+                            forceVisible
                             className="gap-2"
                             onClick={() => {
+                              if (!allowed("update")) return;
                               setSelectedItem(item);
                               setEditOpen(true);
                             }}
                           >
                             <Edit className="h-4 w-4" /> Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
+                          </DropdownMenuItem>}
+                          {canDelete && <DropdownMenuItem
+                            forceVisible
                             className="gap-2 text-destructive"
                             disabled={deletingId === item.id}
                             onClick={() => handleDelete(item)}
                           >
                             <Trash2 className="h-4 w-4" />
                             {deletingId === item.id ? "Deleting..." : "Delete"}
-                          </DropdownMenuItem>
+                          </DropdownMenuItem>}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -528,7 +575,7 @@ export default function PromoTablePage({ config }) {
       )}
 
       <DynamicFormModal
-        open={addOpen}
+        open={addOpen && canCreate}
         onOpenChange={setAddOpen}
         title={`Add ${config.singular}`}
         description={`Create a new ${config.singular.toLowerCase()}.`}
@@ -538,11 +585,11 @@ export default function PromoTablePage({ config }) {
       />
 
       <DynamicFormModal
-        open={editOpen}
+        open={editOpen && canUpdate}
         onOpenChange={setEditOpen}
         title={`Edit ${config.singular}`}
         description={`Update ${config.singular.toLowerCase()} information.`}
-        initialData={normalizeInitialData(selectedItem || config.initialData || {})}
+        initialData={editInitialData}
         fields={formFields}
         onSubmit={handleEditSave}
       />

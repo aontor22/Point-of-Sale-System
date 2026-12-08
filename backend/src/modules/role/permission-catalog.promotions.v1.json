@@ -1,0 +1,74 @@
+[
+  {
+    "module": "promo",
+    "action": "coupons.view",
+    "key": "promo.coupons.view",
+    "description": "View coupons"
+  },
+  {
+    "module": "promo",
+    "action": "coupons.create",
+    "key": "promo.coupons.create",
+    "description": "Create coupons"
+  },
+  {
+    "module": "promo",
+    "action": "coupons.update",
+    "key": "promo.coupons.update",
+    "description": "Update coupons"
+  },
+  {
+    "module": "promo",
+    "action": "coupons.delete",
+    "key": "promo.coupons.delete",
+    "description": "Delete coupons"
+  },
+  {
+    "module": "promo",
+    "action": "gift-cards.view",
+    "key": "promo.gift-cards.view",
+    "description": "View gift cards"
+  },
+  {
+    "module": "promo",
+    "action": "gift-cards.create",
+    "key": "promo.gift-cards.create",
+    "description": "Create gift cards"
+  },
+  {
+    "module": "promo",
+    "action": "gift-cards.update",
+    "key": "promo.gift-cards.update",
+    "description": "Update gift cards"
+  },
+  {
+    "module": "promo",
+    "action": "gift-cards.delete",
+    "key": "promo.gift-cards.delete",
+    "description": "Delete gift cards"
+  },
+  {
+    "module": "promo",
+    "action": "discounts.view",
+    "key": "promo.discounts.view",
+    "description": "View discounts"
+  },
+  {
+    "module": "promo",
+    "action": "discounts.create",
+    "key": "promo.discounts.create",
+    "description": "Create discounts"
+  },
+  {
+    "module": "promo",
+    "action": "discounts.update",
+    "key": "promo.discounts.update",
+    "description": "Update discounts"
+  },
+  {
+    "module": "promo",
+    "action": "discounts.delete",
+    "key": "promo.discounts.delete",
+    "description": "Delete discounts"
+  }
+]

@@ -40,6 +40,7 @@ const fields = [
 ];
 
 const config = {
+  permissionScope: "promo.coupons",
   title: "Coupons",
   singular: "Coupon",
   dataKey: "coupons",
