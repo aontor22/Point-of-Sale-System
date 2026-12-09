@@ -12,7 +12,7 @@ test("Cloudinary usage route is authenticated and permission protected", () => {
   const source = read("backend/src/modules/settings/settings.routes.js");
   assert.match(
     source,
-    /router\.get\("\/cloudinary\/usage",\s*auth,\s*permission\("settings\.view"\),\s*getCloudinaryUsage\)/
+    /router\.get\("\/cloudinary\/usage",\s*auth,\s*permission\("settings\.cloudinary\.view"\),\s*getCloudinaryUsage\)/
   );
 });
 

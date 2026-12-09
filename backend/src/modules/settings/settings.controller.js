@@ -539,6 +539,13 @@ const testSettingsEmail = async (req, res, next) => {
 
 const getCloudinaryUsage = async (req, res, next) => {
   try {
+    const isSuperAdmin = req.user?.roleType === "SUPER_ADMIN";
+    const requestedCompanyId = String(req.query?.companyId || "").trim();
+    const companyId = req.user?.companyId || (isSuperAdmin ? requestedCompanyId : "");
+    if ((!companyId && !isSuperAdmin) || (!isSuperAdmin && requestedCompanyId && requestedCompanyId !== companyId)) {
+      return res.status(403).json({ success: false, message: "Cloudinary usage company scope denied" });
+    }
+
     const configured = isCloudinaryConfigured();
     const { cloudName } = getCloudinaryEnv();
 
@@ -548,8 +555,8 @@ const getCloudinaryUsage = async (req, res, next) => {
         message: "Cloudinary usage status fetched successfully",
         data: {
           configured: false,
-          cloudName: cloudName || null,
-          missingConfiguration: getMissingCloudinaryEnv(),
+          cloudName: isSuperAdmin ? cloudName || null : null,
+          missingConfiguration: isSuperAdmin ? getMissingCloudinaryEnv() : [],
           summary: {
             assetCount: 0,
             totalBytes: 0,
@@ -567,23 +574,11 @@ const getCloudinaryUsage = async (req, res, next) => {
       });
     }
 
-    const roleType = String(req.user?.roleType || "").toUpperCase();
-    const isSuperAdmin = roleType === "SUPER_ADMIN";
-    const requestedCompanyId = String(req.query?.companyId || "").trim();
-    const companyId = req.user?.companyId || (isSuperAdmin ? requestedCompanyId : "");
-
-    if (!companyId && !isSuperAdmin) {
-      return res.status(403).json({
-        success: false,
-        message: "A company account is required to view Cloudinary usage",
-      });
-    }
-
     const rootPrefix = `${getFolderPrefix()}/companies/`;
     const prefix = companyId
       ? `${rootPrefix}${sanitizePathSegment(companyId)}/`
       : rootPrefix;
-    const cacheKey = prefix;
+    const cacheKey = `${isSuperAdmin ? "platform" : "tenant"}:${prefix}`;
     const forceRefresh = String(req.query?.refresh || "").toLowerCase() === "true";
     const cached = cloudinaryUsageCache.get(cacheKey);
 
@@ -611,17 +606,17 @@ const getCloudinaryUsage = async (req, res, next) => {
         type: "authenticated",
         prefix,
       }),
-      withTimeout(client.api.usage(), timeoutMs),
+      isSuperAdmin ? withTimeout(client.api.usage(), timeoutMs) : Promise.resolve(null),
     ]);
 
     const resourceSummary = summarizeCloudinaryResources({
-      imageResources: imageResult.resources,
-      rawResources: rawResult.resources,
+      imageResources: imageResult.resources.filter(item => String(item.public_id || "").startsWith(prefix)),
+      rawResources: rawResult.resources.filter(item => String(item.public_id || "").startsWith(prefix)),
       prefix,
     });
     const data = {
       configured: true,
-      cloudName: cloudName || null,
+      cloudName: isSuperAdmin ? cloudName || null : null,
       missingConfiguration: [],
       scope: {
         type: companyId ? "company" : "account",
@@ -637,7 +632,7 @@ const getCloudinaryUsage = async (req, res, next) => {
         backupBytes: resourceSummary.backupBytes,
       },
       byEntity: resourceSummary.byEntity,
-      account: {
+      account: isSuperAdmin ? {
         plan: accountUsage?.plan || null,
         storage: normalizeQuota(accountUsage?.storage),
         bandwidth: normalizeQuota(accountUsage?.bandwidth),
@@ -645,7 +640,7 @@ const getCloudinaryUsage = async (req, res, next) => {
         requests: normalizeQuota(accountUsage?.requests),
         resources: Number(accountUsage?.resources || 0),
         derivedResources: Number(accountUsage?.derived_resources || 0),
-      },
+      } : null,
       scannedAt: new Date().toISOString(),
       cached: false,
       truncated: imageResult.truncated || rawResult.truncated,

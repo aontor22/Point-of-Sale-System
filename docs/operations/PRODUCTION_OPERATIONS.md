@@ -766,7 +766,7 @@ The backend provides separate probes for process liveness and application readin
 - `GET /api/health` — backward-compatible lightweight process check.
 - `GET /api/health/live` — public liveness probe. Returns `200` while the Node process is responding.
 - `GET /api/health/ready` — public readiness probe. Returns `200` only when the database is reachable and required Cloudinary configuration is present; otherwise returns `503`.
-- `GET /api/health/details` — authenticated operational details requiring `settings.view`.
+- `GET /api/health/details` — authenticated operational details requiring `settings.health.view`.
 
 All health responses use `Cache-Control: no-store` and never return database URLs, JWT secrets, Cloudinary keys or Cloudinary secrets.
 

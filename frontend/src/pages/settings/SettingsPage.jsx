@@ -161,7 +161,7 @@ function CloudinaryUsagePanel({ usage, loading, error, onRefresh, t }) {
             <div>
               <h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Cloudinary Storage Monitor")}</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                {usage.scope?.type === "company" ? t("Company-scoped managed assets") : t("All managed account assets")} · {usage.cloudName || "-"}
+                {usage.scope?.type === "company" ? t("Company-scoped managed assets") : t("All managed account assets")}{usage.cloudName ? ` · ${usage.cloudName}` : ""}
               </p>
             </div>
           </div>
@@ -177,7 +177,7 @@ function CloudinaryUsagePanel({ usage, loading, error, onRefresh, t }) {
           { label: "Images", value: Number(summary.imageCount || 0).toLocaleString(), sub: formatBytes(summary.imageBytes), icon: Images, tone: "emerald" },
           { label: "Stored Backups", value: Number(summary.backupCount || 0).toLocaleString(), sub: formatBytes(summary.backupBytes), icon: Archive, tone: "amber" },
           { label: "Cloud Plan", value: usage.account?.plan || "-", sub: `${Number(usage.account?.resources || 0).toLocaleString()} resources`, icon: Activity, tone: "violet" },
-        ].map((item) => {
+        ].filter(item => item.label !== "Cloud Plan" || usage.account).map((item) => {
           const Icon = item.icon;
           const toneClass = { blue: "bg-blue-50 text-blue-600", emerald: "bg-emerald-50 text-emerald-600", amber: "bg-amber-50 text-amber-600", violet: "bg-violet-50 text-violet-600" }[item.tone];
           return (
@@ -191,7 +191,7 @@ function CloudinaryUsagePanel({ usage, loading, error, onRefresh, t }) {
         })}
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      {usage.account && <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Account Quota")}</h2>
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           {quotaItems.map((item) => {
@@ -210,7 +210,7 @@ function CloudinaryUsagePanel({ usage, loading, error, onRefresh, t }) {
             );
           })}
         </div>
-      </section>
+      </section>}
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800"><h2 className="font-semibold text-slate-900 dark:text-slate-100">{t("Usage by Folder")}</h2></div>
@@ -510,7 +510,7 @@ export default function SettingsPage() {
   const [financialLoaded, setFinancialLoaded] = useState(false);
   const [financialGuard] = useState(() => createScopedSettingsGuard(section.key, undefined, page.key));
   const financialAuthorized = () => financialGuard("update");
-  const canUpdateSettings = scoped ? financialAuthorized() : can(updatePermission);
+  const canUpdateSettings = !isCloudinaryUsagePage(section.key, page.key) && (scoped ? financialAuthorized() : can(updatePermission));
   const [backupGuard] = useState(() => createBackupGuard());
   const backupAllowed = action => isBackupSettingsPage(section.key, page.key) && backupGuard(action);
   const emailTestAllowed = () => isEmailSettingsPage(section.key, page.key) && financialGuard("test");
@@ -525,6 +525,7 @@ export default function SettingsPage() {
   }, [navigate, page.key, pageKey, section.key]);
 
   const loadSettings = async () => {
+    if (isCloudinaryUsagePage(section.key, page.key)) return;
     try {
       setLoading(true);
       if (scoped) setFinancialLoaded(false);
@@ -568,15 +569,15 @@ export default function SettingsPage() {
   }, [section.key, page.key]);
 
   const loadCloudinaryUsage = async (refresh = false, signal) => {
-    if (!isCloudinaryUsagePage(section.key, page.key)) return;
+    if (!isCloudinaryUsagePage(section.key, page.key) || !financialGuard("view")) return;
 
     try {
       setLoadingCloudinaryUsage(true);
       setCloudinaryUsageError("");
       const data = await getCloudinaryUsage({ refresh, signal });
-      if (!signal?.aborted) setCloudinaryUsage(data);
+      if (!signal?.aborted && financialGuard("view")) setCloudinaryUsage(data);
     } catch (error) {
-      if (signal?.aborted || error?.code === "ERR_CANCELED") return;
+      if (signal?.aborted || error?.code === "ERR_CANCELED" || !financialGuard("view")) return;
       console.error("Failed to load Cloudinary usage", error);
       setCloudinaryUsageError(error?.response?.data?.message || t("Failed to load Cloudinary usage"));
     } finally {

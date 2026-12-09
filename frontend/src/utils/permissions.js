@@ -118,7 +118,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/sales/pos/pos-2": "pos.view",
   "/sales/pos/pos-3": "pos.view",
 
-  "/settings": ["settings.view", "settings.financial.view", "settings.general.view", "settings.website.view", "settings.app.view", "settings.system.view", "settings.other.view", "settings.backup.view", "settings.email.view"],
+  "/settings": ["settings.view", "settings.financial.view", "settings.general.view", "settings.website.view", "settings.app.view", "settings.system.view", "settings.other.view", "settings.backup.view", "settings.email.view", "settings.cloudinary.view"],
   "/settings/general": "settings.general.view",
   "/settings/website": "settings.website.view",
   "/settings/app": "settings.app.view",
@@ -265,6 +265,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
 
   const permissions = normalizePermissions(user);
   if (/^auditLogs\.(view|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("auditLogs.*") || permissions.includes("auditLogs.manage");
+  if (/^settings\.(cloudinary\.(view|update)|health\.view)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^settings\.email\.(view|update|test)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^settings\.backup\.(view|update|history|export|download|verify|preview)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^settings\.(?:(financial|general|website|app|system|other)\.)?(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
@@ -604,6 +605,11 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
     : getActionFromLabel(labelOrAction);
   const moduleName = getPermissionModuleFromPath(path);
 
+  if (moduleName === "settings.cloudinary") {
+    if (action === "view" || /^refresh$/i.test(String(labelOrAction))) return "settings.cloudinary.view";
+    if (action === "create" || action === "update" || /reset/i.test(String(labelOrAction))) return "settings.cloudinary.update";
+    return null;
+  }
   if (moduleName === "settings.email") {
     const label = String(labelOrAction || "").trim().toLowerCase();
     if (/test/.test(label)) return "settings.email.test";

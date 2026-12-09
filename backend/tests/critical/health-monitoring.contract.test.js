@@ -36,7 +36,7 @@ test("health module exposes public liveness and readiness probes", () => {
 test("detailed health remains authenticated and permission protected", () => {
   const args = routeArgs("/details");
   assert.match(args, /\bauth\b/);
-  assert.match(args, /permission\(["']settings\.view["']\)/);
+  assert.match(args, /permission\(["']settings\.health\.view["']\)/);
 });
 
 test("readiness checks database timeout and required Cloudinary configuration", () => {

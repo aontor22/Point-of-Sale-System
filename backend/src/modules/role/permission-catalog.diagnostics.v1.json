@@ -1,0 +1,20 @@
+[
+  {
+    "module": "settings",
+    "action": "cloudinary.view",
+    "key": "settings.cloudinary.view",
+    "description": "View managed media usage"
+  },
+  {
+    "module": "settings",
+    "action": "cloudinary.update",
+    "key": "settings.cloudinary.update",
+    "description": "Update stored Cloudinary page settings"
+  },
+  {
+    "module": "settings",
+    "action": "health.view",
+    "key": "settings.health.view",
+    "description": "View detailed service health"
+  }
+]
