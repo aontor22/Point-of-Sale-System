@@ -264,6 +264,8 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
+  // Role management already implies role viewing on the server; keep the UI in parity.
+  if (/^roles\.(view|manage)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("roles.*") || (permissionKey === "roles.view" && permissions.includes("roles.manage"));
   if (/^auditLogs\.(view|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("auditLogs.*") || permissions.includes("auditLogs.manage");
   if (/^settings\.(cloudinary\.(view|update)|health\.view)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^settings\.email\.(view|update|test)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
