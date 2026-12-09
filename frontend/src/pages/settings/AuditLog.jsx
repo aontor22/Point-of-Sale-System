@@ -32,7 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { appToast } from "@/components/ui/AppToast";
-import { can } from "@/utils/permissions";
+import { createAuditHistoryGuard } from "@/utils/auditHistoryAccess";
 import { deleteAuditLog, getAuditLogs, pruneAuditLogs } from "@/services/auditLogService";
 
 const formatDateTime = (value) => {
@@ -73,7 +73,8 @@ export default function AuditLog() {
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
 
-  const canDelete = can("auditLogs.delete") || can("settings.manage") || can("superadmin.manage");
+  const [allowed] = useState(() => createAuditHistoryGuard());
+  const canDelete = allowed("delete");
 
   const params = useMemo(
     () => ({
@@ -88,9 +89,11 @@ export default function AuditLog() {
   );
 
   const loadLogs = useCallback(async () => {
+    if (!allowed("view")) return;
     setLoading(true);
     try {
       const data = await getAuditLogs(params);
+      if (!allowed("view")) return;
       setLogs(data.logs || []);
       setStats(data.stats || { total: 0, success: 0, failed: 0 });
       setModules(data.modules || []);
@@ -102,7 +105,7 @@ export default function AuditLog() {
     } finally {
       setLoading(false);
     }
-  }, [params]);
+  }, [params, allowed]);
 
   useEffect(() => {
     const timer = setTimeout(loadLogs, 250);
@@ -110,7 +113,7 @@ export default function AuditLog() {
   }, [loadLogs]);
 
   const handleDelete = async (log) => {
-    if (!window.confirm("Delete this audit log?")) return;
+    if (!allowed("delete") || !window.confirm("Delete this audit log?") || !allowed("delete")) return;
     try {
       await deleteAuditLog(log.id);
       appToast.success("Audit log deleted successfully");
@@ -121,7 +124,7 @@ export default function AuditLog() {
   };
 
   const handlePrune = async () => {
-    if (!window.confirm("Delete audit logs older than 90 days?")) return;
+    if (!allowed("delete") || !window.confirm("Delete audit logs older than 90 days?") || !allowed("delete")) return;
     try {
       const data = await pruneAuditLogs(90);
       appToast.success(`${data?.deletedCount || 0} old audit logs deleted`);

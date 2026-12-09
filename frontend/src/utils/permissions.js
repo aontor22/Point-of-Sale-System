@@ -1,4 +1,8 @@
 import { settingsSectionPermission } from "./settingsScope.js";
+// Audit history is distinct from the legacy audit configuration page.
+export const AUDIT_HISTORY_VIEW_PERMISSIONS = Object.freeze(["auditLogs.view", "settings.view", "superadmin.view"]);
+// settings.* also satisfies the backend settings.manage alternative.
+export const AUDIT_HISTORY_DELETE_PERMISSIONS = Object.freeze(["auditLogs.delete", "settings.manage", "settings.*", "superadmin.manage"]);
 export const ROUTE_PERMISSION_BY_PATH = {
   "/dashboard": "dashboard.view",
   "/dashboard/admin": "dashboard.view",
@@ -120,6 +124,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/settings/app": "settings.app.view",
   "/settings/system": "settings.system.view",
   "/settings/system/audit-log": "settings.view",
+  "/settings/system/audit-history": AUDIT_HISTORY_VIEW_PERMISSIONS,
   "/settings/financial": "settings.financial.view",
   "/settings/other": "settings.other.view",
 };
@@ -259,6 +264,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
+  if (/^auditLogs\.(view|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("auditLogs.*") || permissions.includes("auditLogs.manage");
   if (/^settings\.(?:(financial|general|website|app|system|other)\.)?(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^promo\.(coupons|gift-cards|discounts)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("promo.*") || permissions.includes("promo.manage");
   if (/^reports\.(sales|purchases|inventory|invoices|suppliers|customers|products|expenses|incomes|taxes|profit-loss|annual)\.(view|export)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("reports.*") || permissions.includes("reports.manage");
@@ -389,6 +395,8 @@ export const getPermissionForPath = (path = "") => {
   const currentPath = normalizePath(path);
   if (!currentPath) return null;
 
+  if (/^\/settings\/system\/audit-history\/?$/i.test(currentPath)) return AUDIT_HISTORY_VIEW_PERMISSIONS;
+
   // Settings routes are parameterized; do not let the parent any-of grant
   // authorize unrelated or unrecognized child sections.
   const settingsMatch = currentPath.toLowerCase().match(/^\/settings\/([^/]+)(?:\/([^/]+))?\/?$/);
@@ -495,6 +503,7 @@ const currentPath = () => {
 export const getPermissionModuleFromPath = (path = currentPath()) => {
   const value = String(path || "").toLowerCase();
 
+  if (/^\/settings\/system\/audit-history\/?$/.test(value)) return "auditLogs";
   if (value.startsWith("/dashboard")) return "dashboard";
   if (value.startsWith("/super-admin")) return "superadmin";
 
@@ -593,6 +602,11 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
     : getActionFromLabel(labelOrAction);
   const moduleName = getPermissionModuleFromPath(path);
 
+  if (moduleName === "auditLogs") {
+    if (action === "view") return AUDIT_HISTORY_VIEW_PERMISSIONS;
+    if (action === "delete" || /^prune\b/i.test(String(labelOrAction || "").trim())) return AUDIT_HISTORY_DELETE_PERMISSIONS;
+    return null;
+  }
   if (moduleName === "stock.valuation") {
     if (action === "view") return "stock.valuation.view";
     if (action === "update" || /^(revalue|save)\b/i.test(String(labelOrAction || "").trim())) return "stock.valuation.revalue";
