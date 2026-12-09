@@ -978,11 +978,11 @@ export default function SettingsPage() {
       if (!emailTestAllowed() || (saveFirst && !financialAuthorized())) return;
       await testSettingsEmail();
       if (!emailTestAllowed() || (saveFirst && !financialAuthorized())) return;
-      appToast.success(t(saveFirst ? "SMTP settings saved and test email sent" : "Test email sent successfully"));
+      appToast.success(t(saveFirst ? "Email settings saved and test email sent" : "Test email sent successfully"));
     } catch (error) {
       if (!emailTestAllowed()) return;
-      console.error("Failed to test SMTP settings", error);
-      appToast.error(error?.response?.data?.message || t("Failed to send SMTP test email"));
+      console.error("Failed to test email settings", error);
+      appToast.error(error?.response?.data?.message || t("Failed to send test email"));
     } finally {
       setTestingEmail(false);
     }
@@ -1084,7 +1084,19 @@ export default function SettingsPage() {
               className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-900/60 dark:bg-slate-900"
             >
               <MailCheck className={`h-4 w-4 ${testingEmail ? "animate-pulse" : ""}`} />
-              {testingEmail ? t("Testing SMTP...") : t(canUpdateSettings ? "Save & Test Email" : "Test Saved Email")}
+              {testingEmail ? t("Testing email...") : t(canUpdateSettings ? "Save & Test Email" : "Test Saved Email")}
+            </button>
+          )}
+
+          {emailTestAllowed() && canUpdateSettings && (
+            <button
+              type="button"
+              onClick={() => handleTestEmail(false)}
+              disabled={!financialLoaded || loading || saving || testingEmail}
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-900/60 dark:bg-slate-900"
+            >
+              <MailCheck className="h-4 w-4" />
+              {t("Test Saved Email")}
             </button>
           )}
 
