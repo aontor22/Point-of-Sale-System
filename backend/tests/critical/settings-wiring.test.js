@@ -374,7 +374,7 @@ test("critical settings routes keep public reads ahead of authenticated dynamic 
   );
   assert.match(
     source,
-    /router\.post\("\/system\/email\/test", auth, permission\("settings\.update"\)/,
+    /router\.post\("\/system\/email\/test", auth, permission\("settings\.email\.test"\)/,
   );
 });
 

@@ -9,7 +9,7 @@ const actor=(...grants)=>({id:'u',companyId:'a',role:{companyId:'a',status:true,
 const read=p=>fs.readFileSync(path.resolve(__dirname,'../../..',p),'utf8');
 function status(m,user,section,page){let code;m({user,params:{section,page}},{status(n){code=n;return this},json(){}},()=>{code=200});return code;}
 test('administrative settings independently authorize each section and action, preserving broad grants',()=>{
- assert.deepEqual(rows.map(r=>r.key),keys);assert.equal(PERMISSION_CATALOG.length,283);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,283);
+ assert.deepEqual(rows.map(r=>r.key),keys);assert.equal(PERMISSION_CATALOG.length,286);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,286);
  for(const s of sections)for(const a of ['view','update']){const key=`settings.${s}.${a}`;const middleware=a==='view'?requireSettingsView:requireSettingsUpdate;assert.equal(settingsPermission(` ${s.toUpperCase()}! `,'basic',a),key);for(const g of [...keys,'settings.view','settings.update','settings.financial.view','settings.*','settings.manage','*'])assert.equal(status(middleware,actor(g),s,'basic'),hasPermission(actor(g),key)?200:403);assert.equal(status(middleware,null,s,'basic'),401);}
 });
 test('aggregate query removes each unauthorized section independently even with a direct filter',()=>{
