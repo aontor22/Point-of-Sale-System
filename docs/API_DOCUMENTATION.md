@@ -9,7 +9,7 @@ Generated from the checked project source and the runtime OpenAPI definition.
 - Documented route paths: 315
 - Documented HTTP operations: 441
 - Tags/modules: 37
-- Catalog permissions: 276
+- Catalog permissions: 283
 - Last synchronization: 2026-12-08
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -105,13 +105,13 @@ Company-scoped manual and scheduled backups, authenticated storage downloads, hi
 
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
-| GET | `/backup/companies` | Cookie / Bearer JWT | `settings.update` | List companies available for backup |
-| GET | `/backup/export` | Cookie / Bearer JWT | `settings.update` | Download a company-scoped JSON backup |
-| GET | `/backup/history/{backupId}/download` | Cookie / Bearer JWT | `settings.update` | Create a temporary download link for a stored scheduled backup |
-| POST | `/backup/history/{backupId}/verify` | Cookie / Bearer JWT | `settings.update` | Read back and verify a stored scheduled backup |
-| GET | `/backup/history` | Cookie / Bearer JWT | `settings.update` | Get recent manual and scheduled backup history |
-| GET | `/backup/recovery-status` | Cookie / Bearer JWT | `settings.update` | Get company backup recovery readiness |
-| POST | `/backup/restore/preview` | Cookie / Bearer JWT | `settings.update` | Validate a backup file before restore |
+| GET | `/backup/companies` | Cookie / Bearer JWT | (`settings.backup.history` OR `settings.backup.export` OR `settings.backup.download` OR `settings.backup.verify` OR `settings.backup.preview`) | List companies available for backup |
+| GET | `/backup/export` | Cookie / Bearer JWT | `settings.backup.export` | Download a company-scoped JSON backup |
+| GET | `/backup/history/{backupId}/download` | Cookie / Bearer JWT | `settings.backup.download` | Create a temporary download link for a stored scheduled backup |
+| POST | `/backup/history/{backupId}/verify` | Cookie / Bearer JWT | `settings.backup.verify` | Read back and verify a stored scheduled backup |
+| GET | `/backup/history` | Cookie / Bearer JWT | `settings.backup.history` | Get recent manual and scheduled backup history |
+| GET | `/backup/recovery-status` | Cookie / Bearer JWT | `settings.backup.history` | Get company backup recovery readiness |
+| POST | `/backup/restore/preview` | Cookie / Bearer JWT | `settings.backup.preview` | Validate a backup file before restore |
 
 ### Billers
 
@@ -537,9 +537,9 @@ Application settings APIs
 | GET | `/settings/public/website` | Public (no JWT) | — | Get public website settings |
 | GET | `/settings/runtime/{section}/{page}` | Cookie / Bearer JWT | (`settings.view` OR `settings.general.view` OR `settings.website.view` OR `settings.app.view` OR `settings.other.view`) | Get limited runtime settings |
 | POST | `/settings/system/email/test` | Cookie / Bearer JWT | `settings.update` | Test company SMTP settings |
-| DELETE | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; remaining legacy settings pages: `settings.update` | Reset settings page |
-| GET | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.view`; normalized section=general: `settings.general.view`; normalized section=website: `settings.website.view`; normalized section=app: `settings.app.view`; normalized section=other: `settings.other.view`; normalized section=system and page in (security, maintenance): `settings.system.view`; remaining legacy settings pages: `settings.view` | Get settings page |
-| PUT | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; remaining legacy settings pages: `settings.update` | Update settings page |
+| DELETE | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; normalized section=system and page=backup: `settings.backup.update`; remaining legacy settings pages: `settings.update` | Reset settings page |
+| GET | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.view`; normalized section=general: `settings.general.view`; normalized section=website: `settings.website.view`; normalized section=app: `settings.app.view`; normalized section=other: `settings.other.view`; normalized section=system and page in (security, maintenance): `settings.system.view`; normalized section=system and page=backup: `settings.backup.view`; remaining legacy settings pages: `settings.view` | Get settings page |
+| PUT | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; normalized section=system and page=backup: `settings.backup.update`; remaining legacy settings pages: `settings.update` | Update settings page |
 | GET | `/settings` | Cookie / Bearer JWT | `settings.view` | Get all settings |
 
 ### Stock

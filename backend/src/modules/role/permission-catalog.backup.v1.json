@@ -1,0 +1,44 @@
+[
+  {
+    "module": "settings",
+    "action": "backup.view",
+    "key": "settings.backup.view",
+    "description": "View backup configuration"
+  },
+  {
+    "module": "settings",
+    "action": "backup.update",
+    "key": "settings.backup.update",
+    "description": "Update backup configuration"
+  },
+  {
+    "module": "settings",
+    "action": "backup.history",
+    "key": "settings.backup.history",
+    "description": "View backup history and recovery readiness"
+  },
+  {
+    "module": "settings",
+    "action": "backup.export",
+    "key": "settings.backup.export",
+    "description": "Export a manual company backup"
+  },
+  {
+    "module": "settings",
+    "action": "backup.download",
+    "key": "settings.backup.download",
+    "description": "Download a stored backup"
+  },
+  {
+    "module": "settings",
+    "action": "backup.verify",
+    "key": "settings.backup.verify",
+    "description": "Verify backup integrity"
+  },
+  {
+    "module": "settings",
+    "action": "backup.preview",
+    "key": "settings.backup.preview",
+    "description": "Preview backup restore compatibility"
+  }
+]

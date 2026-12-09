@@ -74,14 +74,18 @@ test("the public API surface is limited to the reviewed whitelist", () => {
   assert.deepEqual([...actualPublic].sort(), [...PUBLIC_ROUTES].sort());
 });
 
-test("company backup APIs require settings.update", () => {
+test("company backup APIs require distinct backup permissions", () => {
   const operations = getRouteOperations().filter(
     (operation) => operation.relativeFile === "backup/backup.routes.js"
   );
 
   assert.equal(operations.length, 7);
   for (const operation of operations) {
-    assert.match(operation.args, /permission\(["']settings\.update["']\)/);
+    if (operation.routePath === "/companies") assert.match(operation.args, /anyPermission\(\["settings\.backup\.history"/);
+    else {
+      const action = {"/history":"history", "/recovery-status":"history", "/history/:backupId/verify":"verify", "/history/:backupId/download":"download", "/restore/preview":"preview", "/export":"export"}[operation.routePath];
+      assert.ok(action); assert.ok(operation.args.includes(`permission("settings.backup.${action}")`));
+    }
   }
 });
 

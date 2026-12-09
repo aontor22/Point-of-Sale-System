@@ -10,9 +10,9 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 test("backup routes expose protected recovery status and read-back verification", () => {
   const source = read("backend/src/modules/backup/backup.routes.js");
-  assert.match(source, /router\.get\("\/recovery-status", auth, permission\("settings\.update"\), getRecoveryStatus\)/);
+  assert.match(source, /router\.get\("\/recovery-status", auth, permission\("settings\.backup\.history"\), getRecoveryStatus\)/);
   assert.match(source, /"\/history\/:backupId\/verify"/);
-  assert.match(source, /permission\("settings\.update"\)/);
+  assert.match(source, /permission\("settings\.backup\.verify"\)/);
 });
 
 test("stored backup verification is bounded, company-scoped and persists verification metadata", () => {

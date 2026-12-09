@@ -21,6 +21,7 @@ import {
   Upload,
 } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
+import { createBackupGuard } from "@/utils/backupAccess";
 import { can, isSuperAdmin } from "@/utils/permissions";
 import { createScopedSettingsGuard, isScopedSettingsSection, settingsSectionPermission } from "@/utils/financialSettingsAccess";
 import {
@@ -510,6 +511,8 @@ export default function SettingsPage() {
   const [financialGuard] = useState(() => createScopedSettingsGuard(section.key, undefined, page.key));
   const financialAuthorized = () => financialGuard("update");
   const canUpdateSettings = scoped ? financialAuthorized() : can(updatePermission);
+  const [backupGuard] = useState(() => createBackupGuard());
+  const backupAllowed = action => isBackupSettingsPage(section.key, page.key) && backupGuard(action);
   const canSavePage = canUpdateSettings && (!scoped || (financialLoaded && !loading && !saving));
   const superAdminAccount = isSuperAdmin();
   const fields = useMemo(() => flattenFields(page), [page]);
@@ -635,11 +638,12 @@ export default function SettingsPage() {
   };
 
   const loadBackupCompanies = async () => {
-    if (!isBackupSettingsPage(section.key, page.key) || !canUpdateSettings) return;
+    if (!backupAllowed("companies")) return;
 
     try {
       setLoadingBackupCompanies(true);
       const data = await getBackupCompanies();
+      if (!backupAllowed("companies")) return;
       const companies = Array.isArray(data?.companies) ? data.companies : [];
       const backendSelectedCompanyId = data?.selectedCompanyId || "";
       setBackupCompanies(companies);
@@ -670,7 +674,7 @@ export default function SettingsPage() {
   }, [section.key, page.key]);
 
   const loadBackupHistory = async () => {
-    if (!isBackupSettingsPage(section.key, page.key) || !canUpdateSettings) return;
+    if (!backupAllowed("history")) return;
 
     if (superAdminAccount && !selectedBackupCompanyId) {
       setBackupHistory([]);
@@ -680,6 +684,7 @@ export default function SettingsPage() {
     try {
       setLoadingBackupHistory(true);
       const data = await getBackupHistory(selectedBackupCompanyId);
+      if (!backupAllowed("history")) return;
       setBackupHistory(Array.isArray(data?.history) ? data.history : []);
     } catch (error) {
       console.error("Failed to load backup history", error);
@@ -695,7 +700,7 @@ export default function SettingsPage() {
   }, [section.key, page.key, selectedBackupCompanyId]);
 
   const loadBackupRecoveryStatus = async () => {
-    if (!isBackupSettingsPage(section.key, page.key) || !canUpdateSettings) return;
+    if (!backupAllowed("history")) return;
 
     if (superAdminAccount && !selectedBackupCompanyId) {
       setBackupRecoveryStatus(null);
@@ -705,6 +710,7 @@ export default function SettingsPage() {
     try {
       setLoadingBackupRecoveryStatus(true);
       const data = await getBackupRecoveryStatus(selectedBackupCompanyId);
+      if (!backupAllowed("history")) return;
       setBackupRecoveryStatus(data?.status || null);
     } catch (error) {
       console.error("Failed to load backup recovery status", error);
@@ -724,11 +730,12 @@ export default function SettingsPage() {
   }, [selectedBackupCompanyId]);
 
   const handleVerifyStoredBackup = async (item) => {
-    if (!item?.id || !item?.downloadAvailable) return;
+    if (!backupAllowed("history") || !backupAllowed("verify") || !item?.id || !item?.downloadAvailable) return;
 
     try {
       setVerifyingStoredBackupId(item.id);
       const result = await verifyStoredBackup(item.id, selectedBackupCompanyId);
+      if (!backupAllowed("history") || !backupAllowed("verify")) return;
       if (result?.verified) {
         appToast.success(t("Stored backup verified successfully"));
       } else {
@@ -751,7 +758,7 @@ export default function SettingsPage() {
   };
 
   const handleDownloadStoredBackup = async (item) => {
-    if (!item?.id || !item?.downloadAvailable) return;
+    if (!backupAllowed("history") || !backupAllowed("download") || !item?.id || !item?.downloadAvailable) return;
 
     try {
       setDownloadingBackupId(item.id);
@@ -760,6 +767,7 @@ export default function SettingsPage() {
         selectedBackupCompanyId
       );
 
+      if (!backupAllowed("download")) return;
       if (!data?.downloadUrl) {
         throw new Error("Scheduled backup download link was not returned");
       }
@@ -790,11 +798,12 @@ export default function SettingsPage() {
     const file = event.target.files?.[0];
     event.target.value = "";
 
-    if (!file) return;
+    if (!file || !backupAllowed("verify")) return;
 
     try {
       setVerifyingBackup(true);
       const text = await file.text();
+      if (!backupAllowed("verify")) return;
       const backup = JSON.parse(text);
 
       if (backup?.format !== "zensoft-pos-company-backup" || !backup?.data) {
@@ -809,6 +818,7 @@ export default function SettingsPage() {
       }
 
       const actualChecksum = await sha256Hex(JSON.stringify(backup.data));
+      if (!backupAllowed("verify")) return;
 
       if (actualChecksum !== expectedChecksum) {
         throw new Error("Backup integrity check failed. The file may have been changed or damaged");
@@ -829,11 +839,12 @@ export default function SettingsPage() {
     const file = event.target.files?.[0];
     event.target.value = "";
 
-    if (!file) return;
+    if (!file || !backupAllowed("preview")) return;
 
     try {
       setPreviewingRestore(true);
       const preview = await previewBackupRestore(file);
+      if (!backupAllowed("preview")) return;
       setRestorePreview(preview);
 
       if (preview?.canRestore) {
@@ -851,7 +862,7 @@ export default function SettingsPage() {
   };
 
   const handleDownloadBackup = async () => {
-    if (!canUpdateSettings) {
+    if (!backupAllowed("export")) {
       appToast.error(t("You do not have permission to create backups"));
       return;
     }
@@ -864,6 +875,7 @@ export default function SettingsPage() {
     try {
       setBackingUp(true);
       const { blob, fileName } = await downloadCompanyBackup(selectedBackupCompanyId);
+      if (!backupAllowed("export")) return;
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -1056,7 +1068,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
+          {backupAllowed("preview") && (
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-medium text-blue-700 shadow-sm transition hover:bg-blue-50 dark:border-blue-900/60 dark:bg-slate-900">
               <Upload className="h-4 w-4" />
               {previewingRestore ? t("Checking...") : t("Preview Restore")}
@@ -1082,7 +1094,7 @@ export default function SettingsPage() {
             </button>
           )}
 
-          {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
+          {backupAllowed("verify") && (
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-slate-900">
               <FileCheck2 className="h-4 w-4" />
               {verifyingBackup ? t("Verifying...") : t("Verify Backup")}
@@ -1096,7 +1108,7 @@ export default function SettingsPage() {
             </label>
           )}
 
-          {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
+          {backupAllowed("export") && (
             <button
               type="button"
               onClick={handleDownloadBackup}
@@ -1224,7 +1236,7 @@ export default function SettingsPage() {
             />
           )}
 
-          {isBackupSettingsPage(section.key, page.key) && (
+          {backupAllowed("companies") && (
             <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
               <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
                 <div className="flex items-start gap-3">
@@ -1274,7 +1286,7 @@ export default function SettingsPage() {
             </section>
           )}
 
-          {isBackupSettingsPage(section.key, page.key) && canUpdateSettings && (
+          {backupAllowed("history") && (
             <section className={`overflow-hidden rounded-xl border bg-white shadow-sm dark:bg-slate-900 ${
               getRecoveryStatusPresentation(backupRecoveryStatus?.status).border
             }`}>
@@ -1305,6 +1317,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
+                {backupAllowed("verify") && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1324,6 +1337,7 @@ export default function SettingsPage() {
                   <FileCheck2 className={`h-4 w-4 ${verifyingStoredBackupId ? "animate-pulse" : ""}`} />
                   {verifyingStoredBackupId ? t("Verifying Stored Backup...") : t("Verify Latest Stored Backup")}
                 </button>
+                )}
               </div>
 
               {backupRecoveryStatus && (
@@ -1344,7 +1358,7 @@ export default function SettingsPage() {
             </section>
           )}
 
-          {isBackupSettingsPage(section.key, page.key) && (
+          {backupAllowed("history") && (
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
               <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
                 <div className="flex items-center gap-2">
@@ -1404,7 +1418,7 @@ export default function SettingsPage() {
                             </p>
                           )}
                         </div>
-                        {item.downloadAvailable && (
+                        {item.downloadAvailable && backupAllowed("verify") && (
                           <button
                             type="button"
                             onClick={() => handleVerifyStoredBackup(item)}
@@ -1419,7 +1433,7 @@ export default function SettingsPage() {
                             {t("Verify")}
                           </button>
                         )}
-                        {item.downloadAvailable && (
+                        {item.downloadAvailable && backupAllowed("download") && (
                           <button
                             type="button"
                             onClick={() => handleDownloadStoredBackup(item)}
@@ -1441,7 +1455,7 @@ export default function SettingsPage() {
             </section>
           )}
 
-          {isBackupSettingsPage(section.key, page.key) && restorePreview && (
+          {backupAllowed("preview") && restorePreview && (
             <section className={`overflow-hidden rounded-xl border bg-white shadow-sm dark:bg-slate-900 ${
               restorePreview.canRestore
                 ? "border-emerald-200 dark:border-emerald-900/60"

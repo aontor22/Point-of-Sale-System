@@ -118,7 +118,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/sales/pos/pos-2": "pos.view",
   "/sales/pos/pos-3": "pos.view",
 
-  "/settings": ["settings.view", "settings.financial.view", "settings.general.view", "settings.website.view", "settings.app.view", "settings.system.view", "settings.other.view"],
+  "/settings": ["settings.view", "settings.financial.view", "settings.general.view", "settings.website.view", "settings.app.view", "settings.system.view", "settings.other.view", "settings.backup.view"],
   "/settings/general": "settings.general.view",
   "/settings/website": "settings.website.view",
   "/settings/app": "settings.app.view",
@@ -265,6 +265,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
 
   const permissions = normalizePermissions(user);
   if (/^auditLogs\.(view|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("auditLogs.*") || permissions.includes("auditLogs.manage");
+  if (/^settings\.backup\.(view|update|history|export|download|verify|preview)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^settings\.(?:(financial|general|website|app|system|other)\.)?(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^promo\.(coupons|gift-cards|discounts)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("promo.*") || permissions.includes("promo.manage");
   if (/^reports\.(sales|purchases|inventory|invoices|suppliers|customers|products|expenses|incomes|taxes|profit-loss|annual)\.(view|export)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("reports.*") || permissions.includes("reports.manage");
@@ -602,6 +603,17 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
     : getActionFromLabel(labelOrAction);
   const moduleName = getPermissionModuleFromPath(path);
 
+  if (moduleName === "settings.backup") {
+    const label = String(labelOrAction || "").trim().toLowerCase();
+    if (/preview restore/.test(label)) return "settings.backup.preview";
+    if (/verify/.test(label)) return "settings.backup.verify";
+    if (/download.*backup|create.*backup/.test(label)) return "settings.backup.export";
+    if (label === "download") return "settings.backup.download";
+    if (action === "export") return "settings.backup.export";
+    if (action === "view") return "settings.backup.view";
+    if (action === "create" || action === "update" || /reset/.test(label)) return "settings.backup.update";
+    return null;
+  }
   if (moduleName === "auditLogs") {
     if (action === "view") return AUDIT_HISTORY_VIEW_PERMISSIONS;
     if (action === "delete" || /^prune\b/i.test(String(labelOrAction || "").trim())) return AUDIT_HISTORY_DELETE_PERMISSIONS;
