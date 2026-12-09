@@ -1,4 +1,5 @@
 const nodemailer = require("nodemailer");
+const { getGmailConfig, sendGmail } = require("./gmailTransport");
 const {
   clampInteger,
   getSettingsValues,
@@ -73,6 +74,9 @@ const sendCompanyEmail = async ({
   html,
   verifyFirst = false,
 }) => {
+  const gmail = getGmailConfig(companyId, verifyFirst);
+  if (gmail) return sendGmail({ config: gmail, to, subject, text, html, isTest: verifyFirst });
+
   const recipient = String(to || "").trim();
   if (!EMAIL_PATTERN.test(recipient)) {
     const error = new Error("A valid recipient email is required");
