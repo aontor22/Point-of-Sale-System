@@ -58,7 +58,7 @@ export const getBackupRecoveryStatus = async (companyId = "") => {
 export const verifyStoredBackup = async (backupId, companyId = "") => {
   const response = await api.post(
     `/backup/history/${encodeURIComponent(backupId)}/verify`,
-    null,
+    {},
     {
       params: companyId ? { companyId } : {},
       timeout: 120000,
