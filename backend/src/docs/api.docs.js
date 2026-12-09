@@ -7557,7 +7557,7 @@ const apiDocs = {
           "Health"
         ],
         "summary": "Get detailed API and database health status",
-        "description": "Requires settings.view permission. Reports API uptime, bounded database connectivity/latency, memory use, release metadata and Cloudinary readiness without exposing secret values.",
+        "description": "Requires settings.health.view permission. Reports API uptime, bounded database connectivity/latency, memory use, release metadata and Cloudinary readiness without exposing secret values.",
         "responses": {
           "200": {
             "description": "System health check passed",
@@ -7573,7 +7573,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.view"
+            "description": "Forbidden - requires settings.health.view"
           },
           "503": {
             "description": "System is degraded or the database health check failed",
@@ -14940,7 +14940,7 @@ const apiDocs = {
     "/settings": {
       "get": {
         "summary": "Get all settings",
-        "description": "Requires settings.view. Financial settings and system/currency require settings.financial.view; general, website, app and other require their matching view grants; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; system/email requires settings.email.view. Returns authorized stored settings grouped by section and page.",
+        "description": "Requires settings.view. Financial settings and system/currency require settings.financial.view; general, website, app and other require their matching view grants; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; system/email requires settings.email.view; system/cloudinary-usage requires settings.cloudinary.view. Returns authorized stored settings grouped by section and page.",
         "tags": [
           "Settings"
         ],
@@ -14967,7 +14967,7 @@ const apiDocs = {
     "/settings/cloudinary/usage": {
       "get": {
         "summary": "Get Cloudinary usage dashboard",
-        "description": "Requires settings.view permission. Returns tenant-scoped managed image and backup usage plus account quota information without exposing Cloudinary API credentials.",
+        "description": "Requires settings.cloudinary.view. Tenant requests return only their company managed image and backup usage; account quota is platform-only. Explicit cross-company tenant requests are denied. No API credentials are returned.",
         "tags": [
           "Settings"
         ],
@@ -15005,7 +15005,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.view permission and a valid company scope"
+            "description": "Forbidden - requires settings.cloudinary.view permission and a valid company scope"
           },
           "504": {
             "description": "Cloudinary Admin API timed out"
@@ -15076,7 +15076,7 @@ const apiDocs = {
     "/settings/{section}/{page}": {
       "get": {
         "summary": "Get settings page",
-        "description": "Requires settings.financial.view for normalized financial pages and system/currency; general, website, app and other require settings.<section>.view; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; system/email requires settings.email.view; remaining legacy pages require settings.view.",
+        "description": "Requires settings.financial.view for normalized financial pages and system/currency; general, website, app and other require settings.<section>.view; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; system/email requires settings.email.view; system/cloudinary-usage requires settings.cloudinary.view; remaining legacy pages require settings.view.",
         "tags": [
           "Settings"
         ],
@@ -15123,7 +15123,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; system/email requires settings.email.update; remaining legacy pages require settings.update.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; system/email requires settings.email.update; system/cloudinary-usage requires settings.cloudinary.update; remaining legacy pages require settings.update.",
         "tags": [
           "Settings"
         ],
@@ -15180,7 +15180,7 @@ const apiDocs = {
       },
       "delete": {
         "summary": "Reset settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; system/email requires settings.email.update; remaining legacy pages require settings.update. Resets selected settings page to default/empty data.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; system/email requires settings.email.update; system/cloudinary-usage requires settings.cloudinary.update; remaining legacy pages require settings.update. Resets selected settings page to default/empty data.",
         "tags": [
           "Settings"
         ],

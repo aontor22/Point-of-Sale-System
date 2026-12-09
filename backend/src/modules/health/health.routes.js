@@ -18,6 +18,6 @@ router.get("/", getBasicHealth);
 router.get("/live", getLiveness);
 router.get("/ready", getReadiness);
 // Protected operational details for authorized settings users.
-router.get("/details", auth, permission("settings.view"), getDetailedHealth);
+router.get("/details", auth, permission("settings.health.view"), getDetailedHealth);
 
 module.exports = router;

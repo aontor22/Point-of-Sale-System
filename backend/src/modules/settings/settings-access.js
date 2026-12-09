@@ -13,6 +13,7 @@ const SYSTEM_PAGES = ["security", "maintenance"];
 const settingsPermission = (section, page, action) => {
   const s = normalizeSlug(section);
   if (isFinancialSettings(s, page)) return `settings.financial.${action}`;
+  if (s === "system" && normalizeSlug(page) === "cloudinary-usage") return `settings.cloudinary.${action}`;
   if (s === "system" && normalizeSlug(page) === "email") return `settings.email.${action}`;
   if (s === "system" && normalizeSlug(page) === "backup") return `settings.backup.${action}`;
   if (s === "system" && SYSTEM_PAGES.includes(normalizeSlug(page))) return `settings.system.${action}`;
@@ -31,6 +32,7 @@ const restrictAggregateSettings = (where, user) => {
   if (!hasPermission(user, "settings.system.view")) excluded.push(...SYSTEM_PAGES.map(page => ({ section: "system", page })));
   if (!hasPermission(user, "settings.backup.view")) excluded.push({ section: "system", page: "backup" });
   if (!hasPermission(user, "settings.email.view")) excluded.push({ section: "system", page: "email" });
+  if (!hasPermission(user, "settings.cloudinary.view")) excluded.push({ section: "system", page: "cloudinary-usage" });
   return excluded.length ? { ...where, NOT: { OR: excluded } } : where;
 };
 
