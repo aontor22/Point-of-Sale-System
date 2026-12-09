@@ -24,7 +24,7 @@ test("alert routes use exact guards and only company-scoped location choices",()
  assert.doesNotMatch(routes,/permission\("(?:stock.view|stock.update|products.create|warehouses.view|stores.view)"\)/);
 });
 test("alert catalog migration preserves legacy grants without altering business data",()=>{
- assert.equal(PERMISSION_CATALOG.length,283);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,283);
+ assert.equal(PERMISSION_CATALOG.length,286);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,286);
  assert.deepEqual(snapshot.map(p=>p.key),keys);
  const sql=read("backend/prisma/migrations/20261206170000_granular_stock_alert_permissions/migration.sql");
  for(const key of keys){const old=key.endsWith(".update")?"stock.update":"stock.view";assert.ok(sql.includes(`('${key}', g.keys && ARRAY['${old}','stock.*','stock.manage','*'])`));}

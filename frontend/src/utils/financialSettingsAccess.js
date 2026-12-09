@@ -8,7 +8,7 @@ export function createScopedSettingsGuard(section, getUser = getStoredUser, page
   const original = getUser();
   return action => {
     const user = getUser();
-    return Boolean(["view", "update"].includes(action) && original?.id &&
+    return Boolean((["view", "update"].includes(action) || (section === "system" && page === "email" && action === "test")) && original?.id &&
       (original.companyId || isSuperAdmin(original)) && user?.id === original.id &&
       user.companyId === original.companyId && user.authVersion === original.authVersion &&
       hasPermission(settingsSectionPermission(section, "view", page), user) &&

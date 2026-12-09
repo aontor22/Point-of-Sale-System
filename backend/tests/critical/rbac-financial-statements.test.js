@@ -12,7 +12,7 @@ function invoke(middleware,req) {
  middleware(req,res,error=>{if(error)throw error;result.passed=true;});return result;
 }
 test('statement view and export grants are independent, with explicit exports only',()=>{
- assert.equal(PERMISSION_CATALOG.length,283);
+ assert.equal(PERMISSION_CATALOG.length,286);
  for(const grant of [...keys,'finance.view','finance.update','finance.bank.view','finance.expenses.view','reports.export','finance.*','finance.manage','*'])for(const key of keys){
   assert.equal(hasPermission(user(grant),key),grant===key||grant==='*'||(!key.endsWith('.export')&&['finance.*','finance.manage'].includes(grant)),`${grant} -> ${key}`);
  }

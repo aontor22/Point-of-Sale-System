@@ -1,0 +1,20 @@
+[
+  {
+    "module": "settings",
+    "action": "email.view",
+    "key": "settings.email.view",
+    "description": "View SMTP configuration"
+  },
+  {
+    "module": "settings",
+    "action": "email.update",
+    "key": "settings.email.update",
+    "description": "Update SMTP configuration"
+  },
+  {
+    "module": "settings",
+    "action": "email.test",
+    "key": "settings.email.test",
+    "description": "Test saved SMTP configuration"
+  }
+]

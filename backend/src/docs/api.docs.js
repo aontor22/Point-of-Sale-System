@@ -14940,7 +14940,7 @@ const apiDocs = {
     "/settings": {
       "get": {
         "summary": "Get all settings",
-        "description": "Requires settings.view. Financial settings and system/currency require settings.financial.view; general, website, app and other require their matching view grants; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view. Returns authorized stored settings grouped by section and page.",
+        "description": "Requires settings.view. Financial settings and system/currency require settings.financial.view; general, website, app and other require their matching view grants; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; system/email requires settings.email.view. Returns authorized stored settings grouped by section and page.",
         "tags": [
           "Settings"
         ],
@@ -15016,7 +15016,7 @@ const apiDocs = {
     "/settings/system/email/test": {
       "post": {
         "summary": "Test company SMTP settings",
-        "description": "Requires settings.update permission. Verifies the stored company SMTP configuration and sends a test message without exposing the SMTP password.",
+        "description": "Requires settings.email.test permission. Verifies the stored company SMTP configuration and sends a test message without exposing the SMTP password.",
         "tags": [
           "Settings"
         ],
@@ -15056,7 +15056,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.update permission"
+            "description": "Forbidden - requires settings.email.test permission"
           }
         }
       }
@@ -15076,7 +15076,7 @@ const apiDocs = {
     "/settings/{section}/{page}": {
       "get": {
         "summary": "Get settings page",
-        "description": "Requires settings.financial.view for normalized financial pages and system/currency; general, website, app and other require settings.<section>.view; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; remaining legacy pages require settings.view.",
+        "description": "Requires settings.financial.view for normalized financial pages and system/currency; general, website, app and other require settings.<section>.view; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; system/email requires settings.email.view; remaining legacy pages require settings.view.",
         "tags": [
           "Settings"
         ],
@@ -15123,7 +15123,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; remaining legacy pages require settings.update.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; system/email requires settings.email.update; remaining legacy pages require settings.update.",
         "tags": [
           "Settings"
         ],
@@ -15180,7 +15180,7 @@ const apiDocs = {
       },
       "delete": {
         "summary": "Reset settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; remaining legacy pages require settings.update. Resets selected settings page to default/empty data.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; system/email requires settings.email.update; remaining legacy pages require settings.update. Resets selected settings page to default/empty data.",
         "tags": [
           "Settings"
         ],

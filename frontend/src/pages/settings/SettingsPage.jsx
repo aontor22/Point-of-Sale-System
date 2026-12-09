@@ -513,6 +513,7 @@ export default function SettingsPage() {
   const canUpdateSettings = scoped ? financialAuthorized() : can(updatePermission);
   const [backupGuard] = useState(() => createBackupGuard());
   const backupAllowed = action => isBackupSettingsPage(section.key, page.key) && backupGuard(action);
+  const emailTestAllowed = () => isEmailSettingsPage(section.key, page.key) && financialGuard("test");
   const canSavePage = canUpdateSettings && (!scoped || (financialLoaded && !loading && !saving));
   const superAdminAccount = isSuperAdmin();
   const fields = useMemo(() => flattenFields(page), [page]);
@@ -958,37 +959,29 @@ export default function SettingsPage() {
     }
   };
 
-  const handleTestEmail = async () => {
-    if (!canUpdateSettings) {
-      appToast.error(t("You do not have permission to update settings"));
+  const handleTestEmail = async (saveFirst = false) => {
+    if (!emailTestAllowed() || (saveFirst && (!canSavePage || !financialAuthorized()))) {
+      appToast.error(t("You do not have permission to test email settings"));
       return;
     }
-
+    if (!financialLoaded || loading || saving || testingEmail) return;
     try {
       setTestingEmail(true);
-      const payloadValues = normalizeSettingsForPage(
-        fields,
-        values,
-        getDefaultValues(page)
-      );
-      const response = await updateSettingsPage(section.key, page.key, {
-        settings: payloadValues,
-        fields,
-      });
-      setValues(
-        normalizeSettingsForPage(
-          fields,
-          response?.settings || payloadValues,
-          getDefaultValues(page)
-        )
-      );
+      if (saveFirst) {
+        const payloadValues = normalizeSettingsForPage(fields, values, getDefaultValues(page));
+        if (!emailTestAllowed() || !financialAuthorized()) return;
+        const response = await updateSettingsPage(section.key, page.key, { settings: payloadValues, fields });
+        if (!emailTestAllowed() || !financialAuthorized()) return;
+        setValues(normalizeSettingsForPage(fields, response?.settings || payloadValues, getDefaultValues(page)));
+      }
+      if (!emailTestAllowed() || (saveFirst && !financialAuthorized())) return;
       await testSettingsEmail();
-      appToast.success(t("SMTP settings saved and test email sent"));
+      if (!emailTestAllowed() || (saveFirst && !financialAuthorized())) return;
+      appToast.success(t(saveFirst ? "SMTP settings saved and test email sent" : "Test email sent successfully"));
     } catch (error) {
+      if (!emailTestAllowed()) return;
       console.error("Failed to test SMTP settings", error);
-      appToast.error(
-        error?.response?.data?.message || t("Failed to send SMTP test email")
-      );
+      appToast.error(error?.response?.data?.message || t("Failed to send SMTP test email"));
     } finally {
       setTestingEmail(false);
     }
@@ -1082,15 +1075,15 @@ export default function SettingsPage() {
             </label>
           )}
 
-          {isEmailSettingsPage(section.key, page.key) && canUpdateSettings && (
+          {emailTestAllowed() && (
             <button
               type="button"
-              onClick={handleTestEmail}
-              disabled={loading || saving || testingEmail}
+              onClick={() => handleTestEmail(canUpdateSettings)}
+              disabled={!financialLoaded || loading || saving || testingEmail}
               className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-900/60 dark:bg-slate-900"
             >
               <MailCheck className={`h-4 w-4 ${testingEmail ? "animate-pulse" : ""}`} />
-              {testingEmail ? t("Testing SMTP...") : t("Save & Test Email")}
+              {testingEmail ? t("Testing SMTP...") : t(canUpdateSettings ? "Save & Test Email" : "Test Saved Email")}
             </button>
           )}
 

@@ -18,7 +18,7 @@ const router = express.Router();
 router.get("/public/website", getPublicWebsiteSettings);
 router.get("/", auth, permission("settings.view"), getAllSettings);
 router.get("/cloudinary/usage", auth, permission("settings.view"), getCloudinaryUsage);
-router.post("/system/email/test", auth, permission("settings.update"), testSettingsEmail);
+router.post("/system/email/test", auth, permission("settings.email.test"), testSettingsEmail);
 router.get("/runtime/:section/:page", auth, requireRuntimeSettingsView, getRuntimeSettingsPage);
 router.get("/:section/:page", auth, requireSettingsView, getSettingsPage);
 router.put("/:section/:page", auth, requireSettingsUpdate, updateSettingsPage);
