@@ -15,7 +15,7 @@ import Sidebar from "./components/view/SidebarView";
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
 import PermissionRoute from "@/routes/PermissionRoute";
-import { getStoredUser } from "@/utils/permissions";
+import { getStoredUser, AUDIT_HISTORY_VIEW_PERMISSIONS } from "@/utils/permissions";
 import { getSettingsPageConfig } from "./pages/settings/settingsConfigs";
 import { isScopedSettingsSection, settingsSectionPermission } from "@/utils/financialSettingsAccess";
 
@@ -112,6 +112,7 @@ const Users = lazyPage(() => import("./pages/userManagement/Users"));
 const RolesPermission = lazyPage(() => import("./pages/userManagement/RolesPermission"));
 const DeleteAccountRequest = lazyPage(() => import("./pages/userManagement/DeleteAccountRequest"));
 const SettingsPage = lazyPage(() => import("./pages/settings/SettingsPage"));
+const AuditLog = lazyPage(() => import("./pages/settings/AuditLog"));
 const Purchase = lazyPage(() => import("./pages/purchase/Purchases"));
 const PurchaseReturn = lazyPage(() => import("./pages/purchase/PurchasesReturn"));
 const PurchaseOrder = lazyPage(() => import("./pages/purchase/PurchasesOrder"));
@@ -420,6 +421,14 @@ function ScopedSettingsPage() {
   </PermissionRoute>;
 }
 
+function AuditHistoryPage() {
+  const user = getStoredUser();
+  const identity = JSON.stringify([user?.companyId, user?.id, user?.authVersion]);
+  return <PermissionRoute permission={AUDIT_HISTORY_VIEW_PERMISSIONS}>
+    <AuditLog key={identity} />
+  </PermissionRoute>;
+}
+
 const withPermission = (permission, element) => (
   <PermissionRoute permission={permission}>{element}</PermissionRoute>
 );
@@ -606,6 +615,7 @@ function App() {
             <Route path="/sales/pos/pos-2" element={withPermission("pos.view", <POS2 />)} />
             <Route path="/sales/pos/pos-3" element={withPermission("pos.view", <POS3 />)} />
 
+            <Route path="/settings/system/audit-history" element={<AuditHistoryPage />} />
             <Route path="/settings/:section" element={<ScopedSettingsPage />} />
             <Route path="/settings/:section/:page" element={<ScopedSettingsPage />} />
 

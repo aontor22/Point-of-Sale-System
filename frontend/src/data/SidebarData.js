@@ -271,6 +271,7 @@ export const sidebarData = [
                     { name: "Maintenance Mode", path: "/settings/system/maintenance" },
                     { name: "Email Settings", path: "/settings/system/email" },
                     { name: "Audit Log", path: "/settings/system/audit-log" },
+                    { name: "Audit History", path: "/settings/system/audit-history" },
                 ]
             },
             {
