@@ -177,7 +177,7 @@ test("stored backup downloads remain company scoped and permission protected", (
 
   assert.match(
     routesSource,
-    /["']\/history\/:backupId\/download["'][\s\S]*\bauth\b[\s\S]*permission\(["']settings\.update["']\)/
+    /["']\/history\/:backupId\/download["'][\s\S]*\bauth\b[\s\S]*permission\(["']settings\.backup\.download["']\)/
   );
   assert.match(controllerSource, /action:\s*["']scheduled_export["']/);
   assert.match(controllerSource, /companyId:\s*req\.user\.companyId/);

@@ -133,7 +133,7 @@ Scheduled backups are placed below:
 zensoft-pos/companies/<company-id>/backups
 ```
 
-They are not public assets. Downloads are created only after an authenticated user with `settings.update` requests a temporary link from Backup History.
+They are not public assets. Downloads are created only after an authenticated user with `settings.backup.download` requests a temporary link from Backup History.
 
 ## No Prisma migration
 

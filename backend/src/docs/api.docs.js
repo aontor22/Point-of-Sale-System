@@ -3866,7 +3866,7 @@ const apiDocs = {
           "Backup & Restore"
         ],
         "summary": "List companies available for backup",
-        "description": "Requires settings.update. Super Admin receives all companies and may select one. A normal company user receives only their own company.",
+        "description": "Requires any of settings.backup.history, settings.backup.export, settings.backup.download, settings.backup.verify or settings.backup.preview. Super Admin receives all companies and may select one. A normal company user receives only their own company.",
         "responses": {
           "200": {
             "description": "Backup companies fetched successfully",
@@ -3917,7 +3917,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.update"
+            "description": "Forbidden - requires any of settings.backup.history, settings.backup.export, settings.backup.download, settings.backup.verify or settings.backup.preview"
           }
         }
       }
@@ -3928,7 +3928,7 @@ const apiDocs = {
           "Backup & Restore"
         ],
         "summary": "Download a company-scoped JSON backup",
-        "description": "Requires settings.update. Normal users can export only their own company. Super Admin may supply companyId. Version 2 includes inventory, sales, purchases, stock, bank accounts, money transfers, HRM shifts/leaves/holidays/payroll, promotions, notifications, messages and delete-account requests. Passwords are excluded, sensitive settings are redacted, SHA-256 integrity metadata is included and a successful export is written to AuditLog.",
+        "description": "Requires settings.backup.export. Normal users can export only their own company. Super Admin may supply companyId. Version 2 includes inventory, sales, purchases, stock, bank accounts, money transfers, HRM shifts/leaves/holidays/payroll, promotions, notifications, messages and delete-account requests. Passwords are excluded, sensitive settings are redacted, SHA-256 integrity metadata is included and a successful export is written to AuditLog.",
         "parameters": [
           {
             "in": "query",
@@ -4007,7 +4007,7 @@ const apiDocs = {
           "Backup & Restore"
         ],
         "summary": "Get recent manual and scheduled backup history",
-        "description": "Requires settings.update. Returns the latest 20 successful manual downloads and scheduled Cloudinary backups stored in AuditLog. Scheduled items include downloadAvailable when an authenticated raw asset is present. Non-Super Admin users cannot request another company.",
+        "description": "Requires settings.backup.history. Returns the latest 20 successful manual downloads and scheduled Cloudinary backups stored in AuditLog. Scheduled items include downloadAvailable when an authenticated raw asset is present. Non-Super Admin users cannot request another company.",
         "parameters": [
           {
             "in": "query",
@@ -4051,7 +4051,7 @@ const apiDocs = {
           "Backup & Restore"
         ],
         "summary": "Get company backup recovery readiness",
-        "description": "Requires settings.update. Reports whether scheduled backup is enabled, whether the latest stored backup is current, and whether it has passed server-side read-back verification. Super Admin may supply companyId; normal users are limited to their own company.",
+        "description": "Requires settings.backup.history. Reports whether scheduled backup is enabled, whether the latest stored backup is current, and whether it has passed server-side read-back verification. Super Admin may supply companyId; normal users are limited to their own company.",
         "parameters": [
           {
             "in": "query",
@@ -4077,7 +4077,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.update"
+            "description": "Forbidden - requires settings.backup.history"
           },
           "404": {
             "description": "Company not found"
@@ -4091,7 +4091,7 @@ const apiDocs = {
           "Backup & Restore"
         ],
         "summary": "Read back and verify a stored scheduled backup",
-        "description": "Requires settings.update. Downloads the authenticated stored JSON backup server-side, enforces size and timeout limits, validates backup format/company/checksum/record counts/password exclusion, compares the scheduler audit checksum, and records the verification result in AuditLog metadata. No business data is restored or changed.",
+        "description": "Requires settings.backup.verify. Downloads the authenticated stored JSON backup server-side, enforces size and timeout limits, validates backup format/company/checksum/record counts/password exclusion, compares the scheduler audit checksum, and records the verification result in AuditLog metadata. No business data is restored or changed.",
         "parameters": [
           {
             "in": "path",
@@ -4128,7 +4128,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.update"
+            "description": "Forbidden - requires settings.backup.verify"
           },
           "404": {
             "description": "Stored scheduled backup not found"
@@ -4151,7 +4151,7 @@ const apiDocs = {
           "Backup & Restore"
         ],
         "summary": "Create a temporary download link for a stored scheduled backup",
-        "description": "Requires settings.update. Validates company ownership and returns a short-lived signed Cloudinary download URL for a scheduled backup stored as an authenticated raw JSON asset. Manual browser downloads are not stored and therefore cannot be downloaded from history.",
+        "description": "Requires settings.backup.download. Validates company ownership and returns a short-lived signed Cloudinary download URL for a scheduled backup stored as an authenticated raw JSON asset. Manual browser downloads are not stored and therefore cannot be downloaded from history.",
         "parameters": [
           {
             "in": "path",
@@ -4257,7 +4257,7 @@ const apiDocs = {
           "Backup & Restore"
         ],
         "summary": "Validate a backup file before restore",
-        "description": "Requires settings.update. Performs a read-only compatibility preview for backup versions 1 and 2. No database record is inserted, updated or deleted. Validates JSON format, backup version, company ownership, SHA-256 integrity, complete record counts and unexpected password fields. Maximum file size: 25 MB.",
+        "description": "Requires settings.backup.preview. Performs a read-only compatibility preview for backup versions 1 and 2. No database record is inserted, updated or deleted. Validates JSON format, backup version, company ownership, SHA-256 integrity, complete record counts and unexpected password fields. Maximum file size: 25 MB.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4305,7 +4305,7 @@ const apiDocs = {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden - requires settings.update"
+            "description": "Forbidden - requires settings.backup.preview"
           },
           "413": {
             "description": "Backup file exceeds 25 MB"
@@ -14940,7 +14940,7 @@ const apiDocs = {
     "/settings": {
       "get": {
         "summary": "Get all settings",
-        "description": "Requires settings.view. Financial settings and system/currency require settings.financial.view; general, website, app and other require their matching view grants; system/security and system/maintenance require settings.system.view. Returns authorized stored settings grouped by section and page.",
+        "description": "Requires settings.view. Financial settings and system/currency require settings.financial.view; general, website, app and other require their matching view grants; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view. Returns authorized stored settings grouped by section and page.",
         "tags": [
           "Settings"
         ],
@@ -15076,7 +15076,7 @@ const apiDocs = {
     "/settings/{section}/{page}": {
       "get": {
         "summary": "Get settings page",
-        "description": "Requires settings.financial.view for normalized financial pages and system/currency; general, website, app and other require settings.<section>.view; system/security and system/maintenance require settings.system.view; remaining legacy pages require settings.view.",
+        "description": "Requires settings.financial.view for normalized financial pages and system/currency; general, website, app and other require settings.<section>.view; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; remaining legacy pages require settings.view.",
         "tags": [
           "Settings"
         ],
@@ -15123,7 +15123,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; remaining legacy pages require settings.update.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; remaining legacy pages require settings.update.",
         "tags": [
           "Settings"
         ],
@@ -15180,7 +15180,7 @@ const apiDocs = {
       },
       "delete": {
         "summary": "Reset settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; remaining legacy pages require settings.update. Resets selected settings page to default/empty data.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; remaining legacy pages require settings.update. Resets selected settings page to default/empty data.",
         "tags": [
           "Settings"
         ],

@@ -1,7 +1,7 @@
 const express = require("express");
 const multer = require("multer");
 const { auth } = require("../../middleware/auth.middleware");
-const { permission } = require("../../middleware/permission.middleware");
+const { permission, anyPermission } = require("../../middleware/permission.middleware");
 const {
   getBackupCompanies,
   getBackupHistory,
@@ -39,22 +39,22 @@ const backupUpload = multer({
   },
 });
 
-router.get("/companies", auth, permission("settings.update"), getBackupCompanies);
-router.get("/history", auth, permission("settings.update"), getBackupHistory);
-router.get("/recovery-status", auth, permission("settings.update"), getRecoveryStatus);
+router.get("/companies", auth, anyPermission(["settings.backup.history", "settings.backup.export", "settings.backup.download", "settings.backup.verify", "settings.backup.preview"]), getBackupCompanies);
+router.get("/history", auth, permission("settings.backup.history"), getBackupHistory);
+router.get("/recovery-status", auth, permission("settings.backup.history"), getRecoveryStatus);
 router.post(
   "/history/:backupId/verify",
   auth,
-  permission("settings.update"),
+  permission("settings.backup.verify"),
   verifyStoredBackup
 );
 router.get(
   "/history/:backupId/download",
   auth,
-  permission("settings.update"),
+  permission("settings.backup.download"),
   getStoredBackupDownload
 );
-router.post("/restore/preview", auth, permission("settings.update"), backupUpload.single("backup"), previewBackupRestore);
-router.get("/export", auth, permission("settings.update"), exportCompanyBackup);
+router.post("/restore/preview", auth, permission("settings.backup.preview"), backupUpload.single("backup"), previewBackupRestore);
+router.get("/export", auth, permission("settings.backup.export"), exportCompanyBackup);
 
 module.exports = router;
