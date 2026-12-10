@@ -51,6 +51,7 @@ const SystemOverview = lazyPage(() => import("./pages/superadmin/SystemOverview"
 const ActivityLog = lazyPage(() => import("./pages/superadmin/ActivityLog"));
 const SuperAdminReports = lazyPage(() => import("./pages/superadmin/Reports"));
 const LandingPage = lazyPage(() => import("./pages/LandingPage"));
+const LegalPage = lazyPage(() => import("./pages/LegalPage"));
 const Product = lazyPage(() => import("./pages/inventory/Product"));
 const CreateProduct = lazyPage(() => import("./pages/inventory/CreateProduct"));
 const ExpiredProducts = lazyPage(() => import("./pages/inventory/ExpiredProducts"));
@@ -443,6 +444,8 @@ function App() {
           <Routes>
         {/* Public landing page */}
         <Route path="/" element={<LandingPage />} />
+        <Route path="/privacy-policy" element={<LegalPage kind="privacy" />} />
+        <Route path="/terms-of-service" element={<LegalPage kind="terms" />} />
 
         {/* Logout */}
         <Route path="/logout" element={<LogoutHandler />} />

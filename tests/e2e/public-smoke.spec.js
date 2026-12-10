@@ -37,3 +37,26 @@ test.describe("public route smoke", () => {
     });
   }
 });
+
+// Verify content and discoverability, not just the HTTP status of SPA fallback.
+test("Legal pages: public content, direct links and homepage navigation", async ({ page }) => {
+  // Local preview uses a synthetic public settings response, never production data.
+  if (process.env.E2E_LEGAL_FIXTURE === "1") {
+    await page.route("**/settings/public/website*", (route) => route.fulfill({ json: { success: true, data: { pages: {}, integrations: {} } } }));
+  }
+  await page.goto("/privacy-policy");
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Google Gmail API access" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage Google third-party connections" })).toBeVisible();
+  await page.getByRole("link", { name: "Terms of Service", exact: true }).click();
+  await expect(page).toHaveURL(/\/terms-of-service$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeVisible();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Privacy Policy", exact: true })).toHaveAttribute("href", "/privacy-policy");
+  await expect(footer.getByRole("link", { name: "Terms of Service", exact: true })).toHaveAttribute("href", "/terms-of-service");
+  await footer.getByRole("link", { name: "Privacy Policy", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+});

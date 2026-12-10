@@ -1,5 +1,7 @@
 export const APP_ROUTE_PATTERNS = [
   "/",
+  "/privacy-policy",
+  "/terms-of-service",
   "/logout",
   "/login",
   "/pos/remote-scanner/:sessionId",
@@ -108,6 +110,8 @@ export const APP_ROUTE_PATTERNS = [
 
 export const PUBLIC_SMOKE_ROUTES = [
   { path: "/", name: "Landing page" },
+  { path: "/privacy-policy", name: "Privacy policy" },
+  { path: "/terms-of-service", name: "Terms of service" },
   { path: "/login", name: "Login" },
   { path: "/coming-soon", name: "Coming soon" },
   { path: "/maintenance", name: "Maintenance" },
