@@ -113,7 +113,7 @@ export default function RecentTransactions({
       </div>
 
       <div className="px-4 pt-3">
-        <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
+        <div className="inline-flex flex-wrap rounded-lg border border-slate-200 p-0.5 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
           {tabs.map((t) => (
             <button
               type="button"
@@ -132,28 +132,32 @@ export default function RecentTransactions({
         </div>
       </div>
 
-      <div
-        className={`mt-3 px-4 py-2 border-y border-slate-200 bg-slate-50/60 grid ${gridCols} text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300`}
-      >
-        <div>Date</div>
-        <div>Customer</div>
-        <div>Status</div>
-        <div className="text-right">Total</div>
-      </div>
+      <div className="min-w-0 overflow-x-auto" tabIndex={0} role="region" aria-label="Recent transactions table">
+        <div className="min-w-[480px]">
+          <div
+            className={`mt-3 px-4 py-2 border-y border-slate-200 bg-slate-50/60 grid ${gridCols} text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300`}
+          >
+            <div>Date</div>
+            <div>Customer</div>
+            <div>Status</div>
+            <div className="text-right">Total</div>
+          </div>
 
-      <div className="divide-y divide-slate-200 min-h-[184px] dark:divide-slate-700">
-        {loading ? (
-          <div className="flex h-[184px] items-center justify-center text-sm text-muted-foreground">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Loading transactions...
+          <div className="divide-y divide-slate-200 min-h-[184px] dark:divide-slate-700">
+            {loading ? (
+              <div className="flex h-[184px] items-center justify-center text-sm text-muted-foreground">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Loading transactions...
+              </div>
+            ) : rows.length === 0 ? (
+              <div className="flex h-[184px] items-center justify-center text-sm text-muted-foreground">
+                No transactions found
+              </div>
+            ) : (
+              rows.map((it, i) => <Row key={it.id || i} {...it} index={i} formatMoney={formatMoney} />)
+            )}
           </div>
-        ) : rows.length === 0 ? (
-          <div className="flex h-[184px] items-center justify-center text-sm text-muted-foreground">
-            No transactions found
-          </div>
-        ) : (
-          rows.map((it, i) => <Row key={it.id || i} {...it} index={i} formatMoney={formatMoney} />)
-        )}
+        </div>
       </div>
     </div>
   );

@@ -70,7 +70,7 @@ export default function PosOrderSidebar({
   const { formatMoney } = useCurrency();
 
   return (
-    <aside className="w-full rounded-md border bg-white p-4 shadow-sm dark:bg-slate-800">
+    <aside className="w-full min-w-0 rounded-md border bg-white p-3 sm:p-4 shadow-sm dark:bg-slate-800">
       <div className="mb-4 flex items-center justify-between rounded-md bg-slate-100 p-3 dark:bg-slate-700">
         <div>
           <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
@@ -100,7 +100,7 @@ export default function PosOrderSidebar({
 
         <div className="flex gap-2">
           <Select value={customerId} onValueChange={setCustomerId}>
-            <SelectTrigger className="h-9 flex-1">
+            <SelectTrigger className="h-9 min-w-0 flex-1">
               <SelectValue placeholder="Walk In Customer" />
             </SelectTrigger>
             <SelectContent>
@@ -120,7 +120,7 @@ export default function PosOrderSidebar({
 
         <div className="grid grid-cols-1 gap-2">
           <Select value={storeId} onValueChange={setStoreId}>
-            <SelectTrigger className="h-9">
+            <SelectTrigger className="h-9 max-w-full min-w-0">
               <SelectValue placeholder="Select Store" />
             </SelectTrigger>
             <SelectContent>
@@ -134,7 +134,7 @@ export default function PosOrderSidebar({
           </Select>
 
           <Select value={warehouseId} onValueChange={setWarehouseId}>
-            <SelectTrigger className="h-9">
+            <SelectTrigger className="h-9 max-w-full min-w-0">
               <SelectValue placeholder="Select Warehouse" />
             </SelectTrigger>
             <SelectContent>
@@ -300,7 +300,7 @@ export default function PosOrderSidebar({
 
       <div className="mt-4">
         <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-          <SelectTrigger className="h-10">
+          <SelectTrigger className="h-10 max-w-full min-w-0">
             <SelectValue placeholder="Payment Method" />
           </SelectTrigger>
           <SelectContent>

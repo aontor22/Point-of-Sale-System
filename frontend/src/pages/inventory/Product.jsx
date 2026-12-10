@@ -182,7 +182,7 @@ export default function ProductsPage() {
                 placeholder={t("Select Date Range")}
             />
 
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
                 <ProductHeader
                     title={t("Products")}
                     breadcrumbs={[
@@ -191,7 +191,7 @@ export default function ProductsPage() {
                     ]}
                 />
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     {canExportReports ? (
                         <ExportsButtons
                             onExportPdf={handleExportPdf}
@@ -231,7 +231,7 @@ export default function ProductsPage() {
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-white p-3 dark:bg-slate-800">
-                <div className="flex min-w-[260px] flex-1 items-center gap-2">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:min-w-[260px]">
                     <div className="relative w-full max-w-sm">
                         <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
@@ -244,7 +244,7 @@ export default function ProductsPage() {
                     </div>
 
                     <Select value={category} onValueChange={setCategory}>
-                        <SelectTrigger className="w-42.5 dark:bg-slate-900">
+                        <SelectTrigger className="w-full min-w-0 sm:w-42.5 dark:bg-slate-900">
                             <SelectValue placeholder={t("Category")} />
                         </SelectTrigger>
 
@@ -265,7 +265,7 @@ export default function ProductsPage() {
                     </Select>
 
                     <Select value={brand} onValueChange={setBrand}>
-                        <SelectTrigger className="w-42.5 dark:bg-slate-900">
+                        <SelectTrigger className="w-full min-w-0 sm:w-42.5 dark:bg-slate-900">
                             <SelectValue placeholder={t("Brand")} />
                         </SelectTrigger>
 
