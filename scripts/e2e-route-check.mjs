@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { APP_ROUTE_PATTERNS, PROTECTED_SMOKE_ROUTES } from "../tests/e2e/route-catalog.js";
+import { APP_ROUTE_PATTERNS, PROTECTED_SMOKE_ROUTES, PUBLIC_SMOKE_ROUTES } from "../tests/e2e/route-catalog.js";
 
 const root = resolve(import.meta.dirname, "..");
 const appSource = readFileSync(resolve(root, "frontend/src/App.jsx"), "utf8");
@@ -18,7 +18,7 @@ const staleCatalog = catalog.filter((path) => !registered.includes(path));
 
 const concreteProtected = new Set(PROTECTED_SMOKE_ROUTES.map((item) => item.path));
 const staticProtectedRoutes = registered.filter((path) => {
-  if (["/", "/logout", "/login", "/coming-soon", "/maintenance", "/subscription-required"].includes(path)) return false;
+  if (["/", "/logout", "/login", "/coming-soon", "/maintenance", "/subscription-required", "/privacy-policy", "/terms-of-service"].includes(path)) return false;
   if (path === "/pos/remote-scanner/:sessionId" || path === "*") return false;
   if (path.includes(":")) return false;
   return true;
@@ -31,6 +31,9 @@ const uniqueSettingsSidebarPaths = [...new Set(settingsSidebarPaths)];
 const missingSettingsSmoke = uniqueSettingsSidebarPaths.filter((path) => !concreteProtected.has(path));
 
 const failures = [];
+for (const path of ["/privacy-policy", "/terms-of-service"]) {
+  if (!registered.includes(path) || !PUBLIC_SMOKE_ROUTES.some((route) => route.path === path)) failures.push(`Missing legal public route: ${path}`);
+}
 if (missingFromCatalog.length) failures.push(`Routes missing from APP_ROUTE_PATTERNS: ${missingFromCatalog.join(", ")}`);
 if (staleCatalog.length) failures.push(`Stale APP_ROUTE_PATTERNS entries: ${staleCatalog.join(", ")}`);
 if (missingProtectedSmoke.length) failures.push(`Protected pages missing from smoke coverage: ${missingProtectedSmoke.join(", ")}`);

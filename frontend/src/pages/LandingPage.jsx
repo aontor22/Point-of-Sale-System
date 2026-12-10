@@ -746,7 +746,7 @@ export default function LandingPage() {
 
               <div className="mt-5 space-y-4">
                 {[
-                  "Public landing page only",
+                  "Public landing and legal information pages",
                   "Login required for dashboard access",
                   "Invalid token redirects to login",
                   "API requests include secure bearer token",
@@ -817,6 +817,8 @@ export default function LandingPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
+            <Link to="/privacy-policy" className="hover:underline">Privacy Policy</Link>
+            <Link to="/terms-of-service" className="hover:underline">Terms of Service</Link>
             {website.footer.footerEmail ? (
               <a href={`mailto:${website.footer.footerEmail}`}>
                 {website.footer.footerEmail}

@@ -115,6 +115,8 @@ export const clearAuth = () => {
 
 const AUTH_FREE_ROUTES = new Set([
   "/",
+  "/privacy-policy",
+  "/terms-of-service",
   "/login",
   "/logout",
   "/coming-soon",
