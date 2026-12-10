@@ -387,7 +387,7 @@ function AppLayout() {
           />
         )}
 
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex flex-col min-h-0 min-w-0">
           <Header
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebar={handleSidebarToggle}
@@ -395,7 +395,7 @@ function AppLayout() {
 
           {!isPosPage && <SubscriptionBanner />}
 
-          <main className="flex-1 overflow-y-auto no-scrollbar relative z-0">
+          <main className="flex-1 min-w-0 overflow-y-auto no-scrollbar relative z-0">
             <div className="p-3 sm:p-4 lg:p-6">
               <Outlet />
             </div>

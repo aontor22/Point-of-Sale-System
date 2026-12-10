@@ -107,9 +107,9 @@ export default function POS1() {
         syncPendingOrders={syncPendingOrders}
       />
 
-      <div className="flex items-start gap-4">
-        <div className="flex-1 space-y-4">
-          <div className="flex gap-2 rounded-md border border-gray-200 bg-white p-2.5 shadow-md dark:border-slate-700 dark:bg-slate-800">
+      <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:items-start">
+        <div className="w-full min-w-0 flex-1 space-y-4">
+          <div className="flex flex-wrap gap-2 rounded-md border border-gray-200 bg-white p-2.5 shadow-md dark:border-slate-700 dark:bg-slate-800">
             <ButtonComponent
               title="View Orders"
               className="bg-teal-600 text-white gap-2 hover:bg-orange-600"
@@ -142,7 +142,7 @@ export default function POS1() {
           </div>
 
           <div className="border-b border-gray-200 py-4 dark:border-slate-700">
-            <div className="flex items-center justify-between pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
               <h1 className="pb-4 text-xl font-semibold text-slate-800 dark:text-slate-300">
                 Categories
               </h1>
@@ -179,7 +179,7 @@ export default function POS1() {
           </div>
 
           <div>
-            <div className="flex items-center justify-between pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
               <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">
                 Products
               </h1>
@@ -225,7 +225,7 @@ export default function POS1() {
           </div>
         </div>
 
-        <div className="w-[340px] shrink-0 xl:w-[360px]">
+        <div className="w-full min-w-0 shrink-0 lg:w-[340px] xl:w-[360px]">
           <PosOrderSidebar
             customers={customers}
             stores={stores}

@@ -602,7 +602,7 @@ const Companies = () => {
 
             <div className="rounded-md border bg-white p-3 dark:bg-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex min-w-[260px] flex-1 flex-wrap items-center gap-2">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:min-w-[260px]">
                         <div className="relative w-full max-w-sm">
                             <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
@@ -617,7 +617,7 @@ const Companies = () => {
                         </div>
 
                         <Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value); setPage(1); }}>
-                            <SelectTrigger className="w-40 dark:bg-slate-900"><SelectValue placeholder="Status" /></SelectTrigger>
+                            <SelectTrigger className="w-full min-w-0 sm:w-40 dark:bg-slate-900"><SelectValue placeholder="Status" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Status</SelectItem>
                                 <SelectItem value="Active">Active</SelectItem>
@@ -626,7 +626,7 @@ const Companies = () => {
                         </Select>
 
                         <Select value={planFilter} onValueChange={(value) => { setPlanFilter(value); setPage(1); }}>
-                            <SelectTrigger className="w-44 dark:bg-slate-900"><SelectValue placeholder="Plan" /></SelectTrigger>
+                            <SelectTrigger className="w-full min-w-0 sm:w-44 dark:bg-slate-900"><SelectValue placeholder="Plan" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Plans</SelectItem>
                                 {(filterOptions.plans || []).map((plan) => <SelectItem key={plan} value={plan}>{plan}</SelectItem>)}

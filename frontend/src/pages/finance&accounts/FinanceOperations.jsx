@@ -323,10 +323,10 @@ export default function FinanceOperations() {
         </div>
 
         {tab === "cash" && (
-          <div className="grid gap-5 xl:grid-cols-2">
-            <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <section className="min-w-0 space-y-4 rounded-2xl border bg-white p-3 shadow-sm sm:p-5">
               <h2 className="flex items-center gap-2 text-lg font-semibold"><Landmark className="h-5 w-5" />Register Setup</h2>
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div><Label>Name</Label><Input value={registerForm.name} onChange={(e) => setRegisterForm({ ...registerForm, name: e.target.value })} /></div>
                 <div><Label>Code</Label><Input value={registerForm.code} onChange={(e) => setRegisterForm({ ...registerForm, code: e.target.value.toUpperCase() })} /></div>
                 <div><Label>Store</Label><Select value={registerForm.storeId} onValueChange={(value) => setRegisterForm({ ...registerForm, storeId: value })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Company-wide</SelectItem>{(options.stores || []).map((store) => <SelectItem key={store.id} value={store.id}>{store.name}</SelectItem>)}</SelectContent></Select></div>
@@ -343,13 +343,13 @@ export default function FinanceOperations() {
               </div>
             </section>
 
-            <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
+            <section className="min-w-0 space-y-4 rounded-2xl border bg-white p-3 shadow-sm sm:p-5">
               <h2 className="flex items-center gap-2 text-lg font-semibold"><CircleDollarSign className="h-5 w-5" />Open Session</h2>
               <Select value={openForm.cashRegisterId} onValueChange={(value) => {
                 const register = registers.find((item) => item.id === value);
                 setOpenForm({ ...openForm, cashRegisterId: value, openingCash: String(register?.openingFloat || 0) });
               }}><SelectTrigger><SelectValue placeholder="Select available register" /></SelectTrigger><SelectContent>{availableRegisters.length ? availableRegisters.map((item) => <SelectItem key={item.id} value={item.id}>{item.name} ({item.code})</SelectItem>) : <SelectItem value="no-available-register" disabled>No available register</SelectItem>}</SelectContent></Select>
-              <div className="grid gap-3 md:grid-cols-2"><div><Label>Business Date</Label><Input type="date" value={openForm.businessDate} onChange={(e) => setOpenForm({ ...openForm, businessDate: e.target.value })} /></div><div><Label>Opening Cash</Label><Input type="number" min="0" step="0.01" value={openForm.openingCash} onChange={(e) => setOpenForm({ ...openForm, openingCash: e.target.value })} /></div></div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2"><div><Label>Business Date</Label><Input type="date" value={openForm.businessDate} onChange={(e) => setOpenForm({ ...openForm, businessDate: e.target.value })} /></div><div><Label>Opening Cash</Label><Input type="number" min="0" step="0.01" value={openForm.openingCash} onChange={(e) => setOpenForm({ ...openForm, openingCash: e.target.value })} /></div></div>
               <Input placeholder="Opening note" value={openForm.note} onChange={(e) => setOpenForm({ ...openForm, note: e.target.value })} />
               <div className="flex flex-wrap items-center gap-3">
                 <Button disabled={saving} onClick={handleOpenSession}>Open Cash Session</Button>
@@ -357,7 +357,7 @@ export default function FinanceOperations() {
               </div>
 
               <div className="border-t pt-4"><h3 className="mb-3 font-semibold">Cash In / Cash Out</h3>
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <Select value={movementForm.cashSessionId} onValueChange={(value) => setMovementForm({ ...movementForm, cashSessionId: value })}><SelectTrigger><SelectValue placeholder="Open session" /></SelectTrigger><SelectContent>{openSessions.length ? openSessions.map((item) => <SelectItem key={item.id} value={item.id}>{item.cashRegister?.name}</SelectItem>) : <SelectItem value="no-open-session" disabled>No open cash session</SelectItem>}</SelectContent></Select>
                   <Select value={movementForm.type} onValueChange={(value) => setMovementForm({ ...movementForm, type: value })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="CASH_IN">Cash In</SelectItem><SelectItem value="CASH_OUT">Cash Out</SelectItem><SelectItem value="ADJUSTMENT">Adjustment</SelectItem></SelectContent></Select>
                   <Input type="number" min="0" step="0.01" placeholder="Amount" value={movementForm.amount} onChange={(e) => setMovementForm({ ...movementForm, amount: e.target.value })} />
@@ -371,9 +371,9 @@ export default function FinanceOperations() {
               </div>
             </section>
 
-            <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm xl:col-span-2">
+            <section className="min-w-0 space-y-4 rounded-2xl border bg-white p-3 shadow-sm sm:p-5 xl:col-span-2">
               <h2 className="flex items-center gap-2 text-lg font-semibold"><Scale className="h-5 w-5" />Close & Reconcile</h2>
-              <div className="grid gap-3 md:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
                 <Select value={closeForm.cashSessionId} onValueChange={(value) => { setCloseForm({ cashSessionId: value, countedCash: "", note: "" }); setPreview(null); }}><SelectTrigger><SelectValue placeholder="Select open session" /></SelectTrigger><SelectContent>{openSessions.length ? openSessions.map((item) => <SelectItem key={item.id} value={item.id}>{item.cashRegister?.name} — {new Date(item.openedAt).toLocaleString()}</SelectItem>) : <SelectItem value="no-session-to-close" disabled>No open cash session</SelectItem>}</SelectContent></Select>
                 <Input type="number" min="0" step="0.01" placeholder="Counted cash" value={closeForm.countedCash} onChange={(e) => setCloseForm({ ...closeForm, countedCash: e.target.value })} />
                 <Input placeholder="Closing note" value={closeForm.note} onChange={(e) => setCloseForm({ ...closeForm, note: e.target.value })} />
@@ -399,8 +399,8 @@ export default function FinanceOperations() {
 
         {tab === "journal" && (
           <div className="space-y-5">
-            <section className="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-              <div className="grid gap-3 md:grid-cols-3"><div><Label>Entry No</Label><Input placeholder="Auto if blank" value={journalForm.entryNo} onChange={(e) => setJournalForm({ ...journalForm, entryNo: e.target.value })} /></div><div><Label>Entry Date</Label><Input type="date" value={journalForm.entryDate} onChange={(e) => setJournalForm({ ...journalForm, entryDate: e.target.value })} /></div><div><Label>Description</Label><Input value={journalForm.description} onChange={(e) => setJournalForm({ ...journalForm, description: e.target.value })} /></div></div>
+            <section className="min-w-0 space-y-4 rounded-2xl border bg-white p-3 shadow-sm sm:p-5">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3"><div><Label>Entry No</Label><Input placeholder="Auto if blank" value={journalForm.entryNo} onChange={(e) => setJournalForm({ ...journalForm, entryNo: e.target.value })} /></div><div><Label>Entry Date</Label><Input type="date" value={journalForm.entryDate} onChange={(e) => setJournalForm({ ...journalForm, entryDate: e.target.value })} /></div><div><Label>Description</Label><Input value={journalForm.description} onChange={(e) => setJournalForm({ ...journalForm, description: e.target.value })} /></div></div>
               <div className="overflow-auto rounded-xl border"><Table><TableHeader><TableRow><TableHead>Type</TableHead><TableHead>Code</TableHead><TableHead>Account</TableHead><TableHead>Physical Account</TableHead><TableHead>Debit</TableHead><TableHead>Credit</TableHead></TableRow></TableHeader><TableBody>{journalForm.lines.map((line, index) => <TableRow key={index}>
                 <TableCell>{line.accountType}</TableCell>
                 <TableCell className="font-mono">{line.accountCode || "-"}</TableCell>
