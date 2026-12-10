@@ -375,7 +375,7 @@ export default function LandingPage() {
                 {companyName}
               </h1>
               <p className="mt-1 text-xs font-medium text-slate-500">
-                Enterprise business management system
+                Zensoft POS · Enterprise business management system
               </p>
             </div>
           </div>
@@ -817,6 +817,7 @@ export default function LandingPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
+            <a href="/about.html" className="hover:underline">About Zensoft POS</a>
             <Link to="/privacy-policy" className="hover:underline">Privacy Policy</Link>
             <Link to="/terms-of-service" className="hover:underline">Terms of Service</Link>
             {website.footer.footerEmail ? (
