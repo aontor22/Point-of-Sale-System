@@ -157,6 +157,9 @@ const rawList = async ({ table, companyId, search, searchFields = [], status, st
 
 const getHrmOptions = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     await ensureHrmTables();
     const companyId = req.user.companyId;
 
@@ -276,6 +279,9 @@ const deleteDepartment = async (req, res, next) => {
 
 const getPositions = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const { search = "", status, page = 1, limit = 10 } = req.query;
     const safePage = Math.max(Number(page), 1);
     const safeLimit = Math.max(Number(limit), 1);
@@ -516,6 +522,9 @@ const deleteEmployee = async (req, res, next) => {
 // Attendance filters need employee identity choices, not full HRM options.
 const getAttendanceOptions = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const employees = await prisma.employee.findMany({ where: { companyId: req.user.companyId }, select: employeeLookupSelect, orderBy: { fullName: "asc" } });
     return res.status(200).json({ success: true, message: "Attendance options fetched successfully", data: { employees } });
   } catch (error) { next(error); }
@@ -523,6 +532,9 @@ const getAttendanceOptions = async (req, res, next) => {
 
 const getAttendance = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const { search = "", employeeId, status, startDate, endDate, page = 1, limit = 10 } = req.query;
     const safePage = Math.max(Number(page), 1);
     const safeLimit = Math.max(Number(limit), 1);
@@ -682,6 +694,9 @@ const deleteAttendance = async (req, res, next) => {
 
 const getShifts = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     await ensureHrmTables();
     const { page, limit } = getPaging(req);
     const result = await rawList({ table: "Shift", companyId: req.user.companyId, search: req.query.search, searchFields: ["name", "startTime", "endTime"], status: req.query.status, page, limit, orderBy: '"createdAt" DESC' });
@@ -811,6 +826,9 @@ const deleteRaw = (table, label) => async (req, res, next) => {
 
 const getLeaveOptions = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const employees = await prisma.employee.findMany({ where: { companyId: req.user.companyId }, select: employeeLookupSelect, orderBy: { fullName: "asc" } });
     return res.status(200).json({ success: true, message: "Leave options fetched successfully", data: { employees } });
   } catch (error) { next(error); }
@@ -820,6 +838,9 @@ const leaveMutationForActor = (row, actor) => hasPermission(actor, "hrm.leaves.v
 
 const getLeaves = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     await ensureHrmTables();
     const { page, limit } = getPaging(req);
     const extraWhere = [];
@@ -884,6 +905,9 @@ const updateLeave = async (req, res, next) => {
 
 const getHolidays = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     await ensureHrmTables();
     const { page, limit } = getPaging(req);
     const result = await rawList({ table: "Holiday", companyId: req.user.companyId, search: req.query.search, searchFields: ["title", "type", "note"], status: req.query.status, startDate: req.query.startDate, endDate: req.query.endDate, dateField: "holidayDate", page, limit, orderBy: '"holidayDate" DESC' });
@@ -937,6 +961,9 @@ const updateHoliday = async (req, res, next) => {
 
 const getPayrollOptions = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const employees = await prisma.employee.findMany({ where: { companyId: req.user.companyId }, select: employeeLookupSelect, orderBy: { fullName: "asc" } });
     return res.status(200).json({ success: true, message: "Payroll options fetched successfully", data: { employees } });
   } catch (error) { next(error); }
@@ -946,6 +973,9 @@ const payrollMutationForActor = (row, actor) => hasPermission(actor, "hrm.payrol
 
 const getPayrolls = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     await ensureHrmTables();
     const { page, limit } = getPaging(req);
     const extraWhere = [];
