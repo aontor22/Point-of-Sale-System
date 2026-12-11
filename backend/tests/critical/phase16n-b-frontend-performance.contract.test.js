@@ -91,6 +91,6 @@ test('performance hardening does not change route, API, database, or security co
   const schema = read('backend/prisma/schema.prisma');
 
   assert.match(app, /const RemoteScanner = lazyPage/);
-  assert.equal(packageJson.dependencies['react-router-dom'], '7.18.2');
+  assert.equal(packageJson.dependencies['react-router-dom'], '7.18.7');
   assert.ok(schema.includes('model Company'));
 });
