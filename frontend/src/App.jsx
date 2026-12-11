@@ -376,8 +376,8 @@ function AppLayout() {
   };
 
   return (
-    <div className="h-screen bg-[#FBFBFB] dark:bg-slate-900/80 dark:from-slate-900 dark:via-slate-800 transition-all duration-500">
-      <div className="flex h-full overflow-hidden">
+    <div className="h-screen w-full min-w-0 bg-[#FBFBFB] dark:bg-slate-900/80 dark:from-slate-900 dark:via-slate-800 transition-all duration-500">
+      <div className="flex h-full w-full min-w-0 overflow-hidden">
         {!isPosPage && (
           <Sidebar
             collapsed={sidebarCollapsed}
@@ -387,7 +387,7 @@ function AppLayout() {
           />
         )}
 
-        <div className="flex-1 flex flex-col min-h-0 min-w-0">
+        <div className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col">
           <Header
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebar={handleSidebarToggle}
@@ -395,8 +395,8 @@ function AppLayout() {
 
           {!isPosPage && <SubscriptionBanner />}
 
-          <main className="flex-1 min-w-0 overflow-y-auto no-scrollbar relative z-0">
-            <div className="p-3 sm:p-4 lg:p-6">
+          <main data-testid="app-main-content" className="relative z-0 min-h-0 min-w-0 w-full max-w-full flex-1 overflow-y-auto no-scrollbar">
+            <div className="w-full min-w-0 max-w-full p-3 sm:p-4 lg:p-6">
               <Outlet />
             </div>
           </main>

@@ -147,7 +147,7 @@ export default function Pos2CheckoutPanel({
   };
 
   return (
-    <aside className="sticky top-0 w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <aside className="sticky top-0 w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
       <div className="flex items-center justify-between border-b pb-3 dark:border-slate-700">
         <div className="flex items-center gap-2">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">

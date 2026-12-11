@@ -96,7 +96,7 @@ export default function POS1() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 max-w-full space-y-6">
       <ProductsDate />
 
       <PosSyncStatus

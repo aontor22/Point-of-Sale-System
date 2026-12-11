@@ -30,7 +30,7 @@ const SidebarView = ({ collapsed = false, onToggle, mobileOpen = false, onCloseM
   const visibleSidebarData = filterSidebarSections(sidebarData, currentUser);
 
   return (
-    <main className="App">
+    <>
       <Sidebar collapsed={collapsed} onToggle={onToggle} mobileOpen={mobileOpen} onCloseMobile={onCloseMobile}>
         {visibleSidebarData.map((section) => (
           <React.Fragment key={section.title}>
@@ -101,7 +101,7 @@ const SidebarView = ({ collapsed = false, onToggle, mobileOpen = false, onCloseM
           </React.Fragment>
         ))}
       </Sidebar>
-    </main>
+    </>
   );
 };
 

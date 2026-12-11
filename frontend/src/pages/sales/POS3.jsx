@@ -80,11 +80,11 @@ export default function POS3() {
   const currentdate = formatAppDate();
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-4">
-        <div className="flex-1 space-y-4">
-          <div className="flex items-center justify-between gap-3 pb-4">
-            <div className="flex-1">
+    <div className="w-full min-w-0 max-w-full space-y-6">
+      <div className="flex min-w-0 flex-col items-stretch gap-4 xl:flex-row xl:items-start">
+        <div className="min-w-0 flex-1 space-y-4">
+          <div className="flex flex-col items-stretch gap-3 pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1">
               <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-300">
                 Welcome, {name}
               </h1>
@@ -99,7 +99,7 @@ export default function POS3() {
               />
             </div>
 
-            <div className="relative w-auto max-w-sm">
+            <div className="relative w-full min-w-0 max-w-sm sm:w-auto">
               <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
               <Input
@@ -112,7 +112,7 @@ export default function POS3() {
 
             <ButtonComponent
               title="View All Categories"
-              className="ml-2 bg-indigo-900 text-white gap-2 hover:bg-orange-600"
+              className="w-full bg-indigo-900 text-white gap-2 hover:bg-orange-600 sm:ml-2 sm:w-auto"
               icon=""
               onClick={() => setActiveCategoryIndex(0)}
             />
@@ -120,7 +120,7 @@ export default function POS3() {
             {mobileSettings.cameraScanner ? (
               <ButtonComponent
                 title="Scan"
-                className="ml-2 bg-blue-600 text-white gap-2 hover:bg-orange-600"
+                className="w-full bg-blue-600 text-white gap-2 hover:bg-orange-600 sm:ml-2 sm:w-auto"
                 icon={<Barcode size={16} />}
                 onClick={openScanner}
               />
@@ -165,7 +165,7 @@ export default function POS3() {
           )}
         </div>
 
-        <div className="w-[340px] shrink-0 xl:w-[360px]">
+        <div className="w-full min-w-0 shrink-0 xl:w-[340px] 2xl:w-[360px]">
           <PosOrderSidebar
             compact
             customers={customers}
