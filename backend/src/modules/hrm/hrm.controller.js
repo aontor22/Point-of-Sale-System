@@ -188,6 +188,9 @@ const getHrmOptions = async (req, res, next) => {
 
 const getEmployeeOptions = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const data = await employeeFormOptions(prisma, req.user.companyId);
     return res.status(200).json({ success: true, message: "Employee options fetched successfully", data });
   } catch (error) { next(error); }
@@ -195,6 +198,9 @@ const getEmployeeOptions = async (req, res, next) => {
 
 const getDepartments = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const { search = "", status, page = 1, limit = 10 } = req.query;
     const safePage = Math.max(Number(page), 1);
     const safeLimit = Math.max(Number(limit), 1);
@@ -322,6 +328,9 @@ const deletePosition = async (req, res, next) => {
 
 const getEmployees = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const { search = "", departmentId, positionId, status, page = 1, limit = 10 } = req.query;
     const safePage = Math.max(Number(page), 1);
     const safeLimit = Math.max(Number(limit), 1);

@@ -331,6 +331,9 @@ const mapExpenseTransaction = (expense) => ({
 
 const getSalesDashboard = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const companyId = req.user.companyId;
 
     const currentYear = Number(req.query.year || new Date().getFullYear());
