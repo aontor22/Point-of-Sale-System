@@ -1519,7 +1519,7 @@ const getLatestTransactionMap = async (companies = []) => {
     const normalizedName = String(company.name || "").trim().toLowerCase();
     values.push(company.id, normalizedName, nameCounts.get(normalizedName) === 1, company.currentSubscriptionId || null);
     const offset = values.length - 3;
-    return `($${offset}, $${offset + 1}, $${offset + 2}, $${offset + 3})`;
+    return `($${offset}::text, $${offset + 1}::text, $${offset + 2}::boolean, $${offset + 3}::text)`;
   });
 
   const rows = await prisma.$queryRawUnsafe(`

@@ -208,6 +208,9 @@ const getFinanceOptions = async (req, res, next) => {
 // Minimal company-scoped choices for the two transaction pages. Do not expose bank balances.
 const transactionOptions = (model, key) => async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const categories = await prisma[model].findMany({ where: { companyId: req.user.companyId }, select: { id: true, name: true }, orderBy: { name: "asc" } });
     return res.status(200).json({ success: true, data: { [key]: categories, paymentMethods: Array.from(PAYMENT_METHODS) } });
   } catch (error) {
@@ -230,6 +233,9 @@ const normalizeTransactionRow = row => normalizeRow(row.category && row.category
 
 const getExpenses = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const { search = "", categoryId, status, paymentMethod, startDate, endDate, page = 1, limit = 10 } = req.query;
     const safePage = positiveInteger(page, 1, 1_000_000);
     const safeLimit = positiveInteger(limit, 10, 100);

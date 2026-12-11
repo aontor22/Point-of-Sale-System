@@ -54,6 +54,9 @@ const getCustomerOptions = async (req, res, next) => {
 
 const getCustomers = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const { search, status, page = 1, limit = 10 } = req.query;
 
     const where = {
