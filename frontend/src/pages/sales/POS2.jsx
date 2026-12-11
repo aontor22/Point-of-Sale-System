@@ -38,13 +38,13 @@ const SummaryCard = ({ icon, label, value, tone = "blue" }) => {
   };
 
   return (
-    <div className="flex min-w-[170px] items-center gap-3 rounded-xl border bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-      <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${tones[tone]}`}>
+    <div className="flex min-w-0 items-center sm:min-w-[170px] gap-3 rounded-xl border bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}>
         {icon}
       </div>
-      <div>
+      <div className="min-w-0">
         <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
-        <p className="text-sm font-bold text-slate-900 dark:text-white">{value}</p>
+        <p className="break-words text-sm font-bold text-slate-900 dark:text-white">{value}</p>
       </div>
     </div>
   );
@@ -170,7 +170,7 @@ export default function POS2() {
   } = usePosRegister();
 
   return (
-    <div className="min-h-screen space-y-5">
+    <div className="min-h-screen w-full min-w-0 max-w-full space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
@@ -191,7 +191,7 @@ export default function POS2() {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 max-w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard
             icon={<Store className="h-5 w-5" />}
             label="Today's Sales"
@@ -219,17 +219,17 @@ export default function POS2() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_360px] 2xl:grid-cols-[1fr_390px]">
-        <div className="space-y-4">
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_390px]">
+        <div className="min-w-0 space-y-4">
           <div className="rounded-2xl border bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-500">
                   Customer
                 </label>
-                <div className="flex gap-2">
+                <div className="flex min-w-0 gap-2">
                   <Select value={customerId} onValueChange={setCustomerId}>
-                    <SelectTrigger className="h-10">
+                    <SelectTrigger className="h-10 min-w-0 max-w-full">
                       <SelectValue placeholder="Walk-in Customer" />
                     </SelectTrigger>
                     <SelectContent>
@@ -252,7 +252,7 @@ export default function POS2() {
                   Store
                 </label>
                 <Select value={storeId || "all"} onValueChange={setStoreId}>
-                  <SelectTrigger className="h-10">
+                  <SelectTrigger className="h-10 min-w-0 max-w-full">
                     <SelectValue placeholder="All Store" />
                   </SelectTrigger>
                   <SelectContent>
@@ -271,7 +271,7 @@ export default function POS2() {
                   Warehouse
                 </label>
                 <Select value={warehouseId || "all"} onValueChange={setWarehouseId}>
-                  <SelectTrigger className="h-10">
+                  <SelectTrigger className="h-10 min-w-0 max-w-full">
                     <SelectValue placeholder="All Warehouse" />
                   </SelectTrigger>
                   <SelectContent>
@@ -286,7 +286,7 @@ export default function POS2() {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_460px]">
+            <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
               <div className="relative">
                 <Barcode className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
@@ -297,7 +297,7 @@ export default function POS2() {
                 />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div data-testid="pos2-order-type-controls" className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                   Order Type
                 </span>
@@ -357,7 +357,7 @@ export default function POS2() {
             </div>
 
             <div className="mt-4 flex flex-wrap gap-3">
-              <div className="relative min-w-[260px] flex-1">
+              <div className="relative min-w-0 basis-full flex-1 sm:min-w-[260px] sm:basis-auto">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
                   placeholder="Search products by name, SKU or barcode..."
