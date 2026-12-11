@@ -461,6 +461,9 @@ const getPurchaseReturnOptions = async (req, res, next) => {
 
 const getPurchaseOptions = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const companyId = req.user.companyId;
 
     const [
@@ -773,6 +776,9 @@ const validatePurchasePayload = async ({
 
 const getPurchases = async (req, res, next) => {
   try {
+    if (typeof req.user?.companyId !== "string" || !req.user.companyId.trim()) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
     const where = buildPurchaseWhere(req);
     const { page = 1, limit = 10 } = req.query;
     const normalizedPage = Math.max(1, Number(page) || 1);
