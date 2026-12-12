@@ -11,7 +11,7 @@ const actor=(...grants)=>({id:'u',companyId:'a',role:{companyId:'a',status:true,
 const read=p=>fs.readFileSync(path.resolve(__dirname,'../../..',p),'utf8');
 const status=(middleware,user,params={})=>{let code;middleware({user,params},{status(n){code=n;return this},json(){}},()=>{code=200});return code};
 test('seven independent backup grants preserve explicit broad grants but not ordinary settings grants',()=>{
- assert.deepEqual(rows.map(r=>r.key),keys);assert.equal(PERMISSION_CATALOG.length,351);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,351);
+ assert.deepEqual(rows.map(r=>r.key),keys);assert.equal(PERMISSION_CATALOG.length,354);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,354);
  for(const key of keys)for(const g of [...keys,...broad,'settings.view','settings.update','settings.system.view','settings.system.update','auditLogs.view']){
    assert.equal(hasPermission(actor(g),key),g===key||broad.includes(g));
    assert.equal(status(permission(key),actor(g)),g===key||broad.includes(g)?200:403);

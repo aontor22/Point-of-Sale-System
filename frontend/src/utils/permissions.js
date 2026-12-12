@@ -1,8 +1,8 @@
 import { settingsSectionPermission } from "./settingsScope.js";
-// Audit history is distinct from the legacy audit configuration page.
-export const AUDIT_HISTORY_VIEW_PERMISSIONS = Object.freeze(["auditLogs.view", "settings.view", "superadmin.view"]);
-// settings.* also satisfies the backend settings.manage alternative.
-export const AUDIT_HISTORY_DELETE_PERMISSIONS = Object.freeze(["auditLogs.delete", "settings.manage", "settings.*", "superadmin.manage"]);
+// Audit history, pruning and configuration are independent capabilities.
+export const AUDIT_HISTORY_VIEW_PERMISSIONS = Object.freeze(["auditLogs.view"]);
+export const AUDIT_HISTORY_DELETE_PERMISSIONS = Object.freeze(["auditLogs.delete"]);
+export const AUDIT_HISTORY_PRUNE_PERMISSIONS = Object.freeze(["auditLogs.prune"]);
 export const FINANCE_OPERATION_VIEWS = Object.freeze(["finance.cash-registers.view", "finance.cash-sessions.view", "finance.bank-transactions.view", "finance.journal-entries.view", "finance.daily-closings.view"]);
 export const FINANCE_ACCOUNTING_VIEWS = Object.freeze(["finance.accounts.view", "finance.fiscal-periods.view", "finance.tax-codes.view", "finance.tax-summary.view", "finance.bank-reconciliations.view", "finance.fixed-assets.view", "finance.budgets.view", "finance.payroll-accounting.view", "finance.account-statement.view", "finance.profit-loss.view", "finance.balance-sheet.view", "finance.trial-balance.view", "finance.cash-flow.view"]);
 export const ROUTE_PERMISSION_BY_PATH = {
@@ -122,12 +122,12 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/sales/pos/pos-2": "pos.view",
   "/sales/pos/pos-3": "pos.view",
 
-  "/settings": ["settings.view", "settings.financial.view", "settings.general.view", "settings.website.view", "settings.app.view", "settings.system.view", "settings.other.view", "settings.backup.view", "settings.email.view", "settings.cloudinary.view"],
+  "/settings": ["settings.view", "settings.financial.view", "settings.general.view", "settings.website.view", "settings.app.view", "settings.system.view", "settings.other.view", "settings.backup.view", "settings.email.view", "settings.cloudinary.view", "settings.audit.view", "auditLogs.view"],
   "/settings/general": "settings.general.view",
   "/settings/website": "settings.website.view",
   "/settings/app": "settings.app.view",
   "/settings/system": "settings.system.view",
-  "/settings/system/audit-log": "settings.view",
+  "/settings/system/audit-log": "settings.audit.view",
   "/settings/system/audit-history": AUDIT_HISTORY_VIEW_PERMISSIONS,
   "/settings/financial": "settings.financial.view",
   "/settings/other": "settings.other.view",
@@ -323,11 +323,11 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   }
   // Role management already implies role viewing on the server; keep the UI in parity.
   if (/^roles\.(view|manage)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("roles.*") || (permissionKey === "roles.view" && permissions.includes("roles.manage"));
-  if (/^auditLogs\.(view|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("auditLogs.*") || permissions.includes("auditLogs.manage");
+  if (/^auditLogs\.(view|delete|prune)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("auditLogs.*") || permissions.includes("auditLogs.manage");
   if (/^settings\.(cloudinary\.(view|update)|health\.view)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^settings\.email\.(view|update|test)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^settings\.backup\.(view|update|history|export|download|verify|preview)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
-  if (/^settings\.(?:(financial|general|website|app|system|other)\.)?(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
+  if (/^settings\.(?:(financial|general|website|app|system|other|audit)\.)?(view|update)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("settings.*") || permissions.includes("settings.manage");
   if (/^promo\.(coupons|gift-cards|discounts)\.(view|create|update|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("promo.*") || permissions.includes("promo.manage");
   if (/^reports\.(sales|purchases|inventory|invoices|suppliers|customers|products|expenses|incomes|taxes|profit-loss|annual)\.(view|export)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("reports.*") || permissions.includes("reports.manage");
   if (/^manufacturing\.(?:(bom|order)\.(view|create|update|activate|archive|delete|release|replan|cancel|export)|complete|reverse)$/.test(permissionKey)) {
@@ -689,7 +689,8 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   }
   if (moduleName === "auditLogs") {
     if (action === "view") return AUDIT_HISTORY_VIEW_PERMISSIONS;
-    if (action === "delete" || /^prune\b/i.test(String(labelOrAction || "").trim())) return AUDIT_HISTORY_DELETE_PERMISSIONS;
+    if (/^prune\b/i.test(String(labelOrAction || "").trim())) return AUDIT_HISTORY_PRUNE_PERMISSIONS;
+    if (action === "delete") return AUDIT_HISTORY_DELETE_PERMISSIONS;
     return null;
   }
   if (moduleName === "stock.valuation") {
@@ -756,7 +757,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "dashboard") return "dashboard.view";
   if (moduleName === "superadmin") return action === "view" ? "superadmin.view" : "superadmin.manage";
   if (moduleName === "reports") return action === "view" ? "reports.view" : "reports.export";
-  if (/^settings\.(financial|general|website|app|system|other)$/.test(moduleName)) return `${moduleName}.${action === "view" ? "view" : "update"}`;
+  if (/^settings\.(financial|general|website|app|system|other|audit)$/.test(moduleName)) return `${moduleName}.${action === "view" ? "view" : "update"}`;
   if (moduleName === "settings") return action === "view" ? "settings.view" : "settings.update";
   if (moduleName === "roles") return ["view", "create", "update", "delete", "clone", "assign"].includes(action) ? `roles.${action}` : null;
 

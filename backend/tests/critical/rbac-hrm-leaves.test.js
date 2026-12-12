@@ -11,7 +11,7 @@ const actor=(...grants)=>({id:'actor',companyId:'c',roleType:'MANAGER',role:{com
 const read=f=>fs.readFileSync(path.resolve(__dirname,'../..',f),'utf8');
 function statusFor(guard,user){let status=200;guard({user},{status(n){status=n;return this},json(){return this}},()=>{});return status;}
 test('leave grants are independent of legacy CRUD and other HRM resources',()=>{
- assert.deepEqual(rows.map(p=>p.key),keys);assert.equal(PERMISSION_CATALOG.length,351);
+ assert.deepEqual(rows.map(p=>p.key),keys);assert.equal(PERMISSION_CATALOG.length,354);
  for(const [i,key] of keys.entries()){
   assert.equal(PERMISSION_CATALOG.filter(p=>p.key===key).length,1);
   for(const target of keys)assert.equal(hasPermission(actor(key),target),key===target);

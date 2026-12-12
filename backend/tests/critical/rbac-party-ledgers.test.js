@@ -12,7 +12,7 @@ function invoke(middleware, req) {
   return result;
 }
 test('party ledger view and export grants are independent, catalogued and not finance aliases',()=>{
-  assert.equal(PERMISSION_CATALOG.length,351);
+  assert.equal(PERMISSION_CATALOG.length,354);
   for(const grant of [...keys,'finance.view','finance.create','finance.*','finance.manage','customers.view','suppliers.view','reports.export','ledgers.*','ledgers.manage','*']) {
     for(const key of keys) assert.equal(hasPermission(user(grant),key),[key,'ledgers.*','ledgers.manage','*'].includes(grant));
   }

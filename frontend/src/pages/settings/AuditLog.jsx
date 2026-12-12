@@ -75,6 +75,7 @@ export default function AuditLog() {
 
   const [allowed] = useState(() => createAuditHistoryGuard());
   const canDelete = allowed("delete");
+  const canPrune = allowed("prune");
 
   const params = useMemo(
     () => ({
@@ -124,7 +125,7 @@ export default function AuditLog() {
   };
 
   const handlePrune = async () => {
-    if (!allowed("delete") || !window.confirm("Delete audit logs older than 90 days?") || !allowed("delete")) return;
+    if (!allowed("prune") || !window.confirm("Delete audit logs older than 90 days?") || !allowed("prune")) return;
     try {
       const data = await pruneAuditLogs(90);
       appToast.success(`${data?.deletedCount || 0} old audit logs deleted`);
@@ -150,7 +151,7 @@ export default function AuditLog() {
           <Button variant="outline" onClick={loadLogs} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
           </Button>
-          {canDelete && (
+          {canPrune && (
             <Button variant="outline" className="text-rose-600 hover:text-rose-700" onClick={handlePrune}>
               <DatabaseZap className="mr-2 h-4 w-4" /> Prune 90d+
             </Button>
