@@ -26,7 +26,7 @@ const TENANT_MOUNTS = new Set([
   "/api/warehouses",
   "/api/warranties"
 ]);
-const PLATFORM_SHARED_MOUNTS = new Set(["/api/audit-logs", "/api/topbar", "/api/users", "/api/roles"]);
+const PLATFORM_SHARED_MOUNTS = new Set(["/api/audit-logs", "/api/topbar", "/api/users", "/api/roles", "/api/currency"]);
 const STATELESS_PRODUCT_READS = new Set(["/generate/item-code", "/import/template"]);
 const normalized = value => typeof value === "string" ? value.replace(/\/$/, "").toLowerCase() : "";
 function requiresCompanyContext(req) {

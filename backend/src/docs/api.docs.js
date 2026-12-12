@@ -21940,6 +21940,26 @@ apiDocs.paths["/promo/discounts/options"] = { get: {
   responses: { "200": { description: "Scoped options", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
 } };
 // Document the existing success status and new controlled failures accurately.
+apiDocs.paths["/topbar/messages"].get.description = "Requires messages.view. Lists only messages where the current actor is a participant in the current scope.";
+apiDocs.paths["/topbar/messages"].post.description = "Requires messages.view and the appropriate send-self or send-others grant. Recipients must be active and eligible in current scope.";
+apiDocs.paths["/topbar/messages/{id}"].delete.description = "Requires messages.view and messages.delete. Existing bilateral message deletion semantics: deletes the record for both participants.";
+apiDocs.paths["/topbar/messages/{id}/read"].put.description = "Requires messages.view and messages.read, recipient ownership and scope.";
+apiDocs.paths["/topbar/message-recipients"].get.description = "Requires messages.view and messages.send-others. Returns only active eligible same-scope recipients.";
+for (const [route, method, description] of [
+  ["/currency/preference", "put", "Updates the company-wide currency selection; requires settings.financial.update. Personal display selection does not write the company setting."],
+  ["/profile", "put", "Updates own profile and avatar; requires explicit profile.update. Own password changes remain self-service."],
+  ["/hrm/attendance/passkeys/register/options", "post", "Requires attendanceSelf.register plus existing linked employee, password, challenge and origin policy."],
+  ["/hrm/attendance/passkeys/register/verify", "post", "Requires attendanceSelf.register plus existing challenge and credential verification."],
+  ["/hrm/attendance/passkeys/punch/options", "post", "Requires attendanceSelf.punch plus existing employee, shift and challenge policy."],
+  ["/hrm/attendance/passkeys/punch/verify", "post", "Requires attendanceSelf.punch plus existing challenge and credential verification."],
+]) {
+  const operation = apiDocs.paths[route][method];
+  operation.description += " " + description;
+  operation.responses["403"] ||= { description: "Permission or scope denied" };
+}
+for (const [route, method] of [["/topbar/messages", "get"], ["/topbar/messages", "post"], ["/topbar/message-recipients", "get"], ["/topbar/messages/{id}", "delete"], ["/topbar/messages/{id}/read", "put"]]) {
+  apiDocs.paths[route][method].responses["403"] ||= { description: "Permission or scope denied" };
+}
 const messageCreateResponses = apiDocs.paths["/topbar/messages"].post.responses;
 messageCreateResponses["201"] = messageCreateResponses["200"];
 delete messageCreateResponses["200"];

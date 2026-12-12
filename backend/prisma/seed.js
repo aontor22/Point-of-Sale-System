@@ -153,6 +153,7 @@ async function main() {
   ];
 
   permissionList.push(...require("../src/modules/role/permission-catalog.notifications.v1.json").map(r => [r.module,r.action,r.key]));
+  permissionList.push(...require("../src/modules/role/permission-catalog.self-service.v1.json").map(r => [r.module,r.action,r.key]));
   for (const [, , key] of permissionList) {
     const permission = await prisma.permission.findUniqueOrThrow({ where: { key } });
 

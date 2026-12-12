@@ -29,7 +29,7 @@ test("all documented authenticated tenant routes require a real actor company, i
 });
 test("platform-only and stateless utility access remain intact; other methods and missing-context ordinary actors fail closed", () => {
  for (const op of ["GET /roles", "GET /roles/permissions", "GET /users", "GET /audit-logs", "GET /topbar/notifications", "GET /dashboard/admin2", "GET /super-admin/overview", "GET /settings/public/website", ...utilities]) assert.equal(missingCompanyContext(request(op,global)), false,op);
- for (const op of ["GET /roles", "GET /users", "GET /audit-logs", "GET /topbar/notifications"]) assert.equal(missingCompanyContext(request(op,{roleType:"STAFF",companyId:null})),true,op);
+ for (const op of ["GET /roles", "GET /users", "GET /audit-logs", "GET /topbar/notifications", "PUT /currency/preference"]) assert.equal(missingCompanyContext(request(op,{roleType:"STAFF",companyId:null})),true,op);
  const mixed = request("DELETE /products/{id}",global); mixed.baseUrl="/API/PRODUCTS/"; assert.equal(missingCompanyContext(mixed),true);
  assert.equal(missingCompanyContext(request("POST /products/generate/item-code",global)),true);
 });

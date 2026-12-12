@@ -20,7 +20,7 @@ test("valuation routes including legacy PUT use exact guards and scoped categori
  const controller=read("backend/src/modules/stock/stock.controller.js");assert.ok(controller.includes('getReferenceChoices(prisma, req.user.companyId, "category", 100)'));assert.ok(controller.includes('const updateStockValuation = revalueStockValuation;'));
 });
 test("valuation catalog and additive migration preserve previous API grants",()=>{
- assert.equal(PERMISSION_CATALOG.length,387);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,387);assert.deepEqual(snapshot.map(p=>p.key),keys);
+ assert.equal(PERMISSION_CATALOG.length,395);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,395);assert.deepEqual(snapshot.map(p=>p.key),keys);
  const sql=read("backend/prisma/migrations/20261206180000_granular_stock_valuation_permissions/migration.sql");
  for(const [key,old] of [[keys[0],"stock.view"],[keys[1],"stock.adjust"]])assert.ok(sql.includes(`('${key}', g.keys && ARRAY['${old}','stock.*','stock.manage','*'])`));
  assert.match(sql,/ON CONFLICT \("roleId", "permissionId"\) DO NOTHING RETURNING "roleId"/);assert.match(sql,/"authVersion" = "authVersion" \+ 1/);assert.doesNotMatch(sql,/DELETE FROM|DROP TABLE/i);

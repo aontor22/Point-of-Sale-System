@@ -314,7 +314,7 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
-  if (permissionKey.startsWith("notifications.")) {
+  if (/^(notifications|messages|profile|attendanceSelf)\./.test(permissionKey)) {
     const explicit = [...(Array.isArray(user.permissions) ? user.permissions : []), ...(Array.isArray(user.role?.permissions) ? user.role.permissions : [])].map(extractPermissionKey);
     return explicit.includes(permissionKey);
   }
@@ -489,6 +489,7 @@ export const canAccessPath = (path, user = getStoredUser()) => {
 
   if (!currentPath) return true;
   if (currentPath === "/logout") return true;
+  if (currentPath === "/messages") return hasPermission("messages.view", user);
   if (currentPath === "/hrm/my-attendance") return canAccessMyAttendance(user);
 
   const requiredPermission = getPermissionForPath(currentPath);
