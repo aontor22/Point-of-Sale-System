@@ -24,7 +24,7 @@ test('review routes use exact guards, bounded tenant choices and limited report-
  assert.doesNotMatch(report,/costPrice: true/);
 });
 test('review catalog and migration copy only old explicit product view and retain existing grants',()=>{
- assert.equal(PERMISSION_CATALOG.length,289);assert.equal(new Set(PERMISSION_CATALOG.map(x=>x.key)).size,289);
+ assert.equal(PERMISSION_CATALOG.length,351);assert.equal(new Set(PERMISSION_CATALOG.map(x=>x.key)).size,351);
  assert.deepEqual(require('../../src/modules/role/permission-catalog.products-review.v1.json').map(x=>x.key),keys);
  const sql=read('prisma/migrations/20261204140000_granular_product_review_permissions/migration.sql');
  assert.match(sql,/old_p\."key" = 'products\.view'/);assert.match(sql,/UPDATE "User" u SET "authVersion" = u\."authVersion" \+ 1/);assert.doesNotMatch(sql,/DROP|DELETE FROM|ALTER TABLE/);

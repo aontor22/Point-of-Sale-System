@@ -158,7 +158,7 @@ test("protected APIs expose context and atomic processing", () => {
 
   assert.match(routes, /"\/:id\/return-context"/);
   assert.match(routes, /"\/:id\/return-exchange"/);
-  assert.match(routes, /permission\("sales\.update"\)/);
+  assert.match(routes, /permission\("sales\.return"\)/);
   assert.match(controller, /executeReturnExchange/);
   assert.match(controller, /full-return:\$\{req\.params\.id\}/);
   assert.match(controller, /PARTIALLY_RETURNED/);

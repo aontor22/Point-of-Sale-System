@@ -43,7 +43,7 @@ export default function ReturnExchangeModal({ open, onOpenChange, sale, onComple
   const [requestId, setRequestId] = useState(makeRequestId());
 
   useEffect(() => {
-    if (!open || !sale?.id || !can("sales.view") || !can("sales.update")) return;
+    if (!open || !sale?.id || !can("sales.view") || !can("sales.return")) return;
     let cancelled = false;
     const load = async () => {
       try {
@@ -118,7 +118,7 @@ export default function ReturnExchangeModal({ open, onOpenChange, sale, onComple
   };
 
   const submit = async () => {
-    if (!can("sales.view") || !can("sales.update")) return;
+    if (!can("sales.view") || !can("sales.return")) return;
     if (selectedExchanges.length && !can("products.view")) {
       appToast.error("Product view permission is required to select exchange products");
       return;

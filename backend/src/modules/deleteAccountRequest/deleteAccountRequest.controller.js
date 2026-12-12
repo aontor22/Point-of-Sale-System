@@ -1,5 +1,7 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const { hasPermission } = require("../../middleware/permission.middleware");
+const { assertDelegation, roleKeys } = require("../role/role-security.service");
 const { userTransaction, checkedTarget, deactivateAccount } = require("../user/user-security.service");
 
 const REQUEST_STATUSES = new Set([
@@ -193,7 +195,8 @@ const createDeleteAccountRequest = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "User is required" });
     }
 
-    const request = await userTransaction(prisma, req.user, "users.delete", async (tx, actor) => {
+    const request = await userTransaction(prisma, req.user, "users.deletion-requests.create", async (tx, actor) => {
+      if (normalizeStatus(status) !== "PENDING" && !hasPermission(actor, "users.deletion-requests.review")) throw Object.assign(new Error("Review permission is required for a non-pending request"), { statusCode: 403 });
       const user = await checkedTarget(tx, actor, userId);
       const duplicate = await tx.deleteAccountRequest.findFirst({ where: { userId: user.id, companyId: actor.companyId || null, status: { in: ["PENDING", "APPROVED"] } } });
       if (duplicate) throw Object.assign(new Error("This user already has an active delete account request"), { statusCode: 409 });
@@ -221,11 +224,14 @@ const updateDeleteAccountRequestStatus = async (req, res, next) => {
     const { status, reviewNote, deactivateUser = true } = req.body;
     const finalStatus = normalizeStatus(status);
 
-    const request = await userTransaction(prisma, req.user, "users.delete", async (tx, actor) => {
+    const request = await userTransaction(prisma, req.user, "users.deletion-requests.review", async (tx, actor) => {
       const existing = await tx.deleteAccountRequest.findFirst({ where: { id: req.params.id, companyId: actor.companyId || null } });
       if (!existing) throw Object.assign(new Error("Delete account request not found"), { statusCode: 404 });
       const target = existing.userId ? await checkedTarget(tx, actor, existing.userId) : null;
-      if (finalStatus === "COMPLETED" && deactivateUser !== false && target) await deactivateAccount(tx, target);
+      if (finalStatus === "COMPLETED" && deactivateUser !== false && target) {
+        if (!hasPermission(actor, "users.status.deactivate")) throw Object.assign(new Error("Account deactivation permission is required"), { statusCode: 403 });
+        await deactivateAccount(tx, target);
+      }
       return tx.deleteAccountRequest.update({ where: { id: existing.id }, data: {
         status: finalStatus, reviewNote: reviewNote || null, reviewedById: actor.id, reviewedAt: new Date(),
       } });
@@ -245,7 +251,7 @@ const deleteDeleteAccountRequest = async (req, res, next) => {
   try {
     await ensureTable();
 
-    await userTransaction(prisma, req.user, "users.delete", async (tx, actor) => {
+    await userTransaction(prisma, req.user, "users.deletion-requests.delete", async (tx, actor) => {
       const existing = await tx.deleteAccountRequest.findFirst({ where: { id: req.params.id, companyId: actor.companyId || null } });
       if (!existing) throw Object.assign(new Error("Delete account request not found"), { statusCode: 404 });
       if (existing.userId) await checkedTarget(tx, actor, existing.userId);
@@ -261,7 +267,23 @@ const deleteDeleteAccountRequest = async (req, res, next) => {
   }
 };
 
+const getDeletionRequestUserOptions = async (req, res, next) => {
+  try {
+    const users = await userTransaction(prisma, req.user, "users.deletion-requests.create", async (tx, actor) => {
+      const rows = await tx.user.findMany({ where: { companyId: actor.companyId || null, id: { not: actor.id }, roleType: { not: "SUPER_ADMIN" }, status: { not: "SUSPENDED" }, ownedCompany: { is: null } }, orderBy: [{ fullName: "asc" }, { id: "asc" }], take: 500, select: { id: true, fullName: true, email: true, roleType: true, role: { select: { companyId: true, permissions: { include: { permission: true } } } } } });
+      return rows.filter(target => {
+        if (actor.roleType === "SUPER_ADMIN") return true;
+        if (target.roleType === "ADMIN" && actor.roleType !== "ADMIN") return false;
+        if (target.role && target.role.companyId !== null && target.role.companyId !== actor.companyId) return false;
+        try { if (target.role) assertDelegation(actor, roleKeys(target.role)); return true; } catch (error) { if (error.statusCode === 403) return false; throw error; }
+      }).map(({ id, fullName, email }) => ({ id, fullName, email }));
+    });
+    return res.status(200).json({ success: true, data: { users } });
+  } catch (error) { next(error); }
+};
+
 module.exports = {
+  getDeletionRequestUserOptions,
   getDeleteAccountRequests,
   getDeleteAccountRequestById,
   createDeleteAccountRequest,

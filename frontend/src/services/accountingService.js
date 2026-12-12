@@ -19,6 +19,7 @@ export const getTaxSummary = async (params = {}) => (await api.get("/finance/tax
 export const createTaxAdjustment = async (payload) => (await api.post("/finance/tax-adjustments", { ...payload, requestId: payload.requestId || requestId("TAX-ADJ") })).data.data;
 export const syncTaxAccounting = async (fiscalPeriodId) => (await api.post("/finance/tax-accounting/sync", { fiscalPeriodId })).data.data;
 
+export const getReconciliationMatchOptions = async (id, lineId) => (await api.get(`/finance/bank-reconciliations/${encodeURIComponent(id)}/lines/${encodeURIComponent(lineId)}/options`)).data.data;
 export const getBankReconciliations = async (params = {}) => (await api.get("/finance/bank-reconciliations", { params })).data.data;
 export const createBankReconciliation = async (payload) => (await api.post("/finance/bank-reconciliations", { ...payload, requestId: payload.requestId || requestId("BANK-RECON") })).data.data;
 export const autoMatchBankReconciliation = async (id) => (await api.post(`/finance/bank-reconciliations/${id}/auto-match`)).data.data;

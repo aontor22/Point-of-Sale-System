@@ -5,7 +5,7 @@ const { userTransaction, checkedTarget, checkedAccountData, sessionChange, deact
 const { persistEmployeeLink } = require('../../src/modules/user/employee-link.service');
 const grants = (...keys) => keys.map(key => ({permission:{key}}));
 const role = (keys = ['products.view'], patch = {}) => ({id:'r',companyId:'c',status:true,permissions:grants(...keys),...patch});
-const actor = {id:'a',companyId:'c',company:{status:true},roleId:'ra',roleType:'ADMIN',status:'ACTIVE',authVersion:2,role:role(['users.create','users.update','users.delete','roles.manage','products.view','hrm.employees.update'],{id:'ra'})};
+const actor = {id:'a',companyId:'c',company:{status:true},roleId:'ra',roleType:'ADMIN',status:'ACTIVE',authVersion:2,role:role(['users.create','users.update','users.delete','users.status.activate','users.status.deactivate','roles.manage','products.view','hrm.employees.update'],{id:'ra'})};
 const target = {id:'u',companyId:'c',roleType:'CASHIER',roleId:'r',role:role(),status:'ACTIVE',authVersion:1,employeeId:null,email:'u@example.test',ownedCompany:null};
 const create = {roleType:'CASHIER',roleId:'r',status:'ACTIVE'};
 function fixture({current=actor, account=target, selected=role(), department=true, conflict}={}) {
@@ -40,7 +40,7 @@ test('platform identities cannot be created via generic users endpoint; ADMIN ty
  await denied(checkedAccountData(fixture({selected:role(['superadmin.view'])}).tx,{...actor,roleType:'SUPER_ADMIN'},create));
 });
 test('ordinary updates need no role-management right; role changes and deactivation do',async()=>{
- const low={...actor,role:role(['users.update','products.view'])}; const f=fixture();
+ const low={...actor,role:role(['users.update','users.status.activate','products.view'])}; const f=fixture();
  assert.deepEqual(await checkedAccountData(f.tx,low,{fullName:'New',roleId:'r',roleType:'CASHIER',status:'ACTIVE'},target),{fullName:'New',roleId:'r',roleType:'CASHIER',status:'ACTIVE'});
  await denied(checkedAccountData(f.tx,low,{roleId:null},target));await denied(checkedAccountData(f.tx,low,{roleType:'STAFF'},target));await denied(checkedAccountData(f.tx,low,{status:'SUSPENDED'},target));
  await denied(checkedAccountData(fixture({selected:role([],{status:false})}).tx,low,{status:'ACTIVE'},{...target,status:'INACTIVE'}),400);
@@ -68,6 +68,6 @@ test('serializable write conflicts become 409 and unrelated errors remain errors
 });
 test('controller paths share transaction, account guard, plan checks and alternate deactivation guard',()=>{
  const fs=require('node:fs'), path=require('node:path');const read=p=>fs.readFileSync(path.join(__dirname,'../../src/modules',p),'utf8');const users=read('user/user.controller.js'),requests=read('deleteAccountRequest/deleteAccountRequest.controller.js');
- assert.match(users,/userTransaction\(prisma, req.user, "users.create"/);assert.match(users,/userTransaction\(prisma, req.user, "users.update"/);assert.match(users,/userTransaction\(prisma, req.user, "users.delete"/);assert.equal((users.match(/resource: "users", client: tx/g)||[]).length,2);assert.match(users,/sessionChange\(current, data, linkData\)/);
- assert.equal((requests.match(/userTransaction\(prisma, req.user, "users.delete"/g)||[]).length,3);assert.match(requests,/checkedTarget\(tx, actor, existing.userId\)/);assert.match(requests,/await deactivateAccount\(tx, target\)/);assert.doesNotMatch(requests,/prisma.user.updateMany/);
+ assert.match(users,/userTransaction\(prisma, req.user, "users.create"/);assert.match(users,/userTransaction\(prisma, req.user, "users.update"/);assert.match(users,/userTransaction\(prisma, req.user, "users.status.deactivate"/);assert.equal((users.match(/resource: "users", client: tx/g)||[]).length,2);assert.match(users,/sessionChange\(current, data, linkData\)/);
+ assert.equal((requests.match(/userTransaction\(prisma, req.user, "users.deletion-requests.(create|review|delete)"/g)||[]).length,4);assert.match(requests,/checkedTarget\(tx, actor, existing.userId\)/);assert.match(requests,/await deactivateAccount\(tx, target\)/);assert.doesNotMatch(requests,/prisma.user.updateMany/);
 });

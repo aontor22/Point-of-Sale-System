@@ -1,6 +1,10 @@
 // Review UI consumes server-validated records; never infer payable amounts.
 export const REVIEW_READ = ["hrm.attendance.view", "hrm.payroll.view"];
-export const REVIEW_WRITE = [...REVIEW_READ, "hrm.attendance.manage", "hrm.payroll.manage"];
+export const REVIEW_WRITE = [...REVIEW_READ, "hrm.overtime.decide"];
+export const PAYROLL_OVERTIME_WRITE = [...REVIEW_READ, "hrm.overtime.apply"];
+export const CORRECTION_REQUEST = [...REVIEW_READ, "hrm.overtime.correction.request"];
+export const CORRECTION_REVIEW = [...REVIEW_READ, "hrm.overtime.correction.review"];
+export const CORRECTION_APPLY = [...REVIEW_READ, "hrm.overtime.correction.apply"];
 const integer = v => Number.isSafeInteger(v) && v >= 0;
 const id = v => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v);
 const states = ["LEGACY", "CHECKED_IN", "COMPLETED", "MISSING_CHECK_OUT", "REVIEW_REQUIRED"];

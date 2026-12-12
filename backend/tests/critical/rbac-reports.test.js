@@ -9,8 +9,8 @@ const actor = (...keys) => ({companyId:'tenant-a', role:{companyId:'tenant-a',st
 function invoke(guard,req) { const result={status:200}; guard(req,{status(n){result.status=n;return this;},json(body){result.body=body;return this;}},()=>{result.passed=true;}); return result; }
 const keys=REPORT_KEYS.flatMap(k=>['view','export'].map(a=>`reports.${k}.${a}`));
 test('all 24 report grants are unique; legacy exact keys are not runtime aliases',()=>{
- assert.equal(REPORT_KEYS.length,12); assert.equal(PERMISSION_CATALOG.length,289);
- assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,289);
+ assert.equal(REPORT_KEYS.length,12); assert.equal(PERMISSION_CATALOG.length,351);
+ assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,351);
  for(const key of keys) assert.equal(PERMISSION_CATALOG.filter(r=>r.key===key).length,1);
  for(const grant of [...keys,'reports.view','reports.export','reports.*','reports.manage','*','finance.profit-loss.view']) for(const key of keys) assert.equal(hasPermission(actor(grant),key),grant===key||['reports.*','reports.manage','*'].includes(grant));
 });

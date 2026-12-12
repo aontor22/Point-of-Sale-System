@@ -9,5 +9,5 @@ test('attendance read-only route and mutation rights are distinct',()=>{
 });
 test('read-only UI explicitly protects writes and uses minimal options',()=>{
  const page=readFileSync(new URL('../../frontend/src/pages/hrm/Attendance.jsx',import.meta.url),'utf8');assert.match(page,/getAttendanceOptions\(\)/);assert.doesNotMatch(page,/getHrmOptions/);assert.match(page,/permission="hrm.attendance.create"/);for(const action of ['create','update','delete'])assert.ok(page.includes(`if (!can("hrm.attendance.${action}")`));for(const action of ['update','delete'])assert.ok(page.includes(`{can("hrm.attendance.${action}") && !r.details.protected`));
- assert.deepEqual(REVIEW_READ,[view,'hrm.payroll.view']);assert.deepEqual(REVIEW_WRITE,[...REVIEW_READ,manage,'hrm.payroll.manage']);
+ assert.deepEqual(REVIEW_READ,[view,'hrm.payroll.view']);assert.deepEqual(REVIEW_WRITE,[...REVIEW_READ,'hrm.overtime.decide']);
 });

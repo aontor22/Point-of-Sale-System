@@ -15,7 +15,7 @@ import Sidebar from "./components/view/SidebarView";
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import PublicOnlyRoute from "@/routes/PublicOnlyRoute";
 import PermissionRoute from "@/routes/PermissionRoute";
-import { getStoredUser, AUDIT_HISTORY_VIEW_PERMISSIONS } from "@/utils/permissions";
+import { getStoredUser, AUDIT_HISTORY_VIEW_PERMISSIONS, FINANCE_OPERATION_VIEWS, FINANCE_ACCOUNTING_VIEWS } from "@/utils/permissions";
 import { getSettingsPageConfig } from "./pages/settings/settingsConfigs";
 import { isScopedSettingsSection, settingsSectionPermission } from "@/utils/financialSettingsAccess";
 
@@ -567,8 +567,8 @@ function App() {
             <Route path="/finance/cash-flow" element={withPermission("finance.cash-flow.view", <CashFlow />)} />
             <Route path="/finance/account-statement" element={withPermission("finance.account-statement.view", <AccountStatement />)} />
             <Route path="/finance/party-ledger" element={withPermission(["ledgers.customer.view", "ledgers.supplier.view"], <PartyLedger />)} />
-            <Route path="/finance/operations" element={withPermission("finance.view", <FinanceOperations />)} />
-            <Route path="/finance/accounting" element={withPermission("finance.view", <AccountingSetup />)} />
+            <Route path="/finance/operations" element={withPermission(FINANCE_OPERATION_VIEWS, <FinanceOperations />)} />
+            <Route path="/finance/accounting" element={withPermission(FINANCE_ACCOUNTING_VIEWS, <AccountingSetup />)} />
 
             <Route path="/hrm/employees" element={withPermission("hrm.employees.view", <Employee />)} />
             <Route path="/hrm/attendance" element={withPermission("hrm.attendance.view", <Attendance />)} />
@@ -582,7 +582,7 @@ function App() {
 
             <Route path="/user/users" element={withPermission("users.view", <Users />)} />
             <Route path="/user/roles-permission" element={withPermission("roles.view", <RolesPermission />)} />
-            <Route path="/user/delete-account-request" element={withPermission("users.view", <DeleteAccountRequest />)} />
+            <Route path="/user/delete-account-request" element={withPermission("users.deletion-requests.view", <DeleteAccountRequest />)} />
 
             <Route path="/purchases/purchases" element={withPermission("purchases.view", <Purchase />)} />
             <Route

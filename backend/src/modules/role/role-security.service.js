@@ -65,9 +65,9 @@ function isConflict(error) {
       (states.includes(adapter?.cause?.originalCode) || states.includes(adapter?.cause?.code) || adapter?.cause?.kind === 'TransactionWriteConflict' || (adapter?.name === 'DriverAdapterError' && adapter.message === 'TransactionWriteConflict')));
 }
 
-async function roleTransaction(db, requestActor, run) {
+async function roleTransaction(db, requestActor, run, requiredPermission = 'roles.manage') {
   try {
-    return await db.$transaction(async tx => run(tx, await freshRoleActor(tx, requestActor)), { isolationLevel: 'Serializable' });
+    return await db.$transaction(async tx => run(tx, await freshRoleActor(tx, requestActor, requiredPermission)), { isolationLevel: 'Serializable' });
   } catch (error) {
     if (isConflict(error)) fail(409, 'Role changed concurrently. Refresh and try again.');
     throw error;
