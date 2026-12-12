@@ -20,15 +20,14 @@ const buildDateFilter = (from, to) => {
   return Object.keys(filter).length ? filter : undefined;
 };
 
+const companyScope = (req) => {
+  if (req.user?.roleType !== "SUPER_ADMIN") return { companyId: req.user?.companyId || null };
+  return req.query.companyId ? { companyId: String(req.query.companyId) } : {};
+};
+
 const buildWhere = (req) => {
   const { search, module, action, status, from, to, userId } = req.query;
-  const where = {};
-
-  if (req.user?.roleType !== "SUPER_ADMIN") {
-    where.companyId = req.user?.companyId || null;
-  } else if (req.query.companyId) {
-    where.companyId = String(req.query.companyId);
-  }
+  const where = companyScope(req);
 
   if (module && module !== "all") where.module = { contains: String(module), mode: "insensitive" };
   if (action && action !== "all") where.action = { contains: String(action), mode: "insensitive" };
@@ -77,14 +76,14 @@ const getAuditLogs = async (req, res, next) => {
       }),
       prisma.auditLog.groupBy({
         by: ["module"],
-        where: req.user?.roleType !== "SUPER_ADMIN" ? { companyId: req.user?.companyId || null } : {},
+        where: companyScope(req),
         _count: { module: true },
         orderBy: { _count: { module: "desc" } },
         take: 20,
       }),
       prisma.auditLog.groupBy({
         by: ["action"],
-        where: req.user?.roleType !== "SUPER_ADMIN" ? { companyId: req.user?.companyId || null } : {},
+        where: companyScope(req),
         _count: { action: true },
         orderBy: { _count: { action: "desc" } },
         take: 20,

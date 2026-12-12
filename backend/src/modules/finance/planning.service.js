@@ -676,6 +676,7 @@ const approveBudget = async ({ companyId, userId, id, lock = false }) => runSeri
 });
 
 const budgetVariance = async ({ companyId, budgetId }) => {
+  if (typeof budgetId !== "string" || !budgetId.trim()) throw httpError(400, "budgetId is required");
   const budget = await prisma.budget.findFirst({
     where: { id: budgetId, companyId },
     include: { lines: { include: { account: true } } },
