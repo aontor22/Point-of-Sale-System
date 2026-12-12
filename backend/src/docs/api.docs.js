@@ -21948,6 +21948,17 @@ for (const [route, method] of [["/topbar/notifications/{id}", "delete"], ["/topb
   apiDocs.paths[route][method].responses["404"] = { description: "No eligible notification in the current scope" };
 }
 apiDocs.paths["/finance/budget-variance"].get.responses = { ...accountingResponses, "400": { description: "An explicit budgetId is required" }, "404": { description: "Budget not found in the current company" } };
+const notificationPaths = apiDocs.paths["/topbar/notifications"];
+notificationPaths.get.description = "Returns only current-scope personal/shared notices passing master, category, business grants and subscription entitlements; counts and pagination are filtered first. Master OFF returns only own server-generated account-security notices. Legacy review restricted to protected owner/platform.";
+notificationPaths.post.description = "Requires master, category and matching business grants plus send-self or send-others for the actual target. Active same-company recipient must also have category access. Legacy/account-security cannot be manually created. Links limited to the category allowlist.";
+notificationPaths.post.responses["201"] = notificationPaths.post.responses["200"];
+delete notificationPaths.post.responses["200"];
+notificationPaths.post.responses["400"] = {description:"Invalid category, title or target"};
+notificationPaths.post.responses["404"] = {description:"No eligible recipient"};
+apiDocs.paths["/topbar/notifications/{id}"].delete.description = "Requires master and delete (personal) or dismiss (shared) grant, plus eligible category and current scope. Shared record remains unchanged; account-security notices cannot be mutated.";
+apiDocs.paths["/topbar/notifications/{id}/read"].put.description = "Requires master and read grant plus visible personal category; shared/account-security notices remain read-only.";
+apiDocs.paths["/topbar/notifications/read-all"].put.description = "Requires master and read-all grant; updates visible personal optional records only.";
+apiDocs.components.schemas.NotificationPayload = {type:"object",required:["title"],properties:{title:{type:"string"},message:{type:"string"},type:{type:"string",default:"INFO"},category:{type:"string",enum:Object.keys(require("../modules/topbar/notification-categories.json")),default:"general"},userId:{type:"string",description:"Omit for self; active same-company recipient must be eligible"},link:{type:"string",nullable:true,description:"Allowed internal path for the selected category, or null"}}};
 const routeAccess = require("./route-access.generated.json");
 const { PERMISSION_CATALOG } = require("../modules/role/permission-catalog");
 const documentedMethods = new Set(["get", "post", "put", "patch", "delete"]);

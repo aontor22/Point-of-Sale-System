@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import ProductHeader from "@/components/ui/ProductHeader";
 import Footer from "@/components/ui/Footer";
 import { Bell, CheckCheck, RefreshCcw, Search, Trash2 } from "lucide-react";
-import { getStoredUser } from "@/utils/permissions";
+import { getStoredUser, hasPermission } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import {
   deleteNotification,
@@ -38,6 +38,7 @@ export default function Notifications() {
     const current = getStoredUser();
     return Boolean(originalActor?.id && current?.id === originalActor.id && current.companyId === originalActor.companyId && current.authVersion === originalActor.authVersion);
   };
+  const allowed = action => sameActor() && hasPermission("notifications.view") && hasPermission(`notifications.${action}`);
   const [notifications, setNotifications] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
   const [unreadCount, setUnreadCount] = useState(0);
@@ -56,6 +57,7 @@ export default function Notifications() {
       setUnreadCount(Number(data?.unreadCount || 0));
       setSharedCount(Number(data?.sharedCount || 0));
     } catch (error) {
+      setNotifications([]); setUnreadCount(0); setSharedCount(0); setPagination({page:1,limit:20,total:0,totalPages:1});
       appToast.error(error?.response?.data?.message || "Failed to load notifications");
     } finally {
       setLoading(false);
@@ -67,18 +69,22 @@ export default function Notifications() {
 
     const handleTopbarRefresh = () => loadNotifications(1);
     window.addEventListener("zensoft:topbar-refresh", handleTopbarRefresh);
+    const clear = () => { setNotifications([]); setUnreadCount(0); setSharedCount(0); setPagination({page:1,limit:20,total:0,totalPages:1}); };
+    window.addEventListener("zensoft:auth-changed", clear);
+    window.addEventListener("storage", clear);
 
-    return () => window.removeEventListener("zensoft:topbar-refresh", handleTopbarRefresh);
+    return () => { window.removeEventListener("zensoft:topbar-refresh", handleTopbarRefresh); window.removeEventListener("zensoft:auth-changed", clear); window.removeEventListener("storage", clear); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filteredNotifications = notifications.filter((item) => {
+    if (!hasPermission("notifications.view") && item.category !== "account-security") return false;
     const value = `${item.title || ""} ${item.message || ""} ${item.type || ""}`.toLowerCase();
     return value.includes(search.toLowerCase());
   });
 
   const handleRead = async (item) => {
-    if (!sameActor()) return;
+    if (!allowed("read") || item.category === "account-security") return;
     try {
       if (item.userId != null && !item.isRead) {
         await markNotificationRead(item.id);
@@ -90,7 +96,7 @@ export default function Notifications() {
   };
 
   const handleReadAll = async () => {
-    if (!sameActor()) return;
+    if (!allowed("read-all")) return;
     try {
       await markAllNotificationsRead();
       if (!sameActor()) return;
@@ -102,7 +108,7 @@ export default function Notifications() {
   };
 
   const handleDelete = async (item) => {
-    if (!sameActor()) return;
+    if (item.category === "account-security" || !allowed(item.userId == null ? "dismiss" : "delete")) return;
     try {
       await deleteNotification(item.id);
       if (!sameActor()) return;
@@ -120,15 +126,15 @@ export default function Notifications() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <ProductHeader title="Notifications" breadcrumbs={[{ label: "Dashboard" }, { label: "Notifications", active: true }]} />
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Track alerts, system updates and account activity.</p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{hasPermission("notifications.view") ? "Track authorized alerts and account activity." : "Optional notifications are disabled. Only private account-security notices are available."}</p>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => loadNotifications(pagination.page || 1)} className="inline-flex items-center gap-2 rounded-md border bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
             <RefreshCcw size={16} /> Refresh
           </button>
-          <button type="button" onClick={handleReadAll} className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
+          {allowed("read-all") && <button type="button" onClick={handleReadAll} className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
             <CheckCheck size={16} /> Mark Personal Read
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -178,16 +184,17 @@ export default function Notifications() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-slate-900">{item.title}</h3>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${getBadgeClass(item.type)}`}>{item.type}</span>
+                      <span className="text-xs text-slate-500">{item.category}</span>
                       {item.userId != null && !item.isRead && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">New</span>}
                     </div>
-                    {item.userId == null && <span className="text-xs text-slate-500">Shared notice (dismiss for me)</span>}
+                    {item.userId == null && <span className="text-xs text-slate-500">{allowed("dismiss") ? "Shared notice (dismiss for me)" : "Shared notice (read-only)"}</span>}
                     <p className="mt-1 text-sm text-slate-600">{item.message || "No details"}</p>
                     <p className="mt-2 text-xs text-slate-400">{formatDateTime(item.createdAt)}</p>
                   </div>
                 </button>
-                <button type="button" onClick={() => handleDelete(item)} className="inline-flex items-center gap-2 rounded-md border border-red-100 px-3 py-2 text-sm text-red-600 hover:bg-red-50">
+                {item.category !== "account-security" && allowed(item.userId == null ? "dismiss" : "delete") && <button type="button" onClick={() => handleDelete(item)} className="inline-flex items-center gap-2 rounded-md border border-red-100 px-3 py-2 text-sm text-red-600 hover:bg-red-50">
                   <Trash2 size={15} /> {item.userId == null ? "Dismiss" : "Delete"}
-                </button>
+                </button>}
               </div>
             ))
           )}

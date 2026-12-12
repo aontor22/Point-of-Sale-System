@@ -12,7 +12,7 @@ const actor = (...grants) => ({id:'u',companyId:'a',role:{companyId:'a',status:t
 const keys = ['settings.financial.view','settings.financial.update'];
 function status(middleware,user,section,page){let code;middleware({user,params:{section,page}},{status(n){code=n;return this},json(){}},()=>{code=200});return code;}
 test('financial settings permissions isolate view/update and preserve explicit broad grants',()=>{
- assert.equal(PERMISSION_CATALOG.length,354);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,354);assert.deepEqual(rows.map(r=>r.key),keys);
+ assert.equal(PERMISSION_CATALOG.length,387);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,387);assert.deepEqual(rows.map(r=>r.key),keys);
  for(const grant of [...keys,'settings.view','settings.update','settings.*','settings.manage','*','finance.view','finance.update'])for(const key of keys)assert.equal(hasPermission(actor(grant),key),grant===key||['settings.*','settings.manage','*'].includes(grant),`${grant} -> ${key}`);
  for(const key of keys){assert.equal(hasPermission(actor(key),'settings.view'),false);assert.equal(hasPermission(actor(key),'settings.update'),false);}
 });
