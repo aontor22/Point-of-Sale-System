@@ -349,7 +349,15 @@ VALUES
   ('notifications', 'audit.view', 'notifications.audit.view', 'View Audit notifications'),
   ('notifications', 'backup.view', 'notifications.backup.view', 'View Backup notifications'),
   ('notifications', 'users.view', 'notifications.users.view', 'View User management notifications'),
-  ('notifications', 'roles.view', 'notifications.roles.view', 'View Role changes notifications')
+  ('notifications', 'roles.view', 'notifications.roles.view', 'View Role changes notifications'),
+  ('messages', 'view', 'messages.view', 'Master access to own messages'),
+  ('messages', 'read', 'messages.read', 'Mark received messages as read'),
+  ('messages', 'delete', 'messages.delete', 'Delete a message for both participants'),
+  ('messages', 'send-self', 'messages.send-self', 'Send a note to yourself'),
+  ('messages', 'send-others', 'messages.send-others', 'Send messages and view eligible recipient directory'),
+  ('profile', 'update', 'profile.update', 'Edit own profile information and avatar'),
+  ('attendanceSelf', 'register', 'attendanceSelf.register', 'Register own attendance passkey'),
+  ('attendanceSelf', 'punch', 'attendanceSelf.punch', 'Record own passkey attendance')
 ON CONFLICT ("key") DO UPDATE SET
   "module" = EXCLUDED."module",
   "action" = EXCLUDED."action",

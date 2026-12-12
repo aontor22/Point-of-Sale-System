@@ -473,7 +473,7 @@ function App() {
             <Route path="/dashboard/admin2" element={withPermission("superadmin.view", <Dashboard2 />)} />
             <Route path="/dashboard/sales" element={withPermission("dashboard.view", <SaleDashboard />)} />
 
-            <Route path="/messages" element={<Messages />} />
+            <Route path="/messages" element={withPermission("messages.view", <Messages />)} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/hrm/my-attendance" element={<MyAttendance />} />

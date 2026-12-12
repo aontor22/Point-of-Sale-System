@@ -318,6 +318,7 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
                         />
                         <span className="min-w-0">
                           <span className="block truncate">{moduleLabel(module)}</span>
+                          {module === "messages" && <span className="block text-xs font-normal text-slate-500">Master View OFF disables messaging. Delete removes the shared message for both participants.</span>}
                           {module === "notifications" && <span className="block text-xs font-normal text-slate-500">Master View OFF disables optional notices; category and module rights are also required.</span>}
                           <span className="mt-1 block text-xs font-normal text-slate-500">
                             {selectedCount} / {allModulePermissions.length} selected

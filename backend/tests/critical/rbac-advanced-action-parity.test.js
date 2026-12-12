@@ -10,7 +10,7 @@ const keys = [...finance, ...actions].map(p => p.key);
 const user = (...grants) => ({roleType:"STAFF",companyId:"company-a",role:{companyId:"company-a",status:true,permissions:grants.map(key=>({permission:{key}}))}});
 test("new action catalog and generated route access are synchronized", () => {
   assert.equal(keys.length,62);
-  assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,387);
+  assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,395);
   assert.equal(Object.keys(access).length,443);
   const known = new Set(PERMISSION_CATALOG.map(p=>p.key));
   for(const key of keys) assert.ok(known.has(key));

@@ -7,7 +7,7 @@ const {PERMISSION_CATALOG}=require('../../src/modules/role/permission-catalog');
 const keys=require('../../src/modules/role/permission-catalog.stock-pages.v1.json').map(x=>x.key);
 const actor=key=>({companyId:'a',role:{companyId:'a',status:true,permissions:[{permission:{key}}]}});
 test('seven stock grants are independent; stock wildcard does not grant export',()=>{
- assert.equal(keys.length,7);assert.equal(PERMISSION_CATALOG.length,387);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,387);
+ assert.equal(keys.length,7);assert.equal(PERMISSION_CATALOG.length,395);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,395);
  for(const grant of keys)for(const key of keys)assert.equal(hasPermission(actor(grant),key),grant===key);
  assert.equal(hasPermission(actor('stock.*'),'stock.manage.export'),false);
  assert.equal(hasPermission(actor('*'),'stock.manage.export'),true);

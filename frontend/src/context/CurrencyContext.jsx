@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getCurrencyState, saveCurrencyPreference } from "@/services/currencyService";
+import { hasPermission } from "@/utils/permissions";
 import { isAuthenticated, isAuthFreeRoute } from "@/services/authService";
 
 const STORAGE_KEY = "zensoft_pos_currency";
@@ -214,6 +215,8 @@ export function CurrencyProvider({ children }) {
 
   const setCurrency = useCallback(async (currencyCode) => {
     const currency = applyCurrency(currencyCode);
+    // Display selection is local unless the actor may change company settings.
+    if (!hasPermission("settings.financial.update")) return;
 
     try {
       const data = await saveCurrencyPreference(currency.currencyCode);
