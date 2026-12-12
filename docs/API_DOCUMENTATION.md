@@ -80,7 +80,595 @@ Errors generally use:
 
 Authenticated business routes in billers, brands, categories, customers, finance, HRM, ledgers, manufacturing, POS, products, promotions, purchases, reports, sales, stock, stock alerts, stores, subcategories, suppliers, units, warehouses and warranties require an existing company context for every method. Stateless product item-code and import-template reads remain exceptions. The POS scanner token route retains its existing separate authorization. The platform-specific routes, and platform user/role/catalog and audit/communication scopes, remain separate. A body or query companyId cannot satisfy the company-context requirement. Existing permission checks still apply after authentication.
 
-Topbar messages and personal notifications use the current company/platform identity. Shared notifications remain visible but read-only; personal unread counts exclude them. Unknown explicitly addressed message recipients return 404; omitted recipient means a self-note. Audit history category/action summaries use the same selected company scope as the log list. Existing audit, settings and communication permission grants are unchanged.
+Topbar messages and personal notifications use the current company/platform identity. Shared notices remain read-only at the shared-record level; the current user may dismiss them privately within the current scope. Personal unread counts exclude shared notices. Unknown explicitly addressed message recipients return 404; omitted recipient means a self-note. Audit history category/action summaries use the same selected company scope as the log list. Audit history, pruning and configuration use independent grants; personal communication retains its authenticated self-service policy.
+
+## RBAC architecture and permission reference
+
+**Released baseline (12 December 2026):** backend `beb63bb`, frontend `54e28ca`. The selected acceptance phase is closed. The catalog contains 354 assignable keys, 443 documented operations across 317 paths, 37 API tags, eight opt-in role presets and 77 released database migrations.
+
+### How authorization works
+
+1. Platform identity and tenant identity are distinct. Company context is derived from the authenticated identity; a request body or query cannot establish it.
+2. A permitted administrator creates a custom role, optionally starting from a preset, and assigns explicit permission keys. Presets are not automatically assigned and are not platform identities.
+3. Authentication and session validity are checked on the server. Role changes and account-status changes invalidate affected sessions as applicable.
+4. Frontend route, sidebar and action guards reflect permission requirements, but backend middleware and controller/service checks remain authoritative. Business-state, entitlement, ownership and tenant checks can still deny a request even when its route grant is present.
+5. The endpoint index below specifies exact route-level AND/OR and conditional gates. Not every action exists in every module; an available catalog key does not necessarily correspond to an implemented endpoint. Existing wildcard and legacy fallback semantics remain subject to server policy.
+
+### Important policies
+
+- Role creation, updating, cloning, deletion and assignment are independently authorized. Delegation cannot grant authority beyond the actor's allowed scope; protected or assigned roles retain their existing safeguards.
+- Account activation and deactivation are independent. Cross-tenant assignment and access are rejected under the tested policy.
+- Audit history requires `auditLogs.view`; single-record deletion requires `auditLogs.delete`; pruning requires `auditLogs.prune`. Audit settings use `settings.audit.view` and `settings.audit.update`. `auditLogs.export` is a catalog capability, not a newly implemented export endpoint.
+- Personal notifications and messaging retain authenticated self-service policy. Shared notices are read-only at the shared-record level; a user may dismiss a visible notice privately in the current scope. Personal unread counts exclude shared notices. An explicit unknown message recipient returns 404.
+- The additive migrations preserve previously effective permissions where applicable. Legacy settings fallback and separate platform routes remain intentional policies. The legacy guard `settings.manage` is not an additional assignable catalog key.
+
+### Verified acceptance evidence
+
+| Check | Result / scope |
+|---|---|
+| Route access synchronization | 443/443 documented operations |
+| Static permission predicate matrix | 192,753 comparisons per branch (385,506 total); not HTTP transaction tests |
+| Missing-company runtime checks | 340/340 selected JWT operations returned expected 403 in prior release |
+| Role actions and session tests | 58 requests across six selected scenarios passed |
+| Browser presets | 8/8 exact persisted grant sets; 72 selected API read probes passed |
+| Isolated performance | 280 read requests, zero errors; p95 56.5 / 158.4 / 309 ms at concurrency 1 / 4 / 8 |
+| Production deployment | PR #200 backend and #201 main; release health and operator-confirmed Vercel SHA passed; final scoped acceptance exit 0 |
+
+These results are historical evidence for the released implementation, not new certification of all possible actions. Exhaustive valid-state permutations, physical fingerprint hardware, live external integrations, production-scale capacity and Context7 are not certified. Five moderate dependency advisories remained deferred at the last audit. No new authorization behavior is introduced by this documentation update.
+
+### Opt-in employee role presets
+
+Exact starting grant sets from `frontend/src/pages/userManagement/rolePresets.js`. An authorized administrator must explicitly save and assign a role; these presets may be customized.
+
+| Preset | Keys |
+|---|---:|
+| Manager | 30 |
+| Cashier | 2 |
+| Inventory Manager | 26 |
+| HR Manager | 16 |
+| Accountant | 32 |
+| Purchase Manager | 13 |
+| General Employee | 0 |
+| Auditor | 20 |
+
+**Manager:** `customers.view`, `dashboard.view`, `products.expired.view`, `products.low-stock.view`, `products.view`, `purchases.landed-cost.view`, `purchases.orders.view`, `purchases.returns.view`, `purchases.view`, `reports.annual.view`, `reports.customers.view`, `reports.expenses.view`, `reports.incomes.view`, `reports.inventory.view`, `reports.invoices.view`, `reports.products.view`, `reports.profit-loss.view`, `reports.purchases.view`, `reports.sales.view`, `reports.suppliers.view`, `reports.taxes.view`, `sales.view`, `stock.adjustments.view`, `stock.alerts.view`, `stock.batches.view`, `stock.count.view`, `stock.manage.view`, `stock.transfers.view`, `stock.valuation.view`, `suppliers.view`
+
+**Cashier:** `pos.create`, `pos.view`
+
+**Inventory Manager:** `brands.view`, `categories.view`, `manufacturing.bom.view`, `manufacturing.order.view`, `products.create`, `products.expired.view`, `products.low-stock.view`, `products.update`, `products.view`, `stock.adjustments.create`, `stock.adjustments.view`, `stock.alerts.view`, `stock.batches.create`, `stock.batches.view`, `stock.count.create`, `stock.count.record`, `stock.count.submit`, `stock.count.view`, `stock.manage.view`, `stock.transfers.create`, `stock.transfers.view`, `stock.valuation.view`, `stores.view`, `units.view`, `warehouses.view`, `warranties.view`
+
+**HR Manager:** `hrm.attendance.create`, `hrm.attendance.update`, `hrm.attendance.view`, `hrm.departments.view`, `hrm.designations.view`, `hrm.employees.create`, `hrm.employees.update`, `hrm.employees.view`, `hrm.holidays.view`, `hrm.leaves.create`, `hrm.leaves.update`, `hrm.leaves.view`, `hrm.payroll.create`, `hrm.payroll.update`, `hrm.payroll.view`, `hrm.shifts.view`
+
+**Accountant:** `finance.account-statement.view`, `finance.accounts.view`, `finance.balance-sheet.view`, `finance.bank-reconciliations.create`, `finance.bank-reconciliations.match`, `finance.bank-reconciliations.view`, `finance.bank-transactions.view`, `finance.bank.view`, `finance.budgets.create`, `finance.budgets.view`, `finance.cash-flow.view`, `finance.cash-registers.view`, `finance.cash-sessions.view`, `finance.daily-closings.view`, `finance.expenses.create`, `finance.expenses.view`, `finance.fiscal-periods.view`, `finance.fixed-assets.create`, `finance.fixed-assets.view`, `finance.income.create`, `finance.income.view`, `finance.journal-entries.create`, `finance.journal-entries.view`, `finance.payroll-accounting.view`, `finance.profit-loss.view`, `finance.tax-adjustments.create`, `finance.tax-codes.view`, `finance.tax-summary.view`, `finance.transfer.view`, `finance.trial-balance.view`, `ledgers.customer.view`, `ledgers.supplier.view`
+
+**Purchase Manager:** `products.view`, `purchases.create`, `purchases.landed-cost.manage`, `purchases.landed-cost.view`, `purchases.orders.create`, `purchases.orders.update`, `purchases.orders.view`, `purchases.returns.create`, `purchases.returns.update`, `purchases.returns.view`, `purchases.update`, `purchases.view`, `suppliers.view`
+
+**General Employee:** No explicit grants; authenticated self-service remains subject to policy.
+
+**Auditor:** `auditLogs.view`, `finance.account-statement.view`, `finance.balance-sheet.view`, `finance.cash-flow.view`, `finance.fiscal-periods.view`, `finance.journal-entries.view`, `finance.profit-loss.view`, `finance.trial-balance.view`, `reports.annual.view`, `reports.customers.view`, `reports.expenses.view`, `reports.incomes.view`, `reports.inventory.view`, `reports.invoices.view`, `reports.products.view`, `reports.profit-loss.view`, `reports.purchases.view`, `reports.sales.view`, `reports.suppliers.view`, `reports.taxes.view`
+
+### Complete assignable permission catalog (354 keys)
+
+The following is the source catalog, grouped by canonical module. Descriptions are catalog labels, not guarantees of endpoint availability; consult the endpoint index for actual route gates.
+
+| Module | Count |
+|---|---:|
+| `auditLogs` | 4 |
+| `billers` | 4 |
+| `brands` | 4 |
+| `categories` | 4 |
+| `customers` | 4 |
+| `dashboard` | 1 |
+| `finance` | 79 |
+| `hrm` | 43 |
+| `ledgers` | 10 |
+| `manufacturing` | 18 |
+| `pos` | 3 |
+| `products` | 10 |
+| `promo` | 16 |
+| `purchases` | 16 |
+| `reports` | 26 |
+| `roles` | 7 |
+| `sales` | 6 |
+| `settings` | 29 |
+| `stock` | 34 |
+| `stores` | 4 |
+| `subCategories` | 4 |
+| `superadmin` | 2 |
+| `suppliers` | 4 |
+| `units` | 4 |
+| `users` | 10 |
+| `warehouses` | 4 |
+| `warranties` | 4 |
+
+#### auditLogs (4)
+
+| Permission key | Description |
+|---|---|
+| `auditLogs.delete` | Delete audit logs |
+| `auditLogs.export` | Export audit logs |
+| `auditLogs.prune` | Prune audit logs by retention age |
+| `auditLogs.view` | View audit logs |
+
+#### billers (4)
+
+| Permission key | Description |
+|---|---|
+| `billers.create` | Create billers |
+| `billers.delete` | Delete billers |
+| `billers.update` | Update billers |
+| `billers.view` | View billers |
+
+#### brands (4)
+
+| Permission key | Description |
+|---|---|
+| `brands.create` | Create brands |
+| `brands.delete` | Delete brands |
+| `brands.update` | Update brands |
+| `brands.view` | View brands |
+
+#### categories (4)
+
+| Permission key | Description |
+|---|---|
+| `categories.create` | Create categories |
+| `categories.delete` | Delete categories |
+| `categories.update` | Update categories |
+| `categories.view` | View categories |
+
+#### customers (4)
+
+| Permission key | Description |
+|---|---|
+| `customers.create` | Create customers |
+| `customers.delete` | Delete customers |
+| `customers.update` | Update customers |
+| `customers.view` | View customers |
+
+#### dashboard (1)
+
+| Permission key | Description |
+|---|---|
+| `dashboard.view` | View dashboards |
+
+#### finance (79)
+
+| Permission key | Description |
+|---|---|
+| `finance.account-statement.export` | Export account statement and general ledger |
+| `finance.account-statement.view` | View account statement and general ledger |
+| `finance.accounting.sync` | Synchronize accounting postings |
+| `finance.accounts.create` | Create chart accounts |
+| `finance.accounts.update` | Update chart accounts |
+| `finance.accounts.view` | View chart of accounts |
+| `finance.balance-sheet.export` | Export balance sheet |
+| `finance.balance-sheet.view` | View balance sheet |
+| `finance.bank-reconciliations.auto-match` | Auto-match reconciliation lines |
+| `finance.bank-reconciliations.complete` | Complete bank reconciliations |
+| `finance.bank-reconciliations.create` | Create bank reconciliations |
+| `finance.bank-reconciliations.match` | Match reconciliation lines |
+| `finance.bank-reconciliations.view` | View bank reconciliations |
+| `finance.bank-transactions.view` | View bank activity |
+| `finance.bank.create` | Create bank accounts |
+| `finance.bank.delete` | Delete bank accounts |
+| `finance.bank.export` | Export bank accounts |
+| `finance.bank.manage` | Manage bank accounts |
+| `finance.bank.update` | Update bank accounts |
+| `finance.bank.view` | View bank accounts |
+| `finance.budgets.approve` | Approve budgets |
+| `finance.budgets.create` | Create budgets |
+| `finance.budgets.update` | Update budgets |
+| `finance.budgets.view` | View budgets and budget variance |
+| `finance.cash-flow.export` | Export cash flow |
+| `finance.cash-flow.view` | View cash flow |
+| `finance.cash-registers.create` | Create cash registers |
+| `finance.cash-registers.update` | Update cash registers |
+| `finance.cash-registers.view` | View cash registers |
+| `finance.cash-sessions.close` | Close cash sessions |
+| `finance.cash-sessions.movement` | Record cash movements |
+| `finance.cash-sessions.open` | Open cash sessions |
+| `finance.cash-sessions.view` | View cash sessions |
+| `finance.create` | Create finance records |
+| `finance.daily-closings.view` | View daily closings |
+| `finance.delete` | Delete finance records |
+| `finance.expenses.create` | Create expense records |
+| `finance.expenses.delete` | Delete expense records |
+| `finance.expenses.export` | Export expense records |
+| `finance.expenses.update` | Update expense records |
+| `finance.expenses.view` | View expense records |
+| `finance.fiscal-periods.close` | Close fiscal periods |
+| `finance.fiscal-periods.create` | Create fiscal periods |
+| `finance.fiscal-periods.lock` | Lock fiscal periods |
+| `finance.fiscal-periods.reopen` | Reopen fiscal periods |
+| `finance.fiscal-periods.view` | View fiscal periods |
+| `finance.fixed-assets.create` | Create fixed assets |
+| `finance.fixed-assets.depreciate` | Post asset depreciation |
+| `finance.fixed-assets.dispose` | Dispose of fixed assets |
+| `finance.fixed-assets.view` | View fixed assets |
+| `finance.income.create` | Create income records |
+| `finance.income.delete` | Delete income records |
+| `finance.income.export` | Export income records |
+| `finance.income.update` | Update income records |
+| `finance.income.view` | View income records |
+| `finance.journal-entries.create` | Create draft journals |
+| `finance.journal-entries.post` | Post draft journals |
+| `finance.journal-entries.view` | View journal entries |
+| `finance.journal-entries.void` | Void journal entries |
+| `finance.payroll-accounting.accrue` | Accrue payroll |
+| `finance.payroll-accounting.pay` | Pay payroll |
+| `finance.payroll-accounting.view` | View payroll accounting |
+| `finance.profit-loss.view` | View journal-backed profit and loss |
+| `finance.tax-accounting.sync` | Synchronize tax accounting |
+| `finance.tax-adjustments.create` | Create tax adjustments |
+| `finance.tax-codes.create` | Create tax codes |
+| `finance.tax-codes.update` | Update tax codes |
+| `finance.tax-codes.view` | View tax codes |
+| `finance.tax-summary.view` | View tax summary |
+| `finance.transfer.create` | Create money transfers |
+| `finance.transfer.delete` | Delete money transfers |
+| `finance.transfer.export` | Export money transfers |
+| `finance.transfer.manage` | Manage money transfers |
+| `finance.transfer.update` | Update money transfers |
+| `finance.transfer.view` | View money transfers |
+| `finance.trial-balance.export` | Export trial balance |
+| `finance.trial-balance.view` | View trial balance |
+| `finance.update` | Update finance records |
+| `finance.view` | View finance module |
+
+#### hrm (43)
+
+| Permission key | Description |
+|---|---|
+| `hrm.attendance.create` | Create HRM attendance |
+| `hrm.attendance.delete` | Delete HRM attendance |
+| `hrm.attendance.manage` | Manage attendance |
+| `hrm.attendance.update` | Update HRM attendance |
+| `hrm.attendance.view` | View HRM attendance |
+| `hrm.create` | Create HRM records |
+| `hrm.delete` | Delete HRM records |
+| `hrm.departments.create` | Create HRM departments |
+| `hrm.departments.delete` | Delete HRM departments |
+| `hrm.departments.update` | Update HRM departments |
+| `hrm.departments.view` | View HRM departments |
+| `hrm.designations.create` | Create HRM designations |
+| `hrm.designations.delete` | Delete HRM designations |
+| `hrm.designations.update` | Update HRM designations |
+| `hrm.designations.view` | View HRM designations |
+| `hrm.employees.create` | Create HRM employees |
+| `hrm.employees.delete` | Delete HRM employees |
+| `hrm.employees.update` | Update HRM employees |
+| `hrm.employees.view` | View HRM employees |
+| `hrm.holidays.create` | Create HRM holidays |
+| `hrm.holidays.delete` | Delete HRM holidays |
+| `hrm.holidays.update` | Update HRM holidays |
+| `hrm.holidays.view` | View HRM holidays |
+| `hrm.leaves.create` | Create HRM leaves |
+| `hrm.leaves.delete` | Delete HRM leaves |
+| `hrm.leaves.update` | Update HRM leaves |
+| `hrm.leaves.view` | View HRM leaves |
+| `hrm.overtime.apply` | Quote and apply payroll overtime |
+| `hrm.overtime.correction.apply` | Apply approved overtime correction |
+| `hrm.overtime.correction.request` | Request overtime correction |
+| `hrm.overtime.correction.review` | Review overtime correction |
+| `hrm.overtime.decide` | Decide attendance overtime |
+| `hrm.payroll.create` | Create HRM payroll |
+| `hrm.payroll.delete` | Delete HRM payroll |
+| `hrm.payroll.manage` | Manage payroll |
+| `hrm.payroll.update` | Update HRM payroll |
+| `hrm.payroll.view` | View payroll |
+| `hrm.shifts.create` | Create HRM shifts |
+| `hrm.shifts.delete` | Delete HRM shifts |
+| `hrm.shifts.update` | Update HRM shifts |
+| `hrm.shifts.view` | View HRM shifts |
+| `hrm.update` | Update HRM records |
+| `hrm.view` | View HRM module |
+
+#### ledgers (10)
+
+| Permission key | Description |
+|---|---|
+| `ledgers.customer.adjust` | Adjust customer balance |
+| `ledgers.customer.export` | Export and print customer ledger statements |
+| `ledgers.customer.receipt` | Receive customer payment |
+| `ledgers.customer.refund` | Refund customer advance or credit |
+| `ledgers.customer.view` | View customer ledger statements |
+| `ledgers.supplier.adjust` | Adjust supplier balance |
+| `ledgers.supplier.export` | Export and print supplier ledger statements |
+| `ledgers.supplier.payment` | Pay supplier |
+| `ledgers.supplier.refund` | Receive supplier refund |
+| `ledgers.supplier.view` | View supplier ledger statements |
+
+#### manufacturing (18)
+
+| Permission key | Description |
+|---|---|
+| `manufacturing.bom.activate` | Activate BOM revisions |
+| `manufacturing.bom.archive` | Archive BOM revisions |
+| `manufacturing.bom.create` | Create draft bills of material |
+| `manufacturing.bom.delete` | Delete unused draft bills of material |
+| `manufacturing.bom.manage` | Create and manage bill of material revisions |
+| `manufacturing.bom.update` | Edit draft bills of material |
+| `manufacturing.bom.view` | View bill of material revisions |
+| `manufacturing.complete` | Complete manufacturing orders and post inventory |
+| `manufacturing.order.cancel` | Cancel eligible manufacturing orders |
+| `manufacturing.order.create` | Create manufacturing orders |
+| `manufacturing.order.delete` | Delete draft manufacturing orders |
+| `manufacturing.order.export` | Export manufacturing material allocations |
+| `manufacturing.order.manage` | Create, release and cancel manufacturing orders |
+| `manufacturing.order.release` | Release orders and plan materials |
+| `manufacturing.order.replan` | Replan remaining manufacturing materials |
+| `manufacturing.order.view` | View manufacturing orders |
+| `manufacturing.reverse` | Reverse the latest unchanged manufacturing production run |
+| `manufacturing.view` | View bills of material and manufacturing orders |
+
+#### pos (3)
+
+| Permission key | Description |
+|---|---|
+| `pos.create` | Create POS orders |
+| `pos.scanner.manage` | Manage POS remote phone scanner pairing |
+| `pos.view` | View POS |
+
+#### products (10)
+
+| Permission key | Description |
+|---|---|
+| `products.create` | Create products |
+| `products.delete` | Delete products |
+| `products.expired.view` | View expired products |
+| `products.export` | Export product lists and expired products |
+| `products.import` | Import products from Excel or CSV |
+| `products.low-stock.view` | View low stock products |
+| `products.print.barcode` | Print product barcodes |
+| `products.print.qr` | Print product QR codes |
+| `products.update` | Update products |
+| `products.view` | View products |
+
+#### promo (16)
+
+| Permission key | Description |
+|---|---|
+| `promo.coupons.create` | Create coupons |
+| `promo.coupons.delete` | Delete coupons |
+| `promo.coupons.update` | Update coupons |
+| `promo.coupons.view` | View coupons |
+| `promo.create` | Create promo records |
+| `promo.delete` | Delete promo records |
+| `promo.discounts.create` | Create discounts |
+| `promo.discounts.delete` | Delete discounts |
+| `promo.discounts.update` | Update discounts |
+| `promo.discounts.view` | View discounts |
+| `promo.gift-cards.create` | Create gift cards |
+| `promo.gift-cards.delete` | Delete gift cards |
+| `promo.gift-cards.update` | Update gift cards |
+| `promo.gift-cards.view` | View gift cards |
+| `promo.update` | Update promo records |
+| `promo.view` | View promo module |
+
+#### purchases (16)
+
+| Permission key | Description |
+|---|---|
+| `purchases.create` | Create purchases |
+| `purchases.delete` | Delete purchases |
+| `purchases.landed-cost.manage` | Create and edit draft landed costs |
+| `purchases.landed-cost.post` | Post landed costs to inventory and accounting |
+| `purchases.landed-cost.view` | View landed cost allocations |
+| `purchases.orders.create` | Create purchase orders |
+| `purchases.orders.delete` | Delete purchase orders |
+| `purchases.orders.update` | Update purchase orders |
+| `purchases.orders.view` | View purchase orders |
+| `purchases.returns.complete` | Complete purchase returns |
+| `purchases.returns.create` | Create purchase returns |
+| `purchases.returns.delete` | Delete purchase returns |
+| `purchases.returns.update` | Update purchase returns |
+| `purchases.returns.view` | View purchase returns |
+| `purchases.update` | Update purchases |
+| `purchases.view` | View purchases |
+
+#### reports (26)
+
+| Permission key | Description |
+|---|---|
+| `reports.annual.export` | Export annual report |
+| `reports.annual.view` | View annual report |
+| `reports.customers.export` | Export customers report |
+| `reports.customers.view` | View customers report |
+| `reports.expenses.export` | Export expenses report |
+| `reports.expenses.view` | View expenses report |
+| `reports.export` | Export reports |
+| `reports.incomes.export` | Export incomes report |
+| `reports.incomes.view` | View incomes report |
+| `reports.inventory.export` | Export inventory report |
+| `reports.inventory.view` | View inventory report |
+| `reports.invoices.export` | Export invoices report |
+| `reports.invoices.view` | View invoices report |
+| `reports.products.export` | Export products report |
+| `reports.products.view` | View products report |
+| `reports.profit-loss.export` | Export profit loss report |
+| `reports.profit-loss.view` | View profit loss report |
+| `reports.purchases.export` | Export purchases report |
+| `reports.purchases.view` | View purchases report |
+| `reports.sales.export` | Export sales report |
+| `reports.sales.view` | View sales report |
+| `reports.suppliers.export` | Export suppliers report |
+| `reports.suppliers.view` | View suppliers report |
+| `reports.taxes.export` | Export taxes report |
+| `reports.taxes.view` | View taxes report |
+| `reports.view` | View reports |
+
+#### roles (7)
+
+| Permission key | Description |
+|---|---|
+| `roles.assign` | Assign roles and account types |
+| `roles.clone` | Clone roles |
+| `roles.create` | Create roles |
+| `roles.delete` | Delete roles |
+| `roles.manage` | Manage roles and permissions |
+| `roles.update` | Update roles |
+| `roles.view` | View roles and permissions |
+
+#### sales (6)
+
+| Permission key | Description |
+|---|---|
+| `sales.create` | Create sales |
+| `sales.delete` | Delete sales |
+| `sales.return` | Return or exchange sales |
+| `sales.status.update` | Update safe sale status |
+| `sales.update` | Update sales |
+| `sales.view` | View sales |
+
+#### settings (29)
+
+| Permission key | Description |
+|---|---|
+| `settings.app.update` | Update app settings |
+| `settings.app.view` | View app settings |
+| `settings.audit.update` | Update audit configuration |
+| `settings.audit.view` | View audit configuration |
+| `settings.backup.download` | Download a stored backup |
+| `settings.backup.export` | Export a manual company backup |
+| `settings.backup.history` | View backup history and recovery readiness |
+| `settings.backup.preview` | Preview backup restore compatibility |
+| `settings.backup.update` | Update backup configuration |
+| `settings.backup.verify` | Verify backup integrity |
+| `settings.backup.view` | View backup configuration |
+| `settings.cloudinary.update` | Update stored Cloudinary page settings |
+| `settings.cloudinary.view` | View managed media usage |
+| `settings.email.test` | Test saved SMTP configuration |
+| `settings.email.update` | Update SMTP configuration |
+| `settings.email.view` | View SMTP configuration |
+| `settings.financial.update` | Update financial settings |
+| `settings.financial.view` | View financial settings |
+| `settings.general.update` | Update general settings |
+| `settings.general.view` | View general settings |
+| `settings.health.view` | View detailed service health |
+| `settings.other.update` | Update other settings |
+| `settings.other.view` | View other settings |
+| `settings.system.update` | Update system settings |
+| `settings.system.view` | View system settings |
+| `settings.update` | Update settings |
+| `settings.view` | View settings |
+| `settings.website.update` | Update website settings |
+| `settings.website.view` | View website settings |
+
+#### stock (34)
+
+| Permission key | Description |
+|---|---|
+| `stock.adjust` | Adjust stock |
+| `stock.adjustments.create` | Create stock adjustments |
+| `stock.adjustments.delete` | Reverse and delete stock adjustments |
+| `stock.adjustments.update` | Update stock adjustments |
+| `stock.adjustments.view` | View stock adjustments |
+| `stock.alerts.generate` | Generate low-stock and expiry notifications |
+| `stock.alerts.update` | Update product stock alert thresholds |
+| `stock.alerts.view` | View stock alert settings and location filters |
+| `stock.batches.create` | Create or increment stock batches |
+| `stock.batches.delete` | Archive stock batches |
+| `stock.batches.update` | Update stock batches |
+| `stock.batches.view` | View stock batches |
+| `stock.count.approve` | Approve or return physical stock counts |
+| `stock.count.cancel` | Cancel unposted physical stock counts |
+| `stock.count.create` | Create physical stock count snapshots |
+| `stock.count.export` | Export physical stock count sheets |
+| `stock.count.manage` | Create and enter physical stock counts |
+| `stock.count.post` | Post approved physical stock count variances |
+| `stock.count.record` | Start and record physical stock counts (manual, scan and unexpected items) |
+| `stock.count.reopen` | Return physical stock counts for correction |
+| `stock.count.submit` | Submit physical stock counts for approval |
+| `stock.count.view` | View physical stock counts |
+| `stock.delete` | Delete stock records |
+| `stock.manage.export` | Export Manage Stock data |
+| `stock.manage.update` | Update stock and product details through Manage Stock |
+| `stock.manage.view` | View Manage Stock |
+| `stock.transfer` | Transfer stock |
+| `stock.transfers.create` | Create stock transfers |
+| `stock.transfers.export` | Export stock transfers |
+| `stock.transfers.view` | View stock transfers |
+| `stock.update` | Update stock |
+| `stock.valuation.revalue` | Revalue inventory cost with audit history |
+| `stock.valuation.view` | View stock valuation and category filters |
+| `stock.view` | View stock |
+
+#### stores (4)
+
+| Permission key | Description |
+|---|---|
+| `stores.create` | Create stores |
+| `stores.delete` | Delete stores |
+| `stores.update` | Update stores |
+| `stores.view` | View stores |
+
+#### subCategories (4)
+
+| Permission key | Description |
+|---|---|
+| `subCategories.create` | Create sub categories |
+| `subCategories.delete` | Delete sub categories |
+| `subCategories.update` | Update sub categories |
+| `subCategories.view` | View sub categories |
+
+#### superadmin (2)
+
+| Permission key | Description |
+|---|---|
+| `superadmin.manage` | Manage super admin area |
+| `superadmin.view` | View super admin area |
+
+#### suppliers (4)
+
+| Permission key | Description |
+|---|---|
+| `suppliers.create` | Create suppliers |
+| `suppliers.delete` | Delete suppliers |
+| `suppliers.update` | Update suppliers |
+| `suppliers.view` | View suppliers |
+
+#### units (4)
+
+| Permission key | Description |
+|---|---|
+| `units.create` | Create units |
+| `units.delete` | Delete units |
+| `units.update` | Update units |
+| `units.view` | View units |
+
+#### users (10)
+
+| Permission key | Description |
+|---|---|
+| `users.create` | Create users |
+| `users.delete` | Deactivate users |
+| `users.deletion-requests.create` | Create account deletion requests |
+| `users.deletion-requests.delete` | Remove account deletion requests |
+| `users.deletion-requests.review` | Review account deletion requests |
+| `users.deletion-requests.view` | View account deletion requests |
+| `users.status.activate` | Activate user accounts |
+| `users.status.deactivate` | Suspend or deactivate user accounts |
+| `users.update` | Update users |
+| `users.view` | View users |
+
+#### warehouses (4)
+
+| Permission key | Description |
+|---|---|
+| `warehouses.create` | Create warehouses |
+| `warehouses.delete` | Delete warehouses |
+| `warehouses.update` | Update warehouses |
+| `warehouses.view` | View warehouses |
+
+#### warranties (4)
+
+| Permission key | Description |
+|---|---|
+| `warranties.create` | Create warranties |
+| `warranties.delete` | Delete warranties |
+| `warranties.update` | Update warranties |
+| `warranties.view` | View warranties |
 
 ## Endpoint index
 
