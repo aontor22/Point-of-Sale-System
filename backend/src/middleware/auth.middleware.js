@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { missingCompanyContext } = require("./tenant-context");
 const prisma = require("../config/prisma");
 const {
   getCompanySubscriptionAccess,
@@ -156,6 +157,10 @@ const auth = async (req, res, next) => {
     }
 
     req.user = user;
+
+    if (missingCompanyContext(req)) {
+      return res.status(403).json({ success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required" });
+    }
 
     if (user.companyId && String(user.roleType || "").toUpperCase() !== "SUPER_ADMIN") {
       const subscription = await getCompanySubscriptionAccess(user.companyId);

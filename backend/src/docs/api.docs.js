@@ -19556,7 +19556,7 @@ const apiDocs = {
     "/topbar/messages": {
       "get": {
         "summary": "List topbar messages",
-        "description": "Returns messages and unread count for the logged-in user.",
+        "description": "Returns messages and unread count for the logged-in user within the current company or platform scope.",
         "tags": [
           "Topbar Messages"
         ],
@@ -19589,7 +19589,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create topbar message",
-        "description": "Creates a message for the logged-in user or a target user.",
+        "description": "Creates a message for a target user in the current scope. An omitted recipient sends a note to self; an explicit missing recipient returns 404.",
         "tags": [
           "Topbar Messages"
         ],
@@ -19693,7 +19693,7 @@ const apiDocs = {
     "/topbar/notifications": {
       "get": {
         "summary": "List topbar notifications",
-        "description": "Returns notifications and unread count for the logged-in user.",
+        "description": "Returns personal notifications and visible read-only shared notices. unreadCount counts only personal unread notifications; sharedCount counts visible shared notices. unreadOnly=true returns personal unread notifications.",
         "tags": [
           "Topbar Notifications"
         ],
@@ -19760,7 +19760,7 @@ const apiDocs = {
     "/topbar/notifications/{id}": {
       "delete": {
         "summary": "Delete notification",
-        "description": "Deletes a notification for the logged-in user.",
+        "description": "Deletes a personal notification in the current scope. Shared notices cannot be deleted by recipients.",
         "tags": [
           "Topbar Notifications"
         ],
@@ -19795,7 +19795,7 @@ const apiDocs = {
     "/topbar/notifications/{id}/read": {
       "put": {
         "summary": "Mark notification as read",
-        "description": "Marks a single notification as read.",
+        "description": "Marks a personal notification in the current scope as read. Shared notices are read-only.",
         "tags": [
           "Topbar Notifications"
         ],
@@ -19830,7 +19830,7 @@ const apiDocs = {
     "/topbar/notifications/read-all": {
       "put": {
         "summary": "Mark all notifications as read",
-        "description": "Marks all notifications for the logged-in user as read.",
+        "description": "Marks all personal notifications in the current scope as read; shared notices remain unchanged.",
         "tags": [
           "Topbar Notifications"
         ],
@@ -21161,7 +21161,7 @@ apiDocs.paths["/finance/fixed-assets/{id}/dispose"] = { post: { summary: "Deprec
 apiDocs.paths["/finance/budgets"] = { get: { summary: "List annual budgets and account-month lines", tags: ["Finance & Accounts"], responses: accountingResponses }, post: { summary: "Create a draft account-level budget", tags: ["Finance & Accounts"], responses: accountingResponses } };
 apiDocs.paths["/finance/budgets/{id}"] = { put: { summary: "Update a draft budget", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
 apiDocs.paths["/finance/budgets/{id}/approve"] = { post: { summary: "Approve or permanently lock a budget", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
-apiDocs.paths["/finance/budget-variance"] = { get: { summary: "Compare budget lines with posted actual journals", tags: ["Finance & Accounts"], responses: accountingResponses } };
+apiDocs.paths["/finance/budget-variance"] = { get: { summary: "Compare budget lines with posted actual journals", description: "An explicit budgetId is required. The budget must belong to the authenticated company.", parameters: [{ name: "budgetId", in: "query", required: true, schema: { type: "string" } }], tags: ["Finance & Accounts"], responses: accountingResponses } };
 apiDocs.paths["/finance/payroll-accounting"] = { get: { summary: "List payroll accrual and payment status", tags: ["Finance & Accounts"], responses: accountingResponses } };
 apiDocs.paths["/finance/payroll-accounting/{id}/accrue"] = { post: { summary: "Accrue gross payroll, deductions and net payable", tags: ["Finance & Accounts"], parameters: [financeIdParameter], responses: accountingResponses } };
 apiDocs.paths["/finance/payroll-accounting/{id}/pay"] = { post: { summary: "Pay accrued payroll, update bank/cash operations, and clear salary payable", tags: ["Finance & Accounts"], parameters: [financeIdParameter], requestBody: { required: true, content: { "application/json": { schema: { allOf: [phase13OperationalTargetSchema, { type: "object", required: ["paymentDate", "paymentMethod"], properties: { paymentDate: { type: "string", format: "date" } } }] } } } }, responses: accountingResponses } };
@@ -21939,6 +21939,15 @@ apiDocs.paths["/promo/discounts/options"] = { get: {
   description: "Tenant-scoped active category and product IDs and names, at most 100 of each. Requires discount create or update access.",
   responses: { "200": { description: "Scoped options", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiSuccessResponse" } } } }, "401": { description: "Unauthorized" }, "403": { description: "Forbidden" } }
 } };
+// Document the existing success status and new controlled failures accurately.
+const messageCreateResponses = apiDocs.paths["/topbar/messages"].post.responses;
+messageCreateResponses["201"] = messageCreateResponses["200"];
+delete messageCreateResponses["200"];
+messageCreateResponses["404"] = { description: "Explicit recipient does not exist in the current scope" };
+for (const [route, method] of [["/topbar/notifications/{id}", "delete"], ["/topbar/notifications/{id}/read", "put"]]) {
+  apiDocs.paths[route][method].responses["404"] = { description: "No personal notification in the current scope" };
+}
+apiDocs.paths["/finance/budget-variance"].get.responses = { ...accountingResponses, "400": { description: "An explicit budgetId is required" }, "404": { description: "Budget not found in the current company" } };
 const routeAccess = require("./route-access.generated.json");
 const { PERMISSION_CATALOG } = require("../modules/role/permission-catalog");
 const documentedMethods = new Set(["get", "post", "put", "patch", "delete"]);
