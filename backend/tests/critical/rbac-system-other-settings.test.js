@@ -9,11 +9,11 @@ const actor=(...grants)=>({id:'u',companyId:'a',role:{companyId:'a',status:true,
 const read=p=>fs.readFileSync(path.resolve(__dirname,'../../..',p),'utf8');
 function status(m,user,section,page){let code;m({user,params:{section,page}},{status(n){code=n;return this},json(){}},()=>{code=200});return code;}
 test('system and other configuration grants are independent with canonical scope and explicit broad grants',()=>{
- assert.deepEqual(rows.map(r=>r.key),keys);assert.equal(PERMISSION_CATALOG.length,351);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,351);
+ assert.deepEqual(rows.map(r=>r.key),keys);assert.equal(PERMISSION_CATALOG.length,354);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,354);
  for(const [s,p] of [['system','security'],[' SYSTEM! ','Maintenance!'],['other','printer'],['other','barcode'],['other','terms'],['other','custom-fields'],['other','integrations']])for(const a of ['view','update']){const key=`settings.${s.trim().toLowerCase().replace('!','')}.${a}`;const m=a==='view'?requireSettingsView:requireSettingsUpdate;assert.equal(settingsPermission(s,p,a),key);for(const grant of [...keys,'settings.view','settings.update','settings.financial.view','settings.manage','settings.*','*'])assert.equal(status(m,actor(grant),s,p),hasPermission(actor(grant),key)?200:403);assert.equal(status(m,null,s,p),401);}
 });
 test('deferred system operations retain legacy authorization; internal currency stays financial',()=>{
- for(const p of ['audit-log','unknown'])for(const a of ['view','update']){const m=a==='view'?requireSettingsView:requireSettingsUpdate;assert.equal(settingsPermission('system',p,a),`settings.${a}`);assert.equal(status(m,actor(`settings.system.${a}`),'system',p),403);assert.equal(status(m,actor(`settings.${a}`),'system',p),200);}
+ for(const p of ['unknown'])for(const a of ['view','update']){const m=a==='view'?requireSettingsView:requireSettingsUpdate;assert.equal(settingsPermission('system',p,a),`settings.${a}`);assert.equal(status(m,actor(`settings.system.${a}`),'system',p),403);assert.equal(status(m,actor(`settings.${a}`),'system',p),200);}
  assert.equal(settingsPermission('system','CURRENCY!','update'),'settings.financial.update');
  const routes=read('backend/src/modules/settings/settings.routes.js');assert.match(routes,/permission\("settings.email.test"\), testSettingsEmail/);assert.match(routes,/permission\("settings.cloudinary.view"\), getCloudinaryUsage/);
  assert.match(read('backend/src/modules/backup/backup.routes.js'),/permission\("settings.backup.export"\)/);

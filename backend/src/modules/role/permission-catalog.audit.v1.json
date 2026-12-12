@@ -1,0 +1,20 @@
+[
+  {
+    "module": "settings",
+    "action": "audit.view",
+    "key": "settings.audit.view",
+    "description": "View audit configuration"
+  },
+  {
+    "module": "settings",
+    "action": "audit.update",
+    "key": "settings.audit.update",
+    "description": "Update audit configuration"
+  },
+  {
+    "module": "auditLogs",
+    "action": "prune",
+    "key": "auditLogs.prune",
+    "description": "Prune audit logs by retention age"
+  }
+]
