@@ -35,6 +35,7 @@ export default function Notifications() {
   const [notifications, setNotifications] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
   const [unreadCount, setUnreadCount] = useState(0);
+  const [sharedCount, setSharedCount] = useState(0);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -45,6 +46,7 @@ export default function Notifications() {
       setNotifications(data?.notifications || []);
       setPagination(data?.pagination || { page, limit: pagination.limit, total: 0, totalPages: 1 });
       setUnreadCount(Number(data?.unreadCount || 0));
+      setSharedCount(Number(data?.sharedCount || 0));
     } catch (error) {
       appToast.error(error?.response?.data?.message || "Failed to load notifications");
     } finally {
@@ -69,7 +71,7 @@ export default function Notifications() {
 
   const handleRead = async (item) => {
     try {
-      if (!item.isRead) {
+      if (item.userId != null && !item.isRead) {
         await markNotificationRead(item.id);
         loadNotifications(pagination.page || 1);
       }
@@ -81,16 +83,17 @@ export default function Notifications() {
   const handleReadAll = async () => {
     try {
       await markAllNotificationsRead();
-      appToast.success("All notifications marked as read");
+      appToast.success("All personal notifications marked as read");
       loadNotifications(pagination.page || 1);
     } catch (error) {
       appToast.error(error?.response?.data?.message || "Failed to update notifications");
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (item) => {
+    if (item.userId == null) return;
     try {
-      await deleteNotification(id);
+      await deleteNotification(item.id);
       appToast.success("Notification deleted successfully");
       loadNotifications(pagination.page || 1);
     } catch (error) {
@@ -110,7 +113,7 @@ export default function Notifications() {
             <RefreshCcw size={16} /> Refresh
           </button>
           <button type="button" onClick={handleReadAll} className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
-            <CheckCheck size={16} /> Mark All Read
+            <CheckCheck size={16} /> Mark Personal Read
           </button>
         </div>
       </div>
@@ -123,13 +126,13 @@ export default function Notifications() {
         </div>
         <div className="rounded-xl border border-red-100 bg-white p-5 shadow-sm">
           <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600"><Bell size={20} /></div>
-          <p className="text-sm text-slate-500">Unread</p>
+          <p className="text-sm text-slate-500">Unread personal</p>
           <h3 className="mt-1 text-2xl font-bold text-slate-900">{unreadCount}</h3>
         </div>
         <div className="rounded-xl border border-green-100 bg-white p-5 shadow-sm">
           <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-green-50 text-green-600"><CheckCheck size={20} /></div>
-          <p className="text-sm text-slate-500">Read</p>
-          <h3 className="mt-1 text-2xl font-bold text-slate-900">{Math.max((pagination.total || notifications.length) - unreadCount, 0)}</h3>
+          <p className="text-sm text-slate-500">Read personal</p>
+          <h3 className="mt-1 text-2xl font-bold text-slate-900">{Math.max((pagination.total || notifications.length) - sharedCount - unreadCount, 0)}</h3>
         </div>
       </div>
 
@@ -161,15 +164,16 @@ export default function Notifications() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-slate-900">{item.title}</h3>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${getBadgeClass(item.type)}`}>{item.type}</span>
-                      {!item.isRead && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">New</span>}
+                      {item.userId != null && !item.isRead && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">New</span>}
                     </div>
+                    {item.userId == null && <span className="text-xs text-slate-500">Shared notice (read-only)</span>}
                     <p className="mt-1 text-sm text-slate-600">{item.message || "No details"}</p>
                     <p className="mt-2 text-xs text-slate-400">{formatDateTime(item.createdAt)}</p>
                   </div>
                 </button>
-                <button type="button" onClick={() => handleDelete(item.id)} className="inline-flex items-center gap-2 rounded-md border border-red-100 px-3 py-2 text-sm text-red-600 hover:bg-red-50">
+                {item.userId != null && <button type="button" onClick={() => handleDelete(item)} className="inline-flex items-center gap-2 rounded-md border border-red-100 px-3 py-2 text-sm text-red-600 hover:bg-red-50">
                   <Trash2 size={15} /> Delete
-                </button>
+                </button>}
               </div>
             ))
           )}

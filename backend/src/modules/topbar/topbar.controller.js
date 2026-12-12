@@ -37,21 +37,14 @@ const normalizeMessage = (row) => ({
   updatedAt: row.updatedAt,
 });
 
-const getCompanyAccessWhere = (companyId, params, alias = "") => {
-  const prefix = alias ? `${alias}.` : "";
-  if (companyId) {
-    params.push(companyId);
-    return `(${prefix}"companyId" = $${params.length} OR ${prefix}"companyId" IS NULL)`;
-  }
-  return `${prefix}"companyId" IS NULL`;
-};
-
-const getUserAccessWhere = (userId, params, column = "userId", includeGlobal = true) => {
-  params.push(userId);
-  if (includeGlobal) {
-    return `("${column}" = $${params.length} OR "${column}" IS NULL)`;
-  }
-  return `"${column}" = $${params.length}`;
+// Personal records must belong to the actor's current company (or platform scope).
+// Shared notices remain visible in their original scope, but cannot be changed
+// by individual recipients: one shared row has no per-recipient state.
+const personalNotificationWhere = `"companyId" IS NOT DISTINCT FROM $1 AND "userId" = $2`;
+const notificationVisibilityWhere = `(("companyId" IS NOT DISTINCT FROM $1 AND "userId" = $2) OR ("userId" IS NULL AND ("companyId" IS NOT DISTINCT FROM $1 OR "companyId" IS NULL)))`;
+const getCompanyAccessWhere = (companyId, params) => {
+  params.push(companyId);
+  return `"companyId" IS NOT DISTINCT FROM $${params.length}`;
 };
 
 const getNotifications = async (req, res, next) => {
@@ -63,24 +56,16 @@ const getNotifications = async (req, res, next) => {
     const limitNumber = Math.min(Math.max(Number(limit || 10), 1), 100);
     const skip = (pageNumber - 1) * limitNumber;
 
-    const params = [];
-    const conditions = [
-      getCompanyAccessWhere(req.user.companyId || null, params),
-      getUserAccessWhere(req.user.id, params, "userId", true),
-    ];
-
-    if (String(unreadOnly).toLowerCase() === "true") {
-      conditions.push(`"isRead" = false`);
-    }
-
-    const whereSql = conditions.join(" AND ");
+    const params = [req.user.companyId || null, req.user.id];
+    const onlyUnread = String(unreadOnly).toLowerCase() === "true";
+    const whereSql = onlyUnread ? `${personalNotificationWhere} AND "isRead" = false` : notificationVisibilityWhere;
 
     const [countRows, unreadRows, rows] = await Promise.all([
       prisma.$queryRawUnsafe(`SELECT COUNT(*)::int AS total FROM "UserNotification" WHERE ${whereSql}`, ...params),
       prisma.$queryRawUnsafe(
-        `SELECT COUNT(*)::int AS total FROM "UserNotification" WHERE ${conditions
-          .filter((condition) => condition !== `"isRead" = false`)
-          .join(" AND ")} AND "isRead" = false`,
+        `SELECT COUNT(*) FILTER (WHERE "userId" = $2 AND "isRead" = false)::int AS total,
+                COUNT(*) FILTER (WHERE "userId" IS NULL)::int AS shared
+         FROM "UserNotification" WHERE ${notificationVisibilityWhere}`,
         ...params
       ),
       prisma.$queryRawUnsafe(
@@ -100,6 +85,7 @@ const getNotifications = async (req, res, next) => {
       data: {
         notifications: rows.map(normalizeNotification),
         unreadCount: Number(unreadRows?.[0]?.total || 0),
+        sharedCount: Number(unreadRows?.[0]?.shared || 0),
         pagination: {
           total: Number(countRows?.[0]?.total || 0),
           page: pageNumber,
@@ -163,11 +149,8 @@ const markNotificationRead = async (req, res, next) => {
   try {
     await ensureTables();
 
-    const params = [];
-    const whereSql = [
-      getCompanyAccessWhere(req.user.companyId || null, params),
-      getUserAccessWhere(req.user.id, params, "userId", true),
-    ].join(" AND ");
+    const params = [req.user.companyId || null, req.user.id];
+    const whereSql = personalNotificationWhere;
     params.push(req.params.id);
 
     const rows = await prisma.$queryRawUnsafe(
@@ -196,11 +179,8 @@ const markAllNotificationsRead = async (req, res, next) => {
   try {
     await ensureTables();
 
-    const params = [];
-    const whereSql = [
-      getCompanyAccessWhere(req.user.companyId || null, params),
-      getUserAccessWhere(req.user.id, params, "userId", true),
-    ].join(" AND ");
+    const params = [req.user.companyId || null, req.user.id];
+    const whereSql = personalNotificationWhere;
 
     await prisma.$executeRawUnsafe(
       `UPDATE "UserNotification"
@@ -209,7 +189,7 @@ const markAllNotificationsRead = async (req, res, next) => {
       ...params
     );
 
-    return res.status(200).json({ success: true, message: "All notifications marked as read" });
+    return res.status(200).json({ success: true, message: "All personal notifications marked as read" });
   } catch (error) {
     next(error);
   }
@@ -219,11 +199,8 @@ const deleteNotification = async (req, res, next) => {
   try {
     await ensureTables();
 
-    const params = [];
-    const whereSql = [
-      getCompanyAccessWhere(req.user.companyId || null, params),
-      getUserAccessWhere(req.user.id, params, "userId", true),
-    ].join(" AND ");
+    const params = [req.user.companyId || null, req.user.id];
+    const whereSql = personalNotificationWhere;
     params.push(req.params.id);
 
     const rows = await prisma.$queryRawUnsafe(
@@ -382,9 +359,10 @@ const createMessage = async (req, res, next) => {
       });
     }
 
-    if (!targetUser) {
-      targetUser = req.user;
+    if (!targetUser && (toUserId || String(toEmail || "").trim())) {
+      return res.status(404).json({ success: false, message: "Target user not found" });
     }
+    if (!targetUser) targetUser = req.user;
 
     const id = randomUUID();
     await prisma.$executeRawUnsafe(
