@@ -18,9 +18,9 @@ const router = express.Router();
 router.get("/permissions", auth, permission("roles.view"), getPermissions);
 router.get("/", auth, permission("roles.view"), getRoles);
 router.get("/:id", auth, permission("roles.view"), getRoleById);
-router.post("/", auth, permission("roles.manage"), createRole);
-router.put("/:id", auth, permission("roles.manage"), updateRole);
-router.post("/:id/clone", auth, permission("roles.manage"), cloneRole);
-router.delete("/:id", auth, permission("roles.manage"), deleteRole);
+router.post("/", auth, permission("roles.create"), createRole);
+router.put("/:id", auth, permission("roles.update"), updateRole);
+router.post("/:id/clone", auth, permission("roles.clone"), cloneRole);
+router.delete("/:id", auth, permission("roles.delete"), deleteRole);
 
 module.exports = router;

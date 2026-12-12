@@ -116,7 +116,8 @@ export default function SalesTablePage({
   } = useSalesPage({ endpoint });
 
   const { formatMoney } = useCurrency();
-  const canUpdateSale = can("sales.update");
+  const canUpdateSale = can("sales.status.update");
+  const canReturnSale = can("sales.return");
   const [returnExchangeOpen, setReturnExchangeOpen] = useState(false);
   const moneyViewFields = useMemo(
     () => SALES_VIEW_FIELDS.map((field) =>
@@ -128,7 +129,7 @@ export default function SalesTablePage({
   );
   const statusFormFields = useMemo(
     () => getSalesStatusFormFields(selectedItem?.status),
-    [selectedItem?.status]
+    [selectedItem?.status, canReturnSale, canUpdateSale]
   );
 
   return (
@@ -351,7 +352,7 @@ export default function SalesTablePage({
                         >
                           <Eye className="h-4 w-4" /> View
                         </DropdownMenuItem>
-                        {canUpdateSale && enableReturnExchange &&
+                        {canReturnSale && enableReturnExchange &&
                           ["COMPLETED", "PARTIALLY_RETURNED"].includes(r.status) && (
                             <DropdownMenuItem
                               className="gap-2"
@@ -363,7 +364,7 @@ export default function SalesTablePage({
                               <ArrowLeftRight className="h-4 w-4" /> Return / Exchange
                             </DropdownMenuItem>
                           )}
-                        {canUpdateSale && !["PARTIALLY_RETURNED", "RETURNED", "CANCELLED", "VOID"].includes(r.status) && (
+                        {(canUpdateSale || (canReturnSale && r.status === "COMPLETED")) && !["PARTIALLY_RETURNED", "RETURNED", "CANCELLED", "VOID"].includes(r.status) && (
                           <DropdownMenuItem
                             className="gap-2"
                             onClick={() => {
@@ -461,7 +462,7 @@ export default function SalesTablePage({
       </div>
 
       <ReturnExchangeModal
-        open={canUpdateSale && returnExchangeOpen}
+        open={canReturnSale && returnExchangeOpen}
         onOpenChange={setReturnExchangeOpen}
         sale={selectedItem?.raw || selectedItem}
         onCompleted={handleRefresh}
@@ -477,7 +478,7 @@ export default function SalesTablePage({
       />
 
       <DynamicFormModal
-        open={canUpdateSale && editOpen}
+        open={(canUpdateSale || (canReturnSale && selectedItem?.status === "COMPLETED")) && editOpen}
         onOpenChange={setEditOpen}
         title="Update sale status"
         description="Completed returns safely restore stock, refund payment records and reconcile applied promotions."

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BadgeDollarSign, Boxes, Loader2, Plus, RefreshCw, WalletCards } from "lucide-react";
 import { appToast } from "@/components/ui/AppToast";
-import { Button } from "@/components/ui/button";
+import Button from "./FinanceGrantedButton";
+import { useAdvancedFinanceAccess } from "./advancedFinanceAccess";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -73,7 +74,11 @@ function PaymentTargetFields({ value, onChange, options, allowCredit = false }) 
 }
 
 export default function PlanningControls({ accounts = [], formatMoney }) {
-  const [tab, setTab] = useState("assets");
+  const { can, verify, read } = useAdvancedFinanceAccess();
+  const tabScopes = { assets: "finance.fixed-assets.view", budgets: "finance.budgets.view", payroll: "finance.payroll-accounting.view" };
+  const [selectedTab, setTab] = useState("assets");
+  const tab = can(tabScopes[selectedTab]) ? selectedTab : Object.keys(tabScopes).find(key => can(tabScopes[key]));
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [assets, setAssets] = useState({ items: [], summary: {} });
   const [budgets, setBudgets] = useState([]);
@@ -122,30 +127,35 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const [assetData, budgetData, payrollData, operationOptions] = await Promise.all([
-        getFixedAssets({ limit: 100 }),
-        getBudgets(),
-        getPayrollAccounting(),
-        getFinanceOperationsOptions(),
+        read("finance.fixed-assets.view", () => getFixedAssets({ limit: 100 }), { items: [], summary: {} }),
+        read("finance.budgets.view", getBudgets, { items: [] }),
+        read("finance.payroll-accounting.view", getPayrollAccounting, { items: [], summary: {} }),
+        read(["finance.fixed-assets.create", "finance.fixed-assets.dispose", "finance.payroll-accounting.pay"], getFinanceOperationsOptions, {}),
       ]);
+      verify(["finance.fixed-assets.view", "finance.budgets.view", "finance.payroll-accounting.view"]);
       setAssets(assetData);
       setBudgets(budgetData.items || []);
       setPayroll(payrollData);
       setOptions(operationOptions || { bankAccounts: [], openSessions: [] });
     } catch (error) {
+      setLoadError(true);
       appToast.error(error?.response?.data?.message || "Failed to load Phase 13 data");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [read, verify]);
 
   useEffect(() => { load(); }, [load]);
 
-  const run = async (operation, successMessage) => {
+  const run = async (grant, operation, successMessage) => {
     setLoading(true);
     try {
+      verify(grant);
       await operation();
+      verify(grant);
       appToast.success(successMessage);
       await load();
     } catch (error) {
@@ -179,6 +189,7 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
       return;
     }
     run(
+      "finance.fixed-assets.dispose",
       () => disposeFixedAsset(asset.id, {
         disposalDate: localDate(),
         proceeds,
@@ -188,6 +199,8 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
     );
   };
 
+  if (loadError) return <div role="alert">Unable to load planning controls. <Button onClick={load}>Retry</Button></div>;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2 rounded-xl border bg-white p-2">
@@ -195,7 +208,7 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
           ["assets", "Fixed Assets", Boxes],
           ["budgets", "Budgets", BadgeDollarSign],
           ["payroll", "Payroll Accounting", WalletCards],
-        ].map(([key, label, _Icon]) => (
+        ].filter(([key]) => can(tabScopes[key])).map(([key, label, _Icon]) => (
           <Button key={key} variant={tab === key ? "default" : "ghost"} onClick={() => setTab(key)}>
             <_Icon className="mr-2 h-4 w-4" />{label}
           </Button>
@@ -222,7 +235,7 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
             ))}
           </div>
           <div className="grid gap-5 xl:grid-cols-[400px_1fr]">
-            <section className="space-y-3 rounded-2xl border bg-white p-5">
+            {can("finance.fixed-assets.create") && <section className="space-y-3 rounded-2xl border bg-white p-5">
               <h2 className="font-semibold">Acquire Fixed Asset</h2>
               <div className="grid grid-cols-2 gap-2">
                 <div><Label>Asset No</Label><Input value={assetForm.assetNo} onChange={(event) => setAssetForm({ ...assetForm, assetNo: event.target.value })} /></div>
@@ -240,8 +253,9 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
               </div>
               <PaymentTargetFields value={assetForm} onChange={setAssetForm} options={options} allowCredit />
               <Button
-                className="w-full"
+                className="w-full" grant="finance.fixed-assets.create" can={can}
                 onClick={() => run(
+                  "finance.fixed-assets.create",
                   () => createFixedAsset({
                     ...assetForm,
                     cost: Number(assetForm.cost),
@@ -253,7 +267,7 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
               >
                 <Plus className="mr-2 h-4 w-4" />Create & Post
               </Button>
-            </section>
+            </section>}
 
             <section className="overflow-hidden rounded-2xl border bg-white">
               <div className="space-y-2 border-b p-4">
@@ -272,8 +286,8 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
                       <TableCell className="text-right">{formatMoney(asset.carryingValue)}</TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-2">
-                          {asset.status !== "DISPOSED" && <Button size="sm" variant="outline" onClick={() => run(() => depreciateFixedAsset(asset.id, { periodDate: localDate() }), "Depreciation posted")}>Depreciate</Button>}
-                          {asset.status !== "DISPOSED" && <Button size="sm" variant="destructive" onClick={() => dispose(asset)}>Dispose</Button>}
+                          {asset.status !== "DISPOSED" && <Button grant="finance.fixed-assets.depreciate" can={can} size="sm" variant="outline" onClick={() => run("finance.fixed-assets.depreciate", () => depreciateFixedAsset(asset.id, { periodDate: localDate() }), "Depreciation posted")}>Depreciate</Button>}
+                          {asset.status !== "DISPOSED" && <Button size="sm" variant="destructive" grant="finance.fixed-assets.dispose" can={can} onClick={() => dispose(asset)}>Dispose</Button>}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -287,7 +301,7 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
 
       {tab === "budgets" && (
         <div className="grid gap-5 xl:grid-cols-[420px_1fr]">
-          <section className="space-y-3 rounded-2xl border bg-white p-5">
+          {can("finance.budgets.create") && <section className="space-y-3 rounded-2xl border bg-white p-5">
             <h2 className="font-semibold">Create Annual Budget</h2>
             <div className="grid grid-cols-2 gap-2">
               <Input value={budgetForm.name} onChange={(event) => setBudgetForm({ ...budgetForm, name: event.target.value })} />
@@ -309,7 +323,7 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
             <div className="max-h-40 overflow-auto rounded border p-2 text-sm">
               {lines.map((item) => <div key={`${item.accountId}:${item.month}`} className="flex justify-between"><span>M{item.month} {item.accountCode} {item.accountName}</span><b>{formatMoney(item.amount)}</b></div>)}
             </div>
-            <Button onClick={() => run(() => {
+            <Button grant="finance.budgets.create" can={can} onClick={() => run("finance.budgets.create", () => {
               const fiscalYear = Number(budgetForm.fiscalYear);
               return createBudget({
                 name: budgetForm.name,
@@ -320,7 +334,7 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
                 lines: lines.map(({ accountCode, accountName, ...item }) => item),
               });
             }, "Budget created")}>Create Budget</Button>
-          </section>
+          </section>}
           <section className="overflow-hidden rounded-2xl border bg-white">
             <Table>
               <TableHeader><TableRow><TableHead>Budget</TableHead><TableHead>Status</TableHead><TableHead>Mode</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
@@ -330,7 +344,7 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
                     <TableCell><b>{budget.name}</b><p className="text-xs">{budget.lines.length} lines</p></TableCell>
                     <TableCell>{budget.status}</TableCell><TableCell>{budget.controlMode}</TableCell>
                     <TableCell className="text-right">{formatMoney(budget.lines.reduce((sum, item) => sum + Number(item.amount), 0))}</TableCell>
-                    <TableCell><div className="flex justify-end gap-2">{budget.status === "DRAFT" && <Button size="sm" onClick={() => run(() => approveBudget(budget.id), "Budget approved")}>Approve</Button>}{budget.status === "APPROVED" && <Button size="sm" variant="outline" onClick={() => run(() => approveBudget(budget.id, true), "Budget locked")}>Lock</Button>}<Button size="sm" variant="outline" onClick={async () => setVariance(await getBudgetVariance(budget.id))}>Variance</Button></div></TableCell>
+                    <TableCell><div className="flex justify-end gap-2">{budget.status === "DRAFT" && <Button grant="finance.budgets.approve" can={can} size="sm" onClick={() => run("finance.budgets.approve", () => approveBudget(budget.id), "Budget approved")}>Approve</Button>}{budget.status === "APPROVED" && <Button grant="finance.budgets.approve" can={can} size="sm" variant="outline" onClick={() => run("finance.budgets.approve", () => approveBudget(budget.id, true), "Budget locked")}>Lock</Button>}<Button size="sm" variant="outline" onClick={async () => { try { verify("finance.budgets.view"); const data = await getBudgetVariance(budget.id); verify("finance.budgets.view"); setVariance(data); } catch (error) { appToast.error(error.message); } }}>Variance</Button></div></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -364,7 +378,7 @@ export default function PlanningControls({ accounts = [], formatMoney }) {
                     <TableCell>{item.payrollMonth}</TableCell>
                     <TableCell className="text-right">{formatMoney(item.netSalary)}</TableCell>
                     <TableCell>{item.accountingStatus}</TableCell>
-                    <TableCell><div className="flex justify-end gap-2">{item.accountingStatus === "UNPOSTED" && <Button size="sm" onClick={() => run(() => accruePayrollAccounting(item.id, { entryDate: `${item.payrollMonth}-28` }), "Payroll accrued")}>Accrue</Button>}{item.accountingStatus === "ACCRUED" && <Button size="sm" variant="outline" onClick={() => run(() => payPayrollAccounting(item.id, { paymentDate: localDate(), ...payrollPayment }), "Payroll paid and reconciled")}>Pay</Button>}</div></TableCell>
+                    <TableCell><div className="flex justify-end gap-2">{item.accountingStatus === "UNPOSTED" && <Button grant="finance.payroll-accounting.accrue" can={can} size="sm" onClick={() => run("finance.payroll-accounting.accrue", () => accruePayrollAccounting(item.id, { entryDate: `${item.payrollMonth}-28` }), "Payroll accrued")}>Accrue</Button>}{item.accountingStatus === "ACCRUED" && <Button grant="finance.payroll-accounting.pay" can={can} size="sm" variant="outline" onClick={() => run("finance.payroll-accounting.pay", () => payPayrollAccounting(item.id, { paymentDate: localDate(), ...payrollPayment }), "Payroll paid and reconciled")}>Pay</Button>}</div></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

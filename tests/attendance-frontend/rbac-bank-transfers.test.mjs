@@ -26,7 +26,7 @@ test('bank and transfer use guarded shared table actions and preserve the reconc
   assert.ok(transfer.includes('permissionScope: "finance.transfer"'));assert.ok(transfer.includes('getOptions: getTransferOptions'));
   assert.ok(transfer.includes('canEdit: (item) => item.status === "PENDING"'));assert.ok(transfer.includes('canDelete: (item) => item.status === "PENDING"'));
   const compliance=read('frontend/src/pages/finance&accounts/ComplianceControls.jsx');
-  assert.ok(compliance.includes('getReconciliationBankOptions()'));assert.ok(!compliance.includes('getBankAccounts('));
+  assert.ok(compliance.includes('read("finance.bank-reconciliations.create", getReconciliationBankOptions'));assert.ok(!compliance.includes('getBankAccounts('));
   const service=read('frontend/src/services/financeService.js');
   for(const path of ['money-transfer/options','bank-reconciliations/options'])assert.ok(service.includes(`/finance/${path}`));
   const app=read('frontend/src/App.jsx');
