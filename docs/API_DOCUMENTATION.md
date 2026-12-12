@@ -76,6 +76,12 @@ Errors generally use:
 }
 ```
 
+## Tenant context and personal communication
+
+Authenticated business routes in billers, brands, categories, customers, finance, HRM, ledgers, manufacturing, POS, products, promotions, purchases, reports, sales, stock, stock alerts, stores, subcategories, suppliers, units, warehouses and warranties require an existing company context for every method. Stateless product item-code and import-template reads remain exceptions. The POS scanner token route retains its existing separate authorization. The platform-specific routes, and platform user/role/catalog and audit/communication scopes, remain separate. A body or query companyId cannot satisfy the company-context requirement. Existing permission checks still apply after authentication.
+
+Topbar messages and personal notifications use the current company/platform identity. Shared notifications remain visible but read-only; personal unread counts exclude them. Unknown explicitly addressed message recipients return 404; omitted recipient means a self-note. Audit history category/action summaries use the same selected company scope as the log list. Existing audit, settings and communication permission grants are unchanged.
+
 ## Endpoint index
 
 ### Audit Logs

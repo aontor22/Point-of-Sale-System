@@ -323,7 +323,7 @@ const Header = ({ onToggleSidebar }) => {
 
     const handleOpenNotification = async (item) => {
         try {
-            if (!item.isRead) await markNotificationRead(item.id);
+            if (item.userId != null && !item.isRead) await markNotificationRead(item.id);
             await loadTopbarData();
             navigate(item.link || "/notifications");
         } catch (error) {
@@ -573,7 +573,7 @@ const Header = ({ onToggleSidebar }) => {
                                                     <p className="text-xs text-slate-500 truncate">{item.message || t("No details")}</p>
                                                     <p className="text-[11px] text-slate-400 mt-1">{formatTime(item.createdAt)}</p>
                                                 </div>
-                                                {!item.isRead && <span className="w-2 h-2 mt-1 rounded-full bg-red-500" />}
+                                                {item.userId != null && !item.isRead && <span className="w-2 h-2 mt-1 rounded-full bg-red-500" />}
                                             </div>
                                         </button>
                                     ))
