@@ -234,6 +234,11 @@ function punchHandler(operation) {
         comparePassword: operation === "revoke" ? require("bcryptjs").compare : undefined });
       const result = await service[operation]({ session: req.user, origin: req.get("origin"), purpose: req.body?.purpose,
         workDate: req.body?.workDate, challengeId: req.body?.challengeId, response: req.body?.response, passkeyId: req.body?.passkeyId, password: req.body?.password });
+      if (operation === "status") {
+        const { hasPermission } = require("../../middleware/permission.middleware");
+        result.canRegister = result.canRegister && hasPermission(req.user, "attendanceSelf.register");
+        result.canPunch = result.canPunch && hasPermission(req.user, "attendanceSelf.punch");
+      }
       return res.status(200).json({ success: true, data: result });
     } catch (error) {
       const statusCode = [400, 401, 403, 404, 409, 429, 503].includes(error.statusCode) ? error.statusCode : 500;

@@ -5,6 +5,7 @@ import { Camera, KeyRound, Mail, Phone, Save, ShieldCheck, UserRound } from "luc
 import { appToast } from "@/components/ui/AppToast";
 import { getProfile, updateProfile, updateProfilePassword } from "@/services/profileService";
 import { resolveAssetUrl } from "@/lib/api";
+import { hasPermission } from "@/utils/permissions";
 import { useLanguage } from "@/context/LanguageContext";
 
 const emptyPasswordForm = {
@@ -20,6 +21,7 @@ const getInitials = (name = "") => {
 
 export default function Profile() {
   const { t } = useLanguage();
+  const canEditProfile = hasPermission("profile.update");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState(null);
@@ -54,6 +56,7 @@ export default function Profile() {
   }, [loadProfile]);
 
   const handleImage = (event) => {
+    if (!hasPermission("profile.update")) return;
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -76,6 +79,7 @@ export default function Profile() {
 
   const handleProfileSave = async (event) => {
     event.preventDefault();
+    if (!hasPermission("profile.update")) return;
     if (!form.fullName || !form.email) {
       appToast.error(t("Full name and email are required"));
       return;
@@ -137,10 +141,10 @@ export default function Profile() {
                   {getInitials(form.fullName)}
                 </div>
               )}
-              <label className="absolute bottom-1 right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-blue-600 text-white shadow hover:bg-blue-700">
+              {canEditProfile && <label className="absolute bottom-1 right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-blue-600 text-white shadow hover:bg-blue-700">
                 <Camera size={17} />
                 <input type="file" accept="image/*" className="hidden" onChange={handleImage} />
-              </label>
+              </label>}
             </div>
             <h2 className="mt-4 text-lg font-semibold text-slate-900">{form.fullName || t("User")}</h2>
             <p className="text-sm text-slate-500">{roleLabel}</p>
@@ -173,6 +177,7 @@ export default function Profile() {
                 <label className="mb-1 block text-sm font-medium text-slate-700">{t("Full Name *")}</label>
                 <input
                   value={form.fullName}
+                  readOnly={!canEditProfile}
                   onChange={(event) => setForm((prev) => ({ ...prev, fullName: event.target.value }))}
                   className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
@@ -184,6 +189,7 @@ export default function Profile() {
                   <input
                     type="email"
                     value={form.email}
+                  readOnly={!canEditProfile}
                     onChange={(event) => setForm((prev) => ({ ...prev, email: event.target.value }))}
                     className="w-full rounded-md border border-slate-200 py-2 pl-10 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   />
@@ -195,6 +201,7 @@ export default function Profile() {
                   <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     value={form.phone}
+                  readOnly={!canEditProfile}
                     onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}
                     className="w-full rounded-md border border-slate-200 py-2 pl-10 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   />
@@ -209,7 +216,7 @@ export default function Profile() {
             </div>
 
             <div className="mt-6 flex justify-end">
-              <button type="submit" disabled={saving || loading} className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
+              <button type="submit" disabled={saving || loading || !canEditProfile} className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">
                 <Save size={16} /> {saving ? t("Saving...") : t("Save Profile")}
               </button>
             </div>

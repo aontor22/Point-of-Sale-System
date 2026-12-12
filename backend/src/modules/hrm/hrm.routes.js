@@ -87,11 +87,11 @@ router.put(
 router.delete("/employees/:id", auth, permission("hrm.employees.delete"), deleteEmployee);
 
 // Self-service only: identity is taken from authenticated user, not the request body.
-router.post("/attendance/passkeys/register/options", registrationIpLimit, auth, registrationUserLimit, registrationOptions);
-router.post("/attendance/passkeys/register/verify", registrationIpLimit, auth, registrationUserLimit, registrationVerify);
+router.post("/attendance/passkeys/register/options", registrationIpLimit, auth, permission("attendanceSelf.register"), registrationUserLimit, registrationOptions);
+router.post("/attendance/passkeys/register/verify", registrationIpLimit, auth, permission("attendanceSelf.register"), registrationUserLimit, registrationVerify);
 
-router.post("/attendance/passkeys/punch/options", punchIpLimit, auth, punchUserLimit, punchOptions);
-router.post("/attendance/passkeys/punch/verify", punchIpLimit, auth, punchUserLimit, punchVerify);
+router.post("/attendance/passkeys/punch/options", punchIpLimit, auth, permission("attendanceSelf.punch"), punchUserLimit, punchOptions);
+router.post("/attendance/passkeys/punch/verify", punchIpLimit, auth, permission("attendanceSelf.punch"), punchUserLimit, punchVerify);
 
 router.post("/attendance/passkeys/self/status", selfStatusIpLimit, auth, selfStatusUserLimit, selfStatus);
 router.post("/attendance/passkeys/self/revoke", selfRevokeIpLimit, auth, selfRevokeUserLimit, selfRevoke);

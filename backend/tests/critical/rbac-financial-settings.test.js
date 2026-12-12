@@ -12,7 +12,7 @@ const actor = (...grants) => ({id:'u',companyId:'a',role:{companyId:'a',status:t
 const keys = ['settings.financial.view','settings.financial.update'];
 function status(middleware,user,section,page){let code;middleware({user,params:{section,page}},{status(n){code=n;return this},json(){}},()=>{code=200});return code;}
 test('financial settings permissions isolate view/update and preserve explicit broad grants',()=>{
- assert.equal(PERMISSION_CATALOG.length,387);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,387);assert.deepEqual(rows.map(r=>r.key),keys);
+ assert.equal(PERMISSION_CATALOG.length,395);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,395);assert.deepEqual(rows.map(r=>r.key),keys);
  for(const grant of [...keys,'settings.view','settings.update','settings.*','settings.manage','*','finance.view','finance.update'])for(const key of keys)assert.equal(hasPermission(actor(grant),key),grant===key||['settings.*','settings.manage','*'].includes(grant),`${grant} -> ${key}`);
  for(const key of keys){assert.equal(hasPermission(actor(key),'settings.view'),false);assert.equal(hasPermission(actor(key),'settings.update'),false);}
 });
@@ -39,7 +39,7 @@ test('currency rate mutations and settings routes enforce matching grants and ge
  assert.match(routes,/router\.get\("\/", auth, permission\("settings.view"\), getAllSettings\)/);
  assert.match(currency,/router\.put\("\/rates", auth, permission\("settings.financial.update"\)/);
  assert.match(currency,/router\.post\("\/rates\/reset", auth, permission\("settings.financial.update"\)/);
- assert.match(currency,/router\.put\("\/preference", auth, updateCurrencyPreference\)/);
+ assert.match(currency,/router\.put\("\/preference", auth, permission\("settings.financial.update"\), updateCurrencyPreference\)/);
  const access=require('../../src/docs/route-access.generated.json');
  for(const [method,action] of [['GET','view'],['PUT','update'],['DELETE','update']])assert.deepEqual(access[`${method} /settings/{section}/{page}`].conditional.map(x=>x.allOf),[[`settings.financial.${action}`],[`settings.general.${action}`],[`settings.website.${action}`],[`settings.app.${action}`],[`settings.other.${action}`],[`settings.system.${action}`],[`settings.audit.${action}`],[`settings.backup.${action}`],[`settings.email.${action}`],[`settings.cloudinary.${action}`],[`settings.${action}`]]);
  assert.deepEqual(access['PUT /currency/rates'].allOf,[keys[1]]);

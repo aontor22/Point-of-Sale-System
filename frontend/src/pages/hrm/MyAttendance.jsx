@@ -4,7 +4,7 @@ import { Fingerprint, RefreshCw, ShieldCheck, Clock3, KeyRound } from "lucide-re
 import ProductHeader from "@/components/ui/ProductHeader";
 import Footer from "@/components/ui/Footer";
 import { getCurrentUser, USER_KEY } from "@/services/authService";
-import { canAccessMyAttendance } from "@/utils/permissions";
+import { canAccessMyAttendance, hasPermission } from "@/utils/permissions";
 import { requestAttendanceCredential, supportsAttendancePasskeys } from "@/utils/attendanceWebAuthn";
 import { attendanceCalendarDisplay } from "@/utils/attendanceCalendar";
 import { getSelfAttendance, prepareAttendanceRegistration, verifyAttendanceRegistration,
@@ -52,6 +52,8 @@ function AttendancePortal() {
   const operation = useRef(null);
   const alive = useRef(true);
   const supported = supportsAttendancePasskeys();
+  const canRegister = hasPermission("attendanceSelf.register");
+  const canPunch = hasPermission("attendanceSelf.punch");
 
   useEffect(() => {
     alive.current = true;
@@ -88,7 +90,7 @@ function AttendancePortal() {
       if (current()) setStatus(result);
     });
   };
-  const preparePunch = () => run("Preparing attendance", async (signal, current) => {
+  const preparePunch = () => hasPermission("attendanceSelf.punch") && run("Preparing attendance", async (signal, current) => {
     const result = await prepareAttendancePunch(status.nextAction, signal);
     if (current()) setPrepared({ ...result, registration: false });
   });
@@ -100,6 +102,7 @@ function AttendancePortal() {
     setPassword(""); setForm(null);
     run(selection.kind === "register" ? "Preparing registration" : "Revoking passkey", async (signal, current) => {
       if (selection.kind === "register") {
+        if (!hasPermission("attendanceSelf.register")) return;
         const result = await prepareAttendanceRegistration(secret, signal);
         if (current()) setPrepared({ ...result, registration: true });
       } else {
@@ -109,7 +112,7 @@ function AttendancePortal() {
     });
   }
   function verify() {
-    if (!prepared || operation.current) return;
+    if (!prepared || operation.current || !hasPermission(prepared.registration ? "attendanceSelf.register" : "attendanceSelf.punch")) return;
     const request = prepared;
     setPrepared(null);
     // run invokes its callback synchronously up to the first await; browser
@@ -151,7 +154,7 @@ function AttendancePortal() {
           {currentRecord && <dl className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700 sm:grid-cols-4">{[["Status", readable(currentRecord.status)], ["Check-in", stamp(currentRecord.checkIn, zone)], ["Check-out", stamp(currentRecord.checkOut, zone)], ["Net work", minutes(currentRecord.workMinutes)]].map(([label,value]) => <div key={label}><dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt><dd className="break-words text-sm font-semibold">{value}</dd></div>)}</dl>}
           <p className="mt-4 text-sm">{reasons[status.reason] || "Refresh status or contact your administrator."}</p>
           {status.nextAction && !status.canPunch && <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">A usable registered passkey is required.</p>}
-          {status.canPunch && ["CHECK_IN", "CHECK_OUT"].includes(status.nextAction) && <button type="button" className={`${primary} mt-4 w-full sm:w-auto`} disabled={blocked || !supported} onClick={preparePunch}><Fingerprint size={19} /> {`Prepare ${actionName(status.nextAction).toLowerCase()}`}</button>}
+          {canPunch && status.canPunch && ["CHECK_IN", "CHECK_OUT"].includes(status.nextAction) && <button type="button" className={`${primary} mt-4 w-full sm:w-auto`} disabled={blocked || !supported} onClick={preparePunch}><Fingerprint size={19} /> {`Prepare ${actionName(status.nextAction).toLowerCase()}`}</button>}
           <section aria-label="Calendar expectation" className="mt-4 min-w-0 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
             <h3 className="text-sm font-semibold">Calendar expectation</h3>
             <p className={`mt-1 break-words text-sm font-medium ${calendar.review ? "text-amber-700 dark:text-amber-300" : "text-slate-900 dark:text-slate-100"}`}>{calendar.label}</p>
@@ -163,14 +166,14 @@ function AttendancePortal() {
           <h3 className="font-semibold">{prepared.registration ? "Register passkey" : actionName(prepared.purpose)}</h3>
           {!prepared.registration && <p className="mt-1 text-sm">Work date: {prepared.workDate}</p>}
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Use your device's verification prompt. Request expires at {stamp(prepared.expiresAt)} (browser time).</p>
-          <div className="mt-3 flex flex-wrap gap-2"><button type="button" className={primary} disabled={!!busy || !supported} onClick={verify}><Fingerprint size={18} /> Verify with device</button><button type="button" className={secondary} disabled={!!busy} onClick={() => setPrepared(null)}>Cancel</button></div>
+          <div className="mt-3 flex flex-wrap gap-2"><button type="button" className={primary} disabled={!!busy || !supported || !(prepared.registration ? canRegister : canPunch)} onClick={verify}><Fingerprint size={18} /> Verify with device</button><button type="button" className={secondary} disabled={!!busy} onClick={() => setPrepared(null)}>Cancel</button></div>
         </div>}
       </section>
       {status && <>
         <section className={panel}>
           <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={19} /> My passkeys</h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Your device may use fingerprint, face recognition or PIN. No raw biometric data is sent to the server. A passkey may be synced across devices.</p>
-          <button type="button" className={`${primary} mt-4`} disabled={blocked || !supported || !status.canRegister} onClick={() => { setPassword(""); setForm({ kind: "register" }); }}><KeyRound size={17} /> Register passkey</button>
+          <button type="button" className={`${primary} mt-4`} disabled={blocked || !supported || !status.canRegister || !canRegister} onClick={() => { setPassword(""); setForm({ kind: "register" }); }}><KeyRound size={17} /> Register passkey</button>
           {!keys.length && <p className="mt-3 text-sm">No active attendance passkeys.</p>}
           <div className="mt-3 space-y-2">{keys.map(key => <div key={key.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700"><div className="min-w-0"><p className="text-sm font-semibold">{key.deviceType === "multiDevice" ? "Sync-capable passkey" : "Single-device credential"}</p><p className="text-xs text-slate-500 dark:text-slate-400">Registered: {stamp(key.createdAt)} · Last used: {stamp(key.lastUsedAt)}</p><p className="text-xs">{key.usableHere ? "Available for this site" : "Registered for another site"}{key.backedUp ? " · Backed up" : ""}</p></div><button type="button" className={`${secondary} text-red-700 dark:text-red-300`} disabled={blocked} onClick={() => { setPassword(""); setForm({ kind: "revoke", id: key.id }); }}>Revoke</button></div>)}</div>
           {form && <form onSubmit={submitPassword} className="mt-4 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
