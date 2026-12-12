@@ -1,0 +1,50 @@
+[
+  {
+    "module": "messages",
+    "action": "view",
+    "key": "messages.view",
+    "description": "Master access to own messages"
+  },
+  {
+    "module": "messages",
+    "action": "read",
+    "key": "messages.read",
+    "description": "Mark received messages as read"
+  },
+  {
+    "module": "messages",
+    "action": "delete",
+    "key": "messages.delete",
+    "description": "Delete a message for both participants"
+  },
+  {
+    "module": "messages",
+    "action": "send-self",
+    "key": "messages.send-self",
+    "description": "Send a note to yourself"
+  },
+  {
+    "module": "messages",
+    "action": "send-others",
+    "key": "messages.send-others",
+    "description": "Send messages and view eligible recipient directory"
+  },
+  {
+    "module": "profile",
+    "action": "update",
+    "key": "profile.update",
+    "description": "Edit own profile information and avatar"
+  },
+  {
+    "module": "attendanceSelf",
+    "action": "register",
+    "key": "attendanceSelf.register",
+    "description": "Register own attendance passkey"
+  },
+  {
+    "module": "attendanceSelf",
+    "action": "punch",
+    "key": "attendanceSelf.punch",
+    "description": "Record own passkey attendance"
+  }
+]

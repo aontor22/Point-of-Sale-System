@@ -6,7 +6,7 @@ const {PERMISSION_CATALOG}=require("../../src/modules/role/permission-catalog");
 const actor=(...keys)=>({id:"u",companyId:"a",roleType:"STAFF",role:{companyId:"a",status:true,permissions:keys.map(key=>({permission:{key}}))}});
 const read=p=>fs.readFileSync(path.resolve(__dirname,"../../..",p),"utf8");
 test("notification keys are exact and category access always intersects master plus business rights",()=>{
- const keys=PERMISSION_CATALOG.map(r=>r.key);assert.equal(keys.length,387);assert.equal(new Set(keys).size,387);assert.equal(Object.keys(categories).length,25);
+ const keys=PERMISSION_CATALOG.map(r=>r.key);assert.equal(keys.length,395);assert.equal(new Set(keys).size,395);assert.equal(Object.keys(categories).length,25);
  for(const key of keys.filter(k=>k.startsWith("notifications.")))for(const wildcard of ["*","notifications.*","notifications.manage"])assert.equal(hasPermission(actor(wildcard),key),false);
  for(const [c,s] of Object.entries(categories)){const grants=["notifications.view",`notifications.${c}.view`,...s.requires];assert.ok(grants.every(k=>keys.includes(k)));assert.ok(allowedCategory(actor(...grants),c));for(const key of grants)assert.equal(allowedCategory(actor(...grants.filter(k=>k!==key)),c),false,`${c} missing ${key}`);}
  assert.equal(allowedCategory(actor("notifications.view","notifications.pos.view","pos.view"),"pos",{entitlements:{features:["inventory"]}}),false);

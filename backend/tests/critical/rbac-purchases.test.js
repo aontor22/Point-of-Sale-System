@@ -12,8 +12,8 @@ const actor = (...grants) => ({ id:'actor', companyId:'tenant-a', roleType:'MANA
 const old = ['view','create','update','delete'].map(a=>`purchases.${a}`);
 const keys = [...old,...snapshot.map(p=>p.key)];
 test('13 purchase actions are independent; nine new keys and no implicit CRUD aliases',()=>{
- assert.equal(PERMISSION_CATALOG.length,387);assert.equal(snapshot.length,9);
- assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,387);
+ assert.equal(PERMISSION_CATALOG.length,395);assert.equal(snapshot.length,9);
+ assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,395);
  for(const grant of keys) for(const target of keys) assert.equal(hasPermission(actor(grant),target),grant===target,`${grant} -> ${target}`);
  for(const broad of ['*','purchases.*','purchases.manage']) for(const key of keys) assert.equal(hasPermission(actor(broad),key),true);
  for(const grant of ['purchases.landed-cost.view','purchases.landed-cost.manage','purchases.landed-cost.post','sales.update','pos.create']) for(const key of keys) assert.equal(hasPermission(actor(grant),key),false);

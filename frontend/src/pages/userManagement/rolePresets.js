@@ -3,8 +3,13 @@ export const ROLE_PRESETS = Object.freeze([
     "id": "manager",
     "name": "Manager",
     "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
       "customers.view",
       "dashboard.view",
+      "messages.read",
+      "messages.send-self",
+      "messages.view",
       "notifications.announcements.view",
       "notifications.delete",
       "notifications.dismiss",
@@ -25,6 +30,7 @@ export const ROLE_PRESETS = Object.freeze([
       "products.expired.view",
       "products.low-stock.view",
       "products.view",
+      "profile.update",
       "purchases.landed-cost.view",
       "purchases.orders.view",
       "purchases.returns.view",
@@ -56,6 +62,11 @@ export const ROLE_PRESETS = Object.freeze([
     "id": "cashier",
     "name": "Cashier",
     "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
+      "messages.read",
+      "messages.send-self",
+      "messages.view",
       "notifications.announcements.view",
       "notifications.delete",
       "notifications.dismiss",
@@ -66,17 +77,23 @@ export const ROLE_PRESETS = Object.freeze([
       "notifications.send-self",
       "notifications.view",
       "pos.create",
-      "pos.view"
+      "pos.view",
+      "profile.update"
     ]
   },
   {
     "id": "inventory-manager",
     "name": "Inventory Manager",
     "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
       "brands.view",
       "categories.view",
       "manufacturing.bom.view",
       "manufacturing.order.view",
+      "messages.read",
+      "messages.send-self",
+      "messages.view",
       "notifications.announcements.view",
       "notifications.delete",
       "notifications.dismiss",
@@ -94,6 +111,7 @@ export const ROLE_PRESETS = Object.freeze([
       "products.low-stock.view",
       "products.update",
       "products.view",
+      "profile.update",
       "stock.adjustments.create",
       "stock.adjustments.view",
       "stock.alerts.view",
@@ -117,6 +135,8 @@ export const ROLE_PRESETS = Object.freeze([
     "id": "hr-manager",
     "name": "HR Manager",
     "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
       "hrm.attendance.create",
       "hrm.attendance.update",
       "hrm.attendance.view",
@@ -133,6 +153,9 @@ export const ROLE_PRESETS = Object.freeze([
       "hrm.payroll.update",
       "hrm.payroll.view",
       "hrm.shifts.view",
+      "messages.read",
+      "messages.send-self",
+      "messages.view",
       "notifications.announcements.view",
       "notifications.attendance.view",
       "notifications.delete",
@@ -145,13 +168,16 @@ export const ROLE_PRESETS = Object.freeze([
       "notifications.read",
       "notifications.read-all",
       "notifications.send-self",
-      "notifications.view"
+      "notifications.view",
+      "profile.update"
     ]
   },
   {
     "id": "accountant",
     "name": "Accountant",
     "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
       "finance.account-statement.view",
       "finance.accounts.view",
       "finance.balance-sheet.view",
@@ -184,6 +210,9 @@ export const ROLE_PRESETS = Object.freeze([
       "finance.trial-balance.view",
       "ledgers.customer.view",
       "ledgers.supplier.view",
+      "messages.read",
+      "messages.send-self",
+      "messages.view",
       "notifications.accounting.view",
       "notifications.announcements.view",
       "notifications.bank-transfer.view",
@@ -193,13 +222,19 @@ export const ROLE_PRESETS = Object.freeze([
       "notifications.read",
       "notifications.read-all",
       "notifications.send-self",
-      "notifications.view"
+      "notifications.view",
+      "profile.update"
     ]
   },
   {
     "id": "purchase-manager",
     "name": "Purchase Manager",
     "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
+      "messages.read",
+      "messages.send-self",
+      "messages.view",
       "notifications.announcements.view",
       "notifications.delete",
       "notifications.dismiss",
@@ -212,6 +247,7 @@ export const ROLE_PRESETS = Object.freeze([
       "notifications.suppliers.view",
       "notifications.view",
       "products.view",
+      "profile.update",
       "purchases.create",
       "purchases.landed-cost.manage",
       "purchases.landed-cost.view",
@@ -230,6 +266,11 @@ export const ROLE_PRESETS = Object.freeze([
     "id": "general-employee",
     "name": "General Employee",
     "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
+      "messages.read",
+      "messages.send-self",
+      "messages.view",
       "notifications.announcements.view",
       "notifications.delete",
       "notifications.dismiss",
@@ -237,13 +278,16 @@ export const ROLE_PRESETS = Object.freeze([
       "notifications.read",
       "notifications.read-all",
       "notifications.send-self",
-      "notifications.view"
+      "notifications.view",
+      "profile.update"
     ]
   },
   {
     "id": "auditor",
     "name": "Auditor",
     "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
       "auditLogs.view",
       "finance.account-statement.view",
       "finance.balance-sheet.view",
@@ -252,6 +296,9 @@ export const ROLE_PRESETS = Object.freeze([
       "finance.journal-entries.view",
       "finance.profit-loss.view",
       "finance.trial-balance.view",
+      "messages.read",
+      "messages.send-self",
+      "messages.view",
       "notifications.announcements.view",
       "notifications.audit.view",
       "notifications.delete",
@@ -261,6 +308,7 @@ export const ROLE_PRESETS = Object.freeze([
       "notifications.read-all",
       "notifications.send-self",
       "notifications.view",
+      "profile.update",
       "reports.annual.view",
       "reports.customers.view",
       "reports.expenses.view",

@@ -17,7 +17,7 @@ const splitPermission = (permission = "") => {
 const permissionMatches = (userPermissions = [], requiredPermission = "") => {
   const permissionKey = normalizePermission(requiredPermission);
   if (!permissionKey) return true;
-  if (permissionKey.startsWith("notifications.")) return userPermissions.includes(permissionKey);
+  if (/^(notifications|messages|profile|attendanceSelf)\./.test(permissionKey)) return userPermissions.includes(permissionKey);
   if (userPermissions.includes(permissionKey) || userPermissions.includes("*")) return true;
 
   // Stock export was previously a separate reports.export capability.

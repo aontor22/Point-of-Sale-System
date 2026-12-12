@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import ProductHeader from "@/components/ui/ProductHeader";
 import Footer from "@/components/ui/Footer";
 import { Mail, MailOpen, Plus, RefreshCcw, Search, Send, Trash2, UserRound } from "lucide-react";
@@ -10,6 +10,7 @@ import {
   getMessages,
   markMessageRead,
 } from "@/services/topbarService";
+import { hasPermission } from "@/utils/permissions";
 import { getCurrentUser } from "@/services/authService";
 
 const emptyForm = {
@@ -32,7 +33,24 @@ const formatDateTime = (value) => {
 };
 
 export default function Messages() {
-  const currentUser = useMemo(() => getCurrentUser(), []);
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+  useEffect(() => {
+    const sync = () => setCurrentUser(getCurrentUser());
+    window.addEventListener("zensoft:auth-changed", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("zensoft:auth-changed", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  if (!hasPermission("messages.view", currentUser)) return <div className="p-6">Access denied</div>;
+  return <MessageInbox key={JSON.stringify([currentUser?.id, currentUser?.companyId, currentUser?.roleId, currentUser?.authVersion])} currentUser={currentUser} />;
+}
+function MessageInbox({ currentUser }) {
+  const canRead = hasPermission("messages.read", currentUser);
+  const canDelete = hasPermission("messages.delete", currentUser);
+  const canSendSelf = hasPermission("messages.send-self", currentUser);
+  const canSendOthers = hasPermission("messages.send-others", currentUser);
   const [messages, setMessages] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
   const [unreadCount, setUnreadCount] = useState(0);
@@ -46,12 +64,16 @@ export default function Messages() {
 
   const loadMessages = async (page = 1) => {
     try {
+      if (!hasPermission("messages.view")) { setMessages([]); setUnreadCount(0); return; }
       setLoading(true);
       const data = await getMessages({ page, limit: pagination.limit });
+      const liveUser = getCurrentUser();
+      if (liveUser?.id !== currentUser?.id || liveUser?.companyId !== currentUser?.companyId || liveUser?.authVersion !== currentUser?.authVersion || !hasPermission("messages.view", liveUser)) return;
       setMessages(data?.messages || []);
       setPagination(data?.pagination || { page, limit: pagination.limit, total: 0, totalPages: 1 });
       setUnreadCount(Number(data?.unreadCount || 0));
     } catch (error) {
+      setMessages([]); setUnreadCount(0);
       appToast.error(error?.response?.data?.message || "Failed to load messages");
     } finally {
       setLoading(false);
@@ -96,8 +118,8 @@ export default function Messages() {
       return;
     }
 
-    loadRecipientSuggestions();
-  }, [composeOpen]);
+    if (canSendOthers) loadRecipientSuggestions();
+  }, [composeOpen, canSendOthers]);
 
   const filteredRecipientSuggestions = recipientSuggestions
     .filter((item) => {
@@ -122,6 +144,8 @@ export default function Messages() {
 
   const handleSend = async (event) => {
     event.preventDefault();
+    const toSelf = !form.toEmail.trim() || form.toEmail.trim().toLowerCase() === String(currentUser?.email).toLowerCase();
+    if (!hasPermission("messages.view") || !hasPermission(toSelf ? "messages.send-self" : "messages.send-others")) return;
     if (!form.subject || !form.message) {
       appToast.error("Subject and message are required");
       return;
@@ -140,7 +164,7 @@ export default function Messages() {
 
   const handleRead = async (item) => {
     try {
-      if (!item.isRead && item.toUserId === currentUser?.id) {
+      if (canRead && hasPermission("messages.view") && hasPermission("messages.read") && !item.isRead && item.toUserId === currentUser?.id) {
         await markMessageRead(item.id);
         loadMessages(pagination.page || 1);
       }
@@ -151,6 +175,7 @@ export default function Messages() {
 
   const handleDelete = async (id) => {
     try {
+      if (!hasPermission("messages.view") || !hasPermission("messages.delete")) return;
       await deleteMessage(id);
       appToast.success("Message deleted successfully");
       loadMessages(pagination.page || 1);
@@ -177,13 +202,13 @@ export default function Messages() {
           >
             <RefreshCcw size={16} /> Refresh
           </button>
-          <button
+          {(canSendSelf || canSendOthers) && <button
             type="button"
             onClick={() => setComposeOpen(true)}
             className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
           >
             <Plus size={16} /> Compose
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -240,13 +265,13 @@ export default function Messages() {
                     </p>
                   </div>
                 </button>
-                <button
+                {canDelete && <button
                   type="button"
                   onClick={() => handleDelete(item.id)}
                   className="inline-flex items-center gap-2 rounded-md border border-red-100 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
                 >
                   <Trash2 size={15} /> Delete
-                </button>
+                </button>}
               </div>
             ))
           )}
@@ -258,7 +283,7 @@ export default function Messages() {
           <form onSubmit={handleSend} className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-5">
               <h2 className="text-lg font-semibold text-slate-900">Compose Message</h2>
-              <p className="text-sm text-slate-500">Leave recipient email empty to send a note to yourself.</p>
+              <p className="text-sm text-slate-500">{canSendSelf ? "Leave recipient email empty to send a note to yourself." : "Select an eligible recipient. Self-notes are disabled."}</p>
             </div>
             <div className="app-ui-surface space-y-4">
               <div className="relative">
@@ -266,6 +291,8 @@ export default function Messages() {
                 <input
                   type="email"
                   value={form.toEmail}
+                  disabled={!canSendOthers}
+                  required={!canSendSelf}
                   onChange={(event) => {
                     setForm((prev) => ({ ...prev, toEmail: event.target.value }));
                     setRecipientFocused(true);
@@ -277,7 +304,7 @@ export default function Messages() {
                   className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
 
-                {recipientFocused && (
+                {canSendOthers && recipientFocused && (
                   <div
                     className="absolute left-0 right-0 top-[72px] z-[10000] max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl"
                     onMouseDown={(event) => event.preventDefault()}

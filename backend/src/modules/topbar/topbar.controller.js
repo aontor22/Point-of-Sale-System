@@ -1,5 +1,6 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const { hasPermission } = require("../../middleware/permission.middleware");
 const { categories, master, visibleCategories, allows, canSend } = require("./notification-access");
 
 // Notification/message tables are managed by Prisma migrations.
@@ -128,6 +129,8 @@ const deleteNotification = async (req,res,next) => {
   }catch(error){next(error);}
 };
 
+const messageRoleInclude = { permissions: { include: { permission: true } } };
+const canReceiveMessage = (user) => user?.status === "ACTIVE" && hasPermission(user, "messages.view");
 const getMessageRecipients = async (req, res, next) => {
   try {
     const { search = "", limit = 50 } = req.query;
@@ -137,6 +140,12 @@ const getMessageRecipients = async (req, res, next) => {
     const users = await prisma.user.findMany({
       where: {
         companyId: req.user.companyId || null,
+        status: "ACTIVE",
+        ...(!hasPermission(req.user, "messages.send-self") && { id: { not: req.user.id } }),
+        AND: [{ OR: [
+          { roleType: "SUPER_ADMIN" },
+          { role: { is: { status: true, OR: [{ companyId: null }, { companyId: req.user.companyId || null }], permissions: { some: { permission: { key: "messages.view" } } } } } },
+        ] }],
         ...(searchValue && {
           OR: [
             { fullName: { contains: searchValue, mode: "insensitive" } },
@@ -255,17 +264,24 @@ const createMessage = async (req, res, next) => {
     }
 
     let targetUser = null;
+    const explicitEmail = String(toEmail || "").trim().toLowerCase();
+    const toSelf = toUserId ? toUserId === req.user.id : !explicitEmail || explicitEmail === String(req.user.email).toLowerCase();
+    if (!hasPermission(req.user, toSelf ? "messages.send-self" : "messages.send-others")) {
+      return res.status(403).json({ success: false, message: "Message sending permission required" });
+    }
 
     if (toUserId) {
       targetUser = await prisma.user.findFirst({
         where: { id: toUserId, companyId: req.user.companyId || null },
+        include: { role: { include: messageRoleInclude } },
       });
-    } else if (toEmail) {
+    } else if (explicitEmail) {
       targetUser = await prisma.user.findFirst({
         where: {
-          email: String(toEmail).trim().toLowerCase(),
+          email: explicitEmail,
           companyId: req.user.companyId || null,
         },
+        include: { role: { include: messageRoleInclude } },
       });
     }
 
@@ -273,6 +289,12 @@ const createMessage = async (req, res, next) => {
       return res.status(404).json({ success: false, message: "Target user not found" });
     }
     if (!targetUser) targetUser = req.user;
+    if (!canReceiveMessage(targetUser)) {
+      return res.status(404).json({ success: false, message: "Target user not found" });
+    }
+    if (!hasPermission(req.user, targetUser.id === req.user.id ? "messages.send-self" : "messages.send-others")) {
+      return res.status(403).json({ success: false, message: "Message sending permission required" });
+    }
 
     const id = randomUUID();
     await prisma.$executeRawUnsafe(
