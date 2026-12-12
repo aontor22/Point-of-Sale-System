@@ -3510,7 +3510,7 @@ const apiDocs = {
           "Audit Logs"
         ],
         "summary": "List and filter audit logs",
-        "description": "Requires any of auditLogs.view, settings.view or superadmin.view. Normal users are automatically restricted to their own company; Super Admin may optionally filter by companyId.",
+        "description": "Requires auditLogs.view. Normal users are automatically restricted to their own company; Super Admin may optionally filter by companyId.",
         "parameters": [
           {
             "in": "query",
@@ -3618,7 +3618,7 @@ const apiDocs = {
           "Audit Logs"
         ],
         "summary": "Delete one audit log",
-        "description": "Requires any of auditLogs.delete, settings.manage or superadmin.manage. Company scoping is enforced for non-Super Admin users.",
+        "description": "Requires auditLogs.delete. Company scoping is enforced for non-Super Admin users.",
         "parameters": [
           {
             "in": "path",
@@ -3666,7 +3666,7 @@ const apiDocs = {
           "Audit Logs"
         ],
         "summary": "Delete old audit logs by retention age",
-        "description": "Requires any of auditLogs.delete, settings.manage or superadmin.manage. olderThanDays may be sent in the JSON body or query string. The minimum is one day and the default is 90 days.",
+        "description": "Requires auditLogs.prune. olderThanDays may be sent in the JSON body or query string. The minimum is one day and the default is 90 days.",
         "parameters": [
           {
             "in": "query",
@@ -3928,7 +3928,7 @@ const apiDocs = {
           "Backup & Restore"
         ],
         "summary": "Download a company-scoped JSON backup",
-        "description": "Requires settings.backup.export. Normal users can export only their own company. Super Admin may supply companyId. Version 2 includes inventory, sales, purchases, stock, bank accounts, money transfers, HRM shifts/leaves/holidays/payroll, promotions, notifications, messages and delete-account requests. Passwords are excluded, sensitive settings are redacted, SHA-256 integrity metadata is included and a successful export is written to AuditLog.",
+        "description": "Requires settings.backup.export. Normal users can export only their own company. Super Admin may supply companyId. Version 2 includes inventory, sales, purchases, stock, bank accounts, money transfers, HRM shifts/leaves/holidays/payroll, promotions, notifications, scoped notification dismissal records, messages and delete-account requests. Passwords are excluded, sensitive settings are redacted, SHA-256 integrity metadata is included and a successful export is written to AuditLog.",
         "parameters": [
           {
             "in": "query",
@@ -14940,7 +14940,7 @@ const apiDocs = {
     "/settings": {
       "get": {
         "summary": "Get all settings",
-        "description": "Requires settings.view. Financial settings and system/currency require settings.financial.view; general, website, app and other require their matching view grants; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; system/email requires settings.email.view; system/cloudinary-usage requires settings.cloudinary.view. Returns authorized stored settings grouped by section and page.",
+        "description": "Requires settings.view. Financial settings and system/currency require settings.financial.view; general, website, app and other require their matching view grants; system/security and system/maintenance require settings.system.view; system/audit-log requires settings.audit.view; system/backup requires settings.backup.view; system/email requires settings.email.view; system/cloudinary-usage requires settings.cloudinary.view. Returns authorized stored settings grouped by section and page.",
         "tags": [
           "Settings"
         ],
@@ -15076,7 +15076,7 @@ const apiDocs = {
     "/settings/{section}/{page}": {
       "get": {
         "summary": "Get settings page",
-        "description": "Requires settings.financial.view for normalized financial pages and system/currency; general, website, app and other require settings.<section>.view; system/security and system/maintenance require settings.system.view; system/backup requires settings.backup.view; system/email requires settings.email.view; system/cloudinary-usage requires settings.cloudinary.view; remaining legacy pages require settings.view.",
+        "description": "Requires settings.financial.view for normalized financial pages and system/currency; general, website, app and other require settings.<section>.view; system/security and system/maintenance require settings.system.view; system/audit-log requires settings.audit.view; system/backup requires settings.backup.view; system/email requires settings.email.view; system/cloudinary-usage requires settings.cloudinary.view; remaining legacy pages require settings.view.",
         "tags": [
           "Settings"
         ],
@@ -15123,7 +15123,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; system/email requires settings.email.update; system/cloudinary-usage requires settings.cloudinary.update; remaining legacy pages require settings.update.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/audit-log requires settings.audit.update; system/backup requires settings.backup.update; system/email requires settings.email.update; system/cloudinary-usage requires settings.cloudinary.update; remaining legacy pages require settings.update.",
         "tags": [
           "Settings"
         ],
@@ -15180,7 +15180,7 @@ const apiDocs = {
       },
       "delete": {
         "summary": "Reset settings page",
-        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/backup requires settings.backup.update; system/email requires settings.email.update; system/cloudinary-usage requires settings.cloudinary.update; remaining legacy pages require settings.update. Resets selected settings page to default/empty data.",
+        "description": "Requires settings.financial.update for normalized financial pages and system/currency; general, website, app and other require settings.<section>.update; system/security and system/maintenance require settings.system.update; system/audit-log requires settings.audit.update; system/backup requires settings.backup.update; system/email requires settings.email.update; system/cloudinary-usage requires settings.cloudinary.update; remaining legacy pages require settings.update. Resets selected settings page to default/empty data.",
         "tags": [
           "Settings"
         ],
@@ -19693,7 +19693,7 @@ const apiDocs = {
     "/topbar/notifications": {
       "get": {
         "summary": "List topbar notifications",
-        "description": "Returns personal notifications and visible read-only shared notices. unreadCount counts only personal unread notifications; sharedCount counts visible shared notices. unreadOnly=true returns personal unread notifications.",
+        "description": "Returns personal notifications and visible shared notices not dismissed by the current actor. unreadCount counts only personal unread notifications; sharedCount counts visible shared notices. unreadOnly=true returns personal unread notifications.",
         "tags": [
           "Topbar Notifications"
         ],
@@ -19760,7 +19760,7 @@ const apiDocs = {
     "/topbar/notifications/{id}": {
       "delete": {
         "summary": "Delete notification",
-        "description": "Deletes a personal notification in the current scope. Shared notices cannot be deleted by recipients.",
+        "description": "Deletes a personal notification in the current scope or dismisses a visible shared notice only for the current actor and scope. Shared notification rows remain unchanged.",
         "tags": [
           "Topbar Notifications"
         ],
@@ -21945,7 +21945,7 @@ messageCreateResponses["201"] = messageCreateResponses["200"];
 delete messageCreateResponses["200"];
 messageCreateResponses["404"] = { description: "Explicit recipient does not exist in the current scope" };
 for (const [route, method] of [["/topbar/notifications/{id}", "delete"], ["/topbar/notifications/{id}/read", "put"]]) {
-  apiDocs.paths[route][method].responses["404"] = { description: "No personal notification in the current scope" };
+  apiDocs.paths[route][method].responses["404"] = { description: "No eligible notification in the current scope" };
 }
 apiDocs.paths["/finance/budget-variance"].get.responses = { ...accountingResponses, "400": { description: "An explicit budgetId is required" }, "404": { description: "Budget not found in the current company" } };
 const routeAccess = require("./route-access.generated.json");

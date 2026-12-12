@@ -491,6 +491,7 @@ model User {
   reviewedDeleteAccountRequests DeleteAccountRequest[]          @relation("DeleteAccountRequestReviewedBy")
   notifications                 UserNotification[]              @relation("UserNotificationRecipient")
   notificationsCreated          UserNotification[]              @relation("UserNotificationCreatedBy")
+  notificationDismissals       UserNotificationDismissal[]
   sentMessages                  UserMessage[]                   @relation("UserMessageSender")
   receivedMessages              UserMessage[]                   @relation("UserMessageRecipient")
   posScanSessionsCreated        PosScanSession[]                @relation("PosScanSessionCreatedBy")
@@ -2898,10 +2899,23 @@ model UserNotification {
   company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
   user      User?    @relation("UserNotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
   createdBy User?    @relation("UserNotificationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  dismissals UserNotificationDismissal[]
 
   @@index([companyId, userId])
   @@index([companyId, isRead])
   @@index([userId, createdAt])
+}
+
+model UserNotificationDismissal {
+  notificationId String
+  userId         String
+  scopeKey       String
+  dismissedAt    DateTime @default(now())
+  notification   UserNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, userId, scopeKey])
+  @@index([userId, scopeKey])
 }
 
 model UserMessage {

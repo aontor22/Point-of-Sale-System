@@ -9,7 +9,7 @@ Generated from the checked project source and the runtime OpenAPI definition.
 - Documented route paths: 317
 - Documented HTTP operations: 443
 - Tags/modules: 37
-- Catalog permissions: 351
+- Catalog permissions: 354
 - Last synchronization: 2026-12-08
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -90,9 +90,9 @@ Company-scoped audit trail search, deletion and retention APIs
 
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
-| POST | `/audit-logs/prune` | Cookie / Bearer JWT | (`auditLogs.delete` OR `settings.manage` OR `superadmin.manage`) | Delete old audit logs by retention age |
-| DELETE | `/audit-logs/{id}` | Cookie / Bearer JWT | (`auditLogs.delete` OR `settings.manage` OR `superadmin.manage`) | Delete one audit log |
-| GET | `/audit-logs` | Cookie / Bearer JWT | (`auditLogs.view` OR `settings.view` OR `superadmin.view`) | List and filter audit logs |
+| POST | `/audit-logs/prune` | Cookie / Bearer JWT | `auditLogs.prune` | Delete old audit logs by retention age |
+| DELETE | `/audit-logs/{id}` | Cookie / Bearer JWT | `auditLogs.delete` | Delete one audit log |
+| GET | `/audit-logs` | Cookie / Bearer JWT | `auditLogs.view` | List and filter audit logs |
 
 ### Auth
 
@@ -545,9 +545,9 @@ Application settings APIs
 | GET | `/settings/public/website` | Public (no JWT) | — | Get public website settings |
 | GET | `/settings/runtime/{section}/{page}` | Cookie / Bearer JWT | (`settings.view` OR `settings.general.view` OR `settings.website.view` OR `settings.app.view` OR `settings.other.view`) | Get limited runtime settings |
 | POST | `/settings/system/email/test` | Cookie / Bearer JWT | `settings.email.test` | Test company SMTP settings |
-| DELETE | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; normalized section=system and page=backup: `settings.backup.update`; normalized section=system and page=email: `settings.email.update`; normalized section=system and page=cloudinary-usage: `settings.cloudinary.update`; remaining legacy settings pages: `settings.update` | Reset settings page |
-| GET | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.view`; normalized section=general: `settings.general.view`; normalized section=website: `settings.website.view`; normalized section=app: `settings.app.view`; normalized section=other: `settings.other.view`; normalized section=system and page in (security, maintenance): `settings.system.view`; normalized section=system and page=backup: `settings.backup.view`; normalized section=system and page=email: `settings.email.view`; normalized section=system and page=cloudinary-usage: `settings.cloudinary.view`; remaining legacy settings pages: `settings.view` | Get settings page |
-| PUT | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; normalized section=system and page=backup: `settings.backup.update`; normalized section=system and page=email: `settings.email.update`; normalized section=system and page=cloudinary-usage: `settings.cloudinary.update`; remaining legacy settings pages: `settings.update` | Update settings page |
+| DELETE | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; normalized section=system and page=audit-log: `settings.audit.update`; normalized section=system and page=backup: `settings.backup.update`; normalized section=system and page=email: `settings.email.update`; normalized section=system and page=cloudinary-usage: `settings.cloudinary.update`; remaining legacy settings pages: `settings.update` | Reset settings page |
+| GET | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.view`; normalized section=general: `settings.general.view`; normalized section=website: `settings.website.view`; normalized section=app: `settings.app.view`; normalized section=other: `settings.other.view`; normalized section=system and page in (security, maintenance): `settings.system.view`; normalized section=system and page=audit-log: `settings.audit.view`; normalized section=system and page=backup: `settings.backup.view`; normalized section=system and page=email: `settings.email.view`; normalized section=system and page=cloudinary-usage: `settings.cloudinary.view`; remaining legacy settings pages: `settings.view` | Get settings page |
+| PUT | `/settings/{section}/{page}` | Cookie / Bearer JWT | normalized section=financial or section=system and page=currency: `settings.financial.update`; normalized section=general: `settings.general.update`; normalized section=website: `settings.website.update`; normalized section=app: `settings.app.update`; normalized section=other: `settings.other.update`; normalized section=system and page in (security, maintenance): `settings.system.update`; normalized section=system and page=audit-log: `settings.audit.update`; normalized section=system and page=backup: `settings.backup.update`; normalized section=system and page=email: `settings.email.update`; normalized section=system and page=cloudinary-usage: `settings.cloudinary.update`; remaining legacy settings pages: `settings.update` | Update settings page |
 | GET | `/settings` | Cookie / Bearer JWT | `settings.view` | Get all settings |
 
 ### Stock

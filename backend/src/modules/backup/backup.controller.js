@@ -185,6 +185,7 @@ const getActualRecordCounts = (data = {}) => ({
   giftCards: Array.isArray(data?.promo?.giftCards) ? data.promo.giftCards.length : 0,
   discounts: Array.isArray(data?.promo?.discounts) ? data.promo.discounts.length : 0,
   notifications: Array.isArray(data?.communication?.notifications) ? data.communication.notifications.length : 0,
+  ...(Array.isArray(data?.communication?.notificationDismissals) ? { notificationDismissals: data.communication.notificationDismissals.length } : {}),
   messages: Array.isArray(data?.communication?.messages) ? data.communication.messages.length : 0,
   deleteAccountRequests: Array.isArray(data?.account?.deleteAccountRequests)
     ? data.account.deleteAccountRequests.length
@@ -608,6 +609,7 @@ const exportCompanyBackup = async (req, res, next) => {
       discounts,
       deleteAccountRequests,
       notifications,
+      notificationDismissals,
       messages,
       auditLogs,
     ] = await Promise.all([
@@ -786,6 +788,9 @@ const exportCompanyBackup = async (req, res, next) => {
         orderBy: [{ requestedAt: "asc" }, { createdAt: "asc" }],
       }),
       prisma.userNotification.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
+      prisma.$queryRawUnsafe(`SELECT d.* FROM "UserNotificationDismissal" d JOIN "User" u ON u."id" = d."userId"
+        JOIN "UserNotification" n ON n."id" = d."notificationId" WHERE d."scopeKey" = $1 AND u."companyId" = $1
+        AND n."userId" IS NULL AND (n."companyId" = $1 OR n."companyId" IS NULL) ORDER BY d."notificationId", d."userId"`, companyId),
       prisma.userMessage.findMany({ where: { companyId }, orderBy: { sentAt: "asc" } }),
       prisma.auditLog.findMany({ where: { companyId }, orderBy: { createdAt: "asc" } }),
     ]);
@@ -873,6 +878,7 @@ const exportCompanyBackup = async (req, res, next) => {
       },
       communication: {
         notifications,
+        notificationDismissals,
         messages,
       },
       account: {

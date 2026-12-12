@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import ProductHeader from "@/components/ui/ProductHeader";
 import Footer from "@/components/ui/Footer";
 import { Bell, CheckCheck, RefreshCcw, Search, Trash2 } from "lucide-react";
+import { getStoredUser } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 import {
   deleteNotification,
@@ -32,6 +33,11 @@ const getBadgeClass = (type = "INFO") => {
 };
 
 export default function Notifications() {
+  const [originalActor] = useState(() => getStoredUser());
+  const sameActor = () => {
+    const current = getStoredUser();
+    return Boolean(originalActor?.id && current?.id === originalActor.id && current.companyId === originalActor.companyId && current.authVersion === originalActor.authVersion);
+  };
   const [notifications, setNotifications] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
   const [unreadCount, setUnreadCount] = useState(0);
@@ -40,9 +46,11 @@ export default function Notifications() {
   const [loading, setLoading] = useState(false);
 
   const loadNotifications = async (page = 1) => {
+    if (!sameActor()) return;
     try {
       setLoading(true);
       const data = await getNotifications({ page, limit: pagination.limit });
+      if (!sameActor()) return;
       setNotifications(data?.notifications || []);
       setPagination(data?.pagination || { page, limit: pagination.limit, total: 0, totalPages: 1 });
       setUnreadCount(Number(data?.unreadCount || 0));
@@ -70,6 +78,7 @@ export default function Notifications() {
   });
 
   const handleRead = async (item) => {
+    if (!sameActor()) return;
     try {
       if (item.userId != null && !item.isRead) {
         await markNotificationRead(item.id);
@@ -81,8 +90,10 @@ export default function Notifications() {
   };
 
   const handleReadAll = async () => {
+    if (!sameActor()) return;
     try {
       await markAllNotificationsRead();
+      if (!sameActor()) return;
       appToast.success("All personal notifications marked as read");
       loadNotifications(pagination.page || 1);
     } catch (error) {
@@ -91,15 +102,18 @@ export default function Notifications() {
   };
 
   const handleDelete = async (item) => {
-    if (item.userId == null) return;
+    if (!sameActor()) return;
     try {
       await deleteNotification(item.id);
-      appToast.success("Notification deleted successfully");
+      if (!sameActor()) return;
+      appToast.success(item.userId == null ? "Shared notification dismissed for you" : "Notification deleted successfully");
       loadNotifications(pagination.page || 1);
     } catch (error) {
       appToast.error(error?.response?.data?.message || "Failed to delete notification");
     }
   };
+
+  if (!sameActor()) return null;
 
   return (
     <div className="app-ui-surface space-y-5">
@@ -166,14 +180,14 @@ export default function Notifications() {
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${getBadgeClass(item.type)}`}>{item.type}</span>
                       {item.userId != null && !item.isRead && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">New</span>}
                     </div>
-                    {item.userId == null && <span className="text-xs text-slate-500">Shared notice (read-only)</span>}
+                    {item.userId == null && <span className="text-xs text-slate-500">Shared notice (dismiss for me)</span>}
                     <p className="mt-1 text-sm text-slate-600">{item.message || "No details"}</p>
                     <p className="mt-2 text-xs text-slate-400">{formatDateTime(item.createdAt)}</p>
                   </div>
                 </button>
-                {item.userId != null && <button type="button" onClick={() => handleDelete(item)} className="inline-flex items-center gap-2 rounded-md border border-red-100 px-3 py-2 text-sm text-red-600 hover:bg-red-50">
-                  <Trash2 size={15} /> Delete
-                </button>}
+                <button type="button" onClick={() => handleDelete(item)} className="inline-flex items-center gap-2 rounded-md border border-red-100 px-3 py-2 text-sm text-red-600 hover:bg-red-50">
+                  <Trash2 size={15} /> {item.userId == null ? "Dismiss" : "Delete"}
+                </button>
               </div>
             ))
           )}
