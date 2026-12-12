@@ -38,10 +38,13 @@ const normalizeMessage = (row) => ({
 });
 
 // Personal records must belong to the actor's current company (or platform scope).
-// Shared notices remain visible in their original scope, but cannot be changed
-// by individual recipients: one shared row has no per-recipient state.
+// Shared notices remain immutable. Dismissal is stored separately per actor and scope.
 const personalNotificationWhere = `"companyId" IS NOT DISTINCT FROM $1 AND "userId" = $2`;
-const notificationVisibilityWhere = `(("companyId" IS NOT DISTINCT FROM $1 AND "userId" = $2) OR ("userId" IS NULL AND ("companyId" IS NOT DISTINCT FROM $1 OR "companyId" IS NULL)))`;
+const sharedNotificationWhere = `"userId" IS NULL AND ("companyId" IS NOT DISTINCT FROM $1 OR "companyId" IS NULL)`;
+const notificationVisibilityWhere = `((${personalNotificationWhere}) OR (${sharedNotificationWhere} AND NOT EXISTS (
+  SELECT 1 FROM "UserNotificationDismissal" d WHERE d."notificationId" = "UserNotification"."id"
+  AND d."userId" = $2 AND d."scopeKey" = COALESCE($1::text, '')
+)))`;
 const getCompanyAccessWhere = (companyId, params) => {
   params.push(companyId);
   return `"companyId" IS NOT DISTINCT FROM $${params.length}`;
@@ -208,11 +211,17 @@ const deleteNotification = async (req, res, next) => {
       ...params
     );
 
-    if (!rows?.[0]) {
-      return res.status(404).json({ success: false, message: "Notification not found" });
-    }
+    if (rows?.[0]) return res.status(200).json({ success: true, message: "Notification deleted successfully" });
 
-    return res.status(200).json({ success: true, message: "Notification deleted successfully" });
+    const dismissed = await prisma.$queryRawUnsafe(
+      `INSERT INTO "UserNotificationDismissal" ("notificationId", "userId", "scopeKey")
+       SELECT "id", $2, COALESCE($1::text, '') FROM "UserNotification"
+       WHERE ${sharedNotificationWhere} AND "id" = $3
+       ON CONFLICT ("notificationId", "userId", "scopeKey") DO UPDATE SET "dismissedAt" = "UserNotificationDismissal"."dismissedAt"
+       RETURNING "notificationId"`, ...params
+    );
+    if (!dismissed?.[0]) return res.status(404).json({ success: false, message: "Notification not found" });
+    return res.status(200).json({ success: true, message: "Shared notification dismissed for you" });
   } catch (error) {
     next(error);
   }

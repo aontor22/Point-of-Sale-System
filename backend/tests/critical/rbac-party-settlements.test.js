@@ -13,7 +13,7 @@ function invoke(req) {
   return result;
 }
 test('settlement action grants are explicit and require matching party view',()=>{
-  assert.equal(PERMISSION_CATALOG.length,351);
+  assert.equal(PERMISSION_CATALOG.length,354);
   for (const [party,type,key] of cases) {
     const view=`ledgers.${party.toLowerCase()}.view`;
     for(const grant of [...keys,'finance.create','finance.*','finance.manage','ledgers.*','ledgers.manage','*']) {

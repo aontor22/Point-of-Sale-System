@@ -23,7 +23,7 @@ test("manufacturing routes use exact action guards and export requires order vie
  for(const [url,key] of [["/orders/:id/complete","manufacturing.complete"],["/orders/:id/completions/:completionId/reverse","manufacturing.reverse"]])assert.ok(source.includes(`router.post("${url}", auth, permission("${key}"),`));
 });
 test("manufacturing catalog migration retains exact legacy grant equivalence",()=>{
- assert.equal(keys.length,13);assert.equal(PERMISSION_CATALOG.length,351);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,351);
+ assert.equal(keys.length,13);assert.equal(PERMISSION_CATALOG.length,354);assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,354);
  const sql=read("backend/prisma/migrations/20261206190000_granular_manufacturing_permissions/migration.sql");
  for(const r of rows){const old=r.action.endsWith(".view")||r.action.endsWith(".export")?"manufacturing.view":`manufacturing.${r.action.split(".")[0]}.manage`;assert.ok(sql.includes(`('${r.key}', g.keys && ARRAY['${old}','manufacturing.*','manufacturing.manage','*'])`));}
  assert.match(sql,/ON CONFLICT \("roleId", "permissionId"\) DO NOTHING RETURNING "roleId"/);assert.match(sql,/"authVersion" = "authVersion" \+ 1/);assert.doesNotMatch(sql,/DELETE FROM|DROP TABLE/i);
