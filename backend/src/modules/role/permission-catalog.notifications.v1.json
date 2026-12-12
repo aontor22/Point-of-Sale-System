@@ -1,0 +1,200 @@
+[
+  {
+    "module": "notifications",
+    "action": "view",
+    "key": "notifications.view",
+    "description": "Master access to optional notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "read",
+    "key": "notifications.read",
+    "description": "Mark a personal notification read"
+  },
+  {
+    "module": "notifications",
+    "action": "read-all",
+    "key": "notifications.read-all",
+    "description": "Mark visible personal notifications read"
+  },
+  {
+    "module": "notifications",
+    "action": "delete",
+    "key": "notifications.delete",
+    "description": "Delete visible personal notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "dismiss",
+    "key": "notifications.dismiss",
+    "description": "Dismiss visible shared notices privately"
+  },
+  {
+    "module": "notifications",
+    "action": "send-self",
+    "key": "notifications.send-self",
+    "description": "Create own categorized notice"
+  },
+  {
+    "module": "notifications",
+    "action": "send-others",
+    "key": "notifications.send-others",
+    "description": "Send categorized notice to same-company user"
+  },
+  {
+    "module": "notifications",
+    "action": "legacy.view",
+    "key": "notifications.legacy.view",
+    "description": "Review unclassified legacy notices (protected company owner / platform only)"
+  },
+  {
+    "module": "notifications",
+    "action": "general.view",
+    "key": "notifications.general.view",
+    "description": "View General notices notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "announcements.view",
+    "key": "notifications.announcements.view",
+    "description": "View Company announcements notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "sales.view",
+    "key": "notifications.sales.view",
+    "description": "View Sales notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "pos.view",
+    "key": "notifications.pos.view",
+    "description": "View POS notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "sales-returns.view",
+    "key": "notifications.sales-returns.view",
+    "description": "View Sales returns notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "low-stock.view",
+    "key": "notifications.low-stock.view",
+    "description": "View Low stock notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "expiry.view",
+    "key": "notifications.expiry.view",
+    "description": "View Expired and expiring batches notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "stock-transfer.view",
+    "key": "notifications.stock-transfer.view",
+    "description": "View Stock transfers notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "stock-adjustment.view",
+    "key": "notifications.stock-adjustment.view",
+    "description": "View Stock adjustments notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "purchase.view",
+    "key": "notifications.purchase.view",
+    "description": "View Purchases notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "purchase-returns.view",
+    "key": "notifications.purchase-returns.view",
+    "description": "View Purchase returns notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "suppliers.view",
+    "key": "notifications.suppliers.view",
+    "description": "View Supplier alerts notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "payments.view",
+    "key": "notifications.payments.view",
+    "description": "View Overdue invoice payments notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "bank-transfer.view",
+    "key": "notifications.bank-transfer.view",
+    "description": "View Bank transfers notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "accounting.view",
+    "key": "notifications.accounting.view",
+    "description": "View Accounting notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "financial.view",
+    "key": "notifications.financial.view",
+    "description": "View Financial alerts notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "employees.view",
+    "key": "notifications.employees.view",
+    "description": "View Employees notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "attendance.view",
+    "key": "notifications.attendance.view",
+    "description": "View Attendance notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "leaves.view",
+    "key": "notifications.leaves.view",
+    "description": "View Leaves notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "overtime.view",
+    "key": "notifications.overtime.view",
+    "description": "View Overtime notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "payroll.view",
+    "key": "notifications.payroll.view",
+    "description": "View Payroll notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "audit.view",
+    "key": "notifications.audit.view",
+    "description": "View Audit notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "backup.view",
+    "key": "notifications.backup.view",
+    "description": "View Backup notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "users.view",
+    "key": "notifications.users.view",
+    "description": "View User management notifications"
+  },
+  {
+    "module": "notifications",
+    "action": "roles.view",
+    "key": "notifications.roles.view",
+    "description": "View Role changes notifications"
+  }
+]

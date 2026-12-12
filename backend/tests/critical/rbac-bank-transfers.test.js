@@ -14,7 +14,7 @@ function invoke(middleware, req) {
   return result;
 }
 test('bank and transfer grants are independent; broad finance grants never imply export',()=>{
-  assert.equal(PERMISSION_CATALOG.length,354);
+  assert.equal(PERMISSION_CATALOG.length,387);
   for(const grant of [...keys,'finance.expenses.view','finance.income.view','finance.view','finance.create','finance.update','finance.delete','finance.bank.manage','finance.transfer.manage','finance.*','finance.manage','reports.export','*']) {
     for(const key of keys) {
       const expected=grant===key||grant==='*'||(!key.endsWith('.export')&&['finance.*','finance.manage'].includes(grant));

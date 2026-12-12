@@ -1,5 +1,6 @@
 const express = require("express");
 const { auth } = require("../../middleware/auth.middleware");
+const { permission, anyPermission } = require("../../middleware/permission.middleware");
 const {
   getNotifications,
   createNotification,
@@ -16,10 +17,10 @@ const {
 const router = express.Router();
 
 router.get("/notifications", auth, getNotifications);
-router.post("/notifications", auth, createNotification);
-router.put("/notifications/read-all", auth, markAllNotificationsRead);
-router.put("/notifications/:id/read", auth, markNotificationRead);
-router.delete("/notifications/:id", auth, deleteNotification);
+router.post("/notifications", auth, permission("notifications.view"), anyPermission(["notifications.send-self", "notifications.send-others"]), createNotification);
+router.put("/notifications/read-all", auth, permission("notifications.view"), permission("notifications.read-all"), markAllNotificationsRead);
+router.put("/notifications/:id/read", auth, permission("notifications.view"), permission("notifications.read"), markNotificationRead);
+router.delete("/notifications/:id", auth, permission("notifications.view"), anyPermission(["notifications.delete", "notifications.dismiss"]), deleteNotification);
 
 router.get("/message-recipients", auth, getMessageRecipients);
 router.get("/messages", auth, getMessages);
