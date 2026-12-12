@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   Copy,
@@ -53,8 +53,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cloneRole, createRole, deleteRole, getPermissions, getRoles, updateRole } from "@/services/roleService";
-import { can } from "@/utils/permissions";
+import { can, getStoredUser, getUserPermissions } from "@/utils/permissions";
+import { ROLE_PRESETS } from "./rolePresets.js";
 import { appToast } from "@/components/ui/AppToast";
+
+const mayDelegate = key => {
+  const actor = getStoredUser();
+  if (!actor?.id) return false;
+  if (actor.roleType === "SUPER_ADMIN") return !actor.companyId || !(key === "*" || key === "all" || (key === "superadmin" || key.startsWith("superadmin.")));
+  if (key === "*" || key === "all" || (key === "superadmin" || key.startsWith("superadmin."))) return false;
+  return can(key) && (!(key.endsWith(".manage") || key.includes("*")) || getUserPermissions(actor).includes(key));
+};
 
 const emptyForm = {
   name: "",
@@ -122,6 +131,7 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
     setPermissionSearch("");
   }, [editingRole, open]);
 
+  const writePermission = editingRole ? "roles.update" : "roles.create";
   const permissionSet = useMemo(() => new Set(form.permissions), [form.permissions]);
 
   const filteredGroupedPermissions = useMemo(() => {
@@ -153,6 +163,7 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
   };
 
   const togglePermission = (key, checked) => {
+    if (!can(writePermission) || !mayDelegate(key)) return;
     setForm((prev) => {
       const next = new Set(prev.permissions);
       if (checked) next.add(key);
@@ -162,7 +173,8 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
   };
 
   const toggleModule = (module, checked) => {
-    const items = groupedPermissions[module] || [];
+    if (!can(writePermission)) return;
+    const items = (filteredGroupedPermissions[module] || []).filter(item => mayDelegate(item.key));
     setForm((prev) => {
       const next = new Set(prev.permissions);
       items.forEach((permission) => {
@@ -174,7 +186,7 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
   };
 
   const moduleCheckedState = (module) => {
-    const items = groupedPermissions[module] || [];
+    const items = (filteredGroupedPermissions[module] || []).filter(item => mayDelegate(item.key));
     if (!items.length) return false;
     const checkedCount = items.filter((permission) => permissionSet.has(permission.key)).length;
     if (checkedCount === 0) return false;
@@ -184,6 +196,7 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    if (!can(writePermission) || !form.permissions.every(mayDelegate)) { appToast.error("Permission delegation changed. Refresh before saving."); return; }
     onSubmit({
       name: form.name,
       slug: form.slug,
@@ -207,6 +220,30 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          {!editingRole && (
+            <fieldset className="space-y-2 rounded-lg border p-3">
+              <legend className="px-1 text-sm font-medium">Optional role template</legend>
+              <p className="text-xs text-slate-500">Select a starting permission set. Review every grant before saving; no role is created by selecting a template.</p>
+              <div className="flex flex-wrap gap-2">
+                {ROLE_PRESETS.map(preset => {
+                  const keys = new Set((permissions || []).map(item => item.key));
+                  const allowed = can(writePermission) && preset.permissionKeys.every(key => keys.has(key) && mayDelegate(key));
+                  return (
+                    <Button type="button" key={preset.id} variant="outline" size="sm"
+                      disabled={saving || !allowed}
+                      onClick={() => {
+                        const currentKeys = new Set((permissions || []).map(item => item.key));
+                        if (!can(writePermission) || !preset.permissionKeys.every(key => currentKeys.has(key) && mayDelegate(key))) return;
+                        if (form.permissions.length && !window.confirm("Replace the current draft permission selection with this template?")) return;
+                        setForm(prev => ({ ...prev, name: prev.name || preset.name, permissions: [...preset.permissionKeys] }));
+                      }}>
+                      {preset.name} ({preset.permissionKeys.length})
+                    </Button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <label className="text-sm font-medium">Role Name *</label>
@@ -397,7 +434,13 @@ export default function RolesPermission() {
   const [editingRole, setEditingRole] = useState(null);
   const [viewingRole, setViewingRole] = useState(null);
 
-  const canManage = can("roles.manage");
+  const canCreate = can("roles.create");
+  const canUpdate = can("roles.update");
+  const canClone = can("roles.clone");
+  const canDelete = can("roles.delete");
+  const roleOwner = useRef(JSON.stringify([getStoredUser()?.id, getStoredUser()?.companyId, getStoredUser()?.authVersion])).current;
+  const sameOwner = () => roleOwner === JSON.stringify([getStoredUser()?.id, getStoredUser()?.companyId, getStoredUser()?.authVersion]);
+  const mutable = role => getStoredUser()?.roleType === "SUPER_ADMIN" || (!role.isSystem && role.companyId === getStoredUser()?.companyId && role.id !== getStoredUser()?.roleId && (role.permissions || []).every(p => mayDelegate(p.key || p)));
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -430,16 +473,19 @@ export default function RolesPermission() {
   }, [roles]);
 
   const openCreate = () => {
+    if (!sameOwner() || !can("roles.create")) return;
     setEditingRole(null);
     setDialogOpen(true);
   };
 
   const openEdit = (role) => {
+    if (!sameOwner() || !can("roles.update") || !mutable(role)) return;
     setEditingRole(role);
     setDialogOpen(true);
   };
 
   const handleSubmit = async (payload) => {
+    if (!sameOwner() || !can(editingRole ? "roles.update" : "roles.create") || (editingRole && !mutable(editingRole)) || !payload.permissions.every(mayDelegate)) return;
     setSaving(true);
     try {
       if (editingRole) {
@@ -460,8 +506,9 @@ export default function RolesPermission() {
   };
 
   const handleClone = async (role) => {
+    if (!sameOwner() || !can("roles.clone") || !(role.permissions || []).every(p => mayDelegate(p.key || p))) return;
     const name = window.prompt("New role name", `${role.name} Copy`);
-    if (!name) return;
+    if (!name || !sameOwner() || !can("roles.clone")) return;
 
     try {
       await cloneRole(role.id, { name });
@@ -474,7 +521,8 @@ export default function RolesPermission() {
   };
 
   const handleDelete = async (role) => {
-    if (!window.confirm(`Delete role ${role.name}?`)) return;
+    if (!sameOwner() || !can("roles.delete") || !mutable(role)) return;
+    if (!window.confirm(`Delete role ${role.name}?`) || !sameOwner() || !can("roles.delete")) return;
     try {
       await deleteRole(role.id);
       appToast.success("Role deleted successfully");
@@ -493,7 +541,7 @@ export default function RolesPermission() {
           <ProductHeader title="Roles & Permissions" breadcrumbs={[{ label: "Dashboard" }, { label: "Roles & Permissions", active: true }]} />
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Create roles and control module-wise access.</p>
         </div>
-        {canManage && (
+        {canCreate && (
           <Button onClick={openCreate} className="bg-blue-600 text-white hover:bg-blue-700">
             <Plus className="mr-2 h-4 w-4" /> Add Role
           </Button>
@@ -587,17 +635,17 @@ export default function RolesPermission() {
                           <DropdownMenuItem className="gap-2" onClick={() => setViewingRole(role)}>
                             <Eye className="h-4 w-4" /> View
                           </DropdownMenuItem>
-                          {canManage && (
+                          {canUpdate && mutable(role) && (
                             <DropdownMenuItem className="gap-2" onClick={() => openEdit(role)}>
                               <Edit className="h-4 w-4" /> Edit
                             </DropdownMenuItem>
                           )}
-                          {canManage && (
+                          {canClone && (role.permissions || []).every(p => mayDelegate(p.key || p)) && (
                             <DropdownMenuItem className="gap-2" onClick={() => handleClone(role)}>
                               <Copy className="h-4 w-4" /> Clone
                             </DropdownMenuItem>
                           )}
-                          {canManage && !role.isSystem && (
+                          {canDelete && mutable(role) && !role.isSystem && (
                             <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(role)}>
                               <Trash2 className="h-4 w-4" /> Delete
                             </DropdownMenuItem>

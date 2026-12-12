@@ -6,10 +6,10 @@ Generated from the checked project source and the runtime OpenAPI definition.
 
 - OpenAPI version: 3.0.3
 - Backend API version: 1.0.0
-- Documented route paths: 315
-- Documented HTTP operations: 441
+- Documented route paths: 317
+- Documented HTTP operations: 443
 - Tags/modules: 37
-- Catalog permissions: 289
+- Catalog permissions: 351
 - Last synchronization: 2026-12-08
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -190,11 +190,12 @@ Delete account request workflow APIs
 
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
-| PUT | `/delete-account-requests/{id}/status` | Cookie / Bearer JWT | `users.delete` | Update delete account request status |
-| DELETE | `/delete-account-requests/{id}` | Cookie / Bearer JWT | `users.delete` | Delete account request |
-| GET | `/delete-account-requests/{id}` | Cookie / Bearer JWT | `users.view` | Get delete account request by ID |
-| GET | `/delete-account-requests` | Cookie / Bearer JWT | `users.view` | List delete account requests |
-| POST | `/delete-account-requests` | Cookie / Bearer JWT | `users.delete` | Create delete account request |
+| GET | `/delete-account-requests/options` | Cookie / Bearer JWT | `users.deletion-requests.create` | Get eligible deletion-request targets |
+| PUT | `/delete-account-requests/{id}/status` | Cookie / Bearer JWT | `users.deletion-requests.review` | Update delete account request status |
+| DELETE | `/delete-account-requests/{id}` | Cookie / Bearer JWT | `users.deletion-requests.delete` | Delete account request |
+| GET | `/delete-account-requests/{id}` | Cookie / Bearer JWT | `users.deletion-requests.view` | Get delete account request by ID |
+| GET | `/delete-account-requests` | Cookie / Bearer JWT | `users.deletion-requests.view` | List delete account requests |
+| POST | `/delete-account-requests` | Cookie / Bearer JWT | `users.deletion-requests.create` | Create delete account request |
 
 ### Finance & Accounts
 
@@ -203,80 +204,81 @@ Finance and accounts APIs
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
 | GET | `/finance/account-statement` | Cookie / Bearer JWT | `finance.account-statement.view`; export=1: `finance.account-statement.export` | Get Account Statement |
-| POST | `/finance/accounting/sync` | Cookie / Bearer JWT | `finance.update` | Idempotently post missing operational transactions to the general ledger |
-| PUT | `/finance/accounts/{id}` | Cookie / Bearer JWT | `finance.update` | Update a chart account |
-| GET | `/finance/accounts` | Cookie / Bearer JWT | `finance.view` | List the company chart of accounts |
-| POST | `/finance/accounts` | Cookie / Bearer JWT | `finance.create` | Create a chart account |
+| POST | `/finance/accounting/sync` | Cookie / Bearer JWT | `finance.accounting.sync` | Idempotently post missing operational transactions to the general ledger |
+| PUT | `/finance/accounts/{id}` | Cookie / Bearer JWT | `finance.accounts.update` | Update a chart account |
+| GET | `/finance/accounts` | Cookie / Bearer JWT | `finance.accounts.view` | List the company chart of accounts |
+| POST | `/finance/accounts` | Cookie / Bearer JWT | `finance.accounts.create` | Create a chart account |
 | GET | `/finance/balance-sheet` | Cookie / Bearer JWT | `finance.balance-sheet.view`; export=1: `finance.balance-sheet.export` | Get Balance Sheet |
 | DELETE | `/finance/bank-accounts/{id}` | Cookie / Bearer JWT | `finance.bank.delete` | Delete bank account |
 | PUT | `/finance/bank-accounts/{id}` | Cookie / Bearer JWT | `finance.bank.update` | Update bank account |
 | GET | `/finance/bank-accounts` | Cookie / Bearer JWT | `finance.bank.view`; export=1: `finance.bank.export` | Get bank accounts |
 | POST | `/finance/bank-accounts` | Cookie / Bearer JWT | `finance.bank.create` | Create bank account |
-| GET | `/finance/bank-reconciliations/options` | Cookie / Bearer JWT | `finance.view` | Get reconciliation account choices |
-| POST | `/finance/bank-reconciliations/{id}/auto-match` | Cookie / Bearer JWT | `finance.bank.manage` | Auto-match statement lines to book transactions by amount and date |
-| POST | `/finance/bank-reconciliations/{id}/complete` | Cookie / Bearer JWT | `finance.bank.manage` | Complete a balanced bank reconciliation and freeze its snapshot |
-| POST | `/finance/bank-reconciliations/{id}/lines/{lineId}/match` | Cookie / Bearer JWT | `finance.bank.manage` | Match, unmatch or review a bank statement line |
-| GET | `/finance/bank-reconciliations` | Cookie / Bearer JWT | `finance.view` | List bank reconciliations and statement lines |
-| POST | `/finance/bank-reconciliations` | Cookie / Bearer JWT | `finance.bank.manage` | Create an idempotent bank reconciliation from signed statement lines |
-| GET | `/finance/bank-transactions` | Cookie / Bearer JWT | `finance.view` | List immutable bank-account transactions |
-| GET | `/finance/budget-variance` | Cookie / Bearer JWT | `finance.view` | Compare budget lines with posted actual journals |
-| POST | `/finance/budgets/{id}/approve` | Cookie / Bearer JWT | `finance.update` | Approve or permanently lock a budget |
-| PUT | `/finance/budgets/{id}` | Cookie / Bearer JWT | `finance.update` | Update a draft budget |
-| GET | `/finance/budgets` | Cookie / Bearer JWT | `finance.view` | List annual budgets and account-month lines |
-| POST | `/finance/budgets` | Cookie / Bearer JWT | `finance.create` | Create a draft account-level budget |
+| GET | `/finance/bank-reconciliations/options` | Cookie / Bearer JWT | (`finance.bank-reconciliations.view` OR `finance.bank-reconciliations.create`) | Get reconciliation account choices |
+| POST | `/finance/bank-reconciliations/{id}/auto-match` | Cookie / Bearer JWT | `finance.bank-reconciliations.auto-match` | Auto-match statement lines to book transactions by amount and date |
+| POST | `/finance/bank-reconciliations/{id}/complete` | Cookie / Bearer JWT | `finance.bank-reconciliations.complete` | Complete a balanced bank reconciliation and freeze its snapshot |
+| POST | `/finance/bank-reconciliations/{id}/lines/{lineId}/match` | Cookie / Bearer JWT | `finance.bank-reconciliations.match` | Match, unmatch or review a bank statement line |
+| GET | `/finance/bank-reconciliations/{id}/lines/{lineId}/options` | Cookie / Bearer JWT | `finance.bank-reconciliations.view` AND `finance.bank-reconciliations.match` | Get eligible book transactions for an unmatched draft statement line |
+| GET | `/finance/bank-reconciliations` | Cookie / Bearer JWT | `finance.bank-reconciliations.view` | List bank reconciliations and statement lines |
+| POST | `/finance/bank-reconciliations` | Cookie / Bearer JWT | `finance.bank-reconciliations.create` | Create an idempotent bank reconciliation from signed statement lines |
+| GET | `/finance/bank-transactions` | Cookie / Bearer JWT | `finance.bank-transactions.view` | List immutable bank-account transactions |
+| GET | `/finance/budget-variance` | Cookie / Bearer JWT | `finance.budgets.view` | Compare budget lines with posted actual journals |
+| POST | `/finance/budgets/{id}/approve` | Cookie / Bearer JWT | `finance.budgets.approve` | Approve or permanently lock a budget |
+| PUT | `/finance/budgets/{id}` | Cookie / Bearer JWT | `finance.budgets.update` | Update a draft budget |
+| GET | `/finance/budgets` | Cookie / Bearer JWT | `finance.budgets.view` | List annual budgets and account-month lines |
+| POST | `/finance/budgets` | Cookie / Bearer JWT | `finance.budgets.create` | Create a draft account-level budget |
 | GET | `/finance/cash-flow` | Cookie / Bearer JWT | `finance.cash-flow.view`; export=1: `finance.cash-flow.export` | Get Cash Flow |
-| PUT | `/finance/cash-registers/{id}` | Cookie / Bearer JWT | `finance.update` | Update cash register metadata or status |
-| GET | `/finance/cash-registers` | Cookie / Bearer JWT | `finance.view` | List company cash registers |
-| POST | `/finance/cash-registers` | Cookie / Bearer JWT | `finance.create` | Create a cash register |
-| POST | `/finance/cash-sessions/open` | Cookie / Bearer JWT | `finance.create` | Open an idempotent cash register session |
-| POST | `/finance/cash-sessions/{id}/close` | Cookie / Bearer JWT | `finance.update` | Atomically close and reconcile a cash session |
-| POST | `/finance/cash-sessions/{id}/movements` | Cookie / Bearer JWT | `finance.create` | Record idempotent cash in, cash out or adjustment |
-| GET | `/finance/cash-sessions` | Cookie / Bearer JWT | `finance.view` | List cash register sessions |
-| GET | `/finance/daily-closings/preview` | Cookie / Bearer JWT | `finance.view` | Preview server-calculated daily closing |
-| GET | `/finance/daily-closings` | Cookie / Bearer JWT | `finance.view` | List immutable daily closings |
-| POST | `/finance/daily-closings` | Cookie / Bearer JWT | `finance.update` | Close a cash session through the daily-closing endpoint |
+| PUT | `/finance/cash-registers/{id}` | Cookie / Bearer JWT | `finance.cash-registers.update` | Update cash register metadata or status |
+| GET | `/finance/cash-registers` | Cookie / Bearer JWT | `finance.cash-registers.view` | List company cash registers |
+| POST | `/finance/cash-registers` | Cookie / Bearer JWT | `finance.cash-registers.create` | Create a cash register |
+| POST | `/finance/cash-sessions/open` | Cookie / Bearer JWT | `finance.cash-sessions.open` | Open an idempotent cash register session |
+| POST | `/finance/cash-sessions/{id}/close` | Cookie / Bearer JWT | `finance.cash-sessions.close` | Atomically close and reconcile a cash session |
+| POST | `/finance/cash-sessions/{id}/movements` | Cookie / Bearer JWT | `finance.cash-sessions.movement` | Record idempotent cash in, cash out or adjustment |
+| GET | `/finance/cash-sessions` | Cookie / Bearer JWT | `finance.cash-sessions.view` | List cash register sessions |
+| GET | `/finance/daily-closings/preview` | Cookie / Bearer JWT | `finance.cash-sessions.view` | Preview server-calculated daily closing |
+| GET | `/finance/daily-closings` | Cookie / Bearer JWT | `finance.daily-closings.view` | List immutable daily closings |
+| POST | `/finance/daily-closings` | Cookie / Bearer JWT | `finance.cash-sessions.close` | Close a cash session through the daily-closing endpoint |
 | GET | `/finance/expenses/options` | Cookie / Bearer JWT | `finance.expenses.view` | Get expenses form choices |
 | DELETE | `/finance/expenses/{id}` | Cookie / Bearer JWT | `finance.expenses.delete` | Delete expense |
 | PUT | `/finance/expenses/{id}` | Cookie / Bearer JWT | `finance.expenses.update` | Update expense |
 | GET | `/finance/expenses` | Cookie / Bearer JWT | `finance.expenses.view`; export=1: `finance.expenses.export` | Get expenses |
 | POST | `/finance/expenses` | Cookie / Bearer JWT | `finance.expenses.create` | Create expense |
 | GET | `/finance/financial-statements` | Cookie / Bearer JWT | (`finance.balance-sheet.view` OR `finance.trial-balance.view` OR `finance.cash-flow.view` OR `finance.profit-loss.view`) | Get journal-backed trial balance, profit and loss, balance sheet and cash flow |
-| GET | `/finance/fiscal-periods/{id}/close-preview` | Cookie / Bearer JWT | `finance.view` | Preview draft journals, tax controls and period net income before closing |
-| POST | `/finance/fiscal-periods/{id}/close` | Cookie / Bearer JWT | `finance.update` | Close a fiscal period after draft journals are cleared |
-| POST | `/finance/fiscal-periods/{id}/lock` | Cookie / Bearer JWT | `finance.update` | Permanently lock a closed fiscal period |
-| POST | `/finance/fiscal-periods/{id}/reopen` | Cookie / Bearer JWT | `finance.update` | Reopen a closed but not locked fiscal period |
-| GET | `/finance/fiscal-periods` | Cookie / Bearer JWT | `finance.view` | List fiscal periods |
-| POST | `/finance/fiscal-periods` | Cookie / Bearer JWT | `finance.create` | Create a non-overlapping fiscal period |
-| POST | `/finance/fixed-assets/{id}/depreciate` | Cookie / Bearer JWT | `finance.update` | Post idempotent straight-line depreciation with asset/period request validation |
-| POST | `/finance/fixed-assets/{id}/dispose` | Cookie / Bearer JWT | `finance.update` | Depreciate through disposal, reconcile proceeds, and post gain or loss |
-| GET | `/finance/fixed-assets` | Cookie / Bearer JWT | `finance.view` | List fixed assets and depreciation history |
-| POST | `/finance/fixed-assets` | Cookie / Bearer JWT | `finance.create` | Acquire, operationally pay, and automatically post a fixed asset |
+| GET | `/finance/fiscal-periods/{id}/close-preview` | Cookie / Bearer JWT | `finance.fiscal-periods.view` | Preview draft journals, tax controls and period net income before closing |
+| POST | `/finance/fiscal-periods/{id}/close` | Cookie / Bearer JWT | `finance.fiscal-periods.close` | Close a fiscal period after draft journals are cleared |
+| POST | `/finance/fiscal-periods/{id}/lock` | Cookie / Bearer JWT | `finance.fiscal-periods.lock` | Permanently lock a closed fiscal period |
+| POST | `/finance/fiscal-periods/{id}/reopen` | Cookie / Bearer JWT | `finance.fiscal-periods.reopen` | Reopen a closed but not locked fiscal period |
+| GET | `/finance/fiscal-periods` | Cookie / Bearer JWT | `finance.fiscal-periods.view` | List fiscal periods |
+| POST | `/finance/fiscal-periods` | Cookie / Bearer JWT | `finance.fiscal-periods.create` | Create a non-overlapping fiscal period |
+| POST | `/finance/fixed-assets/{id}/depreciate` | Cookie / Bearer JWT | `finance.fixed-assets.depreciate` | Post idempotent straight-line depreciation with asset/period request validation |
+| POST | `/finance/fixed-assets/{id}/dispose` | Cookie / Bearer JWT | `finance.fixed-assets.dispose` | Depreciate through disposal, reconcile proceeds, and post gain or loss |
+| GET | `/finance/fixed-assets` | Cookie / Bearer JWT | `finance.fixed-assets.view` | List fixed assets and depreciation history |
+| POST | `/finance/fixed-assets` | Cookie / Bearer JWT | `finance.fixed-assets.create` | Acquire, operationally pay, and automatically post a fixed asset |
 | GET | `/finance/general-ledger` | Cookie / Bearer JWT | `finance.account-statement.view`; export=1: `finance.account-statement.export` | Get account-level journal lines with running balance |
 | GET | `/finance/income/options` | Cookie / Bearer JWT | `finance.income.view` | Get income form choices |
 | DELETE | `/finance/income/{id}` | Cookie / Bearer JWT | `finance.income.delete` | Delete income |
 | PUT | `/finance/income/{id}` | Cookie / Bearer JWT | `finance.income.update` | Update income |
 | GET | `/finance/income` | Cookie / Bearer JWT | `finance.income.view`; export=1: `finance.income.export` | Get income records |
 | POST | `/finance/income` | Cookie / Bearer JWT | `finance.income.create` | Create income |
-| POST | `/finance/journal-entries/{id}/post` | Cookie / Bearer JWT | `finance.update` | Post a balanced journal and apply bank/cash impacts atomically |
-| POST | `/finance/journal-entries/{id}/void` | Cookie / Bearer JWT | `finance.update` | Void a posted journal through an automatic reversing entry |
-| GET | `/finance/journal-entries` | Cookie / Bearer JWT | `finance.view` | List double-entry journals |
-| POST | `/finance/journal-entries` | Cookie / Bearer JWT | `finance.create` | Create an idempotent balanced journal draft |
+| POST | `/finance/journal-entries/{id}/post` | Cookie / Bearer JWT | `finance.journal-entries.post` | Post a balanced journal and apply bank/cash impacts atomically |
+| POST | `/finance/journal-entries/{id}/void` | Cookie / Bearer JWT | `finance.journal-entries.void` | Void a posted journal through an automatic reversing entry |
+| GET | `/finance/journal-entries` | Cookie / Bearer JWT | `finance.journal-entries.view` | List double-entry journals |
+| POST | `/finance/journal-entries` | Cookie / Bearer JWT | `finance.journal-entries.create` | Create an idempotent balanced journal draft |
 | GET | `/finance/money-transfer/options` | Cookie / Bearer JWT | `finance.transfer.view` | Get money transfer account choices |
 | DELETE | `/finance/money-transfer/{id}` | Cookie / Bearer JWT | `finance.transfer.delete` | Delete money transfer |
 | PUT | `/finance/money-transfer/{id}` | Cookie / Bearer JWT | `finance.transfer.update` | Update money transfer |
 | GET | `/finance/money-transfer` | Cookie / Bearer JWT | `finance.transfer.view`; export=1: `finance.transfer.export` | Get money transfers |
 | POST | `/finance/money-transfer` | Cookie / Bearer JWT | `finance.transfer.create` | Create money transfer |
-| GET | `/finance/operations/options` | Cookie / Bearer JWT | `finance.view` | Get finance operation options |
+| GET | `/finance/operations/options` | Cookie / Bearer JWT | (`finance.view` OR `finance.cash-registers.create` OR `finance.cash-registers.update` OR `finance.cash-sessions.open` OR `finance.cash-sessions.movement` OR `finance.cash-sessions.close` OR `finance.cash-sessions.view` OR `finance.journal-entries.create` OR `finance.fixed-assets.create` OR `finance.fixed-assets.dispose` OR `finance.payroll-accounting.pay` OR `finance.budgets.create` OR `finance.budgets.update` OR `finance.tax-codes.create` OR `finance.tax-codes.update` OR `finance.tax-adjustments.create` OR `finance.tax-accounting.sync` OR `finance.account-statement.view`) | Get finance operation options |
 | GET | `/finance/options` | Cookie / Bearer JWT | `finance.view` | Get finance form options |
-| POST | `/finance/payroll-accounting/{id}/accrue` | Cookie / Bearer JWT | `finance.update` | Accrue gross payroll, deductions and net payable |
-| POST | `/finance/payroll-accounting/{id}/pay` | Cookie / Bearer JWT | `finance.update` | Pay accrued payroll, update bank/cash operations, and clear salary payable |
-| GET | `/finance/payroll-accounting` | Cookie / Bearer JWT | `finance.view` | List payroll accrual and payment status |
-| POST | `/finance/tax-accounting/sync` | Cookie / Bearer JWT | `finance.update` | Reclassify gross sales tax into output VAT for an open fiscal period |
-| POST | `/finance/tax-adjustments` | Cookie / Bearer JWT | `finance.create` | Post an idempotent double-entry tax adjustment |
-| PUT | `/finance/tax-codes/{id}` | Cookie / Bearer JWT | `finance.update` | Update a VAT or tax code |
-| GET | `/finance/tax-codes` | Cookie / Bearer JWT | `finance.view` | List company VAT and tax codes |
-| POST | `/finance/tax-codes` | Cookie / Bearer JWT | `finance.create` | Create a VAT or tax code linked to a ledger account |
-| GET | `/finance/tax-summary` | Cookie / Bearer JWT | `finance.view` | Get output VAT, input VAT, withholding and net tax payable |
+| POST | `/finance/payroll-accounting/{id}/accrue` | Cookie / Bearer JWT | `finance.payroll-accounting.accrue` | Accrue gross payroll, deductions and net payable |
+| POST | `/finance/payroll-accounting/{id}/pay` | Cookie / Bearer JWT | `finance.payroll-accounting.pay` | Pay accrued payroll, update bank/cash operations, and clear salary payable |
+| GET | `/finance/payroll-accounting` | Cookie / Bearer JWT | `finance.payroll-accounting.view` | List payroll accrual and payment status |
+| POST | `/finance/tax-accounting/sync` | Cookie / Bearer JWT | `finance.tax-accounting.sync` | Reclassify gross sales tax into output VAT for an open fiscal period |
+| POST | `/finance/tax-adjustments` | Cookie / Bearer JWT | `finance.tax-adjustments.create` | Post an idempotent double-entry tax adjustment |
+| PUT | `/finance/tax-codes/{id}` | Cookie / Bearer JWT | `finance.tax-codes.update` | Update a VAT or tax code |
+| GET | `/finance/tax-codes` | Cookie / Bearer JWT | `finance.tax-codes.view` | List company VAT and tax codes |
+| POST | `/finance/tax-codes` | Cookie / Bearer JWT | `finance.tax-codes.create` | Create a VAT or tax code linked to a ledger account |
+| GET | `/finance/tax-summary` | Cookie / Bearer JWT | `finance.tax-summary.view` | Get output VAT, input VAT, withholding and net tax payable |
 | GET | `/finance/trial-balance` | Cookie / Bearer JWT | `finance.trial-balance.view`; export=1: `finance.trial-balance.export` | Get Trial Balance |
 
 ### Health
@@ -315,7 +317,7 @@ Human resource management APIs
 | POST | `/hrm/attendance/passkeys/self/revoke` | Cookie / Bearer JWT | — | Revoke own attendance passkey |
 | POST | `/hrm/attendance/passkeys/self/status` | Cookie / Bearer JWT | — | Get own attendance status, work date and active passkeys |
 | GET | `/hrm/attendance/{id}/overtime-decision` | Cookie / Bearer JWT | `hrm.attendance.view` AND `hrm.payroll.view` | Read attendance overtime decision |
-| POST | `/hrm/attendance/{id}/overtime-decision` | Cookie / Bearer JWT | `hrm.attendance.view` AND `hrm.payroll.view` AND `hrm.attendance.manage` AND `hrm.payroll.manage` | Record a final overtime time decision |
+| POST | `/hrm/attendance/{id}/overtime-decision` | Cookie / Bearer JWT | `hrm.attendance.view` AND `hrm.payroll.view` AND `hrm.overtime.decide` | Record a final overtime time decision |
 | DELETE | `/hrm/attendance/{id}` | Cookie / Bearer JWT | `hrm.attendance.delete` | Delete attendance record |
 | PUT | `/hrm/attendance/{id}` | Cookie / Bearer JWT | `hrm.attendance.update` | Update attendance record |
 | GET | `/hrm/attendance` | Cookie / Bearer JWT | `hrm.attendance.view` | Get attendance records |
@@ -344,14 +346,14 @@ Human resource management APIs
 | POST | `/hrm/leaves` | Cookie / Bearer JWT | `hrm.leaves.create` | Create leave |
 | GET | `/hrm/options` | Cookie / Bearer JWT | `hrm.view` | Get HRM options |
 | GET | `/hrm/payroll/options` | Cookie / Bearer JWT | (`hrm.payroll.view` OR `hrm.payroll.create` OR `hrm.payroll.update`) | Get payroll employee choices |
-| POST | `/hrm/payroll/overtime-corrections/{correctionId}/apply` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.payroll.manage` AND `hrm.attendance.manage` | Apply an approved correction to the next unposted payroll |
-| POST | `/hrm/payroll/overtime-corrections/{correctionId}/review` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.payroll.manage` AND `hrm.attendance.manage` | Approve or reject an overtime correction request |
+| POST | `/hrm/payroll/overtime-corrections/{correctionId}/apply` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.overtime.correction.apply` | Apply an approved correction to the next unposted payroll |
+| POST | `/hrm/payroll/overtime-corrections/{correctionId}/review` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.overtime.correction.review` | Approve or reject an overtime correction request |
 | GET | `/hrm/payroll/{id}/attendance-preview` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` | Preview recorded attendance and overtime candidates for an existing payroll month |
-| POST | `/hrm/payroll/{id}/overtime-application/quote` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.payroll.manage` AND `hrm.attendance.manage` | Calculate a read-only overtime monetary quote |
+| POST | `/hrm/payroll/{id}/overtime-application/quote` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.overtime.apply` | Calculate a read-only overtime monetary quote |
 | GET | `/hrm/payroll/{id}/overtime-application` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` | Read saved payroll overtime application |
-| POST | `/hrm/payroll/{id}/overtime-application` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.payroll.manage` AND `hrm.attendance.manage` | Apply an explicitly confirmed overtime quote once |
+| POST | `/hrm/payroll/{id}/overtime-application` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.overtime.apply` | Apply an explicitly confirmed overtime quote once |
 | GET | `/hrm/payroll/{id}/overtime-corrections` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` | Read immutable overtime correction history |
-| POST | `/hrm/payroll/{id}/overtime-corrections` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.payroll.manage` AND `hrm.attendance.manage` | Request an audited overtime correction |
+| POST | `/hrm/payroll/{id}/overtime-corrections` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` AND `hrm.overtime.correction.request` | Request an audited overtime correction |
 | GET | `/hrm/payroll/{id}/overtime-summary` | Cookie / Bearer JWT | `hrm.payroll.view` AND `hrm.attendance.view` | Read approved, rejected and pending overtime minutes for a payroll month |
 | DELETE | `/hrm/payroll/{id}` | Cookie / Bearer JWT | `hrm.payroll.delete` | Delete payroll record |
 | PUT | `/hrm/payroll/{id}` | Cookie / Bearer JWT | `hrm.payroll.update` | Update payroll record |
@@ -499,12 +501,12 @@ Role and permission management APIs
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
 | GET | `/roles/permissions` | Cookie / Bearer JWT | `roles.view` | List all available permissions grouped by module |
-| POST | `/roles/{id}/clone` | Cookie / Bearer JWT | `roles.manage` | Clone a role with all assigned permissions |
-| DELETE | `/roles/{id}` | Cookie / Bearer JWT | `roles.manage` | Delete role |
+| POST | `/roles/{id}/clone` | Cookie / Bearer JWT | `roles.clone` | Clone a role with all assigned permissions |
+| DELETE | `/roles/{id}` | Cookie / Bearer JWT | `roles.delete` | Delete role |
 | GET | `/roles/{id}` | Cookie / Bearer JWT | `roles.view` | Get role by ID |
-| PUT | `/roles/{id}` | Cookie / Bearer JWT | `roles.manage` | Update role and role permissions |
+| PUT | `/roles/{id}` | Cookie / Bearer JWT | `roles.update` | Update role and role permissions |
 | GET | `/roles` | Cookie / Bearer JWT | `roles.view` | List roles with permissions |
-| POST | `/roles` | Cookie / Bearer JWT | `roles.manage` | Create role and assign permissions |
+| POST | `/roles` | Cookie / Bearer JWT | `roles.create` | Create role and assign permissions |
 
 ### Sales
 
@@ -522,9 +524,9 @@ Sales management APIs
 | GET | `/sales/quotations` | Cookie / Bearer JWT | `sales.view` | Get quotations |
 | GET | `/sales/returns` | Cookie / Bearer JWT | `sales.view` | Get sales returns |
 | GET | `/sales/{id}/return-context` | Cookie / Bearer JWT | `sales.view` | Get partial-return and exchange context |
-| POST | `/sales/{id}/return-exchange` | Cookie / Bearer JWT | `sales.update` | Process an atomic partial return or product exchange |
-| POST | `/sales/{id}/return` | Cookie / Bearer JWT | `sales.update` | Safely return a completed sale |
-| PATCH | `/sales/{id}/status` | Cookie / Bearer JWT | `sales.update` | Update sale status |
+| POST | `/sales/{id}/return-exchange` | Cookie / Bearer JWT | `sales.return` | Process an atomic partial return or product exchange |
+| POST | `/sales/{id}/return` | Cookie / Bearer JWT | `sales.return` | Safely return a completed sale |
+| PATCH | `/sales/{id}/status` | Cookie / Bearer JWT | `sales.status.update` | Update sale status |
 | GET | `/sales/{id}` | Cookie / Bearer JWT | `sales.view` | Get /sales/:id |
 
 ### Settings
@@ -723,7 +725,7 @@ User management and role assignment APIs
 
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
-| DELETE | `/users/{id}` | Cookie / Bearer JWT | `users.delete` | Delete or deactivate user |
+| DELETE | `/users/{id}` | Cookie / Bearer JWT | `users.status.deactivate` | Delete or deactivate user |
 | GET | `/users/{id}` | Cookie / Bearer JWT | `users.view` | Get user by ID |
 | PUT | `/users/{id}` | Cookie / Bearer JWT | `users.update` | Update user and assign role/status |
 | GET | `/users` | Cookie / Bearer JWT | `users.view` | List users |

@@ -1,11 +1,12 @@
 const operations = require("./financeOperations.service");
+const { hasPermission } = require("../../middleware/permission.middleware");
 
 const send = (res, data, message = "Success", status = 200) =>
   res.status(status).json({ success: true, message, data });
 
 const getOperationsOptions = async (req, res, next) => {
   try {
-    send(res, await operations.getFinanceOperationsOptions({ companyId: req.user.companyId }), "Finance operation options fetched");
+    send(res, await operations.getFinanceOperationsOptions({ companyId: req.user.companyId, can: key => hasPermission(req.user, key) }), "Finance operation options fetched");
   } catch (error) { next(error); }
 };
 

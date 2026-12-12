@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { canAll, getStoredUser } from "@/utils/permissions";
 import { USER_KEY } from "@/services/authService";
-import { REVIEW_READ, REVIEW_WRITE } from "@/utils/attendanceReview";
+import { REVIEW_READ, CORRECTION_REQUEST, CORRECTION_REVIEW, CORRECTION_APPLY } from "@/utils/attendanceReview";
 import { savedApplication } from "@/utils/payrollOvertimeApplication";
 import {
   applyPayrollOvertimeCorrection,
@@ -65,7 +65,11 @@ export default function PayrollOvertimeCorrectionDialog({ item, onClose, onMutat
   const companyId = user?.companyId;
   const canRead = canAll(REVIEW_READ) && !!companyId && item.companyId === companyId;
   const self = !!user?.employeeId && user.employeeId === item.employeeId;
-  const canWrite = canRead && canAll(REVIEW_WRITE) && !self && !!user?.id;
+  const canAct = canRead && !self && !!user?.id;
+  const canRequest = canAct && canAll(CORRECTION_REQUEST);
+  const canReview = canAct && canAll(CORRECTION_REVIEW);
+  const canApply = canAct && canAll(CORRECTION_APPLY);
+  const canWrite = canRequest || canReview || canApply;
 
   useEffect(() => {
     const cancel = () => {
@@ -164,16 +168,16 @@ export default function PayrollOvertimeCorrectionDialog({ item, onClose, onMutat
   const correctedAmount = baseline ? correctionOvertimeAmount(Number(minutes), rate) : null;
   const delta = correctedAmount !== null && baseline ? correctionDifference(correctedAmount, baseline.overtimeAmount) : null;
   const requestPayload = correctionRequestPayload(minutes, rate, requestReason, candidateMinutes, baseline);
-  const requestReady = !!requestPayload && requestConfirmed && canWrite && !openCorrection && !busy;
+  const requestReady = !!requestPayload && requestConfirmed && canRequest && !openCorrection && !busy;
   const reviewAllowed = !!openCorrection && openCorrection.status === "REQUESTED" &&
-    canWrite && openCorrection.requestedById !== user?.id;
+    canReview && openCorrection.requestedById !== user?.id;
   const applyAllowed = !!openCorrection && openCorrection.status === "APPROVED" &&
-    canWrite && openCorrection.reviewedById === user?.id &&
+    canApply && openCorrection.reviewedById === user?.id &&
     (openCorrection.adjustmentAmount === "0.00" || !!history?.nextEligiblePayroll);
 
   const submitRequest = event => {
     event.preventDefault();
-    if (!requestReady || active.current || !canAll(REVIEW_WRITE)) return;
+    if (!requestReady || active.current || !canAll(CORRECTION_REQUEST)) return;
     void run("request", async signal => {
       const response = await requestPayrollOvertimeCorrection(item.id, requestPayload, signal);
       if (!validCorrectionMutation(response, "REQUESTED", user.id)) throw new Error("Invalid saved correction request");
@@ -186,7 +190,7 @@ export default function PayrollOvertimeCorrectionDialog({ item, onClose, onMutat
 
   const submitReview = decision => {
     const payload = correctionReviewPayload(decision, reviewReason, reviewConfirmed);
-    if (!payload || !reviewAllowed || active.current || !canAll(REVIEW_WRITE)) return;
+    if (!payload || !reviewAllowed || active.current || !canAll(CORRECTION_REVIEW)) return;
     void run("review", async signal => {
       const response = await reviewPayrollOvertimeCorrection(openCorrection.id, payload, signal);
       const expected = decision === "APPROVE" ? "APPROVED" : "REJECTED";
@@ -200,7 +204,7 @@ export default function PayrollOvertimeCorrectionDialog({ item, onClose, onMutat
   };
 
   const submitApply = () => {
-    if (!applyAllowed || !applyConfirmed || active.current || !canAll(REVIEW_WRITE)) return;
+    if (!applyAllowed || !applyConfirmed || active.current || !canAll(CORRECTION_APPLY)) return;
     void run("apply", async signal => {
       const response = await applyPayrollOvertimeCorrection(openCorrection.id, signal);
       if (!validCorrectionApplication(response, user.id, openCorrection.adjustmentAmount)) {
@@ -298,7 +302,7 @@ export default function PayrollOvertimeCorrectionDialog({ item, onClose, onMutat
           </>}
         </section>}
 
-        {!openCorrection && baseline && canWrite && !self && <section className="space-y-3 rounded-lg border p-3" aria-label="Request overtime correction">
+        {!openCorrection && baseline && canRequest && !self && <section className="space-y-3 rounded-lg border p-3" aria-label="Request overtime correction">
           <div className="flex items-center gap-2"><History className="size-4" /><h3 className="font-semibold">Request a new correction</h3></div>
           <p className="text-sm text-muted-foreground">Enter the corrected approved minutes and hourly rate. The server recalculates the amount from the saved payroll basis; the original payroll is not edited.</p>
           <form className="space-y-3" onSubmit={submitRequest}>

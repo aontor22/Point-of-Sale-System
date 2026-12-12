@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -55,10 +55,10 @@ import {
   createDeleteAccountRequest,
   deleteDeleteAccountRequest,
   getDeleteAccountRequests,
+  getDeletionRequestUserOptions,
   updateDeleteAccountRequestStatus,
 } from "@/services/deleteAccountRequestService";
-import { getUsers } from "@/services/userService";
-import { can } from "@/utils/permissions";
+import { can, getStoredUser } from "@/utils/permissions";
 import { appToast } from "@/components/ui/AppToast";
 
 const STATUS_OPTIONS = [
@@ -308,7 +308,12 @@ export default function DeleteAccountRequest() {
   const [reviewState, setReviewState] = useState({ open: false, request: null, status: "PENDING" });
 
   const [startDate, endDate] = dateRange;
-  const canManage = can("users.delete");
+  const canCreate = can("users.deletion-requests.create");
+  const canReview = can("users.deletion-requests.review");
+  const canDelete = can("users.deletion-requests.delete");
+  const canDeactivate = can("users.status.deactivate");
+  const actorIdentity = useRef(JSON.stringify([getStoredUser()?.id, getStoredUser()?.companyId, getStoredUser()?.authVersion])).current;
+  const sameActor = () => actorIdentity === JSON.stringify([getStoredUser()?.id, getStoredUser()?.companyId, getStoredUser()?.authVersion]);
 
   const loadRequests = async (page = pagination.page) => {
     try {
@@ -333,7 +338,9 @@ export default function DeleteAccountRequest() {
 
   const loadUsers = async () => {
     try {
-      const data = await getUsers({ limit: 500 });
+      if (!can("users.deletion-requests.create")) return;
+      const data = await getDeletionRequestUserOptions();
+      if (!sameActor() || !can("users.deletion-requests.create")) return;
       setUsers(data.users || []);
     } catch (_error) {
       setUsers([]);
@@ -346,8 +353,9 @@ export default function DeleteAccountRequest() {
   }, [status, startDate, endDate]);
 
   useEffect(() => {
-    loadUsers();
-  }, []);
+    if (canCreate) loadUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canCreate]);
 
   const filteredUsers = useMemo(() => users.filter((user) => user.status !== "SUSPENDED"), [users]);
 
@@ -357,6 +365,7 @@ export default function DeleteAccountRequest() {
   };
 
   const handleCreate = async (payload) => {
+    if (!sameActor() || !can("users.deletion-requests.create")) return;
     try {
       setSaving(true);
       await createDeleteAccountRequest(payload);
@@ -371,7 +380,7 @@ export default function DeleteAccountRequest() {
   };
 
   const handleReview = async (payload) => {
-    if (!reviewState.request?.id) return;
+    if (!reviewState.request?.id || !sameActor() || !can("users.deletion-requests.review") || (payload.status === "COMPLETED" && !can("users.status.deactivate"))) return;
     try {
       setSaving(true);
       await updateDeleteAccountRequestStatus(reviewState.request.id, payload);
@@ -386,8 +395,8 @@ export default function DeleteAccountRequest() {
   };
 
   const handleDelete = async (request) => {
-    if (!request?.id) return;
-    if (!window.confirm("Remove this delete account request?")) return;
+    if (!request?.id || !sameActor() || !can("users.deletion-requests.delete")) return;
+    if (!window.confirm("Remove this delete account request?") || !sameActor() || !can("users.deletion-requests.delete")) return;
 
     try {
       await deleteDeleteAccountRequest(request.id);
@@ -399,6 +408,7 @@ export default function DeleteAccountRequest() {
   };
 
   const openReview = (request, nextStatus) => {
+    if (!sameActor() || !can("users.deletion-requests.review") || (nextStatus === "COMPLETED" && !can("users.status.deactivate"))) return;
     setReviewState({ open: true, request, status: nextStatus });
   };
 
@@ -416,7 +426,7 @@ export default function DeleteAccountRequest() {
             <RefreshCcw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          {canManage && (
+          {canCreate && (
             <Button onClick={() => setCreateOpen(true)} className="bg-blue-600 text-white hover:bg-blue-700">
               <Plus className="mr-2 h-4 w-4" />
               Add Request
@@ -515,7 +525,7 @@ export default function DeleteAccountRequest() {
                           <DropdownMenuItem onClick={() => setDetailsRequest(request)}>
                             <Eye className="mr-2 h-4 w-4" /> View
                           </DropdownMenuItem>
-                          {canManage && request.status === "PENDING" && (
+                          {canReview && request.status === "PENDING" && (
                             <>
                               <DropdownMenuItem onClick={() => openReview(request, "APPROVED")}>
                                 <CheckCircle2 className="mr-2 h-4 w-4" /> Approve
@@ -525,17 +535,17 @@ export default function DeleteAccountRequest() {
                               </DropdownMenuItem>
                             </>
                           )}
-                          {canManage && ["APPROVED", "PENDING"].includes(request.status) && (
+                          {canReview && canDeactivate && ["APPROVED", "PENDING"].includes(request.status) && (
                             <DropdownMenuItem onClick={() => openReview(request, "COMPLETED")}>
                               <AlertTriangle className="mr-2 h-4 w-4" /> Complete & Inactive
                             </DropdownMenuItem>
                           )}
-                          {canManage && request.status !== "CANCELLED" && request.status !== "COMPLETED" && (
+                          {canReview && request.status !== "CANCELLED" && request.status !== "COMPLETED" && (
                             <DropdownMenuItem onClick={() => openReview(request, "CANCELLED")}>
                               <XCircle className="mr-2 h-4 w-4" /> Cancel
                             </DropdownMenuItem>
                           )}
-                          {canManage && (
+                          {canDelete && (
                             <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(request)}>
                               <Trash2 className="mr-2 h-4 w-4" /> Delete
                             </DropdownMenuItem>

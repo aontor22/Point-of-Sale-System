@@ -89,7 +89,7 @@ test("phase 10 API, backup and frontend expose the complete workflow", () => {
 
   assert.match(routes, /"\/cash-sessions\/:id\/close"/);
   assert.match(routes, /"\/journal-entries\/:id\/post"/);
-  assert.match(routes, /permission\("finance\.update"\)/);
+  assert.match(routes, /permission\("finance\.cash-sessions\.close"\)/);
   assert.match(controller, /closeCashSession/);
   assert.match(financeController, /createAtomicMoneyTransfer/);
   assert.match(financeController, /Deactivate this bank account instead of deleting financial history/);

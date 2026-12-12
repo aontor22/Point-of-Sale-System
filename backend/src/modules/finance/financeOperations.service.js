@@ -1113,15 +1113,22 @@ const listBankTransactions = async ({ companyId, bankAccountId, type, startDate,
   };
 };
 
-const getFinanceOperationsOptions = async ({ companyId }) => {
-  const [cashRegisters, openSessions, bankAccounts, stores, chartAccounts] = await Promise.all([
-    prisma.cashRegister.findMany({ where: { companyId, status: true }, orderBy: { name: "asc" }, include: { store: true } }),
-    prisma.cashRegisterSession.findMany({ where: { companyId, status: "OPEN" }, orderBy: { openedAt: "desc" }, include: { cashRegister: true } }),
-    prisma.bankAccount.findMany({ where: { companyId, status: true }, orderBy: { accountName: "asc" } }),
-    prisma.store.findMany({ where: { companyId, status: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    accounting.listAccounts({ companyId, active: "true", limit: 250 }).then((result) => result.accounts),
+// Choices are not list permissions. Return only fields needed by an authorized action.
+const getFinanceOperationsOptions = async ({ companyId, can = () => false }) => {
+  if (typeof companyId !== "string" || !companyId.trim()) throw createHttpError(403, "Company context is required");
+  const allowed = (...keys) => keys.some(key => can(`finance.${key}`));
+  const legacy = can("finance.view");
+  const payments = allowed("journal-entries.create", "fixed-assets.create", "fixed-assets.dispose", "payroll-accounting.pay");
+  const [cashRegisters, openSessions, bankAccounts, stores, chartAccounts, fiscalPeriods, taxCodes] = await Promise.all([
+    allowed("cash-sessions.open") || legacy ? prisma.cashRegister.findMany({ where: { companyId, status: true }, orderBy: { name: "asc" }, select: { id: true, name: true, code: true, openingFloat: true, status: true, sessions: { where: { companyId, status: "OPEN" }, select: { id: true } } } }) : [],
+    allowed("cash-sessions.view", "cash-sessions.movement", "cash-sessions.close") || payments || legacy ? prisma.cashRegisterSession.findMany({ where: { companyId, status: "OPEN" }, orderBy: { openedAt: "desc" }, select: { id: true, openedAt: true, cashRegister: { select: { name: true } } } }) : [],
+    payments || legacy ? prisma.bankAccount.findMany({ where: { companyId, status: true }, orderBy: { accountName: "asc" }, select: { id: true, accountName: true, bankName: true } }) : [],
+    allowed("cash-registers.create", "cash-registers.update") || legacy ? prisma.store.findMany({ where: { companyId, status: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : [],
+    allowed("journal-entries.create", "budgets.create", "budgets.update", "tax-codes.create", "tax-codes.update", "tax-adjustments.create", "account-statement.view") || legacy ? prisma.chartOfAccount.findMany({ where: { companyId, active: true }, orderBy: { code: "asc" }, take: 250, select: { id: true, code: true, name: true, accountType: true, category: true, active: true } }) : [],
+    allowed("tax-accounting.sync") ? prisma.fiscalPeriod.findMany({ where: { companyId, status: "OPEN" }, orderBy: { startDate: "desc" }, select: { id: true, name: true, status: true } }) : [],
+    allowed("tax-adjustments.create") ? prisma.taxCode.findMany({ where: { companyId, active: true }, orderBy: { code: "asc" }, select: { id: true, code: true, name: true, active: true } }) : [],
   ]);
-  return { cashRegisters, openSessions, bankAccounts, stores, chartAccounts };
+  return { cashRegisters, openSessions, bankAccounts, stores, chartAccounts, fiscalPeriods, taxCodes };
 };
 
 module.exports = {

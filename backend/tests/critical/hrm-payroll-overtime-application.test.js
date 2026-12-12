@@ -93,7 +93,7 @@ test("applied payroll cannot use legacy edit/delete guard; existing unposted rec
 });
 test("migration, schema, permissions, backup and finance integration preserve explicit applied history",()=>{
   const root=path.resolve(__dirname,"../../");const read=n=>fs.readFileSync(path.join(root,n),"utf8");const sql=read("prisma/migrations/20261202090000_add_payroll_overtime_application/migration.sql");assert.match(sql,/ADD COLUMN "overtimeApplication" JSONB/);assert.match(sql,/BEFORE UPDATE OR DELETE ON "Payroll"/);assert.match(sql,/IS DISTINCT FROM ROW/);assert.match(read("prisma/schema.prisma"),/overtimeApplication Json\?/);
-  const r=read("src/modules/hrm/hrm.routes.js");assert.match(r,/router\.post\("\/payroll\/:id\/overtime-application", auth, permission\("hrm.payroll.view"\), permission\("hrm.attendance.view"\), permission\("hrm.payroll.manage"\), permission\("hrm.attendance.manage"\)/);
+  const r=read("src/modules/hrm/hrm.routes.js");assert.match(r,/router\.post\("\/payroll\/:id\/overtime-application", auth, permission\("hrm.payroll.view"\), permission\("hrm.attendance.view"\), permission\("hrm.overtime.apply"\)/);
   const finance=read("src/modules/finance/planning.service.js");assert.match(finance,/await assertAppliedOvertimeReadyForAccrual\(tx, payroll, new Date\(\)\)/);assert.match(finance,/const application = validateAppliedPayroll\(payroll\)/);assert.match(read("src/modules/backup/backup.controller.js"),/prisma\.payroll\.findMany\(\{\s*where: \{ companyId \}/);
   const docs=require("../../src/docs/api.docs");assert.ok(docs.paths["/hrm/payroll/{id}/overtime-application"].post.responses["409"]);assert.ok(docs.paths["/hrm/payroll/{id}/overtime-application/quote"].post);
 });

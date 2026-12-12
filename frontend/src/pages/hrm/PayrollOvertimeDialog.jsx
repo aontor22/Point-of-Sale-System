@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { canAll, getStoredUser } from "@/utils/permissions";
 import { USER_KEY } from "@/services/authService";
-import { REVIEW_READ, REVIEW_WRITE } from "@/utils/attendanceReview";
+import { REVIEW_READ, PAYROLL_OVERTIME_WRITE } from "@/utils/attendanceReview";
 import { getPayrollOvertimeSummary, getPayrollOvertimeApplication, quotePayrollOvertime, applyPayrollOvertime } from "@/services/attendanceReviewService";
 import { validHourlyRate, overtimeMonth, financialQuote, savedApplication, applicationPayload, mayQuote } from "@/utils/payrollOvertimeApplication";
 
@@ -24,7 +24,7 @@ export default function PayrollOvertimeDialog({ item, onClose, onMutation }) {
   const user=getStoredUser(), companyId=user?.companyId;
   const canRead=canAll(REVIEW_READ) && !!companyId && item.companyId === companyId;
   const self=user?.employeeId === item.employeeId;
-  const canWrite=canRead && canAll(REVIEW_WRITE) && !self;
+  const canWrite=canRead && canAll(PAYROLL_OVERTIME_WRITE) && !self;
   useEffect(()=>{
     const cancel=()=>{active.current?.abort();active.current=null;setView(null);setQuote(null);setRate("");setReason("");setConfirmed(false);setBusy("");setInvalidated(true);setError("Session changed. Close and reopen this review.");};
     const storage=e=>{if(e.key===USER_KEY||e.key===null)cancel();};
@@ -53,7 +53,7 @@ export default function PayrollOvertimeDialog({ item, onClose, onMutation }) {
   };
   const eligible=canWrite&&!invalidated&&mayQuote(view?.summary,view?.editable);
   const requestQuote=()=>{
-    if(!eligible||!validHourlyRate(rate)||active.current||!canAll(REVIEW_WRITE))return;
+    if(!eligible||!validHourlyRate(rate)||active.current||!canAll(PAYROLL_OVERTIME_WRITE))return;
     setQuote(null);setConfirmed(false);
     void run("quote",async signal=>{
       const result=financialQuote(await quotePayrollOvertime(item.id,rate,signal),item,companyId,rate,view.summary);
@@ -64,7 +64,7 @@ export default function PayrollOvertimeDialog({ item, onClose, onMutation }) {
   const payload=applicationPayload(quote,rate,reason,confirmed);
   const submit=e=>{
     e.preventDefault();
-    if(!eligible||!payload||active.current||!canAll(REVIEW_WRITE))return;
+    if(!eligible||!payload||active.current||!canAll(PAYROLL_OVERTIME_WRITE))return;
     setQuote(null);setConfirmed(false);setView(null);setReason("");
     void run("apply",async signal=>{
       const response=await applyPayrollOvertime(item.id,payload,signal), app=savedApplication(response,item,companyId);

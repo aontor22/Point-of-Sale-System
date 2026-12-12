@@ -19,6 +19,6 @@ test('statement pages guard exports, sync and combined accounting sections',()=>
  const read=p=>fs.readFileSync(new URL(`../../${p}`,import.meta.url),'utf8');
  const cfg=read('frontend/src/pages/finance&accounts/financeConfigs.jsx'),app=read('frontend/src/App.jsx');
  for(const r of resources){assert.ok(cfg.includes(`permissionScope: "finance.${r}"`));assert.ok(app.includes(`path="/finance/${r}" element={withPermission("finance.${r}.view"`));}
- const table=read('frontend/src/pages/finance&accounts/FinanceTablePage.jsx');assert.ok(table.includes('!hasPermission("finance.update")'));assert.ok(table.includes('export: "1"'));
- const setup=read('frontend/src/pages/finance&accounts/AccountingSetup.jsx');for(const name of ['profitLoss','balanceSheet','trialBalance','cashFlow'])assert.ok(setup.includes(`canStatement("${name}") && statements.${name}`));assert.ok(setup.includes('tab === "ledger" && canLedger'));assert.ok(setup.includes('!hasPermission("finance.account-statement.view")'));
+ const table=read('frontend/src/pages/finance&accounts/FinanceTablePage.jsx');assert.ok(table.includes('!hasPermission("finance.accounting.sync")'));assert.ok(table.includes('export: "1"'));
+ const setup=read('frontend/src/pages/finance&accounts/AccountingSetup.jsx');for(const name of ['profitLoss','balanceSheet','trialBalance','cashFlow'])assert.ok(setup.includes(`canStatement("${name}") && statements.${name}`));assert.ok(setup.includes('tab === "ledger" && canLedger'));assert.ok(setup.includes('!can("finance.account-statement.view")'));
 });

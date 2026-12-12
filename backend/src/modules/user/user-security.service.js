@@ -40,8 +40,8 @@ async function checkedAccountData(tx, actor, data, target = null) {
   if (!target && !actor.companyId) fail(403, 'Create company users from an authorized company account.');
   const roleChanged = target ? roleId !== (target.roleId || null) || roleType !== target.roleType : Boolean(roleId) || roleType === 'ADMIN';
   const activating = target && target.status !== 'ACTIVE' && status === 'ACTIVE';
-  if (target && status !== target.status && status !== 'ACTIVE' && !hasPermission(actor, 'users.delete')) fail(403, 'Deactivating or suspending an account requires users.delete.');
-  if (roleChanged && !hasPermission(actor, 'roles.manage')) fail(403, 'Role assignment requires roles.manage.');
+  if (target && status !== target.status && !hasPermission(actor, status === 'ACTIVE' ? 'users.status.activate' : 'users.status.deactivate')) fail(403, 'The exact account status permission is required.');
+  if (roleChanged && !hasPermission(actor, 'roles.assign')) fail(403, 'Role assignment requires roles.assign.');
   if (roleId && (roleChanged || activating || !target)) {
     if (typeof roleId !== 'string') fail(400, 'Invalid role ID.');
     const role = await tx.role.findFirst({ where: { id: roleId, OR: [{ companyId: actor.companyId || null }, { companyId: null }], status: true }, include: roleInclude });

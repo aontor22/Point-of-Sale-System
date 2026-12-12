@@ -429,7 +429,7 @@ const updateUser = async (req, res, next) => {
 
 const deleteUser = async (req, res, next) => {
   try {
-    await userTransaction(prisma, req.user, "users.delete", async (tx, actor) => {
+    await userTransaction(prisma, req.user, "users.status.deactivate", async (tx, actor) => {
       const target = await checkedTarget(tx, actor, req.params.id);
       await deactivateAccount(tx, target);
     });

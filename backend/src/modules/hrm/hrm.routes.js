@@ -100,7 +100,7 @@ router.get("/attendance/options", auth, permission("hrm.attendance.view"), getAt
 router.get("/attendance", auth, permission("hrm.attendance.view"), getAttendance);
 const { getOvertimeDecision, createOvertimeDecision } = require("./attendance-overtime-decision.service");
 router.get("/attendance/:id/overtime-decision", auth, permission("hrm.attendance.view"), permission("hrm.payroll.view"), getOvertimeDecision);
-router.post("/attendance/:id/overtime-decision", auth, permission("hrm.attendance.view"), permission("hrm.payroll.view"), permission("hrm.attendance.manage"), permission("hrm.payroll.manage"), createOvertimeDecision);
+router.post("/attendance/:id/overtime-decision", auth, permission("hrm.attendance.view"), permission("hrm.payroll.view"), permission("hrm.overtime.decide"), createOvertimeDecision);
 router.post(
   "/attendance",
   auth,
@@ -155,8 +155,8 @@ router.get("/payroll/:id/attendance-preview", auth, permission("hrm.payroll.view
 router.get("/payroll/:id/overtime-summary", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), getPayrollOvertimeSummary);
 const { getPayrollOvertimeApplication, quotePayrollOvertimeApplication, applyPayrollOvertimeApplication } = require("./payroll-overtime-application.service");
 router.get("/payroll/:id/overtime-application", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), getPayrollOvertimeApplication);
-router.post("/payroll/:id/overtime-application/quote", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), quotePayrollOvertimeApplication);
-router.post("/payroll/:id/overtime-application", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), applyPayrollOvertimeApplication);
+router.post("/payroll/:id/overtime-application/quote", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.overtime.apply"), quotePayrollOvertimeApplication);
+router.post("/payroll/:id/overtime-application", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.overtime.apply"), applyPayrollOvertimeApplication);
 const {
   getPayrollOvertimeCorrections,
   requestPayrollOvertimeCorrection,
@@ -164,9 +164,9 @@ const {
   applyPayrollOvertimeCorrection,
 } = require("./payroll-overtime-correction.service");
 router.get("/payroll/:id/overtime-corrections", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), getPayrollOvertimeCorrections);
-router.post("/payroll/:id/overtime-corrections", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), requestPayrollOvertimeCorrection);
-router.post("/payroll/overtime-corrections/:correctionId/review", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), reviewPayrollOvertimeCorrection);
-router.post("/payroll/overtime-corrections/:correctionId/apply", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.payroll.manage"), permission("hrm.attendance.manage"), applyPayrollOvertimeCorrection);
+router.post("/payroll/:id/overtime-corrections", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.overtime.correction.request"), requestPayrollOvertimeCorrection);
+router.post("/payroll/overtime-corrections/:correctionId/review", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.overtime.correction.review"), reviewPayrollOvertimeCorrection);
+router.post("/payroll/overtime-corrections/:correctionId/apply", auth, permission("hrm.payroll.view"), permission("hrm.attendance.view"), permission("hrm.overtime.correction.apply"), applyPayrollOvertimeCorrection);
 router.post("/payroll", auth, permission("hrm.payroll.create"), createPayroll);
 router.put("/payroll/:id", auth, permission("hrm.payroll.update"), updatePayroll);
 router.delete("/payroll/:id", auth, permission("hrm.payroll.delete"), deletePayroll);

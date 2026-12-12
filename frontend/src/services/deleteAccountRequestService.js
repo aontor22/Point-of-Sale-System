@@ -24,3 +24,8 @@ export const deleteDeleteAccountRequest = async (id) => {
   const response = await api.delete(`/delete-account-requests/${id}`);
   return response.data;
 };
+
+export const getDeletionRequestUserOptions = async () => {
+  const response = await api.get("/delete-account-requests/options");
+  return response.data.data;
+};
