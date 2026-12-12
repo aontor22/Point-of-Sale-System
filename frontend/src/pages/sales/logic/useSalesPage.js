@@ -57,7 +57,7 @@ export const getSalesStatusFormFields = (currentStatus) => [
     type: "select",
     required: true,
     placeholder: "Select order status",
-    options: STATUS_OPTIONS[currentStatus] || [],
+    options: (STATUS_OPTIONS[currentStatus] || []).filter(option => option.value === currentStatus || can(option.value === "RETURNED" ? "sales.return" : "sales.status.update")),
   },
   {
     name: "returnReason",
@@ -286,10 +286,11 @@ export function useSalesPage({ endpoint }) {
   };
 
   const handleEditSave = async (updated) => {
-    if (!can("sales.update")) return;
+    if (!can("sales.view")) return;
     try {
       if (!selectedItem?.id) return;
       const isNewReturn = updated.status === "RETURNED" && selectedItem.status !== "RETURNED";
+      if (!can(isNewReturn ? "sales.return" : "sales.status.update")) return;
       const reason = String(updated.returnReason || "").trim();
 
       if (isNewReturn && (reason.length < 3 || reason.length > 500)) {
@@ -300,6 +301,7 @@ export function useSalesPage({ endpoint }) {
       const sale = isNewReturn
         ? await returnSale(selectedItem.id, { reason })
         : await updateSaleStatus(selectedItem.id, { status: updated.status });
+      if (!can("sales.view") || !can(isNewReturn ? "sales.return" : "sales.status.update")) return;
       const mapped = mapSaleRow(sale);
       setRows((prev) => prev.map((item) => (item.id === selectedItem.id ? mapped : item)));
       appToast.info(

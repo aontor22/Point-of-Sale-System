@@ -230,7 +230,7 @@ function StatCard({ title, value, sub, icon, tone = "blue" }) {
 }
 
 function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, onSubmit, saving, currentUser }) {
-  const canAssignRole = can("roles.manage");
+  const canAssignRole = can("roles.assign");
   const allowedRoleTypes = ROLE_TYPES.filter(type => type !== "ADMIN" || ["ADMIN", "SUPER_ADMIN"].includes(currentUser?.roleType));
   const [form, setForm] = useState(emptyForm);
 
@@ -403,7 +403,7 @@ function UserFormDialog({ open, onOpenChange, editingUser, roles, departments, o
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {STATUS_OPTIONS.filter(status => !editingUser || can("users.delete") || status === "ACTIVE" || status === editingUser.status).map((status) => (
+                  {STATUS_OPTIONS.filter(status => !editingUser || status === editingUser.status || can(status === "ACTIVE" ? "users.status.activate" : "users.status.deactivate")).map((status) => (
                     <SelectItem key={status} value={status}>{status}</SelectItem>
                   ))}
                 </SelectContent>
@@ -492,7 +492,7 @@ export default function Users() {
 
   const canCreate = can("users.create");
   const canUpdate = can("users.update");
-  const canDelete = can("users.delete");
+  const canDelete = can("users.status.deactivate");
   const canManageTarget = user => user.id !== currentUser?.id && !user.isCompanyOwner && user.roleType !== "SUPER_ADMIN" && (user.roleType !== "ADMIN" || ["ADMIN", "SUPER_ADMIN"].includes(currentUser?.roleType));
 
   const loadRoles = async () => {
@@ -617,6 +617,8 @@ export default function Users() {
   };
 
   const handleSubmit = async (payload) => {
+    if (!can(editingUser ? "users.update" : "users.create")) return;
+    if (editingUser && (!canManageTarget(editingUser) || (payload.status !== undefined && payload.status !== editingUser.status && !can(payload.status === "ACTIVE" ? "users.status.activate" : "users.status.deactivate")))) return;
     setSaving(true);
     try {
       if (editingUser) {
@@ -637,7 +639,7 @@ export default function Users() {
   };
 
   const handleDelete = async (user) => {
-    if (!window.confirm(`Deactivate ${user.fullName}?`)) return;
+    if (!canManageTarget(user) || !can("users.status.deactivate") || !window.confirm(`Deactivate ${user.fullName}?`) || !can("users.status.deactivate")) return;
     try {
       await deleteUser(user.id);
       appToast.success("User deactivated successfully");

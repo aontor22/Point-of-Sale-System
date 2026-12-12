@@ -8,7 +8,7 @@ const keys=require('../../src/modules/role/permission-catalog.stock-transfers.v1
 const actor=(...grants)=>({companyId:'a',role:{companyId:'a',status:true,permissions:grants.map(key=>({permission:{key}}))}});
 const read=p=>fs.readFileSync(path.join(__dirname,'../../',p),'utf8');
 test('three transfer grants are independent and export is explicit',()=>{
- assert.equal(PERMISSION_CATALOG.length,289); assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,289);
+ assert.equal(PERMISSION_CATALOG.length,351); assert.equal(new Set(PERMISSION_CATALOG.map(p=>p.key)).size,351);
  assert.equal(keys.length,3);
  for(const grant of [...keys,'stock.view','stock.transfer','stock.delete','stock.adjustments.view','stock.batches.view','stock.manage.view','reports.export'])for(const key of keys)assert.equal(hasPermission(actor(grant),key),grant===key);
  for(const grant of ['stock.*','stock.manage'])for(const key of keys)assert.equal(hasPermission(actor(grant),key),!key.endsWith('.export'));

@@ -1,0 +1,266 @@
+[
+  {
+    "module": "finance",
+    "action": "cash-registers.view",
+    "key": "finance.cash-registers.view",
+    "description": "View cash registers"
+  },
+  {
+    "module": "finance",
+    "action": "cash-registers.create",
+    "key": "finance.cash-registers.create",
+    "description": "Create cash registers"
+  },
+  {
+    "module": "finance",
+    "action": "cash-registers.update",
+    "key": "finance.cash-registers.update",
+    "description": "Update cash registers"
+  },
+  {
+    "module": "finance",
+    "action": "cash-sessions.view",
+    "key": "finance.cash-sessions.view",
+    "description": "View cash sessions"
+  },
+  {
+    "module": "finance",
+    "action": "cash-sessions.open",
+    "key": "finance.cash-sessions.open",
+    "description": "Open cash sessions"
+  },
+  {
+    "module": "finance",
+    "action": "cash-sessions.movement",
+    "key": "finance.cash-sessions.movement",
+    "description": "Record cash movements"
+  },
+  {
+    "module": "finance",
+    "action": "cash-sessions.close",
+    "key": "finance.cash-sessions.close",
+    "description": "Close cash sessions"
+  },
+  {
+    "module": "finance",
+    "action": "daily-closings.view",
+    "key": "finance.daily-closings.view",
+    "description": "View daily closings"
+  },
+  {
+    "module": "finance",
+    "action": "bank-transactions.view",
+    "key": "finance.bank-transactions.view",
+    "description": "View bank activity"
+  },
+  {
+    "module": "finance",
+    "action": "journal-entries.view",
+    "key": "finance.journal-entries.view",
+    "description": "View journal entries"
+  },
+  {
+    "module": "finance",
+    "action": "journal-entries.create",
+    "key": "finance.journal-entries.create",
+    "description": "Create draft journals"
+  },
+  {
+    "module": "finance",
+    "action": "journal-entries.post",
+    "key": "finance.journal-entries.post",
+    "description": "Post draft journals"
+  },
+  {
+    "module": "finance",
+    "action": "journal-entries.void",
+    "key": "finance.journal-entries.void",
+    "description": "Void journal entries"
+  },
+  {
+    "module": "finance",
+    "action": "accounts.view",
+    "key": "finance.accounts.view",
+    "description": "View chart of accounts"
+  },
+  {
+    "module": "finance",
+    "action": "accounts.create",
+    "key": "finance.accounts.create",
+    "description": "Create chart accounts"
+  },
+  {
+    "module": "finance",
+    "action": "accounts.update",
+    "key": "finance.accounts.update",
+    "description": "Update chart accounts"
+  },
+  {
+    "module": "finance",
+    "action": "fiscal-periods.view",
+    "key": "finance.fiscal-periods.view",
+    "description": "View fiscal periods"
+  },
+  {
+    "module": "finance",
+    "action": "fiscal-periods.create",
+    "key": "finance.fiscal-periods.create",
+    "description": "Create fiscal periods"
+  },
+  {
+    "module": "finance",
+    "action": "fiscal-periods.close",
+    "key": "finance.fiscal-periods.close",
+    "description": "Close fiscal periods"
+  },
+  {
+    "module": "finance",
+    "action": "fiscal-periods.reopen",
+    "key": "finance.fiscal-periods.reopen",
+    "description": "Reopen fiscal periods"
+  },
+  {
+    "module": "finance",
+    "action": "fiscal-periods.lock",
+    "key": "finance.fiscal-periods.lock",
+    "description": "Lock fiscal periods"
+  },
+  {
+    "module": "finance",
+    "action": "accounting.sync",
+    "key": "finance.accounting.sync",
+    "description": "Synchronize accounting postings"
+  },
+  {
+    "module": "finance",
+    "action": "tax-codes.view",
+    "key": "finance.tax-codes.view",
+    "description": "View tax codes"
+  },
+  {
+    "module": "finance",
+    "action": "tax-codes.create",
+    "key": "finance.tax-codes.create",
+    "description": "Create tax codes"
+  },
+  {
+    "module": "finance",
+    "action": "tax-codes.update",
+    "key": "finance.tax-codes.update",
+    "description": "Update tax codes"
+  },
+  {
+    "module": "finance",
+    "action": "tax-summary.view",
+    "key": "finance.tax-summary.view",
+    "description": "View tax summary"
+  },
+  {
+    "module": "finance",
+    "action": "tax-adjustments.create",
+    "key": "finance.tax-adjustments.create",
+    "description": "Create tax adjustments"
+  },
+  {
+    "module": "finance",
+    "action": "tax-accounting.sync",
+    "key": "finance.tax-accounting.sync",
+    "description": "Synchronize tax accounting"
+  },
+  {
+    "module": "finance",
+    "action": "bank-reconciliations.view",
+    "key": "finance.bank-reconciliations.view",
+    "description": "View bank reconciliations"
+  },
+  {
+    "module": "finance",
+    "action": "bank-reconciliations.create",
+    "key": "finance.bank-reconciliations.create",
+    "description": "Create bank reconciliations"
+  },
+  {
+    "module": "finance",
+    "action": "bank-reconciliations.auto-match",
+    "key": "finance.bank-reconciliations.auto-match",
+    "description": "Auto-match reconciliation lines"
+  },
+  {
+    "module": "finance",
+    "action": "bank-reconciliations.match",
+    "key": "finance.bank-reconciliations.match",
+    "description": "Match reconciliation lines"
+  },
+  {
+    "module": "finance",
+    "action": "bank-reconciliations.complete",
+    "key": "finance.bank-reconciliations.complete",
+    "description": "Complete bank reconciliations"
+  },
+  {
+    "module": "finance",
+    "action": "fixed-assets.view",
+    "key": "finance.fixed-assets.view",
+    "description": "View fixed assets"
+  },
+  {
+    "module": "finance",
+    "action": "fixed-assets.create",
+    "key": "finance.fixed-assets.create",
+    "description": "Create fixed assets"
+  },
+  {
+    "module": "finance",
+    "action": "fixed-assets.depreciate",
+    "key": "finance.fixed-assets.depreciate",
+    "description": "Post asset depreciation"
+  },
+  {
+    "module": "finance",
+    "action": "fixed-assets.dispose",
+    "key": "finance.fixed-assets.dispose",
+    "description": "Dispose of fixed assets"
+  },
+  {
+    "module": "finance",
+    "action": "budgets.view",
+    "key": "finance.budgets.view",
+    "description": "View budgets and budget variance"
+  },
+  {
+    "module": "finance",
+    "action": "budgets.create",
+    "key": "finance.budgets.create",
+    "description": "Create budgets"
+  },
+  {
+    "module": "finance",
+    "action": "budgets.update",
+    "key": "finance.budgets.update",
+    "description": "Update budgets"
+  },
+  {
+    "module": "finance",
+    "action": "budgets.approve",
+    "key": "finance.budgets.approve",
+    "description": "Approve budgets"
+  },
+  {
+    "module": "finance",
+    "action": "payroll-accounting.view",
+    "key": "finance.payroll-accounting.view",
+    "description": "View payroll accounting"
+  },
+  {
+    "module": "finance",
+    "action": "payroll-accounting.accrue",
+    "key": "finance.payroll-accounting.accrue",
+    "description": "Accrue payroll"
+  },
+  {
+    "module": "finance",
+    "action": "payroll-accounting.pay",
+    "key": "finance.payroll-accounting.pay",
+    "description": "Pay payroll"
+  }
+]

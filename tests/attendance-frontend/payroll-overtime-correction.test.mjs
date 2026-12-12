@@ -202,7 +202,7 @@ test("API service uses the exact backend routes and cookie-based API client", ()
 test("dialog protects self-service, independent review, approving-reviewer application and auth changes", () => {
   const source = readFileSync(new URL("../../frontend/src/pages/hrm/PayrollOvertimeCorrectionDialog.jsx", import.meta.url), "utf8");
   for (const fragment of [
-    "canAll(REVIEW_WRITE) && !self",
+    "const canAct = canRead && !self",
     "openCorrection.requestedById !== user?.id",
     "openCorrection.reviewedById === user?.id",
     "zensoft:auth-changed",

@@ -3,6 +3,8 @@ import { settingsSectionPermission } from "./settingsScope.js";
 export const AUDIT_HISTORY_VIEW_PERMISSIONS = Object.freeze(["auditLogs.view", "settings.view", "superadmin.view"]);
 // settings.* also satisfies the backend settings.manage alternative.
 export const AUDIT_HISTORY_DELETE_PERMISSIONS = Object.freeze(["auditLogs.delete", "settings.manage", "settings.*", "superadmin.manage"]);
+export const FINANCE_OPERATION_VIEWS = Object.freeze(["finance.cash-registers.view", "finance.cash-sessions.view", "finance.bank-transactions.view", "finance.journal-entries.view", "finance.daily-closings.view"]);
+export const FINANCE_ACCOUNTING_VIEWS = Object.freeze(["finance.accounts.view", "finance.fiscal-periods.view", "finance.tax-codes.view", "finance.tax-summary.view", "finance.bank-reconciliations.view", "finance.fixed-assets.view", "finance.budgets.view", "finance.payroll-accounting.view", "finance.account-statement.view", "finance.profit-loss.view", "finance.balance-sheet.view", "finance.trial-balance.view", "finance.cash-flow.view"]);
 export const ROUTE_PERMISSION_BY_PATH = {
   "/dashboard": "dashboard.view",
   "/dashboard/admin": "dashboard.view",
@@ -64,6 +66,8 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/peoples/warehouses": "warehouses.view",
 
   "/finance": "finance.view",
+  "/finance/operations": FINANCE_OPERATION_VIEWS,
+  "/finance/accounting": FINANCE_ACCOUNTING_VIEWS,
   "/finance/expenses": "finance.expenses.view",
   "/finance/income": "finance.income.view",
   "/finance/bank-accounts": "finance.bank.view",
@@ -88,7 +92,7 @@ export const ROUTE_PERMISSION_BY_PATH = {
   "/user": "users.view",
   "/user/users": "users.view",
   "/user/roles-permission": "roles.view",
-  "/user/delete-account-request": "users.view",
+  "/user/delete-account-request": "users.deletion-requests.view",
 
   "/purchases": "purchases.view",
   "/purchases/purchases": "purchases.view",
@@ -254,6 +258,52 @@ export const isSuperAdmin = (user = getStoredUser()) => {
   return user.roleType === "SUPER_ADMIN";
 };
 
+const ADVANCED_FINANCE_KEYS = new Set([
+  "finance.cash-registers.view",
+  "finance.cash-registers.create",
+  "finance.cash-registers.update",
+  "finance.cash-sessions.view",
+  "finance.cash-sessions.open",
+  "finance.cash-sessions.movement",
+  "finance.cash-sessions.close",
+  "finance.daily-closings.view",
+  "finance.bank-transactions.view",
+  "finance.journal-entries.view",
+  "finance.journal-entries.create",
+  "finance.journal-entries.post",
+  "finance.journal-entries.void",
+  "finance.accounts.view",
+  "finance.accounts.create",
+  "finance.accounts.update",
+  "finance.fiscal-periods.view",
+  "finance.fiscal-periods.create",
+  "finance.fiscal-periods.close",
+  "finance.fiscal-periods.reopen",
+  "finance.fiscal-periods.lock",
+  "finance.accounting.sync",
+  "finance.tax-codes.view",
+  "finance.tax-codes.create",
+  "finance.tax-codes.update",
+  "finance.tax-summary.view",
+  "finance.tax-adjustments.create",
+  "finance.tax-accounting.sync",
+  "finance.bank-reconciliations.view",
+  "finance.bank-reconciliations.create",
+  "finance.bank-reconciliations.auto-match",
+  "finance.bank-reconciliations.match",
+  "finance.bank-reconciliations.complete",
+  "finance.fixed-assets.view",
+  "finance.fixed-assets.create",
+  "finance.fixed-assets.depreciate",
+  "finance.fixed-assets.dispose",
+  "finance.budgets.view",
+  "finance.budgets.create",
+  "finance.budgets.update",
+  "finance.budgets.approve",
+  "finance.payroll-accounting.view",
+  "finance.payroll-accounting.accrue",
+  "finance.payroll-accounting.pay"
+]);
 export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (Array.isArray(requiredPermission)) return requiredPermission.length > 0 && requiredPermission.some(key => typeof key === "string" && key.trim() && hasPermission(key, user));
   const permissionKey = extractPermissionKey(requiredPermission);
@@ -264,6 +314,13 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
+  if (ADVANCED_FINANCE_KEYS.has(permissionKey)) {
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("finance.*") || permissions.includes("finance.manage");
+  }
+  if (/^(users\.(status\.(activate|deactivate)|deletion-requests\.(view|create|review|delete))|roles\.(create|update|delete|clone|assign)|sales\.(return|status\.update)|hrm\.overtime\.(decide|apply|correction\.(request|review|apply)))$/.test(permissionKey)) {
+    const moduleName = permissionKey.split(".")[0];
+    return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes(`${moduleName}.*`) || permissions.includes(`${moduleName}.manage`);
+  }
   // Role management already implies role viewing on the server; keep the UI in parity.
   if (/^roles\.(view|manage)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("roles.*") || (permissionKey === "roles.view" && permissions.includes("roles.manage"));
   if (/^auditLogs\.(view|delete)$/.test(permissionKey)) return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("auditLogs.*") || permissions.includes("auditLogs.manage");
@@ -567,7 +624,7 @@ export const getPermissionModuleFromPath = (path = currentPath()) => {
   if (value.startsWith("/promo")) return "promo";
   if (value.startsWith("/reports")) return "reports";
   if (value.startsWith("/user/users")) return "users";
-  if (value.startsWith("/user/delete-account-request")) return "users";
+  if (value.startsWith("/user/delete-account-request")) return "users.deletion-requests";
   if (value.startsWith("/user/roles")) return "roles";
   const settingsMatch = value.match(/^\/settings\/([^/]+)(?:\/([^/]+))?\/?$/);
   if (settingsMatch) return settingsSectionPermission(settingsMatch[1], "view", settingsMatch[2]).replace(/\.view$/, "");
@@ -701,7 +758,7 @@ export const getPermissionForUiAction = (labelOrAction, path = currentPath()) =>
   if (moduleName === "reports") return action === "view" ? "reports.view" : "reports.export";
   if (/^settings\.(financial|general|website|app|system|other)$/.test(moduleName)) return `${moduleName}.${action === "view" ? "view" : "update"}`;
   if (moduleName === "settings") return action === "view" ? "settings.view" : "settings.update";
-  if (moduleName === "roles") return action === "view" ? "roles.view" : "roles.manage";
+  if (moduleName === "roles") return ["view", "create", "update", "delete", "clone", "assign"].includes(action) ? `roles.${action}` : null;
 
 
   if (moduleName === "hrm.attendance") return `hrm.attendance.${action}`;

@@ -1,0 +1,110 @@
+[
+  {
+    "module": "roles",
+    "action": "create",
+    "key": "roles.create",
+    "description": "Create roles"
+  },
+  {
+    "module": "roles",
+    "action": "update",
+    "key": "roles.update",
+    "description": "Update roles"
+  },
+  {
+    "module": "roles",
+    "action": "delete",
+    "key": "roles.delete",
+    "description": "Delete roles"
+  },
+  {
+    "module": "roles",
+    "action": "clone",
+    "key": "roles.clone",
+    "description": "Clone roles"
+  },
+  {
+    "module": "roles",
+    "action": "assign",
+    "key": "roles.assign",
+    "description": "Assign roles and account types"
+  },
+  {
+    "module": "sales",
+    "action": "return",
+    "key": "sales.return",
+    "description": "Return or exchange sales"
+  },
+  {
+    "module": "sales",
+    "action": "status.update",
+    "key": "sales.status.update",
+    "description": "Update safe sale status"
+  },
+  {
+    "module": "hrm",
+    "action": "overtime.decide",
+    "key": "hrm.overtime.decide",
+    "description": "Decide attendance overtime"
+  },
+  {
+    "module": "hrm",
+    "action": "overtime.apply",
+    "key": "hrm.overtime.apply",
+    "description": "Quote and apply payroll overtime"
+  },
+  {
+    "module": "hrm",
+    "action": "overtime.correction.request",
+    "key": "hrm.overtime.correction.request",
+    "description": "Request overtime correction"
+  },
+  {
+    "module": "hrm",
+    "action": "overtime.correction.review",
+    "key": "hrm.overtime.correction.review",
+    "description": "Review overtime correction"
+  },
+  {
+    "module": "hrm",
+    "action": "overtime.correction.apply",
+    "key": "hrm.overtime.correction.apply",
+    "description": "Apply approved overtime correction"
+  },
+  {
+    "module": "users",
+    "action": "status.activate",
+    "key": "users.status.activate",
+    "description": "Activate user accounts"
+  },
+  {
+    "module": "users",
+    "action": "status.deactivate",
+    "key": "users.status.deactivate",
+    "description": "Suspend or deactivate user accounts"
+  },
+  {
+    "module": "users",
+    "action": "deletion-requests.view",
+    "key": "users.deletion-requests.view",
+    "description": "View account deletion requests"
+  },
+  {
+    "module": "users",
+    "action": "deletion-requests.create",
+    "key": "users.deletion-requests.create",
+    "description": "Create account deletion requests"
+  },
+  {
+    "module": "users",
+    "action": "deletion-requests.review",
+    "key": "users.deletion-requests.review",
+    "description": "Review account deletion requests"
+  },
+  {
+    "module": "users",
+    "action": "deletion-requests.delete",
+    "key": "users.deletion-requests.delete",
+    "description": "Remove account deletion requests"
+  }
+]

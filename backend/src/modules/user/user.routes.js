@@ -22,6 +22,6 @@ router.get("/", auth, permission("users.view"), getUsers);
 router.get("/:id", auth, permission("users.view"), getUserById);
 router.post("/", auth, permission("users.create"), userAvatarUpload, createUser);
 router.put("/:id", auth, permission("users.update"), userAvatarUpload, updateUser);
-router.delete("/:id", auth, permission("users.delete"), deleteUser);
+router.delete("/:id", auth, permission("users.status.deactivate"), deleteUser);
 
 module.exports = router;

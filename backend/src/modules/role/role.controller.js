@@ -169,7 +169,7 @@ const createRole = async (req, res, next) => {
       const created = await tx.role.create({ data: { ...scope, name: finalName, description: description || null, status: readStatus(status), isSystem: false } });
       await syncRolePermissions(tx, created.id, rows);
       return tx.role.findUnique({ where: { id: created.id }, include: roleInclude });
-    });
+    }, "roles.create");
     await createAuditLog({ req, module: "Roles", action: "Create", entityType: "role", entityId: role.id, description: `Role ${role.name} created`, metadata: { permissionCount: role.permissions.length } });
     return res.status(201).json({ success: true, message: "Role created successfully", data: { role: mapRole(role) } });
   } catch (error) { next(error); }
@@ -196,7 +196,7 @@ const updateRole = async (req, res, next) => {
       if (permissionChanged) await syncRolePermissions(tx, existing.id, rows);
       if (permissionChanged || statusChanged) await tx.user.updateMany({ where: { roleId: existing.id }, data: { authVersion: { increment: 1 } } });
       return tx.role.findUnique({ where: { id: existing.id }, include: roleInclude });
-    });
+    }, "roles.update");
     await createAuditLog({ req, module: "Roles", action: "Update", entityType: "role", entityId: role.id, description: `Role ${role.name} updated`, metadata: { permissionCount: Array.isArray(permissions) ? permissions.length : undefined } });
     return res.status(200).json({ success: true, message: "Role updated successfully", data: { role: mapRole(role) } });
   } catch (error) { next(error); }
@@ -219,7 +219,7 @@ const cloneRole = async (req, res, next) => {
       const created = await tx.role.create({ data: { companyId: actor.companyId || null, name: baseName, slug: finalSlug, description: req.body?.description || `Cloned from ${source.name}`, status: req.body?.status !== undefined ? readStatus(req.body.status) : source.status, isSystem: false } });
       await syncRolePermissions(tx, created.id, rows);
       return { cloned: await tx.role.findUnique({ where: { id: created.id }, include: roleInclude }), source };
-    });
+    }, "roles.clone");
     await createAuditLog({ req, module: "Roles", action: "Clone", entityType: "role", entityId: cloned.id, description: `Role ${source.name} cloned to ${cloned.name}`, metadata: { sourceRoleId: source.id, newRoleId: cloned.id, permissionCount: cloned.permissions.length } });
     return res.status(201).json({ success: true, message: "Role cloned successfully", data: { role: mapRole(cloned) } });
   } catch (error) { next(error); }
@@ -236,7 +236,7 @@ const deleteRole = async (req, res, next) => {
       await tx.rolePermission.deleteMany({ where: { roleId: role.id } });
       await tx.role.delete({ where: { id: role.id } });
       return role;
-    });
+    }, "roles.delete");
     await createAuditLog({ req, module: "Roles", action: "Delete", entityType: "role", entityId: role.id, description: `Role ${role.name} deleted` });
     return res.status(200).json({ success: true, message: "Role deleted successfully" });
   } catch (error) { next(error); }

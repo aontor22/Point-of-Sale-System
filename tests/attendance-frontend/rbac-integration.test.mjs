@@ -18,5 +18,5 @@ test('every single assignable catalog grant agrees on backend and frontend; role
   assert.equal(hasPermission('superadmin.manage',u),false,grant);
  }
  assert.equal(getPermissionForUiAction('view',route),'roles.view');
- assert.equal(getPermissionForUiAction('update',route),'roles.manage');
+ assert.equal(getPermissionForUiAction('update',route),'roles.update');
 });

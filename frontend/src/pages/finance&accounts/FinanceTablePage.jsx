@@ -315,7 +315,7 @@ export default function FinanceTablePage({ config }) {
   };
 
   const handleSync = async () => {
-    if (!config.syncItem || !hasPermission("finance.update") || (config.permissionScope && !hasPermission(`${config.permissionScope}.view`))) return;
+    if (!config.syncItem || !hasPermission("finance.accounting.sync") || (config.permissionScope && !hasPermission(`${config.permissionScope}.view`))) return;
     try {
       setSyncing(true);
       await config.syncItem();
@@ -444,14 +444,14 @@ export default function FinanceTablePage({ config }) {
             )}
           </div>
 
-          {config.syncItem && hasPermission("finance.update") && (
+          {config.syncItem && hasPermission("finance.accounting.sync") && (
             <ButtonComponent
               title="Sync Posting"
               className="gap-2 border border-slate-200 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               icon={<RotateCcw size={16} className={syncing ? "animate-spin" : ""} />}
               onClick={handleSync}
               disabled={syncing}
-              permission="finance.update"
+              permission="finance.accounting.sync"
             />
           )}
 
