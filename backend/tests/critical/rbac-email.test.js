@@ -8,7 +8,7 @@ const actor=(...grants)=>({id:'u',companyId:'a',role:{companyId:'a',status:true,
 const read=p=>fs.readFileSync(path.resolve(__dirname,'../../..',p),'utf8');
 const status=(m,user,params={})=>{let code;m({user,params},{status(n){code=n;return this},json(){}},()=>{code=200});return code;};
 test('SMTP permissions are independent, preserve explicit broad grants, reject unrelated grants and wrong tenant roles',()=>{
- a.deepEqual(require('../../src/modules/role/permission-catalog.email.v1.json').map(x=>x.key),keys);a.equal(PERMISSION_CATALOG.length,354);a.equal(new Set(PERMISSION_CATALOG.map(x=>x.key)).size,354);
+ a.deepEqual(require('../../src/modules/role/permission-catalog.email.v1.json').map(x=>x.key),keys);a.equal(PERMISSION_CATALOG.length,387);a.equal(new Set(PERMISSION_CATALOG.map(x=>x.key)).size,387);
  for(const key of keys){for(const g of [...keys,...broad,'settings.view','settings.update','settings.system.view','settings.system.update','settings.backup.view','settings.backup.update'])a.equal(status(permission(key),actor(g)),g===key||broad.includes(g)?200:403);a.equal(status(permission(key),null),401);a.equal(status(permission(key),{...actor(key),companyId:'b'}),403);a.equal(hasPermission(actor(key),'settings.update'),false);}
 });
 test('SMTP page scope, aggregate exclusion and runtime rejection use normalized page names',()=>{

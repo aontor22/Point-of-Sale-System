@@ -1,0 +1,253 @@
+{
+  "general": {
+    "requires": [],
+    "links": [],
+    "label": "General notices",
+    "features": []
+  },
+  "announcements": {
+    "requires": [],
+    "links": [],
+    "label": "Company announcements",
+    "features": []
+  },
+  "sales": {
+    "requires": [
+      "sales.view"
+    ],
+    "links": [
+      "/sales/invoice"
+    ],
+    "label": "Sales",
+    "features": [
+      "pos"
+    ]
+  },
+  "pos": {
+    "requires": [
+      "pos.view"
+    ],
+    "links": [],
+    "label": "POS",
+    "features": [
+      "pos"
+    ]
+  },
+  "sales-returns": {
+    "requires": [
+      "sales.view"
+    ],
+    "links": [
+      "/sales/returns"
+    ],
+    "label": "Sales returns",
+    "features": [
+      "pos"
+    ]
+  },
+  "low-stock": {
+    "requires": [
+      "products.low-stock.view"
+    ],
+    "links": [
+      "/products/low-stock"
+    ],
+    "label": "Low stock",
+    "features": [
+      "inventory"
+    ]
+  },
+  "expiry": {
+    "requires": [
+      "stock.batches.view"
+    ],
+    "links": [
+      "/stock/batches"
+    ],
+    "label": "Expired and expiring batches",
+    "features": [
+      "inventory"
+    ]
+  },
+  "stock-transfer": {
+    "requires": [
+      "stock.transfers.view"
+    ],
+    "links": [
+      "/stock/transfers"
+    ],
+    "label": "Stock transfers",
+    "features": [
+      "inventory"
+    ]
+  },
+  "stock-adjustment": {
+    "requires": [
+      "stock.adjustments.view"
+    ],
+    "links": [
+      "/stock/adjustments"
+    ],
+    "label": "Stock adjustments",
+    "features": [
+      "inventory"
+    ]
+  },
+  "purchase": {
+    "requires": [
+      "purchases.view"
+    ],
+    "links": [],
+    "label": "Purchases",
+    "features": [
+      "purchases"
+    ]
+  },
+  "purchase-returns": {
+    "requires": [
+      "purchases.returns.view"
+    ],
+    "links": [],
+    "label": "Purchase returns",
+    "features": [
+      "purchases"
+    ]
+  },
+  "suppliers": {
+    "requires": [
+      "suppliers.view"
+    ],
+    "links": [],
+    "label": "Supplier alerts",
+    "features": [
+      "purchases"
+    ]
+  },
+  "payments": {
+    "requires": [
+      "sales.view",
+      "finance.account-statement.view"
+    ],
+    "links": [
+      "/sales/invoice"
+    ],
+    "label": "Overdue invoice payments",
+    "features": [
+      "finance",
+      "pos"
+    ]
+  },
+  "bank-transfer": {
+    "requires": [
+      "finance.transfer.view"
+    ],
+    "links": [],
+    "label": "Bank transfers",
+    "features": [
+      "finance"
+    ]
+  },
+  "accounting": {
+    "requires": [
+      "finance.accounts.view"
+    ],
+    "links": [],
+    "label": "Accounting",
+    "features": [
+      "finance"
+    ]
+  },
+  "financial": {
+    "requires": [
+      "finance.view"
+    ],
+    "links": [],
+    "label": "Financial alerts",
+    "features": [
+      "finance"
+    ]
+  },
+  "employees": {
+    "requires": [
+      "hrm.employees.view"
+    ],
+    "links": [],
+    "label": "Employees",
+    "features": [
+      "hrm"
+    ]
+  },
+  "attendance": {
+    "requires": [
+      "hrm.attendance.view"
+    ],
+    "links": [],
+    "label": "Attendance",
+    "features": [
+      "hrm"
+    ]
+  },
+  "leaves": {
+    "requires": [
+      "hrm.leaves.view"
+    ],
+    "links": [],
+    "label": "Leaves",
+    "features": [
+      "hrm"
+    ]
+  },
+  "overtime": {
+    "requires": [
+      "hrm.attendance.view",
+      "hrm.payroll.view"
+    ],
+    "links": [],
+    "label": "Overtime",
+    "features": [
+      "hrm"
+    ]
+  },
+  "payroll": {
+    "requires": [
+      "hrm.payroll.view"
+    ],
+    "links": [],
+    "label": "Payroll",
+    "features": [
+      "hrm"
+    ]
+  },
+  "audit": {
+    "requires": [
+      "auditLogs.view"
+    ],
+    "links": [],
+    "label": "Audit",
+    "features": []
+  },
+  "backup": {
+    "requires": [
+      "settings.backup.history"
+    ],
+    "links": [],
+    "label": "Backup",
+    "features": []
+  },
+  "users": {
+    "requires": [
+      "users.view"
+    ],
+    "links": [],
+    "label": "User management",
+    "features": []
+  },
+  "roles": {
+    "requires": [
+      "roles.view"
+    ],
+    "links": [],
+    "label": "Role changes",
+    "features": []
+  }
+}

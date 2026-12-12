@@ -103,7 +103,7 @@ const processCompanyPaymentReminders = async ({
 
     for (const sale of sales) {
       for (const userId of recipientIds) {
-        await createUserNotification({
+        const notification = await createUserNotification({
           companyId: company.id,
           userId,
           title: `Payment overdue: ${sale.invoiceNo}`,
@@ -111,10 +111,11 @@ const processCompanyPaymentReminders = async ({
             sale.dueAmount || 0
           ).toFixed(2)}. Due date: ${new Date(sale.dueDate).toISOString().slice(0, 10)}.`,
           type: "WARNING",
+          category: "payments",
           link: "/sales/invoice",
           dedupeMinutes: 1_440,
         });
-        notified += 1;
+        if (notification) notified += 1;
       }
     }
   }

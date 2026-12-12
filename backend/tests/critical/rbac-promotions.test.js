@@ -13,7 +13,7 @@ const keys = scopes.flatMap(s=>actions.map(a=>`promo.${s}.${a}`));
 const actor = (...grants)=>({id:'u',companyId:'a',role:{companyId:'a',status:true,permissions:grants.map(key=>({permission:{key}}))}});
 const read = p=>fs.readFileSync(path.resolve(__dirname,'../../..',p),'utf8');
 test('12 promotion permissions isolate resources and actions, retaining explicit broad grants',()=>{
- assert.equal(PERMISSION_CATALOG.length,354);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,354);assert.deepEqual(rows.map(r=>r.key),keys);
+ assert.equal(PERMISSION_CATALOG.length,387);assert.equal(new Set(PERMISSION_CATALOG.map(r=>r.key)).size,387);assert.deepEqual(rows.map(r=>r.key),keys);
  for(const grant of [...keys,...actions.map(a=>`promo.${a}`),'pos.create','products.view','reports.export','promo.*','promo.manage','*'])for(const key of keys)assert.equal(hasPermission(actor(grant),key),grant===key||['promo.*','promo.manage','*'].includes(grant),`${grant} -> ${key}`);
 });
 test('promotion tenant guard fails closed before controller',()=>{

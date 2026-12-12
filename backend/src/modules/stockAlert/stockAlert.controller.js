@@ -1,5 +1,6 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../../config/prisma");
+const { allowedCategory } = require("../topbar/notification-access");
 const {
   getSettingsBundle,
   toBoolean,
@@ -25,8 +26,11 @@ const createNotificationIfMissing = async ({
   title,
   message,
   type,
+  category,
+  actor,
   link,
 }) => {
+  if (!allowedCategory(actor, category)) return false;
   const existing = await prisma.$queryRawUnsafe(
     `SELECT "id"
      FROM "UserNotification"
@@ -34,20 +38,21 @@ const createNotificationIfMissing = async ({
        AND "userId" IS NOT DISTINCT FROM $2
        AND "title" = $3
        AND "link" IS NOT DISTINCT FROM $4
+       AND "category" = $5
        AND "createdAt" >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
      LIMIT 1`,
     companyId || null,
     userId || null,
     title,
-    link || null
+    link || null, category
   );
 
   if (existing?.length) return false;
 
   await prisma.$executeRawUnsafe(
     `INSERT INTO "UserNotification"
-     ("id", "companyId", "userId", "title", "message", "type", "link", "createdById")
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+     ("id", "companyId", "userId", "title", "message", "type", "link", "createdById", "category")
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
     randomUUID(),
     companyId || null,
     userId || null,
@@ -55,7 +60,7 @@ const createNotificationIfMissing = async ({
     message || null,
     String(type || "INFO").toUpperCase(),
     link || null,
-    createdById || null
+    createdById || null, category
   );
 
   return true;
@@ -308,6 +313,7 @@ const generateStockNotifications = async (req, res, next) => {
         title: `Low stock: ${product.name}`,
         message: `${product.sku || "Product"} has ${Number(product.quantity || 0)} unit(s). Alert level: ${Number(product.quantityAlert || 0)}.`,
         type: "WARNING",
+        category: "low-stock", actor: req.user,
         link: "/products/low-stock",
       });
 
@@ -324,6 +330,7 @@ const generateStockNotifications = async (req, res, next) => {
         title: `Expired batch: ${batch.product?.name || batch.batchNo}`,
         message: `Batch ${batch.batchNo} (${batch.product?.sku || "No SKU"}) expired on ${expiryLabel}. Remaining quantity: ${batch.quantity}.`,
         type: "ERROR",
+        category: "expiry", actor: req.user,
         link: "/stock/batches",
       });
 
@@ -340,6 +347,7 @@ const generateStockNotifications = async (req, res, next) => {
         title: `Batch expiring soon: ${batch.product?.name || batch.batchNo}`,
         message: `Batch ${batch.batchNo} (${batch.product?.sku || "No SKU"}) expires on ${expiryLabel}. Remaining quantity: ${batch.quantity}.`,
         type: "WARNING",
+        category: "expiry", actor: req.user,
         link: "/stock/batches",
       });
 

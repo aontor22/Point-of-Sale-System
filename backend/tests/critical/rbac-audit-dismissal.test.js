@@ -17,5 +17,5 @@ test("dismissal migration is actor-scoped and server-only; shared row stays immu
  const sql=read("backend/prisma/migrations/20261212190000_audit_permissions_and_notice_dismissals/migration.sql");
  assert.match(sql,/PRIMARY KEY \("notificationId", "userId", "scopeKey"\)/);assert.match(sql,/ENABLE ROW LEVEL SECURITY/);assert.match(sql,/REVOKE ALL ON TABLE/);
  const source=read("backend/src/modules/topbar/topbar.controller.js");
- assert.match(source,/WHERE \$\{sharedNotificationWhere\} AND "id" = \$3/);assert.match(source,/NOT EXISTS \(\s*SELECT 1 FROM "UserNotificationDismissal"/);
+ assert.match(source,/WHERE \$\{sharedNotificationWhere\} AND \$\{categoryWhere\} AND "id"=\$4/);assert.match(source,/NOT EXISTS \(\s*SELECT 1 FROM "UserNotificationDismissal"/);
 });

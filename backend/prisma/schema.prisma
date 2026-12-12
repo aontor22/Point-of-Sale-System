@@ -2889,6 +2889,7 @@ model UserNotification {
   title       String    @default("")
   message     String?
   type        String    @default("INFO")
+  category    String    @default("legacy")
   link        String?
   isRead      Boolean   @default(false)
   createdById String?
@@ -2904,6 +2905,7 @@ model UserNotification {
   @@index([companyId, userId])
   @@index([companyId, isRead])
   @@index([userId, createdAt])
+  @@index([companyId, category, createdAt])
 }
 
 model UserNotificationDismissal {
