@@ -9,7 +9,7 @@ Generated from the checked project source and the runtime OpenAPI definition.
 - Documented route paths: 317
 - Documented HTTP operations: 443
 - Tags/modules: 37
-- Catalog permissions: 354
+- Catalog permissions: 387
 - Last synchronization: 2026-12-08
 - Route coverage: every business API operation mounted through `backend/src/routes/index.js` is documented.
 - Swagger UI: `/api/docs`
@@ -80,11 +80,11 @@ Errors generally use:
 
 Authenticated business routes in billers, brands, categories, customers, finance, HRM, ledgers, manufacturing, POS, products, promotions, purchases, reports, sales, stock, stock alerts, stores, subcategories, suppliers, units, warehouses and warranties require an existing company context for every method. Stateless product item-code and import-template reads remain exceptions. The POS scanner token route retains its existing separate authorization. The platform-specific routes, and platform user/role/catalog and audit/communication scopes, remain separate. A body or query companyId cannot satisfy the company-context requirement. Existing permission checks still apply after authentication.
 
-Topbar messages and personal notifications use the current company/platform identity. Shared notices remain read-only at the shared-record level; the current user may dismiss them privately within the current scope. Personal unread counts exclude shared notices. Unknown explicitly addressed message recipients return 404; omitted recipient means a self-note. Audit history category/action summaries use the same selected company scope as the log list. Audit history, pruning and configuration use independent grants; personal communication retains its authenticated self-service policy.
+Topbar messages and personal notifications use the current company/platform identity. Shared notices remain read-only at the shared-record level; the current user may dismiss them privately within the current scope. Personal unread counts exclude shared notices. Unknown explicitly addressed message recipients return 404; omitted recipient means a self-note. Audit history category/action summaries use the same selected company scope as the log list. Audit history, pruning and configuration use independent grants; messaging retains its authenticated self-service policy; optional notifications now require explicit grants.
 
 ## RBAC architecture and permission reference
 
-**Released baseline (12 December 2026):** backend `beb63bb`, frontend `54e28ca`. The selected acceptance phase is closed. The catalog contains 354 assignable keys, 443 documented operations across 317 paths, 37 API tags, eight opt-in role presets and 77 released database migrations.
+**Historical acceptance baseline (12 December 2026):** backend `beb63bb`, frontend `54e28ca`; prior docs release `8b6d0a8` / `ea35ccf`. The selected acceptance phase is closed. The prior acceptance covered 354 assignable keys; the notification release defines 387 assignable keys, 443 documented operations across 317 paths, 37 API tags, eight opt-in role presets and 78 migrations in source.
 
 ### How authorization works
 
@@ -99,7 +99,7 @@ Topbar messages and personal notifications use the current company/platform iden
 - Role creation, updating, cloning, deletion and assignment are independently authorized. Delegation cannot grant authority beyond the actor's allowed scope; protected or assigned roles retain their existing safeguards.
 - Account activation and deactivation are independent. Cross-tenant assignment and access are rejected under the tested policy.
 - Audit history requires `auditLogs.view`; single-record deletion requires `auditLogs.delete`; pruning requires `auditLogs.prune`. Audit settings use `settings.audit.view` and `settings.audit.update`. `auditLogs.export` is a catalog capability, not a newly implemented export endpoint.
-- Personal notifications and messaging retain authenticated self-service policy. Shared notices are read-only at the shared-record level; a user may dismiss a visible notice privately in the current scope. Personal unread counts exclude shared notices. An explicit unknown message recipient returns 404.
+- Notifications require explicit master, category and relevant business grants plus independent actions. Messaging retains authenticated self-service. Shared notices remain immutable; eligible users may dismiss privately. Private trusted account-security notices are read-only and independent of optional access. Unclassified legacy notices are retained and restricted to protected owner/platform review.
 - The additive migrations preserve previously effective permissions where applicable. Legacy settings fallback and separate platform routes remain intentional policies. The legacy guard `settings.manage` is not an additional assignable catalog key.
 
 ### Verified acceptance evidence
@@ -114,7 +114,7 @@ Topbar messages and personal notifications use the current company/platform iden
 | Isolated performance | 280 read requests, zero errors; p95 56.5 / 158.4 / 309 ms at concurrency 1 / 4 / 8 |
 | Production deployment | PR #200 backend and #201 main; release health and operator-confirmed Vercel SHA passed; final scoped acceptance exit 0 |
 
-These results are historical evidence for the released implementation, not new certification of all possible actions. Exhaustive valid-state permutations, physical fingerprint hardware, live external integrations, production-scale capacity and Context7 are not certified. Five moderate dependency advisories remained deferred at the last audit. No new authorization behavior is introduced by this documentation update.
+These results are historical evidence for the released implementation, not new certification of all possible actions. Exhaustive valid-state permutations, physical fingerprint hardware, live external integrations, production-scale capacity and Context7 are not certified. Five moderate dependency advisories remained deferred at the last audit. Notification release QA is recorded separately; historical acceptance is not reused as new notification certification.
 
 ### Opt-in employee role presets
 
@@ -122,32 +122,32 @@ Exact starting grant sets from `frontend/src/pages/userManagement/rolePresets.js
 
 | Preset | Keys |
 |---|---:|
-| Manager | 30 |
-| Cashier | 2 |
-| Inventory Manager | 26 |
-| HR Manager | 16 |
-| Accountant | 32 |
-| Purchase Manager | 13 |
-| General Employee | 0 |
-| Auditor | 20 |
+| Manager | 47 |
+| Cashier | 11 |
+| Inventory Manager | 38 |
+| HR Manager | 29 |
+| Accountant | 42 |
+| Purchase Manager | 24 |
+| General Employee | 8 |
+| Auditor | 29 |
 
-**Manager:** `customers.view`, `dashboard.view`, `products.expired.view`, `products.low-stock.view`, `products.view`, `purchases.landed-cost.view`, `purchases.orders.view`, `purchases.returns.view`, `purchases.view`, `reports.annual.view`, `reports.customers.view`, `reports.expenses.view`, `reports.incomes.view`, `reports.inventory.view`, `reports.invoices.view`, `reports.products.view`, `reports.profit-loss.view`, `reports.purchases.view`, `reports.sales.view`, `reports.suppliers.view`, `reports.taxes.view`, `sales.view`, `stock.adjustments.view`, `stock.alerts.view`, `stock.batches.view`, `stock.count.view`, `stock.manage.view`, `stock.transfers.view`, `stock.valuation.view`, `suppliers.view`
+**Manager:** `customers.view`, `dashboard.view`, `notifications.announcements.view`, `notifications.delete`, `notifications.dismiss`, `notifications.expiry.view`, `notifications.general.view`, `notifications.low-stock.view`, `notifications.purchase-returns.view`, `notifications.purchase.view`, `notifications.read`, `notifications.read-all`, `notifications.sales-returns.view`, `notifications.sales.view`, `notifications.send-self`, `notifications.stock-adjustment.view`, `notifications.stock-transfer.view`, `notifications.suppliers.view`, `notifications.view`, `products.expired.view`, `products.low-stock.view`, `products.view`, `purchases.landed-cost.view`, `purchases.orders.view`, `purchases.returns.view`, `purchases.view`, `reports.annual.view`, `reports.customers.view`, `reports.expenses.view`, `reports.incomes.view`, `reports.inventory.view`, `reports.invoices.view`, `reports.products.view`, `reports.profit-loss.view`, `reports.purchases.view`, `reports.sales.view`, `reports.suppliers.view`, `reports.taxes.view`, `sales.view`, `stock.adjustments.view`, `stock.alerts.view`, `stock.batches.view`, `stock.count.view`, `stock.manage.view`, `stock.transfers.view`, `stock.valuation.view`, `suppliers.view`
 
-**Cashier:** `pos.create`, `pos.view`
+**Cashier:** `notifications.announcements.view`, `notifications.delete`, `notifications.dismiss`, `notifications.general.view`, `notifications.pos.view`, `notifications.read`, `notifications.read-all`, `notifications.send-self`, `notifications.view`, `pos.create`, `pos.view`
 
-**Inventory Manager:** `brands.view`, `categories.view`, `manufacturing.bom.view`, `manufacturing.order.view`, `products.create`, `products.expired.view`, `products.low-stock.view`, `products.update`, `products.view`, `stock.adjustments.create`, `stock.adjustments.view`, `stock.alerts.view`, `stock.batches.create`, `stock.batches.view`, `stock.count.create`, `stock.count.record`, `stock.count.submit`, `stock.count.view`, `stock.manage.view`, `stock.transfers.create`, `stock.transfers.view`, `stock.valuation.view`, `stores.view`, `units.view`, `warehouses.view`, `warranties.view`
+**Inventory Manager:** `brands.view`, `categories.view`, `manufacturing.bom.view`, `manufacturing.order.view`, `notifications.announcements.view`, `notifications.delete`, `notifications.dismiss`, `notifications.expiry.view`, `notifications.general.view`, `notifications.low-stock.view`, `notifications.read`, `notifications.read-all`, `notifications.send-self`, `notifications.stock-adjustment.view`, `notifications.stock-transfer.view`, `notifications.view`, `products.create`, `products.expired.view`, `products.low-stock.view`, `products.update`, `products.view`, `stock.adjustments.create`, `stock.adjustments.view`, `stock.alerts.view`, `stock.batches.create`, `stock.batches.view`, `stock.count.create`, `stock.count.record`, `stock.count.submit`, `stock.count.view`, `stock.manage.view`, `stock.transfers.create`, `stock.transfers.view`, `stock.valuation.view`, `stores.view`, `units.view`, `warehouses.view`, `warranties.view`
 
-**HR Manager:** `hrm.attendance.create`, `hrm.attendance.update`, `hrm.attendance.view`, `hrm.departments.view`, `hrm.designations.view`, `hrm.employees.create`, `hrm.employees.update`, `hrm.employees.view`, `hrm.holidays.view`, `hrm.leaves.create`, `hrm.leaves.update`, `hrm.leaves.view`, `hrm.payroll.create`, `hrm.payroll.update`, `hrm.payroll.view`, `hrm.shifts.view`
+**HR Manager:** `hrm.attendance.create`, `hrm.attendance.update`, `hrm.attendance.view`, `hrm.departments.view`, `hrm.designations.view`, `hrm.employees.create`, `hrm.employees.update`, `hrm.employees.view`, `hrm.holidays.view`, `hrm.leaves.create`, `hrm.leaves.update`, `hrm.leaves.view`, `hrm.payroll.create`, `hrm.payroll.update`, `hrm.payroll.view`, `hrm.shifts.view`, `notifications.announcements.view`, `notifications.attendance.view`, `notifications.delete`, `notifications.dismiss`, `notifications.employees.view`, `notifications.general.view`, `notifications.leaves.view`, `notifications.overtime.view`, `notifications.payroll.view`, `notifications.read`, `notifications.read-all`, `notifications.send-self`, `notifications.view`
 
-**Accountant:** `finance.account-statement.view`, `finance.accounts.view`, `finance.balance-sheet.view`, `finance.bank-reconciliations.create`, `finance.bank-reconciliations.match`, `finance.bank-reconciliations.view`, `finance.bank-transactions.view`, `finance.bank.view`, `finance.budgets.create`, `finance.budgets.view`, `finance.cash-flow.view`, `finance.cash-registers.view`, `finance.cash-sessions.view`, `finance.daily-closings.view`, `finance.expenses.create`, `finance.expenses.view`, `finance.fiscal-periods.view`, `finance.fixed-assets.create`, `finance.fixed-assets.view`, `finance.income.create`, `finance.income.view`, `finance.journal-entries.create`, `finance.journal-entries.view`, `finance.payroll-accounting.view`, `finance.profit-loss.view`, `finance.tax-adjustments.create`, `finance.tax-codes.view`, `finance.tax-summary.view`, `finance.transfer.view`, `finance.trial-balance.view`, `ledgers.customer.view`, `ledgers.supplier.view`
+**Accountant:** `finance.account-statement.view`, `finance.accounts.view`, `finance.balance-sheet.view`, `finance.bank-reconciliations.create`, `finance.bank-reconciliations.match`, `finance.bank-reconciliations.view`, `finance.bank-transactions.view`, `finance.bank.view`, `finance.budgets.create`, `finance.budgets.view`, `finance.cash-flow.view`, `finance.cash-registers.view`, `finance.cash-sessions.view`, `finance.daily-closings.view`, `finance.expenses.create`, `finance.expenses.view`, `finance.fiscal-periods.view`, `finance.fixed-assets.create`, `finance.fixed-assets.view`, `finance.income.create`, `finance.income.view`, `finance.journal-entries.create`, `finance.journal-entries.view`, `finance.payroll-accounting.view`, `finance.profit-loss.view`, `finance.tax-adjustments.create`, `finance.tax-codes.view`, `finance.tax-summary.view`, `finance.transfer.view`, `finance.trial-balance.view`, `ledgers.customer.view`, `ledgers.supplier.view`, `notifications.accounting.view`, `notifications.announcements.view`, `notifications.bank-transfer.view`, `notifications.delete`, `notifications.dismiss`, `notifications.general.view`, `notifications.read`, `notifications.read-all`, `notifications.send-self`, `notifications.view`
 
-**Purchase Manager:** `products.view`, `purchases.create`, `purchases.landed-cost.manage`, `purchases.landed-cost.view`, `purchases.orders.create`, `purchases.orders.update`, `purchases.orders.view`, `purchases.returns.create`, `purchases.returns.update`, `purchases.returns.view`, `purchases.update`, `purchases.view`, `suppliers.view`
+**Purchase Manager:** `notifications.announcements.view`, `notifications.delete`, `notifications.dismiss`, `notifications.general.view`, `notifications.purchase-returns.view`, `notifications.purchase.view`, `notifications.read`, `notifications.read-all`, `notifications.send-self`, `notifications.suppliers.view`, `notifications.view`, `products.view`, `purchases.create`, `purchases.landed-cost.manage`, `purchases.landed-cost.view`, `purchases.orders.create`, `purchases.orders.update`, `purchases.orders.view`, `purchases.returns.create`, `purchases.returns.update`, `purchases.returns.view`, `purchases.update`, `purchases.view`, `suppliers.view`
 
-**General Employee:** No explicit grants; authenticated self-service remains subject to policy.
+**General Employee:** `notifications.announcements.view`, `notifications.delete`, `notifications.dismiss`, `notifications.general.view`, `notifications.read`, `notifications.read-all`, `notifications.send-self`, `notifications.view`
 
-**Auditor:** `auditLogs.view`, `finance.account-statement.view`, `finance.balance-sheet.view`, `finance.cash-flow.view`, `finance.fiscal-periods.view`, `finance.journal-entries.view`, `finance.profit-loss.view`, `finance.trial-balance.view`, `reports.annual.view`, `reports.customers.view`, `reports.expenses.view`, `reports.incomes.view`, `reports.inventory.view`, `reports.invoices.view`, `reports.products.view`, `reports.profit-loss.view`, `reports.purchases.view`, `reports.sales.view`, `reports.suppliers.view`, `reports.taxes.view`
+**Auditor:** `auditLogs.view`, `finance.account-statement.view`, `finance.balance-sheet.view`, `finance.cash-flow.view`, `finance.fiscal-periods.view`, `finance.journal-entries.view`, `finance.profit-loss.view`, `finance.trial-balance.view`, `notifications.announcements.view`, `notifications.audit.view`, `notifications.delete`, `notifications.dismiss`, `notifications.general.view`, `notifications.read`, `notifications.read-all`, `notifications.send-self`, `notifications.view`, `reports.annual.view`, `reports.customers.view`, `reports.expenses.view`, `reports.incomes.view`, `reports.inventory.view`, `reports.invoices.view`, `reports.products.view`, `reports.profit-loss.view`, `reports.purchases.view`, `reports.sales.view`, `reports.suppliers.view`, `reports.taxes.view`
 
-### Complete assignable permission catalog (354 keys)
+### Complete assignable permission catalog (387 keys)
 
 The following is the source catalog, grouped by canonical module. Descriptions are catalog labels, not guarantees of endpoint availability; consult the endpoint index for actual route gates.
 
@@ -669,6 +669,76 @@ The following is the source catalog, grouped by canonical module. Descriptions a
 | `warranties.delete` | Delete warranties |
 | `warranties.update` | Update warranties |
 | `warranties.view` | View warranties |
+
+### Notifications: explicit grants and business category policy
+
+Master `notifications.view` is independent of module wildcards. No optional access is granted by `*` alone. The real platform identity remains privileged. Company system Admin roles receive new grants; existing custom roles remain OFF until explicitly assigned. Existing role grants are not removed. The migration invalidates pre-policy sessions once; all users must sign in again. Notification storage becomes server-only (Supabase REST grants revoked). All legacy rows are preserved but only protected owner/platform can review eligible current-scope legacy rows; no title/link guessing. Essential private server-generated `account-security` notices are reserved and read-only; existing auth/account flows remain unchanged. No new security-event producer is introduced. Global shared business notices are excluded; only global announcements are shared across companies. Manual free-text authors are trusted within their authorized category; semantic content classification is not guaranteed. No new business event producers are added beyond categorizing existing stock/expiry and overdue-payment producers. Unused categories are available for explicitly authorized manual creation or future trusted producers. Notification category permissions are conjunctive with the exact business rights listed below and the current subscription feature entitlement. Authorized full company backup exports remain a separate privileged data-access path.
+
+| Category | Additional business grants (all required) |
+|---|---|
+| `general` | None |
+| `announcements` | None |
+| `sales` | `sales.view` |
+| `pos` | `pos.view` |
+| `sales-returns` | `sales.view` |
+| `low-stock` | `products.low-stock.view` |
+| `expiry` | `stock.batches.view` |
+| `stock-transfer` | `stock.transfers.view` |
+| `stock-adjustment` | `stock.adjustments.view` |
+| `purchase` | `purchases.view` |
+| `purchase-returns` | `purchases.returns.view` |
+| `suppliers` | `suppliers.view` |
+| `payments` | `sales.view`, `finance.account-statement.view` |
+| `bank-transfer` | `finance.transfer.view` |
+| `accounting` | `finance.accounts.view` |
+| `financial` | `finance.view` |
+| `employees` | `hrm.employees.view` |
+| `attendance` | `hrm.attendance.view` |
+| `leaves` | `hrm.leaves.view` |
+| `overtime` | `hrm.attendance.view`, `hrm.payroll.view` |
+| `payroll` | `hrm.payroll.view` |
+| `audit` | `auditLogs.view` |
+| `backup` | `settings.backup.history` |
+| `users` | `users.view` |
+| `roles` | `roles.view` |
+
+### Notifications permission group
+
+| Permission | Description |
+|---|---|
+| `notifications.view` | Master access to optional notifications |
+| `notifications.read` | Mark a personal notification read |
+| `notifications.read-all` | Mark visible personal notifications read |
+| `notifications.delete` | Delete visible personal notifications |
+| `notifications.dismiss` | Dismiss visible shared notices privately |
+| `notifications.send-self` | Create own categorized notice |
+| `notifications.send-others` | Send categorized notice to same-company user |
+| `notifications.legacy.view` | Review unclassified legacy notices (protected company owner / platform only) |
+| `notifications.general.view` | View General notices notifications |
+| `notifications.announcements.view` | View Company announcements notifications |
+| `notifications.sales.view` | View Sales notifications |
+| `notifications.pos.view` | View POS notifications |
+| `notifications.sales-returns.view` | View Sales returns notifications |
+| `notifications.low-stock.view` | View Low stock notifications |
+| `notifications.expiry.view` | View Expired and expiring batches notifications |
+| `notifications.stock-transfer.view` | View Stock transfers notifications |
+| `notifications.stock-adjustment.view` | View Stock adjustments notifications |
+| `notifications.purchase.view` | View Purchases notifications |
+| `notifications.purchase-returns.view` | View Purchase returns notifications |
+| `notifications.suppliers.view` | View Supplier alerts notifications |
+| `notifications.payments.view` | View Overdue invoice payments notifications |
+| `notifications.bank-transfer.view` | View Bank transfers notifications |
+| `notifications.accounting.view` | View Accounting notifications |
+| `notifications.financial.view` | View Financial alerts notifications |
+| `notifications.employees.view` | View Employees notifications |
+| `notifications.attendance.view` | View Attendance notifications |
+| `notifications.leaves.view` | View Leaves notifications |
+| `notifications.overtime.view` | View Overtime notifications |
+| `notifications.payroll.view` | View Payroll notifications |
+| `notifications.audit.view` | View Audit notifications |
+| `notifications.backup.view` | View Backup notifications |
+| `notifications.users.view` | View User management notifications |
+| `notifications.roles.view` | View Role changes notifications |
 
 ## Endpoint index
 
@@ -1295,11 +1365,11 @@ Header notification APIs
 
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
-| PUT | `/topbar/notifications/read-all` | Cookie / Bearer JWT | — | Mark all notifications as read |
-| PUT | `/topbar/notifications/{id}/read` | Cookie / Bearer JWT | — | Mark notification as read |
-| DELETE | `/topbar/notifications/{id}` | Cookie / Bearer JWT | — | Delete notification |
+| PUT | `/topbar/notifications/read-all` | Cookie / Bearer JWT | `notifications.view` AND `notifications.read-all` | Mark all notifications as read |
+| PUT | `/topbar/notifications/{id}/read` | Cookie / Bearer JWT | `notifications.view` AND `notifications.read` | Mark notification as read |
+| DELETE | `/topbar/notifications/{id}` | Cookie / Bearer JWT | `notifications.view`; (`notifications.delete` OR `notifications.dismiss`) | Delete notification |
 | GET | `/topbar/notifications` | Cookie / Bearer JWT | — | List topbar notifications |
-| POST | `/topbar/notifications` | Cookie / Bearer JWT | — | Create topbar notification |
+| POST | `/topbar/notifications` | Cookie / Bearer JWT | `notifications.view`; (`notifications.send-self` OR `notifications.send-others`) | Create topbar notification |
 
 ### Units
 

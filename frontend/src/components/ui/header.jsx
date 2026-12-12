@@ -40,7 +40,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { formatAppDateTime } from "@/utils/dateTime";
 import { sidebarData } from "@/data/SidebarData";
-import { filterSidebarSections, canAccessMyAttendance, canAccessPath } from "@/utils/permissions";
+import { filterSidebarSections, canAccessMyAttendance, canAccessPath, hasPermission } from "@/utils/permissions";
 
 const getInitials = (name = "") => {
     const parts = String(name || "User").trim().split(/\s+/).filter(Boolean);
@@ -140,6 +140,12 @@ const Header = ({ onToggleSidebar }) => {
     const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
     const [notifications, setNotifications] = useState([]);
     const [notificationUnread, setNotificationUnread] = useState(0);
+    const notificationAccess = hasPermission("notifications.view", currentUser);
+    const [noticeIdentity,setNoticeIdentity] = useState("");
+    const actorIdentity = u => JSON.stringify([u?.id,u?.companyId,u?.roleId,u?.authVersion]);
+    const ownNotices = noticeIdentity === actorIdentity(currentUser) ? notifications : [];
+    const visibleNotices = notificationAccess ? ownNotices : ownNotices.filter(item => item.category === "account-security");
+    const visibleUnread = notificationAccess && noticeIdentity === actorIdentity(currentUser) ? notificationUnread : visibleNotices.filter(item => !item.isRead).length;
     const [messages, setMessages] = useState([]);
     const [messageUnread, setMessageUnread] = useState(0);
     const [pageSearch, setPageSearch] = useState("");
@@ -244,28 +250,27 @@ const Header = ({ onToggleSidebar }) => {
         };
 
         window.addEventListener("zensoft:profile-updated", syncUser);
+        window.addEventListener("zensoft:auth-changed", syncUser);
         window.addEventListener("storage", syncUser);
 
         return () => {
             window.removeEventListener("zensoft:profile-updated", syncUser);
+            window.removeEventListener("zensoft:auth-changed", syncUser);
             window.removeEventListener("storage", syncUser);
         };
     }, []);
 
     const loadTopbarData = useCallback(async () => {
-        try {
-            const [notificationData, messageData] = await Promise.all([
-                getNotifications({ limit: 5 }),
-                getMessages({ limit: 5 }),
-            ]);
-
-            setNotifications(notificationData?.notifications || []);
-            setNotificationUnread(Number(notificationData?.unreadCount || 0));
-            setMessages(messageData?.messages || []);
-            setMessageUnread(Number(messageData?.unreadCount || 0));
-        } catch {
-            // Keep header silent if the topbar data is temporarily unavailable.
-        }
+        const actor = getCurrentUser();
+        const identity = u => JSON.stringify([u?.id,u?.companyId,u?.roleId,u?.authVersion]);
+        const [n,m] = await Promise.allSettled([getNotifications({limit:5}),getMessages({limit:5})]);
+        if (identity(actor) !== identity(getCurrentUser())) return;
+        const data = n.status === "fulfilled" ? n.value : null;
+        setNoticeIdentity(identity(actor));
+        setNotifications(data?.notifications || []);
+        setNotificationUnread(Number(data?.unreadCount || 0));
+        const msg = m.status === "fulfilled" ? m.value : null;
+        setMessages(msg?.messages || []); setMessageUnread(Number(msg?.unreadCount || 0));
     }, []);
 
     useEffect(() => {
@@ -284,7 +289,7 @@ const Header = ({ onToggleSidebar }) => {
             window.removeEventListener("zensoft:topbar-refresh", loadTopbarData);
             document.removeEventListener("visibilitychange", refreshWhenVisible);
         };
-    }, [loadTopbarData]);
+    }, [loadTopbarData, currentUser?.id, currentUser?.companyId, currentUser?.roleId, currentUser?.authVersion, notificationAccess]);
 
     const toggleFullscreen = () => {
         if (!document.fullscreenElement) {
@@ -323,9 +328,9 @@ const Header = ({ onToggleSidebar }) => {
 
     const handleOpenNotification = async (item) => {
         try {
-            if (item.userId != null && !item.isRead) await markNotificationRead(item.id);
+            if (item.category !== "account-security" && hasPermission("notifications.view") && hasPermission("notifications.read") && item.userId != null && !item.isRead) await markNotificationRead(item.id);
             await loadTopbarData();
-            navigate(item.link || "/notifications");
+            navigate(item.link && canAccessPath(item.link, getCurrentUser()) ? item.link : "/notifications");
         } catch (error) {
             appToast.error(error?.response?.data?.message || "Failed to open notification");
         }
@@ -539,13 +544,14 @@ const Header = ({ onToggleSidebar }) => {
                         </DropdownMenuContent>
                     </DropdownMenu>
 
+                    {(notificationAccess || visibleNotices.length > 0) && (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <button title={t("Notifications")} className="relative p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                                 <Bell className="w-5 h-5" />
-                                {notificationUnread > 0 && (
+                                {visibleUnread > 0 && (
                                     <span className="absolute -top-1 -right-1 min-w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center px-1">
-                                        {notificationUnread > 99 ? "99+" : notificationUnread}
+                                        {visibleUnread > 99 ? "99+" : visibleUnread}
                                     </span>
                                 )}
                             </button>
@@ -553,14 +559,14 @@ const Header = ({ onToggleSidebar }) => {
                         <DropdownMenuContent align="end" className="w-80 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                             <DropdownMenuLabel className="flex items-center justify-between">
                                 <span>{t("Notifications")}</span>
-                                <span className="text-xs text-slate-500">{notificationUnread} {t("unread")}</span>
+                                <span className="text-xs text-slate-500">{visibleUnread} {t("unread")}</span>
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <div className="max-h-72 overflow-y-auto">
-                                {notifications.length === 0 ? (
+                                {visibleNotices.length === 0 ? (
                                     <div className="px-3 py-6 text-center text-sm text-slate-500">{t("No notifications found")}</div>
                                 ) : (
-                                    notifications.map((item) => (
+                                    visibleNotices.map((item) => (
                                         <button
                                             key={item.id}
                                             type="button"
@@ -585,6 +591,7 @@ const Header = ({ onToggleSidebar }) => {
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
+                    )}
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -643,9 +650,11 @@ const Header = ({ onToggleSidebar }) => {
                             <DropdownMenuItem forceVisible onClick={() => navigate("/messages")}>
                                 <Mail className="w-4 h-4" /> {t("Messages")}
                             </DropdownMenuItem>
+                            {(notificationAccess || visibleNotices.length > 0) && (
                             <DropdownMenuItem forceVisible onClick={() => navigate("/notifications")}>
                                 <Bell className="w-4 h-4" /> {t("Notifications")}
                             </DropdownMenuItem>
+                            )}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem forceVisible onClick={handleLogout} className="text-red-600">
                                 <LogOut className="w-4 h-4" /> {t("Logout")}

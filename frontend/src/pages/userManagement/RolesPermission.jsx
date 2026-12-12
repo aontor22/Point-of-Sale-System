@@ -318,6 +318,7 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
                         />
                         <span className="min-w-0">
                           <span className="block truncate">{moduleLabel(module)}</span>
+                          {module === "notifications" && <span className="block text-xs font-normal text-slate-500">Master View OFF disables optional notices; category and module rights are also required.</span>}
                           <span className="mt-1 block text-xs font-normal text-slate-500">
                             {selectedCount} / {allModulePermissions.length} selected
                           </span>
@@ -325,8 +326,22 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
                       </label>
                     </div>
 
-                    <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                      {modulePermissions.map((permission) => (
+                    <div className="min-w-0 space-y-3">
+                      {(module === "notifications" ? [
+                        ["Master access", ["view"]],
+                        ["General", ["general.view", "announcements.view"]],
+                        ["Sales & POS", ["sales.view", "pos.view", "sales-returns.view"]],
+                        ["Inventory & Stock", ["low-stock.view", "expiry.view", "stock-transfer.view", "stock-adjustment.view"]],
+                        ["Purchases", ["purchase.view", "purchase-returns.view", "suppliers.view"]],
+                        ["Finance & Accounting", ["payments.view", "bank-transfer.view", "accounting.view", "financial.view"]],
+                        ["HRM & Payroll", ["employees.view", "attendance.view", "leaves.view", "overtime.view", "payroll.view"]],
+                        ["System & Administration", ["audit.view", "backup.view", "users.view", "roles.view", "legacy.view"]],
+                        ["Notification Actions", ["read", "read-all", "delete", "dismiss", "send-self", "send-others"]],
+                      ].map(([title, actions]) => ({title, items:modulePermissions.filter(p => actions.includes(p.action))})).filter(g=>g.items.length) : [{title:null,items:modulePermissions}]).map(group => (
+                        <div key={group.title || module}>
+                          {group.title && <p className="mb-2 text-xs font-semibold text-slate-600">{group.title}</p>}
+                          <div className="grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                      {group.items.map((permission) => (
                         <label
                           key={permission.key}
                           title={permission.key}
@@ -335,13 +350,17 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
                           <Checkbox
                             className="mt-0.5 shrink-0"
                             checked={permissionSet.has(permission.key)}
+                            disabled={!mayDelegate(permission.key)}
                             onCheckedChange={(checked) => togglePermission(permission.key, checked === true)}
                           />
                           <span className="min-w-0 flex-1 leading-tight">
-                            <span className="block truncate font-medium text-slate-800">{actionLabel(permission.action)}</span>
+                            <span className="block truncate font-medium text-slate-800">{permission.key === "notifications.view" ? "Master notification access" : actionLabel(permission.action)}</span>
                             <span className="block truncate text-[11px] text-slate-500">{permission.key}</span>
                           </span>
                         </label>
+                      ))}
+                          </div>
+                        </div>
                       ))}
                     </div>
                   </div>

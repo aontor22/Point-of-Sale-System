@@ -89,6 +89,7 @@ const formatUserResponse = (user, subscription = null) => {
     avatar: user.avatar,
     roleId: user.roleId,
     roleType: user.roleType,
+    authVersion: Number(user.authVersion || 0),
     status: user.status,
     lastLoginAt: user.lastLoginAt,
     joinedAt: user.joinedAt,

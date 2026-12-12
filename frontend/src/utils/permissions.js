@@ -314,6 +314,10 @@ export const hasPermission = (requiredPermission, user = getStoredUser()) => {
   if (permissionKey.startsWith("superadmin.")) return false;
 
   const permissions = normalizePermissions(user);
+  if (permissionKey.startsWith("notifications.")) {
+    const explicit = [...(Array.isArray(user.permissions) ? user.permissions : []), ...(Array.isArray(user.role?.permissions) ? user.role.permissions : [])].map(extractPermissionKey);
+    return explicit.includes(permissionKey);
+  }
   if (ADVANCED_FINANCE_KEYS.has(permissionKey)) {
     return permissions.includes(permissionKey) || permissions.includes("*") || permissions.includes("finance.*") || permissions.includes("finance.manage");
   }

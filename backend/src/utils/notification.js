@@ -11,6 +11,7 @@ const normalizeNotification = (row) => ({
   title: row.title,
   message: row.message,
   type: row.type,
+  category: row.category,
   link: row.link,
   isRead: Boolean(row.isRead),
   createdById: row.createdById,
@@ -25,11 +26,20 @@ const createUserNotification = async ({
   title,
   message = null,
   type = "INFO",
+  category,
   link = null,
   createdById = null,
   dedupeMinutes = 0,
 }) => {
   if (!title) return null;
+  const { categories, allowedCategory } = require("../modules/topbar/notification-access");
+  if (!Object.hasOwn(categories, category) && category !== "account-security") throw new Error("Trusted notification category required");
+  if (category === "account-security" && (!userId || link)) throw new Error("Account security notices must be private and link-free");
+  if (category !== "account-security" && link != null && !categories[category].links.includes(link)) throw new Error("Notification link not allowed for category");
+  if (userId) {
+    const actor = await prisma.user.findFirst({where:{id:userId,companyId,status:"ACTIVE"},include:{role:{include:{permissions:{include:{permission:true}}}}}});
+    if (!actor || (category !== "account-security" && !allowedCategory(actor,category))) return null;
+  }
 
   await ensureNotificationTables();
 
@@ -45,14 +55,14 @@ const createUserNotification = async ({
          AND COALESCE("userId", '') = COALESCE($2, '')
          AND "title" = $3
          AND COALESCE("message", '') = COALESCE($4, '')
-         AND "createdAt" >= NOW() - ($5::int * INTERVAL '1 minute')
+         AND "category" = $6 AND "createdAt" >= NOW() - ($5::int * INTERVAL '1 minute')
        ORDER BY "createdAt" DESC
        LIMIT 1`,
       companyId,
       userId,
       cleanTitle,
       cleanMessage || "",
-      Number(dedupeMinutes || 0)
+      Number(dedupeMinutes || 0), category
     );
 
     if (existing?.[0]) return normalizeNotification(existing[0]);
@@ -61,8 +71,8 @@ const createUserNotification = async ({
   const id = randomUUID();
   await prisma.$executeRawUnsafe(
     `INSERT INTO "UserNotification"
-     ("id", "companyId", "userId", "title", "message", "type", "link", "createdById")
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+     ("id", "companyId", "userId", "title", "message", "type", "link", "createdById", "category")
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
     id,
     companyId,
     userId,
@@ -70,7 +80,7 @@ const createUserNotification = async ({
     cleanMessage,
     cleanType,
     cleanLink,
-    createdById
+    createdById, category
   );
 
   const rows = await prisma.$queryRawUnsafe(`SELECT * FROM "UserNotification" WHERE "id" = $1`, id);
@@ -86,6 +96,7 @@ const createSystemNotification = async (req, payload = {}) => {
     title: payload.title,
     message: payload.message,
     type: payload.type || "INFO",
+    category: payload.category,
     link: payload.link || null,
     createdById: payload.createdById === undefined ? req.user.id : payload.createdById,
     dedupeMinutes: payload.dedupeMinutes || 0,
