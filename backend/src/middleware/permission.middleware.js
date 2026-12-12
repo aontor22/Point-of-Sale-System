@@ -56,6 +56,91 @@ const hasPermission = (user, requiredPermission) => {
   return permissionMatches(userPermissions, permissionKey);
 };
 
+// Explicit tenant-only read boundaries; preserve all existing permission semantics.
+const TENANT_CONTEXT_READS = new Set([
+  '/api/billers',
+  '/api/brands',
+  '/api/categories',
+  '/api/customers/options',
+  '/api/dashboard/admin',
+  '/api/finance/account-statement',
+  '/api/finance/accounts',
+  '/api/finance/balance-sheet',
+  '/api/finance/bank-accounts',
+  '/api/finance/bank-reconciliations',
+  '/api/finance/bank-reconciliations/options',
+  '/api/finance/bank-transactions',
+  '/api/finance/budget-variance',
+  '/api/finance/budgets',
+  '/api/finance/cash-flow',
+  '/api/finance/cash-registers',
+  '/api/finance/cash-sessions',
+  '/api/finance/daily-closings',
+  '/api/finance/financial-statements',
+  '/api/finance/fiscal-periods',
+  '/api/finance/fixed-assets',
+  '/api/finance/general-ledger',
+  '/api/finance/income',
+  '/api/finance/journal-entries',
+  '/api/finance/money-transfer',
+  '/api/finance/money-transfer/options',
+  '/api/finance/operations/options',
+  '/api/finance/options',
+  '/api/finance/payroll-accounting',
+  '/api/finance/tax-codes',
+  '/api/finance/tax-summary',
+  '/api/finance/trial-balance',
+  '/api/ledgers/options',
+  '/api/pos/products',
+  '/api/products',
+  '/api/products/generate/sku',
+  '/api/products/reports/expired',
+  '/api/products/reports/low-stock',
+  '/api/products/reports/low-stock/options',
+  '/api/purchases/landed-costs',
+  '/api/purchases/landed-costs/options',
+  '/api/purchases/orders',
+  '/api/purchases/orders/options',
+  '/api/purchases/returns',
+  '/api/purchases/returns/options',
+  '/api/sales/invoices',
+  '/api/sales/online-orders',
+  '/api/sales/pos-orders',
+  '/api/sales/pos/multi-payment-support',
+  '/api/sales/pos/return-exchange',
+  '/api/sales/pos/split-hold-bills',
+  '/api/sales/quotations',
+  '/api/sales/returns',
+  '/api/stock-alert-settings',
+  '/api/stock/adjustments',
+  '/api/stock/adjustments/options',
+  '/api/stock/batches',
+  '/api/stock/batches/expiring',
+  '/api/stock/counts',
+  '/api/stock/counts/options',
+  '/api/stock/integrity',
+  '/api/stock/manage',
+  '/api/stock/transfers',
+  '/api/stock/transfers/options',
+  '/api/stock/valuation',
+  '/api/stores',
+  '/api/sub-categories',
+  '/api/suppliers',
+  '/api/units',
+  '/api/warehouses',
+  '/api/warranties',
+ ]);
+const missingTenantReadContext = (req) => {
+  if (typeof req.user?.companyId === "string" && req.user.companyId.trim()) return false;
+  if (req.method !== "GET" && req.method !== "HEAD") return false;
+  if (typeof req.baseUrl !== "string" || typeof req.route?.path !== "string") return false;
+  const matched = (req.baseUrl.replace(/\/$/, "") + req.route.path).replace(/\/$/, "").toLowerCase();
+  return TENANT_CONTEXT_READS.has(matched);
+};
+const rejectMissingTenantReadContext = (res) => res.status(403).json({
+  success: false, code: "COMPANY_CONTEXT_REQUIRED", message: "Company context is required",
+});
+
 const permission = (requiredPermission) => {
   return (req, res, next) => {
     try {
@@ -76,6 +161,7 @@ const permission = (requiredPermission) => {
         });
       }
 
+      if (missingTenantReadContext(req)) return rejectMissingTenantReadContext(res);
       req.requiredPermission = permissionKey;
       next();
     } catch (error) {
@@ -96,6 +182,7 @@ const anyPermission = (permissions = []) => {
 
       const permissionKeys = permissions.map(normalizePermission).filter(Boolean);
 
+      if (missingTenantReadContext(req)) return rejectMissingTenantReadContext(res);
       if (req.user.roleType === "SUPER_ADMIN") return next();
 
       const allowed = permissionKeys.some((item) => hasPermission(req.user, item));
