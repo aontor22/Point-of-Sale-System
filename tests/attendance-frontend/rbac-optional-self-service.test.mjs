@@ -9,6 +9,12 @@ test('all six identity types share exact new grant decisions between UI and API'
  for(const type of ['ADMIN','MANAGER','CASHIER','STAFF','SUPERVISOR','SUPER_ADMIN'])for(const key of keys)for(const grant of [...keys,'*','all','messages.*','messages.manage','profile.manage','attendanceSelf.manage','hrm.*','hrm.manage']){const u=actor(type,[grant]);a.equal(hasPermission(key,u),b.hasPermission(u,key));}
  for(const type of ['ADMIN','MANAGER','CASHIER','STAFF','SUPERVISOR']){a.equal(canAccessPath('/messages',actor(type,['messages.read'])),false);a.equal(canAccessPath('/messages',actor(type,['messages.view'])),true);}
 });
-test('all eight presets have basic optional permissions without other-send or bilateral delete by default',()=>{
- a.equal(ROLE_PRESETS.length,8);for(const p of ROLE_PRESETS){for(const k of ['messages.view','messages.read','messages.send-self','profile.update','attendanceSelf.register','attendanceSelf.punch'])a.ok(p.permissionKeys.includes(k),p.name+': '+k);for(const k of ['messages.delete','messages.send-others'])a.ok(!p.permissionKeys.includes(k),p.name+': '+k);}
+test('eleven presets preserve existing non-Auditor self-service policy and Auditor has view grants only',()=>{
+ a.equal(ROLE_PRESETS.length,11);
+ for(const p of ROLE_PRESETS){
+  const added=['store-operations-manager','sales-representative','warehouse-staff'].includes(p.id);
+  if(p.id==='auditor') a.ok(p.permissionKeys.every(k=>k.endsWith('.view')));
+  else { for(const k of ['profile.update','attendanceSelf.register','attendanceSelf.punch']) a.ok(p.permissionKeys.includes(k),p.name+': '+k); if(!added) for(const k of ['messages.view','messages.read','messages.send-self']) a.ok(p.permissionKeys.includes(k)); }
+  for(const k of ['messages.delete','messages.send-others']) a.ok(!p.permissionKeys.includes(k));
+ }
 });

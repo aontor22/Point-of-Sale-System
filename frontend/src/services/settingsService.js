@@ -34,10 +34,8 @@ export const resetSettingsPage = async (section, page) => {
   return response.data.data;
 };
 
-export const testSettingsEmail = async (testEmail = "") => {
-  const response = await api.post("/settings/system/email/test", {
-    ...(testEmail ? { testEmail } : {}),
-  });
+export const testSettingsEmail = async () => {
+  const response = await api.post("/settings/system/email/test", {});
   return response.data.data;
 };
 

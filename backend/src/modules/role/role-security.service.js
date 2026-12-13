@@ -32,8 +32,10 @@ async function freshRoleActor(tx, requestActor, requiredPermission = 'roles.mana
   return actor;
 }
 
-async function checkedPermissions(tx, actor, value) {
+async function checkedPermissions(tx, actor, value, retainedKeys = []) {
   const keys = validateKeys(value);
+  if (keys.includes("auditLogs.export") && !retainedKeys.includes("auditLogs.export"))
+    fail(400, "auditLogs.export is deprecated; no audit export operation exists.");
   assertDelegation(actor, keys);
   const rows = keys.length ? await tx.permission.findMany({ where: { key: { in: keys } }, select: { id: true, key: true } }) : [];
   if (rows.length !== keys.length) fail(400, 'One or more permissions are unknown. Refresh the permission catalog.');

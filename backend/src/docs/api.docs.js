@@ -13664,7 +13664,7 @@ const apiDocs = {
       },
       "post": {
         "summary": "Create role and assign permissions",
-        "description": "Requires roles.create permission.",
+        "description": "Requires roles.create permission. New grants of deprecated auditLogs.export are rejected.",
         "tags": [
           "Roles & Permissions"
         ],
@@ -13740,7 +13740,7 @@ const apiDocs = {
       },
       "put": {
         "summary": "Update role and role permissions",
-        "description": "Requires roles.update permission.",
+        "description": "Requires roles.update permission. Existing auditLogs.export grants may be retained or removed but not newly assigned.",
         "tags": [
           "Roles & Permissions"
         ],
@@ -13826,8 +13826,8 @@ const apiDocs = {
         "tags": [
           "Roles & Permissions"
         ],
-        "summary": "Clone a role with all assigned permissions",
-        "description": "Requires roles.clone. Copies permissions from the source role, generates a unique slug when needed and always creates a non-system role for the current company.",
+        "summary": "Clone a role with assignable permissions",
+        "description": "Requires roles.clone. Copies delegable permissions from the source role except deprecated auditLogs.export (reported in omittedDeprecatedPermissions), generates a unique slug when needed and creates a non-system role for the current company.",
         "parameters": [
           {
             "in": "path",
@@ -15016,7 +15016,7 @@ const apiDocs = {
     "/settings/system/email/test": {
       "post": {
         "summary": "Test company SMTP settings",
-        "description": "Requires settings.email.test permission. Verifies the stored company SMTP configuration and sends a test message without exposing the SMTP password.",
+        "description": "Requires settings.email.test permission. Verifies the stored company SMTP configuration and sends a fixed test message only to the configured sender. Recipient overrides are rejected. Per-process limits: 3 attempts per actor and 10 per company per 5 minutes. No SMTP password or provider error details exposed.",
         "tags": [
           "Settings"
         ],
@@ -15030,7 +15030,7 @@ const apiDocs = {
                   "testEmail": {
                     "type": "string",
                     "format": "email",
-                    "description": "Optional recipient. Defaults to the authenticated user's email."
+                    "description": "Deprecated input: only an empty string or omission is accepted. The server uses its configured sender."
                   }
                 },
                 "additionalProperties": false
@@ -15050,14 +15050,16 @@ const apiDocs = {
             }
           },
           "400": {
-            "description": "Missing company scope or invalid SMTP configuration"
+            "description": "Missing company scope, recipient override or invalid SMTP configuration"
           },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden - requires settings.email.test permission"
-          }
+          },
+          "429": { "description": "Email test rate limit exceeded" },
+          "502": { "description": "Test delivery failed" }
         }
       }
     },

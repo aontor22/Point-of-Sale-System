@@ -51,7 +51,7 @@ const LEGACY_GUARD_KEYS = Object.freeze(["settings.manage"]);
 // silently drop, grant or revoke any key during the catalog transition.
 function describePermission(row) {
   const canonical = byKey.get(row.key);
-  return canonical ? { ...row, ...canonical } : { ...row };
+  return canonical ? { ...row, ...canonical, ...(row.key === "auditLogs.export" ? { description: "Deprecated: no audit export endpoint; existing grants only" } : {}) } : { ...row };
 }
 
 function listPermissionCatalog(rows) {

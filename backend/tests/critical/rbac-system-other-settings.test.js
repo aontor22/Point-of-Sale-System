@@ -15,7 +15,7 @@ test('system and other configuration grants are independent with canonical scope
 test('deferred system operations retain legacy authorization; internal currency stays financial',()=>{
  for(const p of ['unknown'])for(const a of ['view','update']){const m=a==='view'?requireSettingsView:requireSettingsUpdate;assert.equal(settingsPermission('system',p,a),`settings.${a}`);assert.equal(status(m,actor(`settings.system.${a}`),'system',p),403);assert.equal(status(m,actor(`settings.${a}`),'system',p),200);}
  assert.equal(settingsPermission('system','CURRENCY!','update'),'settings.financial.update');
- const routes=read('backend/src/modules/settings/settings.routes.js');assert.match(routes,/permission\("settings.email.test"\), testSettingsEmail/);assert.match(routes,/permission\("settings.cloudinary.view"\), getCloudinaryUsage/);
+ const routes=read('backend/src/modules/settings/settings.routes.js');assert.match(routes,/permission\("settings.email.test"\), emailTestActorLimit, emailTestCompanyLimit, testSettingsEmail/);assert.match(routes,/permission\("settings.cloudinary.view"\), getCloudinaryUsage/);
  assert.match(read('backend/src/modules/backup/backup.routes.js'),/permission\("settings.backup.export"\)/);
 });
 test('aggregate filtering denies system configuration and other settings independently of legacy permission',()=>{

@@ -286,8 +286,6 @@ export const ROLE_PRESETS = Object.freeze([
     "id": "auditor",
     "name": "Auditor",
     "permissionKeys": [
-      "attendanceSelf.punch",
-      "attendanceSelf.register",
       "auditLogs.view",
       "finance.account-statement.view",
       "finance.balance-sheet.view",
@@ -296,19 +294,11 @@ export const ROLE_PRESETS = Object.freeze([
       "finance.journal-entries.view",
       "finance.profit-loss.view",
       "finance.trial-balance.view",
-      "messages.read",
-      "messages.send-self",
       "messages.view",
       "notifications.announcements.view",
       "notifications.audit.view",
-      "notifications.delete",
-      "notifications.dismiss",
       "notifications.general.view",
-      "notifications.read",
-      "notifications.read-all",
-      "notifications.send-self",
       "notifications.view",
-      "profile.update",
       "reports.annual.view",
       "reports.customers.view",
       "reports.expenses.view",
@@ -321,6 +311,61 @@ export const ROLE_PRESETS = Object.freeze([
       "reports.sales.view",
       "reports.suppliers.view",
       "reports.taxes.view"
+    ]
+  },
+  {
+    "id": "store-operations-manager",
+    "name": "Store Operations Manager",
+    "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
+      "customers.view",
+      "dashboard.view",
+      "products.expired.view",
+      "products.low-stock.view",
+      "products.view",
+      "profile.update",
+      "purchases.orders.view",
+      "purchases.view",
+      "sales.view",
+      "stock.alerts.view",
+      "stock.count.view",
+      "stock.manage.view",
+      "stock.transfers.view",
+      "stores.view",
+      "warehouses.view"
+    ]
+  },
+  {
+    "id": "sales-representative",
+    "name": "Sales Representative",
+    "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
+      "customers.view",
+      "products.view",
+      "profile.update",
+      "sales.view"
+    ]
+  },
+  {
+    "id": "warehouse-staff",
+    "name": "Warehouse Staff",
+    "permissionKeys": [
+      "attendanceSelf.punch",
+      "attendanceSelf.register",
+      "products.view",
+      "profile.update",
+      "stock.batches.view",
+      "stock.count.create",
+      "stock.count.record",
+      "stock.count.submit",
+      "stock.count.view",
+      "stock.manage.view",
+      "stock.transfers.create",
+      "stock.transfers.view",
+      "stores.view",
+      "warehouses.view"
     ]
   }
 ]);

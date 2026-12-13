@@ -16,7 +16,7 @@ const nonAccessMiddleware = new Set([
   'backupUpload.single("backup")', "brandLogoFields", "employeePhotoUpload",
   "userAvatarUpload", "profileAvatarUpload", "registrationIpLimit", "registrationUserLimit",
   "punchIpLimit", "punchUserLimit", "selfStatusIpLimit", "selfStatusUserLimit",
-  "requireSaleTenant", "requireAdvancedFinanceCompany", "requireReportTenant", "requirePromoTenant", "selfRevokeIpLimit", "selfRevokeUserLimit", "loginPreviewRateLimit", "loginRateLimit", "posRemoteScanRateLimit",
+  "requireSaleTenant", "requireAdvancedFinanceCompany", "requireReportTenant", "requirePromoTenant", "selfRevokeIpLimit", "selfRevokeUserLimit", "loginPreviewRateLimit", "loginRateLimit", "posRemoteScanRateLimit", "emailTestActorLimit", "emailTestCompanyLimit",
 ]);
 const normalize = value => value.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
 
