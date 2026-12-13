@@ -136,13 +136,13 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
 
   const filteredGroupedPermissions = useMemo(() => {
     const searchValue = permissionSearch.trim().toLowerCase();
-    if (!searchValue) return groupedPermissions;
-
+    const retained = new Set((editingRole?.permissions || []).map(p => p.key || p));
     return Object.entries(groupedPermissions || {}).reduce((acc, [module, modulePermissions]) => {
       const moduleMatches = moduleLabel(module).toLowerCase().includes(searchValue) || String(module).toLowerCase().includes(searchValue);
       const filteredPermissions = (modulePermissions || []).filter((permission) => {
+        if (permission.key === "auditLogs.export" && !retained.has(permission.key)) return false;
         return (
-          moduleMatches ||
+          !searchValue || moduleMatches ||
           actionLabel(permission.action).toLowerCase().includes(searchValue) ||
           String(permission.key || "").toLowerCase().includes(searchValue)
         );
@@ -154,7 +154,7 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
 
       return acc;
     }, {});
-  }, [groupedPermissions, permissionSearch]);
+  }, [groupedPermissions, permissionSearch, editingRole]);
 
   const visibleModuleKeys = Object.keys(filteredGroupedPermissions || {});
 
@@ -355,7 +355,7 @@ function RoleFormDialog({ open, onOpenChange, editingRole, permissions, groupedP
                             onCheckedChange={(checked) => togglePermission(permission.key, checked === true)}
                           />
                           <span className="min-w-0 flex-1 leading-tight">
-                            <span className="block truncate font-medium text-slate-800">{permission.key === "notifications.view" ? "Master notification access" : actionLabel(permission.action)}</span>
+                            <span className="block truncate font-medium text-slate-800">{permission.key === "auditLogs.export" ? "Deprecated — no export endpoint" : permission.key === "notifications.view" ? "Master notification access" : actionLabel(permission.action)}</span>
                             <span className="block truncate text-[11px] text-slate-500">{permission.key}</span>
                           </span>
                         </label>
@@ -527,6 +527,8 @@ export default function RolesPermission() {
 
   const handleClone = async (role) => {
     if (!sameOwner() || !can("roles.clone") || !(role.permissions || []).every(p => mayDelegate(p.key || p))) return;
+    const omitsDeprecated = (role.permissions || []).some(p => (p.key || p) === "auditLogs.export");
+    if (omitsDeprecated && !window.confirm("The deprecated auditLogs.export grant has no export endpoint and will not be copied. Continue?")) return;
     const name = window.prompt("New role name", `${role.name} Copy`);
     if (!name || !sameOwner() || !can("roles.clone")) return;
 

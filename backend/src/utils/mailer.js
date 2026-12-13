@@ -77,23 +77,36 @@ const sendCompanyEmail = async ({
   const gmail = getGmailConfig(companyId, verifyFirst);
   if (gmail) return sendGmail({ config: gmail, to, subject, text, html, isTest: verifyFirst });
 
-  const recipient = String(to || "").trim();
-  if (!EMAIL_PATTERN.test(recipient)) {
+  const requestedRecipient = String(to || "").trim();
+  if (!verifyFirst && !EMAIL_PATTERN.test(requestedRecipient)) {
     const error = new Error("A valid recipient email is required");
     error.statusCode = 400;
     throw error;
   }
 
   const { transporter, config } = await createCompanyTransporter(companyId);
-  if (verifyFirst) await transporter.verify();
-
-  const info = await transporter.sendMail({
+  const recipient = verifyFirst ? config.from.address : requestedRecipient;
+  if (verifyFirst && !/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[^\s@<>(),;:"\\]+$/.test(recipient)) {
+    transporter.close?.();
+    throw Object.assign(new Error("A single configured sender email is required"), { statusCode: 400 });
+  }
+  let info;
+  try {
+    if (verifyFirst) await transporter.verify();
+    info = await transporter.sendMail({
     from: config.from,
     to: recipient,
     subject: String(subject || "Zensoft POS notification"),
     text: text || undefined,
     html: html || undefined,
-  });
+    ...(verifyFirst ? { disableFileAccess: true, disableUrlAccess: true } : {}),
+    });
+  } catch (error) {
+    if (!verifyFirst) throw error;
+    throw Object.assign(new Error("SMTP test delivery failed"), { statusCode: 502 });
+  } finally {
+    if (verifyFirst) transporter.close?.();
+  }
 
   return {
     sent: true,
