@@ -1,0 +1,715 @@
+{
+  "DELETE /settings/{section}/{page}": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "normalized section=financial or section=system and page=currency",
+          "allOf": [
+            "settings.financial.update"
+          ]
+        },
+        {
+          "when": "normalized section=general",
+          "allOf": [
+            "settings.general.update"
+          ]
+        },
+        {
+          "when": "normalized section=website",
+          "allOf": [
+            "settings.website.update"
+          ]
+        },
+        {
+          "when": "normalized section=app",
+          "allOf": [
+            "settings.app.update"
+          ]
+        },
+        {
+          "when": "normalized section=other",
+          "allOf": [
+            "settings.other.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page in (security, maintenance)",
+          "allOf": [
+            "settings.system.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=audit-log",
+          "allOf": [
+            "settings.audit.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=backup",
+          "allOf": [
+            "settings.backup.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=email",
+          "allOf": [
+            "settings.email.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=cloudinary-usage",
+          "allOf": [
+            "settings.cloudinary.update"
+          ]
+        },
+        {
+          "when": "remaining legacy settings pages",
+          "allOf": [
+            "settings.update"
+          ]
+        }
+      ]
+    },
+    "routeSource": "backend/src/modules/settings/settings.routes.js",
+    "routeLine": 28,
+    "policySource": "backend/src/modules/settings/settings.routes.js",
+    "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+  },
+  "GET /auth/login-preview": {
+    "access": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/auth/auth.routes.js",
+    "routeLine": 18,
+    "policySource": "backend/src/modules/auth/auth.controller.js",
+    "reason": "Public login preview; default disabled, rate limited"
+  },
+  "GET /auth/me": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/auth/auth.routes.js",
+    "routeLine": 21,
+    "policySource": "backend/src/modules/auth/auth.controller.js",
+    "reason": "Authenticated current identity only"
+  },
+  "GET /currency": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/currency/currency.routes.js",
+    "routeLine": 14,
+    "policySource": "backend/src/modules/currency/currency.controller.js",
+    "reason": "Authenticated company currency read"
+  },
+  "GET /health": {
+    "access": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/health/health.routes.js",
+    "routeLine": 16,
+    "policySource": "backend/src/modules/health/health.routes.js",
+    "reason": "Public health probe; operational readiness, no business records"
+  },
+  "GET /health/live": {
+    "access": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/health/health.routes.js",
+    "routeLine": 18,
+    "policySource": "backend/src/modules/health/health.routes.js",
+    "reason": "Public health probe; operational readiness, no business records"
+  },
+  "GET /health/ready": {
+    "access": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/health/health.routes.js",
+    "routeLine": 19,
+    "policySource": "backend/src/modules/health/health.routes.js",
+    "reason": "Public health probe; operational readiness, no business records"
+  },
+  "GET /ledgers/parties": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "partyType=CUSTOMER",
+          "allOf": [
+            "ledgers.customer.view"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER",
+          "allOf": [
+            "ledgers.supplier.view"
+          ]
+        }
+      ]
+    },
+    "routeSource": "backend/src/modules/ledger/ledger.routes.js",
+    "routeLine": 16,
+    "policySource": "backend/src/modules/ledger/ledger.routes.js",
+    "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+  },
+  "GET /ledgers/statement": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "partyType=CUSTOMER",
+          "allOf": [
+            "ledgers.customer.view"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER",
+          "allOf": [
+            "ledgers.supplier.view"
+          ]
+        },
+        {
+          "when": "partyType=CUSTOMER and export=1",
+          "allOf": [
+            "ledgers.customer.export"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER and export=1",
+          "allOf": [
+            "ledgers.supplier.export"
+          ]
+        }
+      ]
+    },
+    "routeSource": "backend/src/modules/ledger/ledger.routes.js",
+    "routeLine": 17,
+    "policySource": "backend/src/modules/ledger/ledger.routes.js",
+    "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+  },
+  "GET /products/barcode-qr/options": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "mode=barcode",
+          "allOf": [
+            "products.print.barcode"
+          ]
+        },
+        {
+          "when": "mode=qr",
+          "allOf": [
+            "products.print.qr"
+          ]
+        },
+        {
+          "when": "mode omitted",
+          "allOf": [
+            "products.print.barcode",
+            "products.print.qr"
+          ]
+        }
+      ]
+    },
+    "routeSource": "backend/src/modules/product/product.routes.js",
+    "routeLine": 89,
+    "policySource": "backend/src/modules/product/product.routes.js",
+    "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+  },
+  "GET /products/barcode-qr/products": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "mode=barcode",
+          "allOf": [
+            "products.print.barcode"
+          ]
+        },
+        {
+          "when": "mode=qr",
+          "allOf": [
+            "products.print.qr"
+          ]
+        },
+        {
+          "when": "mode omitted",
+          "allOf": [
+            "products.print.barcode",
+            "products.print.qr"
+          ]
+        }
+      ]
+    },
+    "routeSource": "backend/src/modules/product/product.routes.js",
+    "routeLine": 96,
+    "policySource": "backend/src/modules/product/product.routes.js",
+    "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+  },
+  "GET /profile": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/profile/profile.routes.js",
+    "routeLine": 17,
+    "policySource": "backend/src/modules/profile/profile.controller.js",
+    "reason": "Authenticated own profile"
+  },
+  "GET /reports/{reportKey}/export": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "reportKey=sales",
+          "allOf": [
+            "reports.sales.view",
+            "reports.sales.export"
+          ]
+        },
+        {
+          "when": "reportKey=purchases",
+          "allOf": [
+            "reports.purchases.view",
+            "reports.purchases.export"
+          ]
+        },
+        {
+          "when": "reportKey=inventory",
+          "allOf": [
+            "reports.inventory.view",
+            "reports.inventory.export"
+          ]
+        },
+        {
+          "when": "reportKey=invoices",
+          "allOf": [
+            "reports.invoices.view",
+            "reports.invoices.export"
+          ]
+        },
+        {
+          "when": "reportKey=suppliers",
+          "allOf": [
+            "reports.suppliers.view",
+            "reports.suppliers.export"
+          ]
+        },
+        {
+          "when": "reportKey=customers",
+          "allOf": [
+            "reports.customers.view",
+            "reports.customers.export"
+          ]
+        },
+        {
+          "when": "reportKey=products",
+          "allOf": [
+            "reports.products.view",
+            "reports.products.export"
+          ]
+        },
+        {
+          "when": "reportKey=expenses",
+          "allOf": [
+            "reports.expenses.view",
+            "reports.expenses.export"
+          ]
+        },
+        {
+          "when": "reportKey=incomes",
+          "allOf": [
+            "reports.incomes.view",
+            "reports.incomes.export"
+          ]
+        },
+        {
+          "when": "reportKey=taxes",
+          "allOf": [
+            "reports.taxes.view",
+            "reports.taxes.export"
+          ]
+        },
+        {
+          "when": "reportKey=profit-loss",
+          "allOf": [
+            "reports.profit-loss.view",
+            "reports.profit-loss.export"
+          ]
+        },
+        {
+          "when": "reportKey=annual",
+          "allOf": [
+            "reports.annual.view",
+            "reports.annual.export"
+          ]
+        }
+      ]
+    },
+    "routeSource": "backend/src/modules/report/report.routes.js",
+    "routeLine": 41,
+    "policySource": "backend/src/modules/report/report.routes.js",
+    "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+  },
+  "GET /settings/public/website": {
+    "access": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/settings/settings.routes.js",
+    "routeLine": 21,
+    "policySource": "backend/src/modules/settings/settings.controller.js",
+    "reason": "Public allowlisted website projection"
+  },
+  "GET /settings/{section}/{page}": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "normalized section=financial or section=system and page=currency",
+          "allOf": [
+            "settings.financial.view"
+          ]
+        },
+        {
+          "when": "normalized section=general",
+          "allOf": [
+            "settings.general.view"
+          ]
+        },
+        {
+          "when": "normalized section=website",
+          "allOf": [
+            "settings.website.view"
+          ]
+        },
+        {
+          "when": "normalized section=app",
+          "allOf": [
+            "settings.app.view"
+          ]
+        },
+        {
+          "when": "normalized section=other",
+          "allOf": [
+            "settings.other.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page in (security, maintenance)",
+          "allOf": [
+            "settings.system.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=audit-log",
+          "allOf": [
+            "settings.audit.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=backup",
+          "allOf": [
+            "settings.backup.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=email",
+          "allOf": [
+            "settings.email.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=cloudinary-usage",
+          "allOf": [
+            "settings.cloudinary.view"
+          ]
+        },
+        {
+          "when": "remaining legacy settings pages",
+          "allOf": [
+            "settings.view"
+          ]
+        }
+      ]
+    },
+    "routeSource": "backend/src/modules/settings/settings.routes.js",
+    "routeLine": 26,
+    "policySource": "backend/src/modules/settings/settings.routes.js",
+    "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+  },
+  "GET /topbar/notifications": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/topbar/topbar.routes.js",
+    "routeLine": 19,
+    "policySource": "backend/src/modules/topbar/notification-access.js",
+    "reason": "Controller filters allowed categories; private reserved account-security notices"
+  },
+  "POST /auth/login": {
+    "access": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/auth/auth.routes.js",
+    "routeLine": 19,
+    "policySource": "backend/src/modules/auth/auth.controller.js",
+    "reason": "Public credential verification and login rate limit"
+  },
+  "POST /auth/logout": {
+    "access": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/auth/auth.routes.js",
+    "routeLine": 20,
+    "policySource": "backend/src/modules/auth/auth.controller.js",
+    "reason": "Public logout endpoint; clears own authentication cookie"
+  },
+  "POST /currency/convert": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/currency/currency.routes.js",
+    "routeLine": 18,
+    "policySource": "backend/src/modules/currency/currency.controller.js",
+    "reason": "Authenticated currency conversion; not company settings mutation"
+  },
+  "POST /hrm/attendance/passkeys/self/revoke": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/hrm/hrm.routes.js",
+    "routeLine": 97,
+    "policySource": "backend/src/modules/hrm/attendance-passkey-punch.service.js",
+    "reason": "Authenticated own passkey revocation; rate limited"
+  },
+  "POST /hrm/attendance/passkeys/self/status": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/hrm/hrm.routes.js",
+    "routeLine": 96,
+    "policySource": "backend/src/modules/hrm/attendance-passkey-punch.service.js",
+    "reason": "Authenticated own passkey state/history; rate limited"
+  },
+  "POST /ledgers/settlements": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "partyType=CUSTOMER",
+          "allOf": [
+            "ledgers.customer.view"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER",
+          "allOf": [
+            "ledgers.supplier.view"
+          ]
+        },
+        {
+          "when": "partyType=CUSTOMER and type=CUSTOMER_RECEIPT",
+          "allOf": [
+            "ledgers.customer.receipt"
+          ]
+        },
+        {
+          "when": "partyType=CUSTOMER and type=CUSTOMER_REFUND",
+          "allOf": [
+            "ledgers.customer.refund"
+          ]
+        },
+        {
+          "when": "partyType=CUSTOMER and type=ADJUSTMENT",
+          "allOf": [
+            "ledgers.customer.adjust"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER and type=SUPPLIER_PAYMENT",
+          "allOf": [
+            "ledgers.supplier.payment"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER and type=SUPPLIER_REFUND",
+          "allOf": [
+            "ledgers.supplier.refund"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER and type=ADJUSTMENT",
+          "allOf": [
+            "ledgers.supplier.adjust"
+          ]
+        }
+      ]
+    },
+    "routeSource": "backend/src/modules/ledger/ledger.routes.js",
+    "routeLine": 18,
+    "policySource": "backend/src/modules/ledger/ledger.routes.js",
+    "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+  },
+  "POST /pos/scan-sessions/{sessionId}/scans": {
+    "access": {
+      "authentication": "scanner-session-token",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/pos/pos.routes.js",
+    "routeLine": 20,
+    "policySource": "backend/src/modules/pos/pos.controller.js",
+    "reason": "Dedicated paired scanner-token validation; not JWT role grant"
+  },
+  "PUT /profile/password": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "routeSource": "backend/src/modules/profile/profile.routes.js",
+    "routeLine": 19,
+    "policySource": "backend/src/modules/profile/profile.controller.js",
+    "reason": "Own password security operation"
+  },
+  "PUT /settings/{section}/{page}": {
+    "access": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "normalized section=financial or section=system and page=currency",
+          "allOf": [
+            "settings.financial.update"
+          ]
+        },
+        {
+          "when": "normalized section=general",
+          "allOf": [
+            "settings.general.update"
+          ]
+        },
+        {
+          "when": "normalized section=website",
+          "allOf": [
+            "settings.website.update"
+          ]
+        },
+        {
+          "when": "normalized section=app",
+          "allOf": [
+            "settings.app.update"
+          ]
+        },
+        {
+          "when": "normalized section=other",
+          "allOf": [
+            "settings.other.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page in (security, maintenance)",
+          "allOf": [
+            "settings.system.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=audit-log",
+          "allOf": [
+            "settings.audit.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=backup",
+          "allOf": [
+            "settings.backup.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=email",
+          "allOf": [
+            "settings.email.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=cloudinary-usage",
+          "allOf": [
+            "settings.cloudinary.update"
+          ]
+        },
+        {
+          "when": "remaining legacy settings pages",
+          "allOf": [
+            "settings.update"
+          ]
+        }
+      ]
+    },
+    "routeSource": "backend/src/modules/settings/settings.routes.js",
+    "routeLine": 27,
+    "policySource": "backend/src/modules/settings/settings.routes.js",
+    "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+  }
+}

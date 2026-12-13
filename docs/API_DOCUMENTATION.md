@@ -84,7 +84,7 @@ Topbar messages and personal notifications use the current company/platform iden
 
 ## RBAC architecture and permission reference
 
-**Historical acceptance baseline (12 December 2026):** backend `beb63bb`, frontend `54e28ca`; prior docs release `8b6d0a8` / `ea35ccf`. The selected acceptance phase is closed. The prior acceptance covered 354 assignable keys; the notification release defined 387 keys. This release defines 395 keys, 443 operations, eight opt-in role presets and 79 migrations in source.
+**Historical acceptance baseline (12 December 2026):** backend `beb63bb`, frontend `54e28ca`; prior docs release `8b6d0a8` / `ea35ccf`. The selected acceptance phase is closed. The prior acceptance covered 354 assignable keys; the notification release defined 387 keys. This release defines 395 keys, 443 operations, eleven opt-in role presets and 79 migrations in source.
 
 ### How authorization works
 
@@ -98,7 +98,7 @@ Topbar messages and personal notifications use the current company/platform iden
 
 - Role creation, updating, cloning, deletion and assignment are independently authorized. Delegation cannot grant authority beyond the actor's allowed scope; protected or assigned roles retain their existing safeguards.
 - Account activation and deactivation are independent. Cross-tenant assignment and access are rejected under the tested policy.
-- Audit history requires `auditLogs.view`; single-record deletion requires `auditLogs.delete`; pruning requires `auditLogs.prune`. Audit settings use `settings.audit.view` and `settings.audit.update`. `auditLogs.export` is a catalog capability, not a newly implemented export endpoint.
+- Audit history requires `auditLogs.view`; single-record deletion requires `auditLogs.delete`; pruning requires `auditLogs.prune`. Audit settings use `settings.audit.view` and `settings.audit.update`. `auditLogs.export` is a deprecated compatibility key: no export endpoint exists. Existing grants are preserved, new grants are rejected, and clones omit it explicitly.
 - Notifications require explicit master, category and relevant business grants plus independent actions. Messaging requires explicit master/action grants. Shared notices remain immutable; eligible users may dismiss privately. Private trusted account-security notices are read-only and independent of optional access. Unclassified legacy notices are retained and restricted to protected owner/platform review.
 - The additive migrations preserve previously effective permissions where applicable. Legacy settings fallback and separate platform routes remain intentional policies. The legacy guard `settings.manage` is not an additional assignable catalog key.
 
@@ -122,14 +122,17 @@ Exact starting grant sets from `frontend/src/pages/userManagement/rolePresets.js
 
 | Preset | Keys |
 |---|---:|
-| Manager | 47 |
-| Cashier | 11 |
-| Inventory Manager | 38 |
-| HR Manager | 29 |
-| Accountant | 42 |
-| Purchase Manager | 24 |
-| General Employee | 8 |
-| Auditor | 29 |
+| Manager | 53 |
+| Cashier | 17 |
+| Inventory Manager | 44 |
+| HR Manager | 35 |
+| Accountant | 48 |
+| Purchase Manager | 30 |
+| General Employee | 14 |
+| Auditor | 25 |
+| Store Operations Manager | 17 |
+| Sales Representative | 6 |
+| Warehouse Staff | 14 |
 
 **Manager:** `attendanceSelf.punch`, `attendanceSelf.register`, `customers.view`, `dashboard.view`, `messages.read`, `messages.send-self`, `messages.view`, `notifications.announcements.view`, `notifications.delete`, `notifications.dismiss`, `notifications.expiry.view`, `notifications.general.view`, `notifications.low-stock.view`, `notifications.purchase-returns.view`, `notifications.purchase.view`, `notifications.read`, `notifications.read-all`, `notifications.sales-returns.view`, `notifications.sales.view`, `notifications.send-self`, `notifications.stock-adjustment.view`, `notifications.stock-transfer.view`, `notifications.suppliers.view`, `notifications.view`, `products.expired.view`, `products.low-stock.view`, `products.view`, `profile.update`, `purchases.landed-cost.view`, `purchases.orders.view`, `purchases.returns.view`, `purchases.view`, `reports.annual.view`, `reports.customers.view`, `reports.expenses.view`, `reports.incomes.view`, `reports.inventory.view`, `reports.invoices.view`, `reports.products.view`, `reports.profit-loss.view`, `reports.purchases.view`, `reports.sales.view`, `reports.suppliers.view`, `reports.taxes.view`, `sales.view`, `stock.adjustments.view`, `stock.alerts.view`, `stock.batches.view`, `stock.count.view`, `stock.manage.view`, `stock.transfers.view`, `stock.valuation.view`, `suppliers.view`
 
@@ -145,7 +148,15 @@ Exact starting grant sets from `frontend/src/pages/userManagement/rolePresets.js
 
 **General Employee:** `attendanceSelf.punch`, `attendanceSelf.register`, `messages.read`, `messages.send-self`, `messages.view`, `notifications.announcements.view`, `notifications.delete`, `notifications.dismiss`, `notifications.general.view`, `notifications.read`, `notifications.read-all`, `notifications.send-self`, `notifications.view`, `profile.update`
 
-**Auditor:** `attendanceSelf.punch`, `attendanceSelf.register`, `auditLogs.view`, `finance.account-statement.view`, `finance.balance-sheet.view`, `finance.cash-flow.view`, `finance.fiscal-periods.view`, `finance.journal-entries.view`, `finance.profit-loss.view`, `finance.trial-balance.view`, `messages.read`, `messages.send-self`, `messages.view`, `notifications.announcements.view`, `notifications.audit.view`, `notifications.delete`, `notifications.dismiss`, `notifications.general.view`, `notifications.read`, `notifications.read-all`, `notifications.send-self`, `notifications.view`, `profile.update`, `reports.annual.view`, `reports.customers.view`, `reports.expenses.view`, `reports.incomes.view`, `reports.inventory.view`, `reports.invoices.view`, `reports.products.view`, `reports.profit-loss.view`, `reports.purchases.view`, `reports.sales.view`, `reports.suppliers.view`, `reports.taxes.view`
+**Auditor:** `auditLogs.view`, `finance.account-statement.view`, `finance.balance-sheet.view`, `finance.cash-flow.view`, `finance.fiscal-periods.view`, `finance.journal-entries.view`, `finance.profit-loss.view`, `finance.trial-balance.view`, `messages.view`, `notifications.announcements.view`, `notifications.audit.view`, `notifications.general.view`, `notifications.view`, `reports.annual.view`, `reports.customers.view`, `reports.expenses.view`, `reports.incomes.view`, `reports.inventory.view`, `reports.invoices.view`, `reports.products.view`, `reports.profit-loss.view`, `reports.purchases.view`, `reports.sales.view`, `reports.suppliers.view`, `reports.taxes.view`
+
+**Store Operations Manager:** `attendanceSelf.punch`, `attendanceSelf.register`, `customers.view`, `dashboard.view`, `products.expired.view`, `products.low-stock.view`, `products.view`, `profile.update`, `purchases.orders.view`, `purchases.view`, `sales.view`, `stock.alerts.view`, `stock.count.view`, `stock.manage.view`, `stock.transfers.view`, `stores.view`, `warehouses.view`
+
+**Sales Representative:** `attendanceSelf.punch`, `attendanceSelf.register`, `customers.view`, `products.view`, `profile.update`, `sales.view`
+
+**Warehouse Staff:** `attendanceSelf.punch`, `attendanceSelf.register`, `products.view`, `profile.update`, `stock.batches.view`, `stock.count.create`, `stock.count.record`, `stock.count.submit`, `stock.count.view`, `stock.manage.view`, `stock.transfers.create`, `stock.transfers.view`, `stores.view`, `warehouses.view`
+
+The three additional presets are company-scoped, not branch or warehouse row restricted. Future Auditor presets contain view grants only; existing roles are unchanged. See [RBAC coverage report](RBAC_COVERAGE_REPORT.md).
 
 ### Optional personal capabilities
 
@@ -196,7 +207,7 @@ The following is the source catalog, grouped by canonical module. Descriptions a
 | Permission key | Description |
 |---|---|
 | `auditLogs.delete` | Delete audit logs |
-| `auditLogs.export` | Export audit logs |
+| `auditLogs.export` | Deprecated — no export endpoint; existing grants preserved |
 | `auditLogs.prune` | Prune audit logs by retention age |
 | `auditLogs.view` | View audit logs |
 
@@ -1198,7 +1209,7 @@ Role and permission management APIs
 | Method | Endpoint | Authentication | Route permission gates | Summary |
 |---|---|---|---|---|
 | GET | `/roles/permissions` | Cookie / Bearer JWT | `roles.view` | List all available permissions grouped by module |
-| POST | `/roles/{id}/clone` | Cookie / Bearer JWT | `roles.clone` | Clone a role with all assigned permissions |
+| POST | `/roles/{id}/clone` | Cookie / Bearer JWT | `roles.clone` | Clone a role with assignable permissions |
 | DELETE | `/roles/{id}` | Cookie / Bearer JWT | `roles.delete` | Delete role |
 | GET | `/roles/{id}` | Cookie / Bearer JWT | `roles.view` | Get role by ID |
 | PUT | `/roles/{id}` | Cookie / Bearer JWT | `roles.update` | Update role and role permissions |

@@ -33,7 +33,7 @@ for(const key of keys) test(`independent backend/frontend capability: ${key}`, a
 test("employee templates contain only known, explicit non-platform grants",async()=>{
   const {ROLE_PRESETS}=await import("../../../frontend/src/pages/userManagement/rolePresets.js");
   const known=new Set(PERMISSION_CATALOG.map(p=>p.key));
-  assert.equal(ROLE_PRESETS.length,8);
+  assert.equal(ROLE_PRESETS.length,11);
   for(const preset of ROLE_PRESETS) {
     assert.equal(new Set(preset.permissionKeys).size,preset.permissionKeys.length);
     for(const key of preset.permissionKeys) assert.ok(known.has(key)&&!key.includes("*")&&!key.startsWith("superadmin.")&&!key.startsWith("roles."),`${preset.id}: ${key}`);

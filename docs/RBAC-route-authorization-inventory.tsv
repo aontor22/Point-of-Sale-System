@@ -1,0 +1,444 @@
+operation	authentication	allOf	anyOf	conditional	route_source	line
+DELETE /audit-logs/{id}	jwt	["auditLogs.delete"]	[]	[]	backend/src/modules/auditLog/auditLog.routes.js	13
+DELETE /billers/{id}	jwt	["billers.delete"]	[]	[]	backend/src/modules/biller/biller.routes.js	35
+DELETE /brands/{id}	jwt	["brands.delete"]	[]	[]	backend/src/modules/brand/brand.routes.js	47
+DELETE /categories/{id}	jwt	["categories.delete"]	[]	[]	backend/src/modules/category/category.routes.js	19
+DELETE /customers/{id}	jwt	["customers.delete"]	[]	[]	backend/src/modules/customer/customer.routes.js	36
+DELETE /delete-account-requests/{id}	jwt	["users.deletion-requests.delete"]	[]	[]	backend/src/modules/deleteAccountRequest/deleteAccountRequest.routes.js	20
+DELETE /finance/bank-accounts/{id}	jwt	["finance.bank.delete"]	[]	[]	backend/src/modules/finance/finance.routes.js	184
+DELETE /finance/expenses/{id}	jwt	["finance.expenses.delete"]	[]	[]	backend/src/modules/finance/finance.routes.js	163
+DELETE /finance/income/{id}	jwt	["finance.income.delete"]	[]	[]	backend/src/modules/finance/finance.routes.js	169
+DELETE /finance/money-transfer/{id}	jwt	["finance.transfer.delete"]	[]	[]	backend/src/modules/finance/finance.routes.js	205
+DELETE /hrm/attendance/{id}	jwt	["hrm.attendance.delete"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	116
+DELETE /hrm/departments/{id}	jwt	["hrm.departments.delete"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	126
+DELETE /hrm/designations/{id}	jwt	["hrm.designations.delete"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	131
+DELETE /hrm/employees/{id}	jwt	["hrm.employees.delete"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	87
+DELETE /hrm/holidays/{id}	jwt	["hrm.holidays.delete"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	147
+DELETE /hrm/leaves/{id}	jwt	["hrm.leaves.delete"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	142
+DELETE /hrm/payroll/{id}	jwt	["hrm.payroll.delete"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	172
+DELETE /hrm/shifts/{id}	jwt	["hrm.shifts.delete"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	136
+DELETE /manufacturing/boms/{id}	jwt	["manufacturing.bom.delete"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	18
+DELETE /manufacturing/orders/{id}	jwt	["manufacturing.order.delete"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	29
+DELETE /pos/scan-sessions/{sessionId}	jwt	["pos.view", "pos.scanner.manage"]	[]	[]	backend/src/modules/pos/pos.routes.js	23
+DELETE /products/{id}	jwt	["products.delete"]	[]	[]	backend/src/modules/product/product.routes.js	159
+DELETE /promo/coupons/{id}	jwt	["promo.coupons.delete"]	[]	[]	backend/src/modules/promo/promo.routes.js	29
+DELETE /promo/discounts/{id}	jwt	["promo.discounts.delete"]	[]	[]	backend/src/modules/promo/promo.routes.js	40
+DELETE /promo/gift-cards/{id}	jwt	["promo.gift-cards.delete"]	[]	[]	backend/src/modules/promo/promo.routes.js	34
+DELETE /purchases/landed-costs/{id}	jwt	["purchases.landed-cost.manage"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	89
+DELETE /purchases/orders/{id}	jwt	["purchases.orders.delete"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	100
+DELETE /purchases/returns/{id}	jwt	["purchases.returns.delete"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	112
+DELETE /purchases/{id}	jwt	["purchases.delete"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	117
+DELETE /roles/{id}	jwt	["roles.delete"]	[]	[]	backend/src/modules/role/role.routes.js	24
+DELETE /settings/{section}/{page}	jwt	[]	[]	[{"when": "normalized section=financial or section=system and page=currency", "allOf": ["settings.financial.update"]}, {"when": "normalized section=general", "allOf": ["settings.general.update"]}, {"when": "normalized section=website", "allOf": ["settings.website.update"]}, {"when": "normalized section=app", "allOf": ["settings.app.update"]}, {"when": "normalized section=other", "allOf": ["settings.other.update"]}, {"when": "normalized section=system and page in (security, maintenance)", "allOf": ["settings.system.update"]}, {"when": "normalized section=system and page=audit-log", "allOf": ["settings.audit.update"]}, {"when": "normalized section=system and page=backup", "allOf": ["settings.backup.update"]}, {"when": "normalized section=system and page=email", "allOf": ["settings.email.update"]}, {"when": "normalized section=system and page=cloudinary-usage", "allOf": ["settings.cloudinary.update"]}, {"when": "remaining legacy settings pages", "allOf": ["settings.update"]}]	backend/src/modules/settings/settings.routes.js	28
+DELETE /stock/adjustments/{id}	jwt	["stock.adjustments.delete"]	[]	[]	backend/src/modules/stock/stock.routes.js	83
+DELETE /stock/batches/{id}	jwt	["stock.batches.delete"]	[]	[]	backend/src/modules/stock/stock.routes.js	103
+DELETE /stock/manage/{id}	jwt	["products.delete"]	[]	[]	backend/src/modules/stock/stock.routes.js	77
+DELETE /stock/transfers/{id}	jwt	["stock.delete"]	[]	[]	backend/src/modules/stock/stock.routes.js	89
+DELETE /stock/valuation/{id}	jwt	["products.delete"]	[]	[]	backend/src/modules/stock/stock.routes.js	96
+DELETE /stores/{id}	jwt	["stores.delete"]	[]	[]	backend/src/modules/store/store.routes.js	19
+DELETE /sub-categories/{id}	jwt	["subCategories.delete"]	[]	[]	backend/src/modules/subCategory/subCategory.routes.js	35
+DELETE /super-admin/activity-log/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	62
+DELETE /super-admin/companies/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	54
+DELETE /super-admin/domains/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	74
+DELETE /super-admin/packages/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	68
+DELETE /super-admin/transactions/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	83
+DELETE /suppliers/{id}	jwt	["suppliers.delete"]	[]	[]	backend/src/modules/supplier/supplier.routes.js	34
+DELETE /topbar/messages/{id}	jwt	["messages.view", "messages.delete"]	[]	[]	backend/src/modules/topbar/topbar.routes.js	29
+DELETE /topbar/notifications/{id}	jwt	["notifications.view"]	[["notifications.delete", "notifications.dismiss"]]	[]	backend/src/modules/topbar/topbar.routes.js	23
+DELETE /units/{id}	jwt	["units.delete"]	[]	[]	backend/src/modules/unit/unit.routes.js	19
+DELETE /users/{id}	jwt	["users.status.deactivate"]	[]	[]	backend/src/modules/user/user.routes.js	25
+DELETE /warehouses/{id}	jwt	["warehouses.delete"]	[]	[]	backend/src/modules/warehouse/warehouse.routes.js	34
+DELETE /warranties/{id}	jwt	["warranties.delete"]	[]	[]	backend/src/modules/warranty/warranty.routes.js	19
+GET /audit-logs	jwt	["auditLogs.view"]	[]	[]	backend/src/modules/auditLog/auditLog.routes.js	12
+GET /auth/login-preview	public	[]	[]	[]	backend/src/modules/auth/auth.routes.js	18
+GET /auth/me	jwt	[]	[]	[]	backend/src/modules/auth/auth.routes.js	21
+GET /backup/companies	jwt	[]	[["settings.backup.history", "settings.backup.export", "settings.backup.download", "settings.backup.verify", "settings.backup.preview"]]	[]	backend/src/modules/backup/backup.routes.js	42
+GET /backup/export	jwt	["settings.backup.export"]	[]	[]	backend/src/modules/backup/backup.routes.js	58
+GET /backup/history	jwt	["settings.backup.history"]	[]	[]	backend/src/modules/backup/backup.routes.js	43
+GET /backup/history/{backupId}/download	jwt	["settings.backup.download"]	[]	[]	backend/src/modules/backup/backup.routes.js	51
+GET /backup/recovery-status	jwt	["settings.backup.history"]	[]	[]	backend/src/modules/backup/backup.routes.js	44
+GET /billers	jwt	["billers.view"]	[]	[]	backend/src/modules/biller/biller.routes.js	31
+GET /billers/{id}	jwt	["billers.view"]	[]	[]	backend/src/modules/biller/biller.routes.js	32
+GET /brands	jwt	["brands.view"]	[]	[]	backend/src/modules/brand/brand.routes.js	43
+GET /brands/{id}	jwt	["brands.view"]	[]	[]	backend/src/modules/brand/brand.routes.js	44
+GET /categories	jwt	["categories.view"]	[]	[]	backend/src/modules/category/category.routes.js	15
+GET /categories/{id}	jwt	["categories.view"]	[]	[]	backend/src/modules/category/category.routes.js	16
+GET /currency	jwt	[]	[]	[]	backend/src/modules/currency/currency.routes.js	14
+GET /customers	jwt	["customers.view"]	[]	[]	backend/src/modules/customer/customer.routes.js	31
+GET /customers/options	jwt	["customers.view"]	[]	[]	backend/src/modules/customer/customer.routes.js	32
+GET /customers/{id}	jwt	["customers.view"]	[]	[]	backend/src/modules/customer/customer.routes.js	33
+GET /dashboard/admin	jwt	["dashboard.view"]	[]	[]	backend/src/modules/dashboard/dashboard.routes.js	14
+GET /dashboard/admin2	jwt	["superadmin.view"]	[]	[]	backend/src/modules/dashboard/dashboard.routes.js	15
+GET /delete-account-requests	jwt	["users.deletion-requests.view"]	[]	[]	backend/src/modules/deleteAccountRequest/deleteAccountRequest.routes.js	15
+GET /delete-account-requests/options	jwt	["users.deletion-requests.create"]	[]	[]	backend/src/modules/deleteAccountRequest/deleteAccountRequest.routes.js	16
+GET /delete-account-requests/{id}	jwt	["users.deletion-requests.view"]	[]	[]	backend/src/modules/deleteAccountRequest/deleteAccountRequest.routes.js	17
+GET /finance/account-statement	jwt	["finance.account-statement.view"]	[]	[{"when": "export=1", "allOf": ["finance.account-statement.export"]}]	backend/src/modules/finance/finance.routes.js	215
+GET /finance/accounts	jwt	["finance.accounts.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	122
+GET /finance/balance-sheet	jwt	["finance.balance-sheet.view"]	[]	[{"when": "export=1", "allOf": ["finance.balance-sheet.export"]}]	backend/src/modules/finance/finance.routes.js	212
+GET /finance/bank-accounts	jwt	["finance.bank.view"]	[]	[{"when": "export=1", "allOf": ["finance.bank.export"]}]	backend/src/modules/finance/finance.routes.js	171
+GET /finance/bank-reconciliations	jwt	["finance.bank-reconciliations.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	115
+GET /finance/bank-reconciliations/options	jwt	[]	[["finance.bank-reconciliations.view", "finance.bank-reconciliations.create"]]	[]	backend/src/modules/finance/finance.routes.js	113
+GET /finance/bank-reconciliations/{id}/lines/{lineId}/options	jwt	["finance.bank-reconciliations.view", "finance.bank-reconciliations.match"]	[]	[]	backend/src/modules/finance/finance.routes.js	114
+GET /finance/bank-transactions	jwt	["finance.bank-transactions.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	151
+GET /finance/budget-variance	jwt	["finance.budgets.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	101
+GET /finance/budgets	jwt	["finance.budgets.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	97
+GET /finance/cash-flow	jwt	["finance.cash-flow.view"]	[]	[{"when": "export=1", "allOf": ["finance.cash-flow.export"]}]	backend/src/modules/finance/finance.routes.js	214
+GET /finance/cash-registers	jwt	["finance.cash-registers.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	138
+GET /finance/cash-sessions	jwt	["finance.cash-sessions.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	142
+GET /finance/daily-closings	jwt	["finance.daily-closings.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	148
+GET /finance/daily-closings/preview	jwt	["finance.cash-sessions.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	147
+GET /finance/expenses	jwt	["finance.expenses.view"]	[]	[{"when": "export=1", "allOf": ["finance.expenses.export"]}]	backend/src/modules/finance/finance.routes.js	160
+GET /finance/expenses/options	jwt	["finance.expenses.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	159
+GET /finance/financial-statements	jwt	[]	[["finance.balance-sheet.view", "finance.trial-balance.view", "finance.cash-flow.view", "finance.profit-loss.view"]]	[]	backend/src/modules/finance/finance.routes.js	131
+GET /finance/fiscal-periods	jwt	["finance.fiscal-periods.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	125
+GET /finance/fiscal-periods/{id}/close-preview	jwt	["finance.fiscal-periods.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	120
+GET /finance/fixed-assets	jwt	["finance.fixed-assets.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	93
+GET /finance/general-ledger	jwt	["finance.account-statement.view"]	[]	[{"when": "export=1", "allOf": ["finance.account-statement.export"]}]	backend/src/modules/finance/finance.routes.js	132
+GET /finance/income	jwt	["finance.income.view"]	[]	[{"when": "export=1", "allOf": ["finance.income.export"]}]	backend/src/modules/finance/finance.routes.js	166
+GET /finance/income/options	jwt	["finance.income.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	165
+GET /finance/journal-entries	jwt	["finance.journal-entries.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	153
+GET /finance/money-transfer	jwt	["finance.transfer.view"]	[]	[{"when": "export=1", "allOf": ["finance.transfer.export"]}]	backend/src/modules/finance/finance.routes.js	192
+GET /finance/money-transfer/options	jwt	["finance.transfer.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	191
+GET /finance/operations/options	jwt	[]	[["finance.view", "finance.cash-registers.create", "finance.cash-registers.update", "finance.cash-sessions.open", "finance.cash-sessions.movement", "finance.cash-sessions.close", "finance.cash-sessions.view", "finance.journal-entries.create", "finance.fixed-assets.create", "finance.fixed-assets.dispose", "finance.payroll-accounting.pay", "finance.budgets.create", "finance.budgets.update", "finance.tax-codes.create", "finance.tax-codes.update", "finance.tax-adjustments.create", "finance.tax-accounting.sync", "finance.account-statement.view"]]	[]	backend/src/modules/finance/finance.routes.js	136
+GET /finance/options	jwt	["finance.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	134
+GET /finance/payroll-accounting	jwt	["finance.payroll-accounting.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	102
+GET /finance/tax-codes	jwt	["finance.tax-codes.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	106
+GET /finance/tax-summary	jwt	["finance.tax-summary.view"]	[]	[]	backend/src/modules/finance/finance.routes.js	109
+GET /finance/trial-balance	jwt	["finance.trial-balance.view"]	[]	[{"when": "export=1", "allOf": ["finance.trial-balance.export"]}]	backend/src/modules/finance/finance.routes.js	213
+GET /health	public	[]	[]	[]	backend/src/modules/health/health.routes.js	16
+GET /health/details	jwt	["settings.health.view"]	[]	[]	backend/src/modules/health/health.routes.js	21
+GET /health/live	public	[]	[]	[]	backend/src/modules/health/health.routes.js	18
+GET /health/ready	public	[]	[]	[]	backend/src/modules/health/health.routes.js	19
+GET /hrm/attendance	jwt	["hrm.attendance.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	100
+GET /hrm/attendance/options	jwt	["hrm.attendance.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	99
+GET /hrm/attendance/{id}/overtime-decision	jwt	["hrm.attendance.view", "hrm.payroll.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	102
+GET /hrm/departments	jwt	["hrm.departments.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	123
+GET /hrm/designations	jwt	["hrm.designations.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	128
+GET /hrm/employees	jwt	["hrm.employees.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	72
+GET /hrm/employees/options	jwt	[]	[["hrm.employees.view", "hrm.employees.create", "hrm.employees.update"]]	[]	backend/src/modules/hrm/hrm.routes.js	71
+GET /hrm/holidays	jwt	["hrm.holidays.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	144
+GET /hrm/leaves	jwt	["hrm.leaves.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	139
+GET /hrm/leaves/options	jwt	[]	[["hrm.leaves.view", "hrm.leaves.create", "hrm.leaves.update"]]	[]	backend/src/modules/hrm/hrm.routes.js	138
+GET /hrm/options	jwt	["hrm.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	69
+GET /hrm/payroll	jwt	["hrm.payroll.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	153
+GET /hrm/payroll/options	jwt	[]	[["hrm.payroll.view", "hrm.payroll.create", "hrm.payroll.update"]]	[]	backend/src/modules/hrm/hrm.routes.js	152
+GET /hrm/payroll/{id}/attendance-preview	jwt	["hrm.payroll.view", "hrm.attendance.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	154
+GET /hrm/payroll/{id}/overtime-application	jwt	["hrm.payroll.view", "hrm.attendance.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	157
+GET /hrm/payroll/{id}/overtime-corrections	jwt	["hrm.payroll.view", "hrm.attendance.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	166
+GET /hrm/payroll/{id}/overtime-summary	jwt	["hrm.payroll.view", "hrm.attendance.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	155
+GET /hrm/shifts	jwt	["hrm.shifts.view"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	133
+GET /ledgers/options	jwt	[]	[["ledgers.customer.view", "ledgers.supplier.view"]]	[]	backend/src/modules/ledger/ledger.routes.js	15
+GET /ledgers/parties	jwt	[]	[]	[{"when": "partyType=CUSTOMER", "allOf": ["ledgers.customer.view"]}, {"when": "partyType=SUPPLIER", "allOf": ["ledgers.supplier.view"]}]	backend/src/modules/ledger/ledger.routes.js	16
+GET /ledgers/statement	jwt	[]	[]	[{"when": "partyType=CUSTOMER", "allOf": ["ledgers.customer.view"]}, {"when": "partyType=SUPPLIER", "allOf": ["ledgers.supplier.view"]}, {"when": "partyType=CUSTOMER and export=1", "allOf": ["ledgers.customer.export"]}, {"when": "partyType=SUPPLIER and export=1", "allOf": ["ledgers.supplier.export"]}]	backend/src/modules/ledger/ledger.routes.js	17
+GET /manufacturing/boms	jwt	["manufacturing.bom.view"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	12
+GET /manufacturing/boms/{id}	jwt	["manufacturing.bom.view"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	16
+GET /manufacturing/options	jwt	[]	[["manufacturing.bom.view", "manufacturing.order.view"]]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	10
+GET /manufacturing/orders	jwt	["manufacturing.order.view"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	20
+GET /manufacturing/orders/{id}	jwt	["manufacturing.order.view"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	28
+GET /manufacturing/orders/{id}/export	jwt	["manufacturing.order.view", "manufacturing.order.export"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	22
+GET /pos/options	jwt	["pos.view"]	[]	[]	backend/src/modules/pos/pos.routes.js	26
+GET /pos/products	jwt	["pos.view"]	[]	[]	backend/src/modules/pos/pos.routes.js	27
+GET /pos/scan-sessions/{sessionId}	jwt	["pos.view", "pos.scanner.manage"]	[]	[]	backend/src/modules/pos/pos.routes.js	22
+GET /products	jwt	["products.view"]	[]	[{"when": "export=1", "allOf": ["products.export"]}]	backend/src/modules/product/product.routes.js	78
+GET /products/barcode-qr/options	jwt	[]	[]	[{"when": "mode=barcode", "allOf": ["products.print.barcode"]}, {"when": "mode=qr", "allOf": ["products.print.qr"]}, {"when": "mode omitted", "allOf": ["products.print.barcode", "products.print.qr"]}]	backend/src/modules/product/product.routes.js	89
+GET /products/barcode-qr/products	jwt	[]	[]	[{"when": "mode=barcode", "allOf": ["products.print.barcode"]}, {"when": "mode=qr", "allOf": ["products.print.qr"]}, {"when": "mode omitted", "allOf": ["products.print.barcode", "products.print.qr"]}]	backend/src/modules/product/product.routes.js	96
+GET /products/generate/item-code	jwt	["products.create"]	[]	[]	backend/src/modules/product/product.routes.js	82
+GET /products/generate/sku	jwt	["products.create"]	[]	[]	backend/src/modules/product/product.routes.js	80
+GET /products/import/template	jwt	["products.import"]	[]	[]	backend/src/modules/product/product.routes.js	120
+GET /products/options/create	jwt	["products.create"]	[]	[]	backend/src/modules/product/product.routes.js	151
+GET /products/options/list	jwt	["products.view"]	[]	[]	backend/src/modules/product/product.routes.js	150
+GET /products/reports/expired	jwt	["products.expired.view"]	[]	[{"when": "export=1", "allOf": ["products.export"]}]	backend/src/modules/product/product.routes.js	103
+GET /products/reports/low-stock	jwt	["products.low-stock.view"]	[]	[]	backend/src/modules/product/product.routes.js	113
+GET /products/reports/low-stock/options	jwt	["products.low-stock.view"]	[]	[]	backend/src/modules/product/product.routes.js	111
+GET /products/{id}	jwt	["products.view"]	[]	[]	backend/src/modules/product/product.routes.js	153
+GET /profile	jwt	[]	[]	[]	backend/src/modules/profile/profile.routes.js	17
+GET /promo/coupons	jwt	["promo.coupons.view"]	[]	[]	backend/src/modules/promo/promo.routes.js	26
+GET /promo/discounts	jwt	["promo.discounts.view"]	[]	[]	backend/src/modules/promo/promo.routes.js	37
+GET /promo/discounts/options	jwt	[]	[["promo.discounts.create", "promo.discounts.update"]]	[]	backend/src/modules/promo/promo.routes.js	36
+GET /promo/gift-cards	jwt	["promo.gift-cards.view"]	[]	[]	backend/src/modules/promo/promo.routes.js	31
+GET /purchases	jwt	["purchases.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	114
+GET /purchases/landed-costs	jwt	["purchases.landed-cost.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	47
+GET /purchases/landed-costs/options	jwt	["purchases.landed-cost.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	41
+GET /purchases/landed-costs/{id}	jwt	["purchases.landed-cost.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	77
+GET /purchases/landed-costs/{id}/export	jwt	["purchases.landed-cost.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	59
+GET /purchases/options	jwt	["purchases.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	39
+GET /purchases/orders	jwt	["purchases.orders.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	97
+GET /purchases/orders/options	jwt	["purchases.orders.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	96
+GET /purchases/returns	jwt	["purchases.returns.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	103
+GET /purchases/returns/options	jwt	["purchases.returns.view"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	102
+GET /reports/annual	jwt	["reports.annual.view"]	[]	[]	backend/src/modules/report/report.routes.js	40
+GET /reports/customers	jwt	["reports.customers.view"]	[]	[]	backend/src/modules/report/report.routes.js	34
+GET /reports/expenses	jwt	["reports.expenses.view"]	[]	[]	backend/src/modules/report/report.routes.js	36
+GET /reports/incomes	jwt	["reports.incomes.view"]	[]	[]	backend/src/modules/report/report.routes.js	37
+GET /reports/inventory	jwt	["reports.inventory.view"]	[]	[]	backend/src/modules/report/report.routes.js	31
+GET /reports/invoices	jwt	["reports.invoices.view"]	[]	[]	backend/src/modules/report/report.routes.js	32
+GET /reports/options	jwt	[]	[["reports.sales.view", "reports.purchases.view", "reports.inventory.view", "reports.invoices.view", "reports.suppliers.view", "reports.customers.view", "reports.products.view", "reports.expenses.view", "reports.incomes.view", "reports.taxes.view", "reports.profit-loss.view", "reports.annual.view"]]	[{"when": "reportKey=sales", "allOf": ["reports.sales.view"]}, {"when": "reportKey=purchases", "allOf": ["reports.purchases.view"]}, {"when": "reportKey=inventory", "allOf": ["reports.inventory.view"]}, {"when": "reportKey=invoices", "allOf": ["reports.invoices.view"]}, {"when": "reportKey=suppliers", "allOf": ["reports.suppliers.view"]}, {"when": "reportKey=customers", "allOf": ["reports.customers.view"]}, {"when": "reportKey=products", "allOf": ["reports.products.view"]}, {"when": "reportKey=expenses", "allOf": ["reports.expenses.view"]}, {"when": "reportKey=incomes", "allOf": ["reports.incomes.view"]}, {"when": "reportKey=taxes", "allOf": ["reports.taxes.view"]}, {"when": "reportKey=profit-loss", "allOf": ["reports.profit-loss.view"]}, {"when": "reportKey=annual", "allOf": ["reports.annual.view"]}]	backend/src/modules/report/report.routes.js	27
+GET /reports/products	jwt	["reports.products.view"]	[]	[]	backend/src/modules/report/report.routes.js	35
+GET /reports/profit-loss	jwt	["reports.profit-loss.view"]	[]	[]	backend/src/modules/report/report.routes.js	39
+GET /reports/purchases	jwt	["reports.purchases.view"]	[]	[]	backend/src/modules/report/report.routes.js	30
+GET /reports/sales	jwt	["reports.sales.view"]	[]	[]	backend/src/modules/report/report.routes.js	29
+GET /reports/suppliers	jwt	["reports.suppliers.view"]	[]	[]	backend/src/modules/report/report.routes.js	33
+GET /reports/taxes	jwt	["reports.taxes.view"]	[]	[]	backend/src/modules/report/report.routes.js	38
+GET /reports/{reportKey}/export	jwt	[]	[]	[{"when": "reportKey=sales", "allOf": ["reports.sales.view", "reports.sales.export"]}, {"when": "reportKey=purchases", "allOf": ["reports.purchases.view", "reports.purchases.export"]}, {"when": "reportKey=inventory", "allOf": ["reports.inventory.view", "reports.inventory.export"]}, {"when": "reportKey=invoices", "allOf": ["reports.invoices.view", "reports.invoices.export"]}, {"when": "reportKey=suppliers", "allOf": ["reports.suppliers.view", "reports.suppliers.export"]}, {"when": "reportKey=customers", "allOf": ["reports.customers.view", "reports.customers.export"]}, {"when": "reportKey=products", "allOf": ["reports.products.view", "reports.products.export"]}, {"when": "reportKey=expenses", "allOf": ["reports.expenses.view", "reports.expenses.export"]}, {"when": "reportKey=incomes", "allOf": ["reports.incomes.view", "reports.incomes.export"]}, {"when": "reportKey=taxes", "allOf": ["reports.taxes.view", "reports.taxes.export"]}, {"when": "reportKey=profit-loss", "allOf": ["reports.profit-loss.view", "reports.profit-loss.export"]}, {"when": "reportKey=annual", "allOf": ["reports.annual.view", "reports.annual.export"]}]	backend/src/modules/report/report.routes.js	41
+GET /roles	jwt	["roles.view"]	[]	[]	backend/src/modules/role/role.routes.js	19
+GET /roles/permissions	jwt	["roles.view"]	[]	[]	backend/src/modules/role/role.routes.js	18
+GET /roles/{id}	jwt	["roles.view"]	[]	[]	backend/src/modules/role/role.routes.js	20
+GET /sales/dashboard	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	29
+GET /sales/invoices	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	33
+GET /sales/online-orders	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	31
+GET /sales/pos-orders	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	32
+GET /sales/pos/multi-payment-support	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	51
+GET /sales/pos/return-exchange	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	44
+GET /sales/pos/split-hold-bills	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	37
+GET /sales/quotations	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	35
+GET /sales/returns	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	34
+GET /sales/{id}	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	70
+GET /sales/{id}/return-context	jwt	["sales.view"]	[]	[]	backend/src/modules/sale/sale.routes.js	58
+GET /settings	jwt	["settings.view"]	[]	[]	backend/src/modules/settings/settings.routes.js	22
+GET /settings/cloudinary/usage	jwt	["settings.cloudinary.view"]	[]	[]	backend/src/modules/settings/settings.routes.js	23
+GET /settings/public/website	public	[]	[]	[]	backend/src/modules/settings/settings.routes.js	21
+GET /settings/runtime/{section}/{page}	jwt	[]	[["settings.view", "settings.general.view", "settings.website.view", "settings.app.view", "settings.other.view"]]	[]	backend/src/modules/settings/settings.routes.js	25
+GET /settings/{section}/{page}	jwt	[]	[]	[{"when": "normalized section=financial or section=system and page=currency", "allOf": ["settings.financial.view"]}, {"when": "normalized section=general", "allOf": ["settings.general.view"]}, {"when": "normalized section=website", "allOf": ["settings.website.view"]}, {"when": "normalized section=app", "allOf": ["settings.app.view"]}, {"when": "normalized section=other", "allOf": ["settings.other.view"]}, {"when": "normalized section=system and page in (security, maintenance)", "allOf": ["settings.system.view"]}, {"when": "normalized section=system and page=audit-log", "allOf": ["settings.audit.view"]}, {"when": "normalized section=system and page=backup", "allOf": ["settings.backup.view"]}, {"when": "normalized section=system and page=email", "allOf": ["settings.email.view"]}, {"when": "normalized section=system and page=cloudinary-usage", "allOf": ["settings.cloudinary.view"]}, {"when": "remaining legacy settings pages", "allOf": ["settings.view"]}]	backend/src/modules/settings/settings.routes.js	26
+GET /stock-alert-settings	jwt	["stock.alerts.view"]	[]	[]	backend/src/modules/stockAlert/stockAlert.routes.js	16
+GET /stock-alert-settings/options	jwt	["stock.alerts.view"]	[]	[]	backend/src/modules/stockAlert/stockAlert.routes.js	15
+GET /stock/adjustments	jwt	["stock.adjustments.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	80
+GET /stock/adjustments/options	jwt	["stock.adjustments.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	79
+GET /stock/batches	jwt	["stock.batches.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	99
+GET /stock/batches/expiring	jwt	["stock.batches.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	100
+GET /stock/batches/options	jwt	["stock.batches.view"]	[["stock.batches.create", "stock.batches.update"]]	[]	backend/src/modules/stock/stock.routes.js	98
+GET /stock/counts	jwt	["stock.count.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	58
+GET /stock/counts/options	jwt	["stock.count.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	57
+GET /stock/counts/{id}	jwt	["stock.count.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	60
+GET /stock/counts/{id}/export	jwt	["stock.count.view", "stock.count.export"]	[]	[]	backend/src/modules/stock/stock.routes.js	61
+GET /stock/integrity	jwt	["stock.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	72
+GET /stock/manage	jwt	["stock.manage.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	74
+GET /stock/manage/options	jwt	["stock.manage.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	73
+GET /stock/transfers	jwt	["stock.transfers.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	86
+GET /stock/transfers/options	jwt	["stock.transfers.view", "stock.transfers.create"]	[]	[]	backend/src/modules/stock/stock.routes.js	85
+GET /stock/valuation	jwt	["stock.valuation.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	92
+GET /stock/valuation/options	jwt	["stock.valuation.view"]	[]	[]	backend/src/modules/stock/stock.routes.js	91
+GET /stores	jwt	["stores.view"]	[]	[]	backend/src/modules/store/store.routes.js	15
+GET /stores/{id}	jwt	["stores.view"]	[]	[]	backend/src/modules/store/store.routes.js	16
+GET /sub-categories	jwt	["subCategories.view"]	[]	[]	backend/src/modules/subCategory/subCategory.routes.js	30
+GET /sub-categories/options	jwt	["subCategories.view"]	[]	[]	backend/src/modules/subCategory/subCategory.routes.js	31
+GET /sub-categories/{id}	jwt	["subCategories.view"]	[]	[]	backend/src/modules/subCategory/subCategory.routes.js	32
+GET /super-admin/activity-log	jwt	["superadmin.view"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	61
+GET /super-admin/companies	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	47
+GET /super-admin/companies/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	48
+GET /super-admin/dashboard	jwt	["superadmin.view"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	46
+GET /super-admin/domains	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	70
+GET /super-admin/domains/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	71
+GET /super-admin/overview	jwt	["superadmin.view"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	60
+GET /super-admin/packages	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	64
+GET /super-admin/packages/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	65
+GET /super-admin/reports	jwt	["superadmin.view"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	78
+GET /super-admin/reports/companies/{id}	jwt	["superadmin.view"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	80
+GET /super-admin/reports/export	jwt	["superadmin.view"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	79
+GET /super-admin/subscriptions	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	55
+GET /super-admin/transactions	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	76
+GET /super-admin/transactions/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	77
+GET /suppliers	jwt	["suppliers.view"]	[]	[]	backend/src/modules/supplier/supplier.routes.js	30
+GET /suppliers/{id}	jwt	["suppliers.view"]	[]	[]	backend/src/modules/supplier/supplier.routes.js	31
+GET /topbar/message-recipients	jwt	["messages.view", "messages.send-others"]	[]	[]	backend/src/modules/topbar/topbar.routes.js	25
+GET /topbar/messages	jwt	["messages.view"]	[]	[]	backend/src/modules/topbar/topbar.routes.js	26
+GET /topbar/notifications	jwt	[]	[]	[]	backend/src/modules/topbar/topbar.routes.js	19
+GET /units	jwt	["units.view"]	[]	[]	backend/src/modules/unit/unit.routes.js	15
+GET /units/{id}	jwt	["units.view"]	[]	[]	backend/src/modules/unit/unit.routes.js	16
+GET /users	jwt	["users.view"]	[]	[]	backend/src/modules/user/user.routes.js	21
+GET /users/{id}	jwt	["users.view"]	[]	[]	backend/src/modules/user/user.routes.js	22
+GET /warehouses	jwt	["warehouses.view"]	[]	[]	backend/src/modules/warehouse/warehouse.routes.js	30
+GET /warehouses/{id}	jwt	["warehouses.view"]	[]	[]	backend/src/modules/warehouse/warehouse.routes.js	31
+GET /warranties	jwt	["warranties.view"]	[]	[]	backend/src/modules/warranty/warranty.routes.js	15
+GET /warranties/{id}	jwt	["warranties.view"]	[]	[]	backend/src/modules/warranty/warranty.routes.js	16
+PATCH /sales/{id}/status	jwt	["sales.status.update"]	[]	[]	backend/src/modules/sale/sale.routes.js	72
+PATCH /super-admin/companies/{id}/lifecycle	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	51
+PATCH /super-admin/subscriptions/{id}/cancel	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	59
+POST /audit-logs/prune	jwt	["auditLogs.prune"]	[]	[]	backend/src/modules/auditLog/auditLog.routes.js	14
+POST /auth/login	public	[]	[]	[]	backend/src/modules/auth/auth.routes.js	19
+POST /auth/logout	public	[]	[]	[]	backend/src/modules/auth/auth.routes.js	20
+POST /backup/history/{backupId}/verify	jwt	["settings.backup.verify"]	[]	[]	backend/src/modules/backup/backup.routes.js	45
+POST /backup/restore/preview	jwt	["settings.backup.preview"]	[]	[]	backend/src/modules/backup/backup.routes.js	57
+POST /billers	jwt	["billers.create"]	[]	[]	backend/src/modules/biller/biller.routes.js	33
+POST /brands	jwt	["brands.create"]	[]	[]	backend/src/modules/brand/brand.routes.js	45
+POST /categories	jwt	["categories.create"]	[]	[]	backend/src/modules/category/category.routes.js	17
+POST /currency/convert	jwt	[]	[]	[]	backend/src/modules/currency/currency.routes.js	18
+POST /currency/rates/reset	jwt	["settings.financial.update"]	[]	[]	backend/src/modules/currency/currency.routes.js	17
+POST /customers	jwt	["customers.create"]	[]	[]	backend/src/modules/customer/customer.routes.js	34
+POST /dashboard/admin2/{companyId}/reminder	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/dashboard/dashboard.routes.js	16
+POST /delete-account-requests	jwt	["users.deletion-requests.create"]	[]	[]	backend/src/modules/deleteAccountRequest/deleteAccountRequest.routes.js	18
+POST /finance/accounting/sync	jwt	["finance.accounting.sync"]	[]	[]	backend/src/modules/finance/finance.routes.js	130
+POST /finance/accounts	jwt	["finance.accounts.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	123
+POST /finance/bank-accounts	jwt	["finance.bank.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	172
+POST /finance/bank-reconciliations	jwt	["finance.bank-reconciliations.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	116
+POST /finance/bank-reconciliations/{id}/auto-match	jwt	["finance.bank-reconciliations.auto-match"]	[]	[]	backend/src/modules/finance/finance.routes.js	117
+POST /finance/bank-reconciliations/{id}/complete	jwt	["finance.bank-reconciliations.complete"]	[]	[]	backend/src/modules/finance/finance.routes.js	119
+POST /finance/bank-reconciliations/{id}/lines/{lineId}/match	jwt	["finance.bank-reconciliations.match"]	[]	[]	backend/src/modules/finance/finance.routes.js	118
+POST /finance/budgets	jwt	["finance.budgets.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	98
+POST /finance/budgets/{id}/approve	jwt	["finance.budgets.approve"]	[]	[]	backend/src/modules/finance/finance.routes.js	100
+POST /finance/cash-registers	jwt	["finance.cash-registers.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	139
+POST /finance/cash-sessions/open	jwt	["finance.cash-sessions.open"]	[]	[]	backend/src/modules/finance/finance.routes.js	143
+POST /finance/cash-sessions/{id}/close	jwt	["finance.cash-sessions.close"]	[]	[]	backend/src/modules/finance/finance.routes.js	145
+POST /finance/cash-sessions/{id}/movements	jwt	["finance.cash-sessions.movement"]	[]	[]	backend/src/modules/finance/finance.routes.js	144
+POST /finance/daily-closings	jwt	["finance.cash-sessions.close"]	[]	[]	backend/src/modules/finance/finance.routes.js	149
+POST /finance/expenses	jwt	["finance.expenses.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	161
+POST /finance/fiscal-periods	jwt	["finance.fiscal-periods.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	126
+POST /finance/fiscal-periods/{id}/close	jwt	["finance.fiscal-periods.close"]	[]	[]	backend/src/modules/finance/finance.routes.js	127
+POST /finance/fiscal-periods/{id}/lock	jwt	["finance.fiscal-periods.lock"]	[]	[]	backend/src/modules/finance/finance.routes.js	129
+POST /finance/fiscal-periods/{id}/reopen	jwt	["finance.fiscal-periods.reopen"]	[]	[]	backend/src/modules/finance/finance.routes.js	128
+POST /finance/fixed-assets	jwt	["finance.fixed-assets.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	94
+POST /finance/fixed-assets/{id}/depreciate	jwt	["finance.fixed-assets.depreciate"]	[]	[]	backend/src/modules/finance/finance.routes.js	95
+POST /finance/fixed-assets/{id}/dispose	jwt	["finance.fixed-assets.dispose"]	[]	[]	backend/src/modules/finance/finance.routes.js	96
+POST /finance/income	jwt	["finance.income.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	167
+POST /finance/journal-entries	jwt	["finance.journal-entries.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	154
+POST /finance/journal-entries/{id}/post	jwt	["finance.journal-entries.post"]	[]	[]	backend/src/modules/finance/finance.routes.js	155
+POST /finance/journal-entries/{id}/void	jwt	["finance.journal-entries.void"]	[]	[]	backend/src/modules/finance/finance.routes.js	156
+POST /finance/money-transfer	jwt	["finance.transfer.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	193
+POST /finance/payroll-accounting/{id}/accrue	jwt	["finance.payroll-accounting.accrue"]	[]	[]	backend/src/modules/finance/finance.routes.js	103
+POST /finance/payroll-accounting/{id}/pay	jwt	["finance.payroll-accounting.pay"]	[]	[]	backend/src/modules/finance/finance.routes.js	104
+POST /finance/tax-accounting/sync	jwt	["finance.tax-accounting.sync"]	[]	[]	backend/src/modules/finance/finance.routes.js	111
+POST /finance/tax-adjustments	jwt	["finance.tax-adjustments.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	110
+POST /finance/tax-codes	jwt	["finance.tax-codes.create"]	[]	[]	backend/src/modules/finance/finance.routes.js	107
+POST /hrm/attendance	jwt	["hrm.attendance.create"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	104
+POST /hrm/attendance/passkeys/punch/options	jwt	["attendanceSelf.punch"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	93
+POST /hrm/attendance/passkeys/punch/verify	jwt	["attendanceSelf.punch"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	94
+POST /hrm/attendance/passkeys/register/options	jwt	["attendanceSelf.register"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	90
+POST /hrm/attendance/passkeys/register/verify	jwt	["attendanceSelf.register"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	91
+POST /hrm/attendance/passkeys/self/revoke	jwt	[]	[]	[]	backend/src/modules/hrm/hrm.routes.js	97
+POST /hrm/attendance/passkeys/self/status	jwt	[]	[]	[]	backend/src/modules/hrm/hrm.routes.js	96
+POST /hrm/attendance/{id}/overtime-decision	jwt	["hrm.attendance.view", "hrm.payroll.view", "hrm.overtime.decide"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	103
+POST /hrm/departments	jwt	["hrm.departments.create"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	124
+POST /hrm/designations	jwt	["hrm.designations.create"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	129
+POST /hrm/employees	jwt	["hrm.employees.create"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	73
+POST /hrm/holidays	jwt	["hrm.holidays.create"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	145
+POST /hrm/leaves	jwt	["hrm.leaves.create"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	140
+POST /hrm/payroll	jwt	["hrm.payroll.create"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	170
+POST /hrm/payroll/overtime-corrections/{correctionId}/apply	jwt	["hrm.payroll.view", "hrm.attendance.view", "hrm.overtime.correction.apply"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	169
+POST /hrm/payroll/overtime-corrections/{correctionId}/review	jwt	["hrm.payroll.view", "hrm.attendance.view", "hrm.overtime.correction.review"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	168
+POST /hrm/payroll/{id}/overtime-application	jwt	["hrm.payroll.view", "hrm.attendance.view", "hrm.overtime.apply"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	159
+POST /hrm/payroll/{id}/overtime-application/quote	jwt	["hrm.payroll.view", "hrm.attendance.view", "hrm.overtime.apply"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	158
+POST /hrm/payroll/{id}/overtime-corrections	jwt	["hrm.payroll.view", "hrm.attendance.view", "hrm.overtime.correction.request"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	167
+POST /hrm/shifts	jwt	["hrm.shifts.create"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	134
+POST /ledgers/settlements	jwt	[]	[]	[{"when": "partyType=CUSTOMER", "allOf": ["ledgers.customer.view"]}, {"when": "partyType=SUPPLIER", "allOf": ["ledgers.supplier.view"]}, {"when": "partyType=CUSTOMER and type=CUSTOMER_RECEIPT", "allOf": ["ledgers.customer.receipt"]}, {"when": "partyType=CUSTOMER and type=CUSTOMER_REFUND", "allOf": ["ledgers.customer.refund"]}, {"when": "partyType=CUSTOMER and type=ADJUSTMENT", "allOf": ["ledgers.customer.adjust"]}, {"when": "partyType=SUPPLIER and type=SUPPLIER_PAYMENT", "allOf": ["ledgers.supplier.payment"]}, {"when": "partyType=SUPPLIER and type=SUPPLIER_REFUND", "allOf": ["ledgers.supplier.refund"]}, {"when": "partyType=SUPPLIER and type=ADJUSTMENT", "allOf": ["ledgers.supplier.adjust"]}]	backend/src/modules/ledger/ledger.routes.js	18
+POST /manufacturing/boms	jwt	["manufacturing.bom.create"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	13
+POST /manufacturing/boms/{id}/activate	jwt	["manufacturing.bom.activate"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	14
+POST /manufacturing/boms/{id}/archive	jwt	["manufacturing.bom.archive"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	15
+POST /manufacturing/orders	jwt	["manufacturing.order.create"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	21
+POST /manufacturing/orders/{id}/cancel	jwt	["manufacturing.order.cancel"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	27
+POST /manufacturing/orders/{id}/complete	jwt	["manufacturing.complete"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	25
+POST /manufacturing/orders/{id}/completions/{completionId}/reverse	jwt	["manufacturing.reverse"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	26
+POST /manufacturing/orders/{id}/release	jwt	["manufacturing.order.release"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	23
+POST /manufacturing/orders/{id}/replan-materials	jwt	["manufacturing.order.replan"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	24
+POST /pos/orders	jwt	["pos.create"]	[]	[]	backend/src/modules/pos/pos.routes.js	29
+POST /pos/promotions/preview	jwt	["pos.view"]	[]	[]	backend/src/modules/pos/pos.routes.js	28
+POST /pos/scan-sessions	jwt	["pos.view", "pos.scanner.manage"]	[]	[]	backend/src/modules/pos/pos.routes.js	21
+POST /pos/scan-sessions/{sessionId}/scans	scanner-session-token	[]	[]	[]	backend/src/modules/pos/pos.routes.js	20
+POST /products	jwt	["products.create"]	[]	[]	backend/src/modules/product/product.routes.js	155
+POST /products/import	jwt	["products.import"]	[]	[]	backend/src/modules/product/product.routes.js	142
+POST /products/import/error-report	jwt	["products.import"]	[]	[]	backend/src/modules/product/product.routes.js	135
+POST /products/import/preview	jwt	["products.import"]	[]	[]	backend/src/modules/product/product.routes.js	127
+POST /promo/coupons	jwt	["promo.coupons.create"]	[]	[]	backend/src/modules/promo/promo.routes.js	27
+POST /promo/discounts	jwt	["promo.discounts.create"]	[]	[]	backend/src/modules/promo/promo.routes.js	38
+POST /promo/gift-cards	jwt	["promo.gift-cards.create"]	[]	[]	backend/src/modules/promo/promo.routes.js	32
+POST /purchases	jwt	["purchases.create"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	115
+POST /purchases/landed-costs	jwt	["purchases.landed-cost.manage"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	53
+POST /purchases/landed-costs/{id}/cancel	jwt	["purchases.landed-cost.manage"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	71
+POST /purchases/landed-costs/{id}/post	jwt	["purchases.landed-cost.post"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	65
+POST /purchases/orders	jwt	["purchases.orders.create"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	98
+POST /purchases/returns	jwt	["purchases.returns.create"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	104
+POST /purchases/returns/{id}/complete	jwt	["purchases.returns.complete"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	106
+POST /roles	jwt	["roles.create"]	[]	[]	backend/src/modules/role/role.routes.js	21
+POST /roles/{id}/clone	jwt	["roles.clone"]	[]	[]	backend/src/modules/role/role.routes.js	23
+POST /sales/{id}/return	jwt	["sales.return"]	[]	[]	backend/src/modules/sale/sale.routes.js	71
+POST /sales/{id}/return-exchange	jwt	["sales.return"]	[]	[]	backend/src/modules/sale/sale.routes.js	64
+POST /settings/system/email/test	jwt	["settings.email.test"]	[]	[]	backend/src/modules/settings/settings.routes.js	24
+POST /stock-alert-settings/generate-notifications	jwt	["stock.alerts.generate"]	[]	[]	backend/src/modules/stockAlert/stockAlert.routes.js	18
+POST /stock/adjustments	jwt	["stock.adjustments.create"]	[]	[]	backend/src/modules/stock/stock.routes.js	81
+POST /stock/batches	jwt	["stock.batches.create"]	[]	[]	backend/src/modules/stock/stock.routes.js	101
+POST /stock/counts	jwt	["stock.count.create"]	[]	[]	backend/src/modules/stock/stock.routes.js	59
+POST /stock/counts/{id}/approve	jwt	["stock.count.approve"]	[]	[]	backend/src/modules/stock/stock.routes.js	67
+POST /stock/counts/{id}/cancel	jwt	["stock.count.cancel"]	[]	[]	backend/src/modules/stock/stock.routes.js	69
+POST /stock/counts/{id}/items	jwt	["stock.count.record"]	[]	[]	backend/src/modules/stock/stock.routes.js	63
+POST /stock/counts/{id}/post	jwt	["stock.count.post"]	[]	[]	backend/src/modules/stock/stock.routes.js	70
+POST /stock/counts/{id}/reopen	jwt	["stock.count.reopen"]	[]	[]	backend/src/modules/stock/stock.routes.js	68
+POST /stock/counts/{id}/scan	jwt	["stock.count.record"]	[]	[]	backend/src/modules/stock/stock.routes.js	65
+POST /stock/counts/{id}/start	jwt	["stock.count.record"]	[]	[]	backend/src/modules/stock/stock.routes.js	62
+POST /stock/counts/{id}/submit	jwt	["stock.count.submit"]	[]	[]	backend/src/modules/stock/stock.routes.js	66
+POST /stock/manage	jwt	["products.create"]	[]	[]	backend/src/modules/stock/stock.routes.js	75
+POST /stock/transfers	jwt	["stock.transfers.create"]	[]	[]	backend/src/modules/stock/stock.routes.js	87
+POST /stock/valuation	jwt	["products.create"]	[]	[]	backend/src/modules/stock/stock.routes.js	93
+POST /stock/valuation/{id}/revalue	jwt	["stock.valuation.revalue"]	[]	[]	backend/src/modules/stock/stock.routes.js	95
+POST /stores	jwt	["stores.create"]	[]	[]	backend/src/modules/store/store.routes.js	17
+POST /sub-categories	jwt	["subCategories.create"]	[]	[]	backend/src/modules/subCategory/subCategory.routes.js	33
+POST /super-admin/companies	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	49
+POST /super-admin/companies/{id}/owner/reset-password	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	52
+POST /super-admin/domains	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	72
+POST /super-admin/packages	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	66
+POST /super-admin/subscriptions/reconcile	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	56
+POST /super-admin/subscriptions/{id}/activate	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	57
+POST /super-admin/subscriptions/{id}/renew	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	58
+POST /super-admin/transactions	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	81
+POST /suppliers	jwt	["suppliers.create"]	[]	[]	backend/src/modules/supplier/supplier.routes.js	32
+POST /topbar/messages	jwt	["messages.view"]	[["messages.send-self", "messages.send-others"]]	[]	backend/src/modules/topbar/topbar.routes.js	27
+POST /topbar/notifications	jwt	["notifications.view"]	[["notifications.send-self", "notifications.send-others"]]	[]	backend/src/modules/topbar/topbar.routes.js	20
+POST /units	jwt	["units.create"]	[]	[]	backend/src/modules/unit/unit.routes.js	17
+POST /users	jwt	["users.create"]	[]	[]	backend/src/modules/user/user.routes.js	23
+POST /warehouses	jwt	["warehouses.create"]	[]	[]	backend/src/modules/warehouse/warehouse.routes.js	32
+POST /warranties	jwt	["warranties.create"]	[]	[]	backend/src/modules/warranty/warranty.routes.js	17
+PUT /billers/{id}	jwt	["billers.update"]	[]	[]	backend/src/modules/biller/biller.routes.js	34
+PUT /brands/{id}	jwt	["brands.update"]	[]	[]	backend/src/modules/brand/brand.routes.js	46
+PUT /categories/{id}	jwt	["categories.update"]	[]	[]	backend/src/modules/category/category.routes.js	18
+PUT /currency/preference	jwt	["settings.financial.update"]	[]	[]	backend/src/modules/currency/currency.routes.js	15
+PUT /currency/rates	jwt	["settings.financial.update"]	[]	[]	backend/src/modules/currency/currency.routes.js	16
+PUT /customers/{id}	jwt	["customers.update"]	[]	[]	backend/src/modules/customer/customer.routes.js	35
+PUT /delete-account-requests/{id}/status	jwt	["users.deletion-requests.review"]	[]	[]	backend/src/modules/deleteAccountRequest/deleteAccountRequest.routes.js	19
+PUT /finance/accounts/{id}	jwt	["finance.accounts.update"]	[]	[]	backend/src/modules/finance/finance.routes.js	124
+PUT /finance/bank-accounts/{id}	jwt	["finance.bank.update"]	[]	[]	backend/src/modules/finance/finance.routes.js	178
+PUT /finance/budgets/{id}	jwt	["finance.budgets.update"]	[]	[]	backend/src/modules/finance/finance.routes.js	99
+PUT /finance/cash-registers/{id}	jwt	["finance.cash-registers.update"]	[]	[]	backend/src/modules/finance/finance.routes.js	140
+PUT /finance/expenses/{id}	jwt	["finance.expenses.update"]	[]	[]	backend/src/modules/finance/finance.routes.js	162
+PUT /finance/income/{id}	jwt	["finance.income.update"]	[]	[]	backend/src/modules/finance/finance.routes.js	168
+PUT /finance/money-transfer/{id}	jwt	["finance.transfer.update"]	[]	[]	backend/src/modules/finance/finance.routes.js	199
+PUT /finance/tax-codes/{id}	jwt	["finance.tax-codes.update"]	[]	[]	backend/src/modules/finance/finance.routes.js	108
+PUT /hrm/attendance/{id}	jwt	["hrm.attendance.update"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	110
+PUT /hrm/departments/{id}	jwt	["hrm.departments.update"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	125
+PUT /hrm/designations/{id}	jwt	["hrm.designations.update"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	130
+PUT /hrm/employees/{id}	jwt	["hrm.employees.update"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	80
+PUT /hrm/holidays/{id}	jwt	["hrm.holidays.update"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	146
+PUT /hrm/leaves/{id}	jwt	["hrm.leaves.update"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	141
+PUT /hrm/payroll/{id}	jwt	["hrm.payroll.update"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	171
+PUT /hrm/shifts/{id}	jwt	["hrm.shifts.update"]	[]	[]	backend/src/modules/hrm/hrm.routes.js	135
+PUT /manufacturing/boms/{id}	jwt	["manufacturing.bom.update"]	[]	[]	backend/src/modules/manufacturing/manufacturing.routes.js	17
+PUT /products/{id}	jwt	["products.update"]	[]	[]	backend/src/modules/product/product.routes.js	157
+PUT /profile	jwt	["profile.update"]	[]	[]	backend/src/modules/profile/profile.routes.js	18
+PUT /profile/password	jwt	[]	[]	[]	backend/src/modules/profile/profile.routes.js	19
+PUT /promo/coupons/{id}	jwt	["promo.coupons.update"]	[]	[]	backend/src/modules/promo/promo.routes.js	28
+PUT /promo/discounts/{id}	jwt	["promo.discounts.update"]	[]	[]	backend/src/modules/promo/promo.routes.js	39
+PUT /promo/gift-cards/{id}	jwt	["promo.gift-cards.update"]	[]	[]	backend/src/modules/promo/promo.routes.js	33
+PUT /purchases/landed-costs/{id}	jwt	["purchases.landed-cost.manage"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	83
+PUT /purchases/orders/{id}	jwt	["purchases.orders.update"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	99
+PUT /purchases/returns/{id}	jwt	["purchases.returns.update"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	105
+PUT /purchases/{id}	jwt	["purchases.update"]	[]	[]	backend/src/modules/purchase/purchase.routes.js	116
+PUT /roles/{id}	jwt	["roles.update"]	[]	[]	backend/src/modules/role/role.routes.js	22
+PUT /settings/{section}/{page}	jwt	[]	[]	[{"when": "normalized section=financial or section=system and page=currency", "allOf": ["settings.financial.update"]}, {"when": "normalized section=general", "allOf": ["settings.general.update"]}, {"when": "normalized section=website", "allOf": ["settings.website.update"]}, {"when": "normalized section=app", "allOf": ["settings.app.update"]}, {"when": "normalized section=other", "allOf": ["settings.other.update"]}, {"when": "normalized section=system and page in (security, maintenance)", "allOf": ["settings.system.update"]}, {"when": "normalized section=system and page=audit-log", "allOf": ["settings.audit.update"]}, {"when": "normalized section=system and page=backup", "allOf": ["settings.backup.update"]}, {"when": "normalized section=system and page=email", "allOf": ["settings.email.update"]}, {"when": "normalized section=system and page=cloudinary-usage", "allOf": ["settings.cloudinary.update"]}, {"when": "remaining legacy settings pages", "allOf": ["settings.update"]}]	backend/src/modules/settings/settings.routes.js	27
+PUT /stock-alert-settings/{id}	jwt	["stock.alerts.update"]	[]	[]	backend/src/modules/stockAlert/stockAlert.routes.js	20
+PUT /stock/adjustments/{id}	jwt	["stock.adjustments.update"]	[]	[]	backend/src/modules/stock/stock.routes.js	82
+PUT /stock/batches/{id}	jwt	["stock.batches.update"]	[]	[]	backend/src/modules/stock/stock.routes.js	102
+PUT /stock/counts/{id}/items/{itemId}	jwt	["stock.count.record"]	[]	[]	backend/src/modules/stock/stock.routes.js	64
+PUT /stock/manage/{id}	jwt	["products.update", "stock.manage.update"]	[]	[]	backend/src/modules/stock/stock.routes.js	76
+PUT /stock/transfers/{id}	jwt	["stock.transfer"]	[]	[]	backend/src/modules/stock/stock.routes.js	88
+PUT /stock/valuation/{id}	jwt	["stock.valuation.revalue"]	[]	[]	backend/src/modules/stock/stock.routes.js	94
+PUT /stores/{id}	jwt	["stores.update"]	[]	[]	backend/src/modules/store/store.routes.js	18
+PUT /sub-categories/{id}	jwt	["subCategories.update"]	[]	[]	backend/src/modules/subCategory/subCategory.routes.js	34
+PUT /super-admin/companies/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	50
+PUT /super-admin/companies/{id}/owner	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	53
+PUT /super-admin/domains/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	73
+PUT /super-admin/packages/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	67
+PUT /super-admin/transactions/{id}	jwt	["superadmin.manage"]	[]	[]	backend/src/modules/superAdmin/superAdmin.routes.js	82
+PUT /suppliers/{id}	jwt	["suppliers.update"]	[]	[]	backend/src/modules/supplier/supplier.routes.js	33
+PUT /topbar/messages/{id}/read	jwt	["messages.view", "messages.read"]	[]	[]	backend/src/modules/topbar/topbar.routes.js	28
+PUT /topbar/notifications/read-all	jwt	["notifications.view", "notifications.read-all"]	[]	[]	backend/src/modules/topbar/topbar.routes.js	21
+PUT /topbar/notifications/{id}/read	jwt	["notifications.view", "notifications.read"]	[]	[]	backend/src/modules/topbar/topbar.routes.js	22
+PUT /units/{id}	jwt	["units.update"]	[]	[]	backend/src/modules/unit/unit.routes.js	18
+PUT /users/{id}	jwt	["users.update"]	[]	[]	backend/src/modules/user/user.routes.js	24
+PUT /warehouses/{id}	jwt	["warehouses.update"]	[]	[]	backend/src/modules/warehouse/warehouse.routes.js	33
+PUT /warranties/{id}	jwt	["warranties.update"]	[]	[]	backend/src/modules/warranty/warranty.routes.js	18

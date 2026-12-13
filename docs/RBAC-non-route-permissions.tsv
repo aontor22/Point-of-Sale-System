@@ -1,0 +1,59 @@
+key	classification	evidence
+auditLogs.export	Orphan candidate; no operational literal reference or route implication found	Catalog only in current operational search; retain DB row pending policy approval
+finance.bank.manage	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+finance.create	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+finance.delete	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+finance.transfer.manage	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+finance.update	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+hrm.attendance.manage	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+hrm.create	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+hrm.delete	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+hrm.payroll.manage	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+hrm.update	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+manufacturing.bom.manage	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+manufacturing.order.manage	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+manufacturing.view	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+promo.create	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+promo.delete	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+promo.update	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+promo.view	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+reports.export	Frontend reference; effectiveness requires consumer review	frontend/src/utils/permissions.js
+reports.view	Frontend reference; effectiveness requires consumer review	frontend/src/utils/permissions.js
+roles.manage	Effective broad grant; do not deprecate as inactive	backend/src/middleware/permission.middleware.js: permissionMatches; implies roles.assign, roles.clone, roles.create, roles.delete, roles.update, roles.view
+sales.create	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+sales.delete	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+sales.update	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+stock.adjust	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+stock.count.manage	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+stock.update	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+users.delete	Legacy / no declared predicate; review dynamic and compatibility consumers	No singleton route implication in current matcher; not proof of no effect
+stock.manage.export	Client export grant; not server-side copying restriction	frontend/src/pages/stock/logic/useManageStock.js or useStockTransfer.js
+stock.transfers.export	Client export grant; not server-side copying restriction	frontend/src/pages/stock/logic/useManageStock.js or useStockTransfer.js
+roles.assign	Conditional service-level grant	backend/src/modules/user/user-security.service.js: checkedAccountData
+users.status.activate	Conditional service-level grant	backend/src/modules/user/user-security.service.js: checkedAccountData
+notifications.legacy.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.general.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.announcements.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.sales.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.pos.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.sales-returns.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.low-stock.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.expiry.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.stock-transfer.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.stock-adjustment.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.purchase.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.purchase-returns.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.suppliers.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.payments.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.bank-transfer.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.accounting.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.financial.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.employees.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.attendance.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.leaves.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.overtime.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.payroll.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.audit.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.backup.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.users.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json
+notifications.roles.view	Controller-level notification category / legacy policy	backend/src/modules/topbar/notification-access.js; notification-categories.json

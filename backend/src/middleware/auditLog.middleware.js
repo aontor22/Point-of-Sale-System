@@ -41,6 +41,8 @@ const auditLogMiddleware = (req, res, next) => {
 
   res.on("finish", () => {
     const privatePasskeyRequest = /^\/api\/hrm\/attendance\/passkeys(?:\/|$)/i.test(String(req.originalUrl || req.url || "").split("?")[0]);
+    const privateEmailTest = /^\/api\/settings\/system\/email\/test\/?$/i.test(String(req.originalUrl || req.url || "").split("?")[0]);
+    const redactInput = privatePasskeyRequest || privateEmailTest;
     const statusCode = Number(res.statusCode || 0);
     const { entityType, entityId } = getEntityInfo(req);
     const module = inferModuleFromPath(req.originalUrl || req.url || "");
@@ -48,7 +50,7 @@ const auditLogMiddleware = (req, res, next) => {
     const status = statusCode >= 200 && statusCode < 400 ? "SUCCESS" : "FAILED";
 
     createAuditLog({
-      req: privatePasskeyRequest ? {
+      req: redactInput ? {
         user: req.user, method: req.method, headers: req.headers, ip: req.ip,
         originalUrl: String(req.originalUrl || req.url || "").split("?")[0],
       } : req,
@@ -63,8 +65,8 @@ const auditLogMiddleware = (req, res, next) => {
       metadata: {
         durationMs: Date.now() - startedAt,
         params: sanitizeValue(req.params || {}),
-        query: privatePasskeyRequest ? {} : sanitizeValue(req.query || {}),
-        body: privatePasskeyRequest ? { redacted: true } : sanitizeValue(req.body || {}),
+        query: redactInput ? {} : sanitizeValue(req.query || {}),
+        body: redactInput ? { redacted: true } : sanitizeValue(req.body || {}),
       },
     });
   });
