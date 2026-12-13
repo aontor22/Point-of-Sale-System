@@ -12,11 +12,14 @@ const normalizeKey = (value = "") =>
 
 const isSecretSetting = (key) => SECRET_SETTING_KEYS.has(normalizeKey(key));
 
+const deriveKey = (secret) =>
+  secret ? crypto.createHash("sha256").update(`settings:${secret}`).digest() : null;
+
 const getEncryptionKey = () => {
   const secret = String(
     process.env.SETTINGS_ENCRYPTION_KEY || process.env.JWT_SECRET || ""
   );
-  return secret ? crypto.createHash("sha256").update(`settings:${secret}`).digest() : null;
+  return deriveKey(secret);
 };
 
 const encryptSettingSecret = (value) => {
@@ -48,30 +51,54 @@ const encryptSettingSecret = (value) => {
   ].join(":");
 };
 
-const decryptSettingSecret = (value) => {
+// Keep v1 compatible with all ciphertext produced by earlier releases.
+// A previous key is explicitly configured and can never encrypt new values.
+const decodeSettingSecret = (value) => {
   const stored = String(value || "");
-  if (!stored) return "";
-  if (!stored.startsWith(`${ENCRYPTED_PREFIX}:`)) return stored;
-
-  const key = getEncryptionKey();
-  if (!key) return "";
-
-  try {
-    const [, , ivValue, tagValue, encryptedValue] = stored.split(":");
-    const decipher = crypto.createDecipheriv(
-      "aes-256-gcm",
-      key,
-      Buffer.from(ivValue, "base64url")
-    );
-    decipher.setAuthTag(Buffer.from(tagValue, "base64url"));
-    return Buffer.concat([
-      decipher.update(Buffer.from(encryptedValue, "base64url")),
-      decipher.final(),
-    ]).toString("utf8");
-  } catch (_error) {
-    return "";
+  if (!stored) return { status: "empty", plaintext: "" };
+  if (!stored.startsWith(`${ENCRYPTED_PREFIX}:`)) {
+    return { status: "plaintext", plaintext: stored };
   }
+
+  const current = getEncryptionKey();
+  const unreadable = { status: "unreadable", plaintext: "" };
+  if (!current) return unreadable;
+
+  const parts = stored.split(":");
+  if (parts.length !== 5) return unreadable;
+  const [, , ivValue, tagValue, encryptedValue] = parts;
+  const canonical = (part) =>
+    /^[A-Za-z0-9_-]+$/.test(part) &&
+    Buffer.from(part, "base64url").toString("base64url") === part;
+  if (![ivValue, tagValue, encryptedValue].every(canonical)) return unreadable;
+  const iv = Buffer.from(ivValue, "base64url");
+  const tag = Buffer.from(tagValue, "base64url");
+  const encrypted = Buffer.from(encryptedValue, "base64url");
+  if (iv.length !== 12 || tag.length !== 16) return unreadable;
+
+  const keys = [["current", current]];
+  const previous = deriveKey(String(process.env.SETTINGS_ENCRYPTION_PREVIOUS_KEY || ""));
+  if (previous && !current.equals(previous)) keys.push(["previous", previous]);
+  for (const [status, key] of keys) {
+    try {
+      const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+      decipher.setAuthTag(tag);
+      const plaintext = Buffer.concat([
+        decipher.update(encrypted),
+        decipher.final(),
+      ]).toString("utf8");
+      return { status, plaintext };
+    } catch (_error) {
+      // Never log ciphertext, plaintext, keys or crypto error details.
+    }
+  }
+  return unreadable;
 };
+
+const decryptSettingSecret = (value) => decodeSettingSecret(value).plaintext;
+
+// Offline rotation readiness checks return a category, never the secret.
+const getSettingSecretStatus = (value) => decodeSettingSecret(value).status;
 
 const shouldPreserveSecret = (value) => {
   const normalized = String(value ?? "").trim();
@@ -83,6 +110,7 @@ module.exports = {
   SECRET_MASK,
   decryptSettingSecret,
   encryptSettingSecret,
+  getSettingSecretStatus,
   isSecretSetting,
   shouldPreserveSecret,
 };
