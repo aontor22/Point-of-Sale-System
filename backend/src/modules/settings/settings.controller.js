@@ -517,10 +517,11 @@ const testSettingsEmail = async (req, res, next) => {
       });
     }
 
-    const recipient = String(req.body?.testEmail || req.user?.email || "").trim();
+    if (req.body?.testEmail !== undefined && req.body.testEmail !== "") {
+      return res.status(400).json({ success: false, message: "Test email uses the configured sender; recipient overrides are not accepted." });
+    }
     const result = await sendCompanyEmail({
       companyId,
-      to: recipient,
       subject: "Zensoft POS SMTP test",
       text: "Your company SMTP settings are working.",
       html: "<p>Your company SMTP settings are working.</p>",

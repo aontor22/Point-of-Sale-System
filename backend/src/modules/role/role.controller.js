@@ -188,7 +188,7 @@ const updateRole = async (req, res, next) => {
       if (description !== undefined) data.description = description || null;
       if (status !== undefined) data.status = readStatus(status);
       await assertRoleStatusChange(tx, existing, data.status);
-      const rows = permissions === undefined ? null : await checkedPermissions(tx, actor, permissions);
+      const rows = permissions === undefined ? null : await checkedPermissions(tx, actor, permissions, roleKeys(existing));
       const previousKeys = new Set(roleKeys(existing));
       const permissionChanged = rows !== null && (rows.length !== previousKeys.size || rows.some(p => !previousKeys.has(p.key)));
       const statusChanged = data.status !== undefined && data.status !== existing.status;
@@ -207,7 +207,7 @@ const cloneRole = async (req, res, next) => {
     const { cloned, source } = await roleTransaction(prisma, req.user, async (tx, actor) => {
       const source = await tx.role.findFirst({ where: { id: req.params.id, OR: [{ companyId: actor.companyId || null }, { companyId: null }] }, include: roleInclude });
       if (!source) fail(404, "Role not found");
-      const rows = await checkedPermissions(tx, actor, roleKeys(source));
+      const rows = (await checkedPermissions(tx, actor, roleKeys(source), roleKeys(source))).filter(row => row.key !== "auditLogs.export");
       const baseName = readName(req.body?.name || `${source.name} Copy`);
       const baseSlug = readSlug(req.body?.slug || baseName);
       let finalSlug = baseSlug;
@@ -221,7 +221,7 @@ const cloneRole = async (req, res, next) => {
       return { cloned: await tx.role.findUnique({ where: { id: created.id }, include: roleInclude }), source };
     }, "roles.clone");
     await createAuditLog({ req, module: "Roles", action: "Clone", entityType: "role", entityId: cloned.id, description: `Role ${source.name} cloned to ${cloned.name}`, metadata: { sourceRoleId: source.id, newRoleId: cloned.id, permissionCount: cloned.permissions.length } });
-    return res.status(201).json({ success: true, message: "Role cloned successfully", data: { role: mapRole(cloned) } });
+    return res.status(201).json({ success: true, message: "Role cloned successfully", data: { role: mapRole(cloned), omittedDeprecatedPermissions: roleKeys(source).filter(key => key === "auditLogs.export") } });
   } catch (error) { next(error); }
 };
 

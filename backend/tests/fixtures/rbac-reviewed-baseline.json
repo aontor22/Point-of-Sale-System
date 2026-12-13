@@ -1,0 +1,5731 @@
+{
+  "catalog": [
+    "attendanceSelf.punch",
+    "attendanceSelf.register",
+    "auditLogs.delete",
+    "auditLogs.export",
+    "auditLogs.prune",
+    "auditLogs.view",
+    "billers.create",
+    "billers.delete",
+    "billers.update",
+    "billers.view",
+    "brands.create",
+    "brands.delete",
+    "brands.update",
+    "brands.view",
+    "categories.create",
+    "categories.delete",
+    "categories.update",
+    "categories.view",
+    "customers.create",
+    "customers.delete",
+    "customers.update",
+    "customers.view",
+    "dashboard.view",
+    "finance.account-statement.export",
+    "finance.account-statement.view",
+    "finance.accounting.sync",
+    "finance.accounts.create",
+    "finance.accounts.update",
+    "finance.accounts.view",
+    "finance.balance-sheet.export",
+    "finance.balance-sheet.view",
+    "finance.bank-reconciliations.auto-match",
+    "finance.bank-reconciliations.complete",
+    "finance.bank-reconciliations.create",
+    "finance.bank-reconciliations.match",
+    "finance.bank-reconciliations.view",
+    "finance.bank-transactions.view",
+    "finance.bank.create",
+    "finance.bank.delete",
+    "finance.bank.export",
+    "finance.bank.manage",
+    "finance.bank.update",
+    "finance.bank.view",
+    "finance.budgets.approve",
+    "finance.budgets.create",
+    "finance.budgets.update",
+    "finance.budgets.view",
+    "finance.cash-flow.export",
+    "finance.cash-flow.view",
+    "finance.cash-registers.create",
+    "finance.cash-registers.update",
+    "finance.cash-registers.view",
+    "finance.cash-sessions.close",
+    "finance.cash-sessions.movement",
+    "finance.cash-sessions.open",
+    "finance.cash-sessions.view",
+    "finance.create",
+    "finance.daily-closings.view",
+    "finance.delete",
+    "finance.expenses.create",
+    "finance.expenses.delete",
+    "finance.expenses.export",
+    "finance.expenses.update",
+    "finance.expenses.view",
+    "finance.fiscal-periods.close",
+    "finance.fiscal-periods.create",
+    "finance.fiscal-periods.lock",
+    "finance.fiscal-periods.reopen",
+    "finance.fiscal-periods.view",
+    "finance.fixed-assets.create",
+    "finance.fixed-assets.depreciate",
+    "finance.fixed-assets.dispose",
+    "finance.fixed-assets.view",
+    "finance.income.create",
+    "finance.income.delete",
+    "finance.income.export",
+    "finance.income.update",
+    "finance.income.view",
+    "finance.journal-entries.create",
+    "finance.journal-entries.post",
+    "finance.journal-entries.view",
+    "finance.journal-entries.void",
+    "finance.payroll-accounting.accrue",
+    "finance.payroll-accounting.pay",
+    "finance.payroll-accounting.view",
+    "finance.profit-loss.view",
+    "finance.tax-accounting.sync",
+    "finance.tax-adjustments.create",
+    "finance.tax-codes.create",
+    "finance.tax-codes.update",
+    "finance.tax-codes.view",
+    "finance.tax-summary.view",
+    "finance.transfer.create",
+    "finance.transfer.delete",
+    "finance.transfer.export",
+    "finance.transfer.manage",
+    "finance.transfer.update",
+    "finance.transfer.view",
+    "finance.trial-balance.export",
+    "finance.trial-balance.view",
+    "finance.update",
+    "finance.view",
+    "hrm.attendance.create",
+    "hrm.attendance.delete",
+    "hrm.attendance.manage",
+    "hrm.attendance.update",
+    "hrm.attendance.view",
+    "hrm.create",
+    "hrm.delete",
+    "hrm.departments.create",
+    "hrm.departments.delete",
+    "hrm.departments.update",
+    "hrm.departments.view",
+    "hrm.designations.create",
+    "hrm.designations.delete",
+    "hrm.designations.update",
+    "hrm.designations.view",
+    "hrm.employees.create",
+    "hrm.employees.delete",
+    "hrm.employees.update",
+    "hrm.employees.view",
+    "hrm.holidays.create",
+    "hrm.holidays.delete",
+    "hrm.holidays.update",
+    "hrm.holidays.view",
+    "hrm.leaves.create",
+    "hrm.leaves.delete",
+    "hrm.leaves.update",
+    "hrm.leaves.view",
+    "hrm.overtime.apply",
+    "hrm.overtime.correction.apply",
+    "hrm.overtime.correction.request",
+    "hrm.overtime.correction.review",
+    "hrm.overtime.decide",
+    "hrm.payroll.create",
+    "hrm.payroll.delete",
+    "hrm.payroll.manage",
+    "hrm.payroll.update",
+    "hrm.payroll.view",
+    "hrm.shifts.create",
+    "hrm.shifts.delete",
+    "hrm.shifts.update",
+    "hrm.shifts.view",
+    "hrm.update",
+    "hrm.view",
+    "ledgers.customer.adjust",
+    "ledgers.customer.export",
+    "ledgers.customer.receipt",
+    "ledgers.customer.refund",
+    "ledgers.customer.view",
+    "ledgers.supplier.adjust",
+    "ledgers.supplier.export",
+    "ledgers.supplier.payment",
+    "ledgers.supplier.refund",
+    "ledgers.supplier.view",
+    "manufacturing.bom.activate",
+    "manufacturing.bom.archive",
+    "manufacturing.bom.create",
+    "manufacturing.bom.delete",
+    "manufacturing.bom.manage",
+    "manufacturing.bom.update",
+    "manufacturing.bom.view",
+    "manufacturing.complete",
+    "manufacturing.order.cancel",
+    "manufacturing.order.create",
+    "manufacturing.order.delete",
+    "manufacturing.order.export",
+    "manufacturing.order.manage",
+    "manufacturing.order.release",
+    "manufacturing.order.replan",
+    "manufacturing.order.view",
+    "manufacturing.reverse",
+    "manufacturing.view",
+    "messages.delete",
+    "messages.read",
+    "messages.send-others",
+    "messages.send-self",
+    "messages.view",
+    "notifications.accounting.view",
+    "notifications.announcements.view",
+    "notifications.attendance.view",
+    "notifications.audit.view",
+    "notifications.backup.view",
+    "notifications.bank-transfer.view",
+    "notifications.delete",
+    "notifications.dismiss",
+    "notifications.employees.view",
+    "notifications.expiry.view",
+    "notifications.financial.view",
+    "notifications.general.view",
+    "notifications.leaves.view",
+    "notifications.legacy.view",
+    "notifications.low-stock.view",
+    "notifications.overtime.view",
+    "notifications.payments.view",
+    "notifications.payroll.view",
+    "notifications.pos.view",
+    "notifications.purchase-returns.view",
+    "notifications.purchase.view",
+    "notifications.read",
+    "notifications.read-all",
+    "notifications.roles.view",
+    "notifications.sales-returns.view",
+    "notifications.sales.view",
+    "notifications.send-others",
+    "notifications.send-self",
+    "notifications.stock-adjustment.view",
+    "notifications.stock-transfer.view",
+    "notifications.suppliers.view",
+    "notifications.users.view",
+    "notifications.view",
+    "pos.create",
+    "pos.scanner.manage",
+    "pos.view",
+    "products.create",
+    "products.delete",
+    "products.expired.view",
+    "products.export",
+    "products.import",
+    "products.low-stock.view",
+    "products.print.barcode",
+    "products.print.qr",
+    "products.update",
+    "products.view",
+    "profile.update",
+    "promo.coupons.create",
+    "promo.coupons.delete",
+    "promo.coupons.update",
+    "promo.coupons.view",
+    "promo.create",
+    "promo.delete",
+    "promo.discounts.create",
+    "promo.discounts.delete",
+    "promo.discounts.update",
+    "promo.discounts.view",
+    "promo.gift-cards.create",
+    "promo.gift-cards.delete",
+    "promo.gift-cards.update",
+    "promo.gift-cards.view",
+    "promo.update",
+    "promo.view",
+    "purchases.create",
+    "purchases.delete",
+    "purchases.landed-cost.manage",
+    "purchases.landed-cost.post",
+    "purchases.landed-cost.view",
+    "purchases.orders.create",
+    "purchases.orders.delete",
+    "purchases.orders.update",
+    "purchases.orders.view",
+    "purchases.returns.complete",
+    "purchases.returns.create",
+    "purchases.returns.delete",
+    "purchases.returns.update",
+    "purchases.returns.view",
+    "purchases.update",
+    "purchases.view",
+    "reports.annual.export",
+    "reports.annual.view",
+    "reports.customers.export",
+    "reports.customers.view",
+    "reports.expenses.export",
+    "reports.expenses.view",
+    "reports.export",
+    "reports.incomes.export",
+    "reports.incomes.view",
+    "reports.inventory.export",
+    "reports.inventory.view",
+    "reports.invoices.export",
+    "reports.invoices.view",
+    "reports.products.export",
+    "reports.products.view",
+    "reports.profit-loss.export",
+    "reports.profit-loss.view",
+    "reports.purchases.export",
+    "reports.purchases.view",
+    "reports.sales.export",
+    "reports.sales.view",
+    "reports.suppliers.export",
+    "reports.suppliers.view",
+    "reports.taxes.export",
+    "reports.taxes.view",
+    "reports.view",
+    "roles.assign",
+    "roles.clone",
+    "roles.create",
+    "roles.delete",
+    "roles.manage",
+    "roles.update",
+    "roles.view",
+    "sales.create",
+    "sales.delete",
+    "sales.return",
+    "sales.status.update",
+    "sales.update",
+    "sales.view",
+    "settings.app.update",
+    "settings.app.view",
+    "settings.audit.update",
+    "settings.audit.view",
+    "settings.backup.download",
+    "settings.backup.export",
+    "settings.backup.history",
+    "settings.backup.preview",
+    "settings.backup.update",
+    "settings.backup.verify",
+    "settings.backup.view",
+    "settings.cloudinary.update",
+    "settings.cloudinary.view",
+    "settings.email.test",
+    "settings.email.update",
+    "settings.email.view",
+    "settings.financial.update",
+    "settings.financial.view",
+    "settings.general.update",
+    "settings.general.view",
+    "settings.health.view",
+    "settings.other.update",
+    "settings.other.view",
+    "settings.system.update",
+    "settings.system.view",
+    "settings.update",
+    "settings.view",
+    "settings.website.update",
+    "settings.website.view",
+    "stock.adjust",
+    "stock.adjustments.create",
+    "stock.adjustments.delete",
+    "stock.adjustments.update",
+    "stock.adjustments.view",
+    "stock.alerts.generate",
+    "stock.alerts.update",
+    "stock.alerts.view",
+    "stock.batches.create",
+    "stock.batches.delete",
+    "stock.batches.update",
+    "stock.batches.view",
+    "stock.count.approve",
+    "stock.count.cancel",
+    "stock.count.create",
+    "stock.count.export",
+    "stock.count.manage",
+    "stock.count.post",
+    "stock.count.record",
+    "stock.count.reopen",
+    "stock.count.submit",
+    "stock.count.view",
+    "stock.delete",
+    "stock.manage.export",
+    "stock.manage.update",
+    "stock.manage.view",
+    "stock.transfer",
+    "stock.transfers.create",
+    "stock.transfers.export",
+    "stock.transfers.view",
+    "stock.update",
+    "stock.valuation.revalue",
+    "stock.valuation.view",
+    "stock.view",
+    "stores.create",
+    "stores.delete",
+    "stores.update",
+    "stores.view",
+    "subCategories.create",
+    "subCategories.delete",
+    "subCategories.update",
+    "subCategories.view",
+    "superadmin.manage",
+    "superadmin.view",
+    "suppliers.create",
+    "suppliers.delete",
+    "suppliers.update",
+    "suppliers.view",
+    "units.create",
+    "units.delete",
+    "units.update",
+    "units.view",
+    "users.create",
+    "users.delete",
+    "users.deletion-requests.create",
+    "users.deletion-requests.delete",
+    "users.deletion-requests.review",
+    "users.deletion-requests.view",
+    "users.status.activate",
+    "users.status.deactivate",
+    "users.update",
+    "users.view",
+    "warehouses.create",
+    "warehouses.delete",
+    "warehouses.update",
+    "warehouses.view",
+    "warranties.create",
+    "warranties.delete",
+    "warranties.update",
+    "warranties.view"
+  ],
+  "routes": {
+    "DELETE /audit-logs/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "auditLogs.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /billers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "billers.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /brands/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "brands.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /categories/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "categories.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /customers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "customers.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /delete-account-requests/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.deletion-requests.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /finance/bank-accounts/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /finance/expenses/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.expenses.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /finance/income/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.income.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /finance/money-transfer/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.transfer.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /hrm/attendance/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.attendance.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /hrm/departments/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.departments.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /hrm/designations/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.designations.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /hrm/employees/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.employees.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /hrm/holidays/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.holidays.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /hrm/leaves/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.leaves.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /hrm/payroll/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /hrm/shifts/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.shifts.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /manufacturing/boms/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.bom.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /manufacturing/orders/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.order.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /pos/scan-sessions/{sessionId}": {
+      "authentication": "jwt",
+      "allOf": [
+        "pos.view",
+        "pos.scanner.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /products/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /promo/coupons/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.coupons.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /promo/discounts/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.discounts.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /promo/gift-cards/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.gift-cards.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /purchases/landed-costs/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.landed-cost.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /purchases/orders/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.orders.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /purchases/returns/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.returns.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /purchases/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /roles/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "roles.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /settings/{section}/{page}": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "normalized section=financial or section=system and page=currency",
+          "allOf": [
+            "settings.financial.update"
+          ]
+        },
+        {
+          "when": "normalized section=general",
+          "allOf": [
+            "settings.general.update"
+          ]
+        },
+        {
+          "when": "normalized section=website",
+          "allOf": [
+            "settings.website.update"
+          ]
+        },
+        {
+          "when": "normalized section=app",
+          "allOf": [
+            "settings.app.update"
+          ]
+        },
+        {
+          "when": "normalized section=other",
+          "allOf": [
+            "settings.other.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page in (security, maintenance)",
+          "allOf": [
+            "settings.system.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=audit-log",
+          "allOf": [
+            "settings.audit.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=backup",
+          "allOf": [
+            "settings.backup.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=email",
+          "allOf": [
+            "settings.email.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=cloudinary-usage",
+          "allOf": [
+            "settings.cloudinary.update"
+          ]
+        },
+        {
+          "when": "remaining legacy settings pages",
+          "allOf": [
+            "settings.update"
+          ]
+        }
+      ]
+    },
+    "DELETE /stock/adjustments/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.adjustments.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /stock/batches/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.batches.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /stock/manage/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /stock/transfers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /stock/valuation/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /stores/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stores.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /sub-categories/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "subCategories.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /super-admin/activity-log/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /super-admin/companies/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /super-admin/domains/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /super-admin/packages/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /super-admin/transactions/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /suppliers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "suppliers.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /topbar/messages/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "messages.view",
+        "messages.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /topbar/notifications/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "notifications.view"
+      ],
+      "anyOf": [
+        [
+          "notifications.delete",
+          "notifications.dismiss"
+        ]
+      ],
+      "conditional": []
+    },
+    "DELETE /units/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "units.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /users/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.status.deactivate"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /warehouses/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "warehouses.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "DELETE /warranties/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "warranties.delete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /audit-logs": {
+      "authentication": "jwt",
+      "allOf": [
+        "auditLogs.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /auth/login-preview": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /auth/me": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /backup/companies": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "settings.backup.history",
+          "settings.backup.export",
+          "settings.backup.download",
+          "settings.backup.verify",
+          "settings.backup.preview"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /backup/export": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.backup.export"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /backup/history": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.backup.history"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /backup/history/{backupId}/download": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.backup.download"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /backup/recovery-status": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.backup.history"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /billers": {
+      "authentication": "jwt",
+      "allOf": [
+        "billers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /billers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "billers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /brands": {
+      "authentication": "jwt",
+      "allOf": [
+        "brands.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /brands/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "brands.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /categories": {
+      "authentication": "jwt",
+      "allOf": [
+        "categories.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /categories/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "categories.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /currency": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /customers": {
+      "authentication": "jwt",
+      "allOf": [
+        "customers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /customers/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "customers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /customers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "customers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /dashboard/admin": {
+      "authentication": "jwt",
+      "allOf": [
+        "dashboard.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /dashboard/admin2": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /delete-account-requests": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.deletion-requests.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /delete-account-requests/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.deletion-requests.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /delete-account-requests/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.deletion-requests.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/account-statement": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.account-statement.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "finance.account-statement.export"
+          ]
+        }
+      ]
+    },
+    "GET /finance/accounts": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.accounts.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/balance-sheet": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.balance-sheet.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "finance.balance-sheet.export"
+          ]
+        }
+      ]
+    },
+    "GET /finance/bank-accounts": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "finance.bank.export"
+          ]
+        }
+      ]
+    },
+    "GET /finance/bank-reconciliations": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank-reconciliations.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/bank-reconciliations/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "finance.bank-reconciliations.view",
+          "finance.bank-reconciliations.create"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /finance/bank-reconciliations/{id}/lines/{lineId}/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank-reconciliations.view",
+        "finance.bank-reconciliations.match"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/bank-transactions": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank-transactions.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/budget-variance": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.budgets.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/budgets": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.budgets.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/cash-flow": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-flow.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "finance.cash-flow.export"
+          ]
+        }
+      ]
+    },
+    "GET /finance/cash-registers": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-registers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/cash-sessions": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-sessions.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/daily-closings": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.daily-closings.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/daily-closings/preview": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-sessions.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/expenses": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.expenses.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "finance.expenses.export"
+          ]
+        }
+      ]
+    },
+    "GET /finance/expenses/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.expenses.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/financial-statements": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "finance.balance-sheet.view",
+          "finance.trial-balance.view",
+          "finance.cash-flow.view",
+          "finance.profit-loss.view"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /finance/fiscal-periods": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fiscal-periods.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/fiscal-periods/{id}/close-preview": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fiscal-periods.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/fixed-assets": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fixed-assets.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/general-ledger": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.account-statement.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "finance.account-statement.export"
+          ]
+        }
+      ]
+    },
+    "GET /finance/income": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.income.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "finance.income.export"
+          ]
+        }
+      ]
+    },
+    "GET /finance/income/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.income.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/journal-entries": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.journal-entries.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/money-transfer": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.transfer.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "finance.transfer.export"
+          ]
+        }
+      ]
+    },
+    "GET /finance/money-transfer/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.transfer.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/operations/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "finance.view",
+          "finance.cash-registers.create",
+          "finance.cash-registers.update",
+          "finance.cash-sessions.open",
+          "finance.cash-sessions.movement",
+          "finance.cash-sessions.close",
+          "finance.cash-sessions.view",
+          "finance.journal-entries.create",
+          "finance.fixed-assets.create",
+          "finance.fixed-assets.dispose",
+          "finance.payroll-accounting.pay",
+          "finance.budgets.create",
+          "finance.budgets.update",
+          "finance.tax-codes.create",
+          "finance.tax-codes.update",
+          "finance.tax-adjustments.create",
+          "finance.tax-accounting.sync",
+          "finance.account-statement.view"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /finance/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/payroll-accounting": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.payroll-accounting.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/tax-codes": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.tax-codes.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/tax-summary": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.tax-summary.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /finance/trial-balance": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.trial-balance.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "finance.trial-balance.export"
+          ]
+        }
+      ]
+    },
+    "GET /health": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /health/details": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.health.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /health/live": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /health/ready": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/attendance": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.attendance.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/attendance/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.attendance.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/attendance/{id}/overtime-decision": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.attendance.view",
+        "hrm.payroll.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/departments": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.departments.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/designations": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.designations.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/employees": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.employees.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/employees/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "hrm.employees.view",
+          "hrm.employees.create",
+          "hrm.employees.update"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /hrm/holidays": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.holidays.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/leaves": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.leaves.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/leaves/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "hrm.leaves.view",
+          "hrm.leaves.create",
+          "hrm.leaves.update"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /hrm/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/payroll": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/payroll/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "hrm.payroll.view",
+          "hrm.payroll.create",
+          "hrm.payroll.update"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /hrm/payroll/{id}/attendance-preview": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view",
+        "hrm.attendance.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/payroll/{id}/overtime-application": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view",
+        "hrm.attendance.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/payroll/{id}/overtime-corrections": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view",
+        "hrm.attendance.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/payroll/{id}/overtime-summary": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view",
+        "hrm.attendance.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /hrm/shifts": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.shifts.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /ledgers/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "ledgers.customer.view",
+          "ledgers.supplier.view"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /ledgers/parties": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "partyType=CUSTOMER",
+          "allOf": [
+            "ledgers.customer.view"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER",
+          "allOf": [
+            "ledgers.supplier.view"
+          ]
+        }
+      ]
+    },
+    "GET /ledgers/statement": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "partyType=CUSTOMER",
+          "allOf": [
+            "ledgers.customer.view"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER",
+          "allOf": [
+            "ledgers.supplier.view"
+          ]
+        },
+        {
+          "when": "partyType=CUSTOMER and export=1",
+          "allOf": [
+            "ledgers.customer.export"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER and export=1",
+          "allOf": [
+            "ledgers.supplier.export"
+          ]
+        }
+      ]
+    },
+    "GET /manufacturing/boms": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.bom.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /manufacturing/boms/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.bom.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /manufacturing/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "manufacturing.bom.view",
+          "manufacturing.order.view"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /manufacturing/orders": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.order.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /manufacturing/orders/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.order.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /manufacturing/orders/{id}/export": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.order.view",
+        "manufacturing.order.export"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /pos/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "pos.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /pos/products": {
+      "authentication": "jwt",
+      "allOf": [
+        "pos.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /pos/scan-sessions/{sessionId}": {
+      "authentication": "jwt",
+      "allOf": [
+        "pos.view",
+        "pos.scanner.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /products": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "products.export"
+          ]
+        }
+      ]
+    },
+    "GET /products/barcode-qr/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "mode=barcode",
+          "allOf": [
+            "products.print.barcode"
+          ]
+        },
+        {
+          "when": "mode=qr",
+          "allOf": [
+            "products.print.qr"
+          ]
+        },
+        {
+          "when": "mode omitted",
+          "allOf": [
+            "products.print.barcode",
+            "products.print.qr"
+          ]
+        }
+      ]
+    },
+    "GET /products/barcode-qr/products": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "mode=barcode",
+          "allOf": [
+            "products.print.barcode"
+          ]
+        },
+        {
+          "when": "mode=qr",
+          "allOf": [
+            "products.print.qr"
+          ]
+        },
+        {
+          "when": "mode omitted",
+          "allOf": [
+            "products.print.barcode",
+            "products.print.qr"
+          ]
+        }
+      ]
+    },
+    "GET /products/generate/item-code": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /products/generate/sku": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /products/import/template": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.import"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /products/options/create": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /products/options/list": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /products/reports/expired": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.expired.view"
+      ],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "export=1",
+          "allOf": [
+            "products.export"
+          ]
+        }
+      ]
+    },
+    "GET /products/reports/low-stock": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.low-stock.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /products/reports/low-stock/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.low-stock.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /products/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /profile": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /promo/coupons": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.coupons.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /promo/discounts": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.discounts.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /promo/discounts/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "promo.discounts.create",
+          "promo.discounts.update"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /promo/gift-cards": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.gift-cards.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases/landed-costs": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.landed-cost.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases/landed-costs/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.landed-cost.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases/landed-costs/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.landed-cost.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases/landed-costs/{id}/export": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.landed-cost.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases/orders": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.orders.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases/orders/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.orders.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases/returns": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.returns.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /purchases/returns/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.returns.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/annual": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.annual.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/customers": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.customers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/expenses": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.expenses.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/incomes": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.incomes.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/inventory": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.inventory.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/invoices": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.invoices.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/options": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "reports.sales.view",
+          "reports.purchases.view",
+          "reports.inventory.view",
+          "reports.invoices.view",
+          "reports.suppliers.view",
+          "reports.customers.view",
+          "reports.products.view",
+          "reports.expenses.view",
+          "reports.incomes.view",
+          "reports.taxes.view",
+          "reports.profit-loss.view",
+          "reports.annual.view"
+        ]
+      ],
+      "conditional": [
+        {
+          "when": "reportKey=sales",
+          "allOf": [
+            "reports.sales.view"
+          ]
+        },
+        {
+          "when": "reportKey=purchases",
+          "allOf": [
+            "reports.purchases.view"
+          ]
+        },
+        {
+          "when": "reportKey=inventory",
+          "allOf": [
+            "reports.inventory.view"
+          ]
+        },
+        {
+          "when": "reportKey=invoices",
+          "allOf": [
+            "reports.invoices.view"
+          ]
+        },
+        {
+          "when": "reportKey=suppliers",
+          "allOf": [
+            "reports.suppliers.view"
+          ]
+        },
+        {
+          "when": "reportKey=customers",
+          "allOf": [
+            "reports.customers.view"
+          ]
+        },
+        {
+          "when": "reportKey=products",
+          "allOf": [
+            "reports.products.view"
+          ]
+        },
+        {
+          "when": "reportKey=expenses",
+          "allOf": [
+            "reports.expenses.view"
+          ]
+        },
+        {
+          "when": "reportKey=incomes",
+          "allOf": [
+            "reports.incomes.view"
+          ]
+        },
+        {
+          "when": "reportKey=taxes",
+          "allOf": [
+            "reports.taxes.view"
+          ]
+        },
+        {
+          "when": "reportKey=profit-loss",
+          "allOf": [
+            "reports.profit-loss.view"
+          ]
+        },
+        {
+          "when": "reportKey=annual",
+          "allOf": [
+            "reports.annual.view"
+          ]
+        }
+      ]
+    },
+    "GET /reports/products": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.products.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/profit-loss": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.profit-loss.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/purchases": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.purchases.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/sales": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/suppliers": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.suppliers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/taxes": {
+      "authentication": "jwt",
+      "allOf": [
+        "reports.taxes.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /reports/{reportKey}/export": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "reportKey=sales",
+          "allOf": [
+            "reports.sales.view",
+            "reports.sales.export"
+          ]
+        },
+        {
+          "when": "reportKey=purchases",
+          "allOf": [
+            "reports.purchases.view",
+            "reports.purchases.export"
+          ]
+        },
+        {
+          "when": "reportKey=inventory",
+          "allOf": [
+            "reports.inventory.view",
+            "reports.inventory.export"
+          ]
+        },
+        {
+          "when": "reportKey=invoices",
+          "allOf": [
+            "reports.invoices.view",
+            "reports.invoices.export"
+          ]
+        },
+        {
+          "when": "reportKey=suppliers",
+          "allOf": [
+            "reports.suppliers.view",
+            "reports.suppliers.export"
+          ]
+        },
+        {
+          "when": "reportKey=customers",
+          "allOf": [
+            "reports.customers.view",
+            "reports.customers.export"
+          ]
+        },
+        {
+          "when": "reportKey=products",
+          "allOf": [
+            "reports.products.view",
+            "reports.products.export"
+          ]
+        },
+        {
+          "when": "reportKey=expenses",
+          "allOf": [
+            "reports.expenses.view",
+            "reports.expenses.export"
+          ]
+        },
+        {
+          "when": "reportKey=incomes",
+          "allOf": [
+            "reports.incomes.view",
+            "reports.incomes.export"
+          ]
+        },
+        {
+          "when": "reportKey=taxes",
+          "allOf": [
+            "reports.taxes.view",
+            "reports.taxes.export"
+          ]
+        },
+        {
+          "when": "reportKey=profit-loss",
+          "allOf": [
+            "reports.profit-loss.view",
+            "reports.profit-loss.export"
+          ]
+        },
+        {
+          "when": "reportKey=annual",
+          "allOf": [
+            "reports.annual.view",
+            "reports.annual.export"
+          ]
+        }
+      ]
+    },
+    "GET /roles": {
+      "authentication": "jwt",
+      "allOf": [
+        "roles.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /roles/permissions": {
+      "authentication": "jwt",
+      "allOf": [
+        "roles.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /roles/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "roles.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/dashboard": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/invoices": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/online-orders": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/pos-orders": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/pos/multi-payment-support": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/pos/return-exchange": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/pos/split-hold-bills": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/quotations": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/returns": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sales/{id}/return-context": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /settings": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /settings/cloudinary/usage": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.cloudinary.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /settings/public/website": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /settings/runtime/{section}/{page}": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [
+        [
+          "settings.view",
+          "settings.general.view",
+          "settings.website.view",
+          "settings.app.view",
+          "settings.other.view"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /settings/{section}/{page}": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "normalized section=financial or section=system and page=currency",
+          "allOf": [
+            "settings.financial.view"
+          ]
+        },
+        {
+          "when": "normalized section=general",
+          "allOf": [
+            "settings.general.view"
+          ]
+        },
+        {
+          "when": "normalized section=website",
+          "allOf": [
+            "settings.website.view"
+          ]
+        },
+        {
+          "when": "normalized section=app",
+          "allOf": [
+            "settings.app.view"
+          ]
+        },
+        {
+          "when": "normalized section=other",
+          "allOf": [
+            "settings.other.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page in (security, maintenance)",
+          "allOf": [
+            "settings.system.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=audit-log",
+          "allOf": [
+            "settings.audit.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=backup",
+          "allOf": [
+            "settings.backup.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=email",
+          "allOf": [
+            "settings.email.view"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=cloudinary-usage",
+          "allOf": [
+            "settings.cloudinary.view"
+          ]
+        },
+        {
+          "when": "remaining legacy settings pages",
+          "allOf": [
+            "settings.view"
+          ]
+        }
+      ]
+    },
+    "GET /stock-alert-settings": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.alerts.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock-alert-settings/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.alerts.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/adjustments": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.adjustments.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/adjustments/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.adjustments.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/batches": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.batches.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/batches/expiring": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.batches.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/batches/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.batches.view"
+      ],
+      "anyOf": [
+        [
+          "stock.batches.create",
+          "stock.batches.update"
+        ]
+      ],
+      "conditional": []
+    },
+    "GET /stock/counts": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/counts/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/counts/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/counts/{id}/export": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.view",
+        "stock.count.export"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/integrity": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/manage": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.manage.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/manage/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.manage.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/transfers": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.transfers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/transfers/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.transfers.view",
+        "stock.transfers.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/valuation": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.valuation.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stock/valuation/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.valuation.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stores": {
+      "authentication": "jwt",
+      "allOf": [
+        "stores.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /stores/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stores.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sub-categories": {
+      "authentication": "jwt",
+      "allOf": [
+        "subCategories.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sub-categories/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "subCategories.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /sub-categories/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "subCategories.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/activity-log": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/companies": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/companies/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/dashboard": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/domains": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/domains/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/overview": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/packages": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/packages/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/reports": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/reports/companies/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/reports/export": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/subscriptions": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/transactions": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /super-admin/transactions/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /suppliers": {
+      "authentication": "jwt",
+      "allOf": [
+        "suppliers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /suppliers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "suppliers.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /topbar/message-recipients": {
+      "authentication": "jwt",
+      "allOf": [
+        "messages.view",
+        "messages.send-others"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /topbar/messages": {
+      "authentication": "jwt",
+      "allOf": [
+        "messages.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /topbar/notifications": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /units": {
+      "authentication": "jwt",
+      "allOf": [
+        "units.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /units/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "units.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /users": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /users/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /warehouses": {
+      "authentication": "jwt",
+      "allOf": [
+        "warehouses.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /warehouses/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "warehouses.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /warranties": {
+      "authentication": "jwt",
+      "allOf": [
+        "warranties.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "GET /warranties/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "warranties.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PATCH /sales/{id}/status": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.status.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PATCH /super-admin/companies/{id}/lifecycle": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PATCH /super-admin/subscriptions/{id}/cancel": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /audit-logs/prune": {
+      "authentication": "jwt",
+      "allOf": [
+        "auditLogs.prune"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /auth/login": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /auth/logout": {
+      "authentication": "public",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /backup/history/{backupId}/verify": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.backup.verify"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /backup/restore/preview": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.backup.preview"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /billers": {
+      "authentication": "jwt",
+      "allOf": [
+        "billers.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /brands": {
+      "authentication": "jwt",
+      "allOf": [
+        "brands.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /categories": {
+      "authentication": "jwt",
+      "allOf": [
+        "categories.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /currency/convert": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /currency/rates/reset": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.financial.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /customers": {
+      "authentication": "jwt",
+      "allOf": [
+        "customers.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /dashboard/admin2/{companyId}/reminder": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /delete-account-requests": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.deletion-requests.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/accounting/sync": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.accounting.sync"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/accounts": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.accounts.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/bank-accounts": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/bank-reconciliations": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank-reconciliations.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/bank-reconciliations/{id}/auto-match": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank-reconciliations.auto-match"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/bank-reconciliations/{id}/complete": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank-reconciliations.complete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/bank-reconciliations/{id}/lines/{lineId}/match": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank-reconciliations.match"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/budgets": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.budgets.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/budgets/{id}/approve": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.budgets.approve"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/cash-registers": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-registers.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/cash-sessions/open": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-sessions.open"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/cash-sessions/{id}/close": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-sessions.close"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/cash-sessions/{id}/movements": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-sessions.movement"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/daily-closings": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-sessions.close"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/expenses": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.expenses.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/fiscal-periods": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fiscal-periods.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/fiscal-periods/{id}/close": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fiscal-periods.close"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/fiscal-periods/{id}/lock": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fiscal-periods.lock"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/fiscal-periods/{id}/reopen": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fiscal-periods.reopen"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/fixed-assets": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fixed-assets.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/fixed-assets/{id}/depreciate": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fixed-assets.depreciate"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/fixed-assets/{id}/dispose": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.fixed-assets.dispose"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/income": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.income.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/journal-entries": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.journal-entries.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/journal-entries/{id}/post": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.journal-entries.post"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/journal-entries/{id}/void": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.journal-entries.void"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/money-transfer": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.transfer.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/payroll-accounting/{id}/accrue": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.payroll-accounting.accrue"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/payroll-accounting/{id}/pay": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.payroll-accounting.pay"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/tax-accounting/sync": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.tax-accounting.sync"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/tax-adjustments": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.tax-adjustments.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /finance/tax-codes": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.tax-codes.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/attendance": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.attendance.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/attendance/passkeys/punch/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "attendanceSelf.punch"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/attendance/passkeys/punch/verify": {
+      "authentication": "jwt",
+      "allOf": [
+        "attendanceSelf.punch"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/attendance/passkeys/register/options": {
+      "authentication": "jwt",
+      "allOf": [
+        "attendanceSelf.register"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/attendance/passkeys/register/verify": {
+      "authentication": "jwt",
+      "allOf": [
+        "attendanceSelf.register"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/attendance/passkeys/self/revoke": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/attendance/passkeys/self/status": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/attendance/{id}/overtime-decision": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.attendance.view",
+        "hrm.payroll.view",
+        "hrm.overtime.decide"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/departments": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.departments.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/designations": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.designations.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/employees": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.employees.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/holidays": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.holidays.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/leaves": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.leaves.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/payroll": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/payroll/overtime-corrections/{correctionId}/apply": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view",
+        "hrm.attendance.view",
+        "hrm.overtime.correction.apply"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/payroll/overtime-corrections/{correctionId}/review": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view",
+        "hrm.attendance.view",
+        "hrm.overtime.correction.review"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/payroll/{id}/overtime-application": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view",
+        "hrm.attendance.view",
+        "hrm.overtime.apply"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/payroll/{id}/overtime-application/quote": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view",
+        "hrm.attendance.view",
+        "hrm.overtime.apply"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/payroll/{id}/overtime-corrections": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.view",
+        "hrm.attendance.view",
+        "hrm.overtime.correction.request"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /hrm/shifts": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.shifts.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /ledgers/settlements": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "partyType=CUSTOMER",
+          "allOf": [
+            "ledgers.customer.view"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER",
+          "allOf": [
+            "ledgers.supplier.view"
+          ]
+        },
+        {
+          "when": "partyType=CUSTOMER and type=CUSTOMER_RECEIPT",
+          "allOf": [
+            "ledgers.customer.receipt"
+          ]
+        },
+        {
+          "when": "partyType=CUSTOMER and type=CUSTOMER_REFUND",
+          "allOf": [
+            "ledgers.customer.refund"
+          ]
+        },
+        {
+          "when": "partyType=CUSTOMER and type=ADJUSTMENT",
+          "allOf": [
+            "ledgers.customer.adjust"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER and type=SUPPLIER_PAYMENT",
+          "allOf": [
+            "ledgers.supplier.payment"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER and type=SUPPLIER_REFUND",
+          "allOf": [
+            "ledgers.supplier.refund"
+          ]
+        },
+        {
+          "when": "partyType=SUPPLIER and type=ADJUSTMENT",
+          "allOf": [
+            "ledgers.supplier.adjust"
+          ]
+        }
+      ]
+    },
+    "POST /manufacturing/boms": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.bom.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /manufacturing/boms/{id}/activate": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.bom.activate"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /manufacturing/boms/{id}/archive": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.bom.archive"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /manufacturing/orders": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.order.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /manufacturing/orders/{id}/cancel": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.order.cancel"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /manufacturing/orders/{id}/complete": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.complete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /manufacturing/orders/{id}/completions/{completionId}/reverse": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.reverse"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /manufacturing/orders/{id}/release": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.order.release"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /manufacturing/orders/{id}/replan-materials": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.order.replan"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /pos/orders": {
+      "authentication": "jwt",
+      "allOf": [
+        "pos.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /pos/promotions/preview": {
+      "authentication": "jwt",
+      "allOf": [
+        "pos.view"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /pos/scan-sessions": {
+      "authentication": "jwt",
+      "allOf": [
+        "pos.view",
+        "pos.scanner.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /pos/scan-sessions/{sessionId}/scans": {
+      "authentication": "scanner-session-token",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /products": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /products/import": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.import"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /products/import/error-report": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.import"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /products/import/preview": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.import"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /promo/coupons": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.coupons.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /promo/discounts": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.discounts.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /promo/gift-cards": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.gift-cards.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /purchases": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /purchases/landed-costs": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.landed-cost.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /purchases/landed-costs/{id}/cancel": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.landed-cost.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /purchases/landed-costs/{id}/post": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.landed-cost.post"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /purchases/orders": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.orders.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /purchases/returns": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.returns.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /purchases/returns/{id}/complete": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.returns.complete"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /roles": {
+      "authentication": "jwt",
+      "allOf": [
+        "roles.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /roles/{id}/clone": {
+      "authentication": "jwt",
+      "allOf": [
+        "roles.clone"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /sales/{id}/return": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.return"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /sales/{id}/return-exchange": {
+      "authentication": "jwt",
+      "allOf": [
+        "sales.return"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /settings/system/email/test": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.email.test"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock-alert-settings/generate-notifications": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.alerts.generate"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/adjustments": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.adjustments.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/batches": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.batches.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/counts": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/counts/{id}/approve": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.approve"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/counts/{id}/cancel": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.cancel"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/counts/{id}/items": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.record"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/counts/{id}/post": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.post"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/counts/{id}/reopen": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.reopen"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/counts/{id}/scan": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.record"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/counts/{id}/start": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.record"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/counts/{id}/submit": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.submit"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/manage": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/transfers": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.transfers.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/valuation": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stock/valuation/{id}/revalue": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.valuation.revalue"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /stores": {
+      "authentication": "jwt",
+      "allOf": [
+        "stores.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /sub-categories": {
+      "authentication": "jwt",
+      "allOf": [
+        "subCategories.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /super-admin/companies": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /super-admin/companies/{id}/owner/reset-password": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /super-admin/domains": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /super-admin/packages": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /super-admin/subscriptions/reconcile": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /super-admin/subscriptions/{id}/activate": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /super-admin/subscriptions/{id}/renew": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /super-admin/transactions": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /suppliers": {
+      "authentication": "jwt",
+      "allOf": [
+        "suppliers.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /topbar/messages": {
+      "authentication": "jwt",
+      "allOf": [
+        "messages.view"
+      ],
+      "anyOf": [
+        [
+          "messages.send-self",
+          "messages.send-others"
+        ]
+      ],
+      "conditional": []
+    },
+    "POST /topbar/notifications": {
+      "authentication": "jwt",
+      "allOf": [
+        "notifications.view"
+      ],
+      "anyOf": [
+        [
+          "notifications.send-self",
+          "notifications.send-others"
+        ]
+      ],
+      "conditional": []
+    },
+    "POST /units": {
+      "authentication": "jwt",
+      "allOf": [
+        "units.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /users": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /warehouses": {
+      "authentication": "jwt",
+      "allOf": [
+        "warehouses.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "POST /warranties": {
+      "authentication": "jwt",
+      "allOf": [
+        "warranties.create"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /billers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "billers.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /brands/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "brands.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /categories/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "categories.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /currency/preference": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.financial.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /currency/rates": {
+      "authentication": "jwt",
+      "allOf": [
+        "settings.financial.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /customers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "customers.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /delete-account-requests/{id}/status": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.deletion-requests.review"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /finance/accounts/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.accounts.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /finance/bank-accounts/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.bank.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /finance/budgets/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.budgets.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /finance/cash-registers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.cash-registers.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /finance/expenses/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.expenses.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /finance/income/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.income.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /finance/money-transfer/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.transfer.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /finance/tax-codes/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "finance.tax-codes.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /hrm/attendance/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.attendance.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /hrm/departments/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.departments.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /hrm/designations/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.designations.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /hrm/employees/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.employees.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /hrm/holidays/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.holidays.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /hrm/leaves/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.leaves.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /hrm/payroll/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.payroll.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /hrm/shifts/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "hrm.shifts.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /manufacturing/boms/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "manufacturing.bom.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /products/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /profile": {
+      "authentication": "jwt",
+      "allOf": [
+        "profile.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /profile/password": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /promo/coupons/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.coupons.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /promo/discounts/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.discounts.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /promo/gift-cards/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "promo.gift-cards.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /purchases/landed-costs/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.landed-cost.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /purchases/orders/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.orders.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /purchases/returns/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.returns.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /purchases/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "purchases.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /roles/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "roles.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /settings/{section}/{page}": {
+      "authentication": "jwt",
+      "allOf": [],
+      "anyOf": [],
+      "conditional": [
+        {
+          "when": "normalized section=financial or section=system and page=currency",
+          "allOf": [
+            "settings.financial.update"
+          ]
+        },
+        {
+          "when": "normalized section=general",
+          "allOf": [
+            "settings.general.update"
+          ]
+        },
+        {
+          "when": "normalized section=website",
+          "allOf": [
+            "settings.website.update"
+          ]
+        },
+        {
+          "when": "normalized section=app",
+          "allOf": [
+            "settings.app.update"
+          ]
+        },
+        {
+          "when": "normalized section=other",
+          "allOf": [
+            "settings.other.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page in (security, maintenance)",
+          "allOf": [
+            "settings.system.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=audit-log",
+          "allOf": [
+            "settings.audit.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=backup",
+          "allOf": [
+            "settings.backup.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=email",
+          "allOf": [
+            "settings.email.update"
+          ]
+        },
+        {
+          "when": "normalized section=system and page=cloudinary-usage",
+          "allOf": [
+            "settings.cloudinary.update"
+          ]
+        },
+        {
+          "when": "remaining legacy settings pages",
+          "allOf": [
+            "settings.update"
+          ]
+        }
+      ]
+    },
+    "PUT /stock-alert-settings/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.alerts.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /stock/adjustments/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.adjustments.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /stock/batches/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.batches.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /stock/counts/{id}/items/{itemId}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.count.record"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /stock/manage/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "products.update",
+        "stock.manage.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /stock/transfers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.transfer"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /stock/valuation/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stock.valuation.revalue"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /stores/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "stores.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /sub-categories/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "subCategories.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /super-admin/companies/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /super-admin/companies/{id}/owner": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /super-admin/domains/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /super-admin/packages/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /super-admin/transactions/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "superadmin.manage"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /suppliers/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "suppliers.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /topbar/messages/{id}/read": {
+      "authentication": "jwt",
+      "allOf": [
+        "messages.view",
+        "messages.read"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /topbar/notifications/read-all": {
+      "authentication": "jwt",
+      "allOf": [
+        "notifications.view",
+        "notifications.read-all"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /topbar/notifications/{id}/read": {
+      "authentication": "jwt",
+      "allOf": [
+        "notifications.view",
+        "notifications.read"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /units/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "units.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /users/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "users.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /warehouses/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "warehouses.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    },
+    "PUT /warranties/{id}": {
+      "authentication": "jwt",
+      "allOf": [
+        "warranties.update"
+      ],
+      "anyOf": [],
+      "conditional": []
+    }
+  },
+  "nonStatic": {
+    "DELETE /settings/{section}/{page}": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": [
+          {
+            "when": "normalized section=financial or section=system and page=currency",
+            "allOf": [
+              "settings.financial.update"
+            ]
+          },
+          {
+            "when": "normalized section=general",
+            "allOf": [
+              "settings.general.update"
+            ]
+          },
+          {
+            "when": "normalized section=website",
+            "allOf": [
+              "settings.website.update"
+            ]
+          },
+          {
+            "when": "normalized section=app",
+            "allOf": [
+              "settings.app.update"
+            ]
+          },
+          {
+            "when": "normalized section=other",
+            "allOf": [
+              "settings.other.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page in (security, maintenance)",
+            "allOf": [
+              "settings.system.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=audit-log",
+            "allOf": [
+              "settings.audit.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=backup",
+            "allOf": [
+              "settings.backup.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=email",
+            "allOf": [
+              "settings.email.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=cloudinary-usage",
+            "allOf": [
+              "settings.cloudinary.update"
+            ]
+          },
+          {
+            "when": "remaining legacy settings pages",
+            "allOf": [
+              "settings.update"
+            ]
+          }
+        ]
+      },
+      "routeSource": "backend/src/modules/settings/settings.routes.js",
+      "routeLine": 28,
+      "policySource": "backend/src/modules/settings/settings.routes.js",
+      "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+    },
+    "GET /auth/login-preview": {
+      "access": {
+        "authentication": "public",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/auth/auth.routes.js",
+      "routeLine": 18,
+      "policySource": "backend/src/modules/auth/auth.controller.js",
+      "reason": "Public login preview; default disabled, rate limited"
+    },
+    "GET /auth/me": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/auth/auth.routes.js",
+      "routeLine": 21,
+      "policySource": "backend/src/modules/auth/auth.controller.js",
+      "reason": "Authenticated current identity only"
+    },
+    "GET /currency": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/currency/currency.routes.js",
+      "routeLine": 14,
+      "policySource": "backend/src/modules/currency/currency.controller.js",
+      "reason": "Authenticated company currency read"
+    },
+    "GET /health": {
+      "access": {
+        "authentication": "public",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/health/health.routes.js",
+      "routeLine": 16,
+      "policySource": "backend/src/modules/health/health.routes.js",
+      "reason": "Public health probe; operational readiness, no business records"
+    },
+    "GET /health/live": {
+      "access": {
+        "authentication": "public",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/health/health.routes.js",
+      "routeLine": 18,
+      "policySource": "backend/src/modules/health/health.routes.js",
+      "reason": "Public health probe; operational readiness, no business records"
+    },
+    "GET /health/ready": {
+      "access": {
+        "authentication": "public",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/health/health.routes.js",
+      "routeLine": 19,
+      "policySource": "backend/src/modules/health/health.routes.js",
+      "reason": "Public health probe; operational readiness, no business records"
+    },
+    "GET /ledgers/parties": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": [
+          {
+            "when": "partyType=CUSTOMER",
+            "allOf": [
+              "ledgers.customer.view"
+            ]
+          },
+          {
+            "when": "partyType=SUPPLIER",
+            "allOf": [
+              "ledgers.supplier.view"
+            ]
+          }
+        ]
+      },
+      "routeSource": "backend/src/modules/ledger/ledger.routes.js",
+      "routeLine": 16,
+      "policySource": "backend/src/modules/ledger/ledger.routes.js",
+      "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+    },
+    "GET /ledgers/statement": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": [
+          {
+            "when": "partyType=CUSTOMER",
+            "allOf": [
+              "ledgers.customer.view"
+            ]
+          },
+          {
+            "when": "partyType=SUPPLIER",
+            "allOf": [
+              "ledgers.supplier.view"
+            ]
+          },
+          {
+            "when": "partyType=CUSTOMER and export=1",
+            "allOf": [
+              "ledgers.customer.export"
+            ]
+          },
+          {
+            "when": "partyType=SUPPLIER and export=1",
+            "allOf": [
+              "ledgers.supplier.export"
+            ]
+          }
+        ]
+      },
+      "routeSource": "backend/src/modules/ledger/ledger.routes.js",
+      "routeLine": 17,
+      "policySource": "backend/src/modules/ledger/ledger.routes.js",
+      "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+    },
+    "GET /products/barcode-qr/options": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": [
+          {
+            "when": "mode=barcode",
+            "allOf": [
+              "products.print.barcode"
+            ]
+          },
+          {
+            "when": "mode=qr",
+            "allOf": [
+              "products.print.qr"
+            ]
+          },
+          {
+            "when": "mode omitted",
+            "allOf": [
+              "products.print.barcode",
+              "products.print.qr"
+            ]
+          }
+        ]
+      },
+      "routeSource": "backend/src/modules/product/product.routes.js",
+      "routeLine": 89,
+      "policySource": "backend/src/modules/product/product.routes.js",
+      "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+    },
+    "GET /products/barcode-qr/products": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": [
+          {
+            "when": "mode=barcode",
+            "allOf": [
+              "products.print.barcode"
+            ]
+          },
+          {
+            "when": "mode=qr",
+            "allOf": [
+              "products.print.qr"
+            ]
+          },
+          {
+            "when": "mode omitted",
+            "allOf": [
+              "products.print.barcode",
+              "products.print.qr"
+            ]
+          }
+        ]
+      },
+      "routeSource": "backend/src/modules/product/product.routes.js",
+      "routeLine": 96,
+      "policySource": "backend/src/modules/product/product.routes.js",
+      "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+    },
+    "GET /profile": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/profile/profile.routes.js",
+      "routeLine": 17,
+      "policySource": "backend/src/modules/profile/profile.controller.js",
+      "reason": "Authenticated own profile"
+    },
+    "GET /reports/{reportKey}/export": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": [
+          {
+            "when": "reportKey=sales",
+            "allOf": [
+              "reports.sales.view",
+              "reports.sales.export"
+            ]
+          },
+          {
+            "when": "reportKey=purchases",
+            "allOf": [
+              "reports.purchases.view",
+              "reports.purchases.export"
+            ]
+          },
+          {
+            "when": "reportKey=inventory",
+            "allOf": [
+              "reports.inventory.view",
+              "reports.inventory.export"
+            ]
+          },
+          {
+            "when": "reportKey=invoices",
+            "allOf": [
+              "reports.invoices.view",
+              "reports.invoices.export"
+            ]
+          },
+          {
+            "when": "reportKey=suppliers",
+            "allOf": [
+              "reports.suppliers.view",
+              "reports.suppliers.export"
+            ]
+          },
+          {
+            "when": "reportKey=customers",
+            "allOf": [
+              "reports.customers.view",
+              "reports.customers.export"
+            ]
+          },
+          {
+            "when": "reportKey=products",
+            "allOf": [
+              "reports.products.view",
+              "reports.products.export"
+            ]
+          },
+          {
+            "when": "reportKey=expenses",
+            "allOf": [
+              "reports.expenses.view",
+              "reports.expenses.export"
+            ]
+          },
+          {
+            "when": "reportKey=incomes",
+            "allOf": [
+              "reports.incomes.view",
+              "reports.incomes.export"
+            ]
+          },
+          {
+            "when": "reportKey=taxes",
+            "allOf": [
+              "reports.taxes.view",
+              "reports.taxes.export"
+            ]
+          },
+          {
+            "when": "reportKey=profit-loss",
+            "allOf": [
+              "reports.profit-loss.view",
+              "reports.profit-loss.export"
+            ]
+          },
+          {
+            "when": "reportKey=annual",
+            "allOf": [
+              "reports.annual.view",
+              "reports.annual.export"
+            ]
+          }
+        ]
+      },
+      "routeSource": "backend/src/modules/report/report.routes.js",
+      "routeLine": 41,
+      "policySource": "backend/src/modules/report/report.routes.js",
+      "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+    },
+    "GET /settings/public/website": {
+      "access": {
+        "authentication": "public",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/settings/settings.routes.js",
+      "routeLine": 21,
+      "policySource": "backend/src/modules/settings/settings.controller.js",
+      "reason": "Public allowlisted website projection"
+    },
+    "GET /settings/{section}/{page}": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": [
+          {
+            "when": "normalized section=financial or section=system and page=currency",
+            "allOf": [
+              "settings.financial.view"
+            ]
+          },
+          {
+            "when": "normalized section=general",
+            "allOf": [
+              "settings.general.view"
+            ]
+          },
+          {
+            "when": "normalized section=website",
+            "allOf": [
+              "settings.website.view"
+            ]
+          },
+          {
+            "when": "normalized section=app",
+            "allOf": [
+              "settings.app.view"
+            ]
+          },
+          {
+            "when": "normalized section=other",
+            "allOf": [
+              "settings.other.view"
+            ]
+          },
+          {
+            "when": "normalized section=system and page in (security, maintenance)",
+            "allOf": [
+              "settings.system.view"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=audit-log",
+            "allOf": [
+              "settings.audit.view"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=backup",
+            "allOf": [
+              "settings.backup.view"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=email",
+            "allOf": [
+              "settings.email.view"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=cloudinary-usage",
+            "allOf": [
+              "settings.cloudinary.view"
+            ]
+          },
+          {
+            "when": "remaining legacy settings pages",
+            "allOf": [
+              "settings.view"
+            ]
+          }
+        ]
+      },
+      "routeSource": "backend/src/modules/settings/settings.routes.js",
+      "routeLine": 26,
+      "policySource": "backend/src/modules/settings/settings.routes.js",
+      "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+    },
+    "GET /topbar/notifications": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/topbar/topbar.routes.js",
+      "routeLine": 19,
+      "policySource": "backend/src/modules/topbar/notification-access.js",
+      "reason": "Controller filters allowed categories; private reserved account-security notices"
+    },
+    "POST /auth/login": {
+      "access": {
+        "authentication": "public",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/auth/auth.routes.js",
+      "routeLine": 19,
+      "policySource": "backend/src/modules/auth/auth.controller.js",
+      "reason": "Public credential verification and login rate limit"
+    },
+    "POST /auth/logout": {
+      "access": {
+        "authentication": "public",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/auth/auth.routes.js",
+      "routeLine": 20,
+      "policySource": "backend/src/modules/auth/auth.controller.js",
+      "reason": "Public logout endpoint; clears own authentication cookie"
+    },
+    "POST /currency/convert": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/currency/currency.routes.js",
+      "routeLine": 18,
+      "policySource": "backend/src/modules/currency/currency.controller.js",
+      "reason": "Authenticated currency conversion; not company settings mutation"
+    },
+    "POST /hrm/attendance/passkeys/self/revoke": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/hrm/hrm.routes.js",
+      "routeLine": 97,
+      "policySource": "backend/src/modules/hrm/attendance-passkey-punch.service.js",
+      "reason": "Authenticated own passkey revocation; rate limited"
+    },
+    "POST /hrm/attendance/passkeys/self/status": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/hrm/hrm.routes.js",
+      "routeLine": 96,
+      "policySource": "backend/src/modules/hrm/attendance-passkey-punch.service.js",
+      "reason": "Authenticated own passkey state/history; rate limited"
+    },
+    "POST /ledgers/settlements": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": [
+          {
+            "when": "partyType=CUSTOMER",
+            "allOf": [
+              "ledgers.customer.view"
+            ]
+          },
+          {
+            "when": "partyType=SUPPLIER",
+            "allOf": [
+              "ledgers.supplier.view"
+            ]
+          },
+          {
+            "when": "partyType=CUSTOMER and type=CUSTOMER_RECEIPT",
+            "allOf": [
+              "ledgers.customer.receipt"
+            ]
+          },
+          {
+            "when": "partyType=CUSTOMER and type=CUSTOMER_REFUND",
+            "allOf": [
+              "ledgers.customer.refund"
+            ]
+          },
+          {
+            "when": "partyType=CUSTOMER and type=ADJUSTMENT",
+            "allOf": [
+              "ledgers.customer.adjust"
+            ]
+          },
+          {
+            "when": "partyType=SUPPLIER and type=SUPPLIER_PAYMENT",
+            "allOf": [
+              "ledgers.supplier.payment"
+            ]
+          },
+          {
+            "when": "partyType=SUPPLIER and type=SUPPLIER_REFUND",
+            "allOf": [
+              "ledgers.supplier.refund"
+            ]
+          },
+          {
+            "when": "partyType=SUPPLIER and type=ADJUSTMENT",
+            "allOf": [
+              "ledgers.supplier.adjust"
+            ]
+          }
+        ]
+      },
+      "routeSource": "backend/src/modules/ledger/ledger.routes.js",
+      "routeLine": 18,
+      "policySource": "backend/src/modules/ledger/ledger.routes.js",
+      "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+    },
+    "POST /pos/scan-sessions/{sessionId}/scans": {
+      "access": {
+        "authentication": "scanner-session-token",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/pos/pos.routes.js",
+      "routeLine": 20,
+      "policySource": "backend/src/modules/pos/pos.controller.js",
+      "reason": "Dedicated paired scanner-token validation; not JWT role grant"
+    },
+    "PUT /profile/password": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": []
+      },
+      "routeSource": "backend/src/modules/profile/profile.routes.js",
+      "routeLine": 19,
+      "policySource": "backend/src/modules/profile/profile.controller.js",
+      "reason": "Own password security operation"
+    },
+    "PUT /settings/{section}/{page}": {
+      "access": {
+        "authentication": "jwt",
+        "allOf": [],
+        "anyOf": [],
+        "conditional": [
+          {
+            "when": "normalized section=financial or section=system and page=currency",
+            "allOf": [
+              "settings.financial.update"
+            ]
+          },
+          {
+            "when": "normalized section=general",
+            "allOf": [
+              "settings.general.update"
+            ]
+          },
+          {
+            "when": "normalized section=website",
+            "allOf": [
+              "settings.website.update"
+            ]
+          },
+          {
+            "when": "normalized section=app",
+            "allOf": [
+              "settings.app.update"
+            ]
+          },
+          {
+            "when": "normalized section=other",
+            "allOf": [
+              "settings.other.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page in (security, maintenance)",
+            "allOf": [
+              "settings.system.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=audit-log",
+            "allOf": [
+              "settings.audit.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=backup",
+            "allOf": [
+              "settings.backup.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=email",
+            "allOf": [
+              "settings.email.update"
+            ]
+          },
+          {
+            "when": "normalized section=system and page=cloudinary-usage",
+            "allOf": [
+              "settings.cloudinary.update"
+            ]
+          },
+          {
+            "when": "remaining legacy settings pages",
+            "allOf": [
+              "settings.update"
+            ]
+          }
+        ]
+      },
+      "routeSource": "backend/src/modules/settings/settings.routes.js",
+      "routeLine": 27,
+      "policySource": "backend/src/modules/settings/settings.routes.js",
+      "reason": "Request-dependent permission predicate; see exact conditions in route metadata"
+    }
+  },
+  "presets": [
+    {
+      "id": "manager",
+      "name": "Manager",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "customers.view",
+        "dashboard.view",
+        "messages.read",
+        "messages.send-self",
+        "messages.view",
+        "notifications.announcements.view",
+        "notifications.delete",
+        "notifications.dismiss",
+        "notifications.expiry.view",
+        "notifications.general.view",
+        "notifications.low-stock.view",
+        "notifications.purchase-returns.view",
+        "notifications.purchase.view",
+        "notifications.read",
+        "notifications.read-all",
+        "notifications.sales-returns.view",
+        "notifications.sales.view",
+        "notifications.send-self",
+        "notifications.stock-adjustment.view",
+        "notifications.stock-transfer.view",
+        "notifications.suppliers.view",
+        "notifications.view",
+        "products.expired.view",
+        "products.low-stock.view",
+        "products.view",
+        "profile.update",
+        "purchases.landed-cost.view",
+        "purchases.orders.view",
+        "purchases.returns.view",
+        "purchases.view",
+        "reports.annual.view",
+        "reports.customers.view",
+        "reports.expenses.view",
+        "reports.incomes.view",
+        "reports.inventory.view",
+        "reports.invoices.view",
+        "reports.products.view",
+        "reports.profit-loss.view",
+        "reports.purchases.view",
+        "reports.sales.view",
+        "reports.suppliers.view",
+        "reports.taxes.view",
+        "sales.view",
+        "stock.adjustments.view",
+        "stock.alerts.view",
+        "stock.batches.view",
+        "stock.count.view",
+        "stock.manage.view",
+        "stock.transfers.view",
+        "stock.valuation.view",
+        "suppliers.view"
+      ]
+    },
+    {
+      "id": "cashier",
+      "name": "Cashier",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "messages.read",
+        "messages.send-self",
+        "messages.view",
+        "notifications.announcements.view",
+        "notifications.delete",
+        "notifications.dismiss",
+        "notifications.general.view",
+        "notifications.pos.view",
+        "notifications.read",
+        "notifications.read-all",
+        "notifications.send-self",
+        "notifications.view",
+        "pos.create",
+        "pos.view",
+        "profile.update"
+      ]
+    },
+    {
+      "id": "inventory-manager",
+      "name": "Inventory Manager",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "brands.view",
+        "categories.view",
+        "manufacturing.bom.view",
+        "manufacturing.order.view",
+        "messages.read",
+        "messages.send-self",
+        "messages.view",
+        "notifications.announcements.view",
+        "notifications.delete",
+        "notifications.dismiss",
+        "notifications.expiry.view",
+        "notifications.general.view",
+        "notifications.low-stock.view",
+        "notifications.read",
+        "notifications.read-all",
+        "notifications.send-self",
+        "notifications.stock-adjustment.view",
+        "notifications.stock-transfer.view",
+        "notifications.view",
+        "products.create",
+        "products.expired.view",
+        "products.low-stock.view",
+        "products.update",
+        "products.view",
+        "profile.update",
+        "stock.adjustments.create",
+        "stock.adjustments.view",
+        "stock.alerts.view",
+        "stock.batches.create",
+        "stock.batches.view",
+        "stock.count.create",
+        "stock.count.record",
+        "stock.count.submit",
+        "stock.count.view",
+        "stock.manage.view",
+        "stock.transfers.create",
+        "stock.transfers.view",
+        "stock.valuation.view",
+        "stores.view",
+        "units.view",
+        "warehouses.view",
+        "warranties.view"
+      ]
+    },
+    {
+      "id": "hr-manager",
+      "name": "HR Manager",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "hrm.attendance.create",
+        "hrm.attendance.update",
+        "hrm.attendance.view",
+        "hrm.departments.view",
+        "hrm.designations.view",
+        "hrm.employees.create",
+        "hrm.employees.update",
+        "hrm.employees.view",
+        "hrm.holidays.view",
+        "hrm.leaves.create",
+        "hrm.leaves.update",
+        "hrm.leaves.view",
+        "hrm.payroll.create",
+        "hrm.payroll.update",
+        "hrm.payroll.view",
+        "hrm.shifts.view",
+        "messages.read",
+        "messages.send-self",
+        "messages.view",
+        "notifications.announcements.view",
+        "notifications.attendance.view",
+        "notifications.delete",
+        "notifications.dismiss",
+        "notifications.employees.view",
+        "notifications.general.view",
+        "notifications.leaves.view",
+        "notifications.overtime.view",
+        "notifications.payroll.view",
+        "notifications.read",
+        "notifications.read-all",
+        "notifications.send-self",
+        "notifications.view",
+        "profile.update"
+      ]
+    },
+    {
+      "id": "accountant",
+      "name": "Accountant",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "finance.account-statement.view",
+        "finance.accounts.view",
+        "finance.balance-sheet.view",
+        "finance.bank-reconciliations.create",
+        "finance.bank-reconciliations.match",
+        "finance.bank-reconciliations.view",
+        "finance.bank-transactions.view",
+        "finance.bank.view",
+        "finance.budgets.create",
+        "finance.budgets.view",
+        "finance.cash-flow.view",
+        "finance.cash-registers.view",
+        "finance.cash-sessions.view",
+        "finance.daily-closings.view",
+        "finance.expenses.create",
+        "finance.expenses.view",
+        "finance.fiscal-periods.view",
+        "finance.fixed-assets.create",
+        "finance.fixed-assets.view",
+        "finance.income.create",
+        "finance.income.view",
+        "finance.journal-entries.create",
+        "finance.journal-entries.view",
+        "finance.payroll-accounting.view",
+        "finance.profit-loss.view",
+        "finance.tax-adjustments.create",
+        "finance.tax-codes.view",
+        "finance.tax-summary.view",
+        "finance.transfer.view",
+        "finance.trial-balance.view",
+        "ledgers.customer.view",
+        "ledgers.supplier.view",
+        "messages.read",
+        "messages.send-self",
+        "messages.view",
+        "notifications.accounting.view",
+        "notifications.announcements.view",
+        "notifications.bank-transfer.view",
+        "notifications.delete",
+        "notifications.dismiss",
+        "notifications.general.view",
+        "notifications.read",
+        "notifications.read-all",
+        "notifications.send-self",
+        "notifications.view",
+        "profile.update"
+      ]
+    },
+    {
+      "id": "purchase-manager",
+      "name": "Purchase Manager",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "messages.read",
+        "messages.send-self",
+        "messages.view",
+        "notifications.announcements.view",
+        "notifications.delete",
+        "notifications.dismiss",
+        "notifications.general.view",
+        "notifications.purchase-returns.view",
+        "notifications.purchase.view",
+        "notifications.read",
+        "notifications.read-all",
+        "notifications.send-self",
+        "notifications.suppliers.view",
+        "notifications.view",
+        "products.view",
+        "profile.update",
+        "purchases.create",
+        "purchases.landed-cost.manage",
+        "purchases.landed-cost.view",
+        "purchases.orders.create",
+        "purchases.orders.update",
+        "purchases.orders.view",
+        "purchases.returns.create",
+        "purchases.returns.update",
+        "purchases.returns.view",
+        "purchases.update",
+        "purchases.view",
+        "suppliers.view"
+      ]
+    },
+    {
+      "id": "general-employee",
+      "name": "General Employee",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "messages.read",
+        "messages.send-self",
+        "messages.view",
+        "notifications.announcements.view",
+        "notifications.delete",
+        "notifications.dismiss",
+        "notifications.general.view",
+        "notifications.read",
+        "notifications.read-all",
+        "notifications.send-self",
+        "notifications.view",
+        "profile.update"
+      ]
+    },
+    {
+      "id": "auditor",
+      "name": "Auditor",
+      "permissionKeys": [
+        "auditLogs.view",
+        "finance.account-statement.view",
+        "finance.balance-sheet.view",
+        "finance.cash-flow.view",
+        "finance.fiscal-periods.view",
+        "finance.journal-entries.view",
+        "finance.profit-loss.view",
+        "finance.trial-balance.view",
+        "messages.view",
+        "notifications.announcements.view",
+        "notifications.audit.view",
+        "notifications.general.view",
+        "notifications.view",
+        "reports.annual.view",
+        "reports.customers.view",
+        "reports.expenses.view",
+        "reports.incomes.view",
+        "reports.inventory.view",
+        "reports.invoices.view",
+        "reports.products.view",
+        "reports.profit-loss.view",
+        "reports.purchases.view",
+        "reports.sales.view",
+        "reports.suppliers.view",
+        "reports.taxes.view"
+      ]
+    },
+    {
+      "id": "store-operations-manager",
+      "name": "Store Operations Manager",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "customers.view",
+        "dashboard.view",
+        "products.expired.view",
+        "products.low-stock.view",
+        "products.view",
+        "profile.update",
+        "purchases.orders.view",
+        "purchases.view",
+        "sales.view",
+        "stock.alerts.view",
+        "stock.count.view",
+        "stock.manage.view",
+        "stock.transfers.view",
+        "stores.view",
+        "warehouses.view"
+      ]
+    },
+    {
+      "id": "sales-representative",
+      "name": "Sales Representative",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "customers.view",
+        "products.view",
+        "profile.update",
+        "sales.view"
+      ]
+    },
+    {
+      "id": "warehouse-staff",
+      "name": "Warehouse Staff",
+      "permissionKeys": [
+        "attendanceSelf.punch",
+        "attendanceSelf.register",
+        "products.view",
+        "profile.update",
+        "stock.batches.view",
+        "stock.count.create",
+        "stock.count.record",
+        "stock.count.submit",
+        "stock.count.view",
+        "stock.manage.view",
+        "stock.transfers.create",
+        "stock.transfers.view",
+        "stores.view",
+        "warehouses.view"
+      ]
+    }
+  ],
+  "policyHashes": {
+    "backend/scripts/sync-api-docs.js": "1322a8012e8788db730f1574f9aa279126399cd5f8029b0c14c4b110f6eace7d",
+    "backend/src/app.js": "78c7e8a212cb7d46cea17086c02d9ba34803050e6f40c6c65b5bf9176a645e1d",
+    "backend/src/middleware/auditLog.middleware.js": "735f5412b6e3378c5b6a55042fdbc3308fddafb1b1131731dbfe2fead5954421",
+    "backend/src/middleware/auth.middleware.js": "fc8179c2e71ab4269e3acf918e60201d7554a166247625feee225f71602ab40a",
+    "backend/src/middleware/permission.middleware.js": "b9535c518d2e45103748446def644f84e07e38430301cdedde9e9d605723cc9d",
+    "backend/src/middleware/rateLimit.middleware.js": "8a3bb0daf6c1b15f7089dc061e6da895545e0aacd765f0ba3e7b601e3e2ddc60",
+    "backend/src/middleware/tenant-context.js": "2341d624773de2ea668f1872e4b30ab95a4fcc224b19fbe3c898fd50e56772bf",
+    "backend/src/modules/auditLog/auditLog.routes.js": "65f77d2b92c2dabedc2b4cee4c978b09aa57ed4a49f4d227176ff6e603aa0146",
+    "backend/src/modules/auth/auth.controller.js": "841075814fafb68f1a77cab94bfa0f5cb955b6193d64d2cab563bdff0c36fd43",
+    "backend/src/modules/auth/auth.routes.js": "ebcb85441e0ae20e1ecfb00376854b3ba242c868111eb0fe186f29763a447c15",
+    "backend/src/modules/backup/backup.routes.js": "d64a47f0b7df63fbcbe75a2e553e513fffedfb0aa81e875e3fa42c61fcb67d0c",
+    "backend/src/modules/biller/biller.routes.js": "302242976cf128f24f5a2e3e1f12aa0e8db541a747165b27f2d615de43d65df0",
+    "backend/src/modules/brand/brand.routes.js": "c1cccf994dca9f2573c228d4ab1a5aa8abcf5c9119e26a6df065fd9c52be3488",
+    "backend/src/modules/category/category.routes.js": "a3650e0d54aae9d33e204499637b3ad16430ac8f2f90c341c2e1380bc42cb848",
+    "backend/src/modules/currency/currency.controller.js": "8a5f14151a16a57169f7ad8571a833f4eb16bf1fbe05033f5377a4fd87e7d958",
+    "backend/src/modules/currency/currency.routes.js": "02e0106b8d2899d56a313afe71cf28283e0fb64d265184535163f7b1d5d2f8f2",
+    "backend/src/modules/customer/customer.routes.js": "11107ccd4d4fc2b2082a0a0b771be3b637a939223e2ee29f8ccef8376b6de9be",
+    "backend/src/modules/dashboard/dashboard.routes.js": "9b720f7a6bfbb9e9f24c45555871f258d427dd6ca7093ebeabec615c233119c9",
+    "backend/src/modules/deleteAccountRequest/deleteAccountRequest.routes.js": "c8a4c88245e556e2f74d3448adf188d33a74efc9c6f70f77e8c18a5767a4722a",
+    "backend/src/modules/finance/finance.routes.js": "14b8713d76c1238cc0ba1b0ff46b975cab050dda7f5b397f1a0dbf33e1f4a4fa",
+    "backend/src/modules/health/health.routes.js": "07dc2ef782f1c095c9e96763ba000de874da0c4f70256d27b308dfbd62e61886",
+    "backend/src/modules/hrm/attendance-passkey-punch.service.js": "1a4788f2201b08acbb77627d538ed8e360f70f8037d1ce2049ad0d7d33de67ef",
+    "backend/src/modules/hrm/hrm.routes.js": "8634e8724dc6faa820d20b8ede2ccb18549894c042c2e1d171a926cd5808ce91",
+    "backend/src/modules/ledger/ledger.routes.js": "abb377f9a68058d54b2be16e7e737b273320ba71c2ac9833672c05a6cac2d194",
+    "backend/src/modules/manufacturing/manufacturing.routes.js": "b88070dc164f8a6d697014397f4ece8e00bd1be6f28c530237178573df0f9852",
+    "backend/src/modules/pos/pos.controller.js": "5e7da5c631ad3b57c57c98735b1e95c3deb264004d89c5e345f8e9045b1cce9e",
+    "backend/src/modules/pos/pos.routes.js": "ba7f4d11a6ab0314a029587b3a623a7f6b6bfcafd3833f661961ba60e85cdf91",
+    "backend/src/modules/product/product.routes.js": "4764ff50ab0e49522b9ee69733f704436f97433dc6390a439178c006ee6ff8bc",
+    "backend/src/modules/profile/profile.controller.js": "b7d6b36be9f67cbedfd87f9d80b792696f7910ec875c2cd4ac8419a2ab4f43cc",
+    "backend/src/modules/profile/profile.routes.js": "ab2bc86a8a565f719590b4c0f4dd314d0fde090fc6ecc55d4a51f5c51f208cdf",
+    "backend/src/modules/promo/promo.routes.js": "dda9bb8d0406d12d9f464492adebb80fa07aa8ef42f74600e30f7cd9ab6bb46c",
+    "backend/src/modules/purchase/purchase.routes.js": "19ecbc4346725192cc1564e6085f99c34658f8f50d3e9707c12fcb80d76fc810",
+    "backend/src/modules/report/report.routes.js": "f0b2caae50d7234659b0a05bd041734f67a66b83e552f527d4ed5dfbbb9bdb73",
+    "backend/src/modules/role/permission-catalog.js": "4dfd208ebf506b124e9a28c32ee5a1bd74dad72d2f5bc4380b71dadeb3e49a54",
+    "backend/src/modules/role/role-security.service.js": "37059e3f9ed0e21a079eeeb7cedcbbd63f531a40fde1e3d61041b58745bac680",
+    "backend/src/modules/role/role.controller.js": "3ec32f8335672ef68292df4bff54c46e07a1da18d50d9de5c78d48e22e5564ce",
+    "backend/src/modules/role/role.routes.js": "7ab0df25c0e2f6b69401de48e7594009cc927c9038b08b388af1a736fc3fb56c",
+    "backend/src/modules/sale/sale.routes.js": "85d4f945042ea9c33e7175696b8f26f72777329f959bfdf184298ef68fa446c1",
+    "backend/src/modules/settings/settings.controller.js": "1dc87c6b7201cc7f8ca62013fda49cd00f9c46265ce3afea66290ece795f59b6",
+    "backend/src/modules/settings/settings.routes.js": "b190bea9851799c158ecfd60a1ca0875db123c93c78096508e4c14684b845604",
+    "backend/src/modules/stock/stock.routes.js": "0ba6b3ad6a3106efc2ffa0b06f3bdc8f9204917ce5b6becc20e8cb589d29efda",
+    "backend/src/modules/stockAlert/stockAlert.routes.js": "fb2962c6e4acfcc871a4e280d52e3bf22f798be0811c3c207adeb2d20f6dcaef",
+    "backend/src/modules/store/store.routes.js": "e9f88d2030f18c2d5eb116a023c7d184ded6686917260494387868fbdd694d76",
+    "backend/src/modules/subCategory/subCategory.routes.js": "8ed424cf90876be1d6ce47e9c51092b1f8901752d37dc5b2f07de0f3dbc29bcc",
+    "backend/src/modules/superAdmin/superAdmin.routes.js": "c8c8b8ecc9a764e3be9d08a06227d8b0214ce46d07cacb68e5998be57ac8783e",
+    "backend/src/modules/supplier/supplier.routes.js": "85ccb769dc27dc45ad24588233b39e1030e091d793d9a46adbe683d902c67433",
+    "backend/src/modules/topbar/notification-access.js": "4873ed5586ef0a992d7b4db96a387933a5af2dccb5834280f0bbfd5a2dcef3d2",
+    "backend/src/modules/topbar/notification-categories.json": "f435f044dd1a38d89c2f1853a4fd2b4ad99476f7ea3d6c05248d35cbe76b37a5",
+    "backend/src/modules/topbar/topbar.controller.js": "2b4a5ea24721950e7ee7e692cf8d202d65c47ff2838d8919ea614bcf6e4e2d11",
+    "backend/src/modules/topbar/topbar.routes.js": "6b824d70465763500165ed415491803559436fbfdae90b464964cc1f8b6af370",
+    "backend/src/modules/unit/unit.routes.js": "fe3b1e542ea502ba304b3565d097a3e686d32a54f3e2f919acffbde6d7e70b52",
+    "backend/src/modules/user/user-security.service.js": "22b85518d6d32c77e516d1b9149b501ec6dd2a8e24d0dd502d5fcb8ca22f3de9",
+    "backend/src/modules/user/user.routes.js": "80d688f1b7e5aa0dfc6bdd998e64080b142624c55beb60dba399d459882e99b9",
+    "backend/src/modules/warehouse/warehouse.routes.js": "d8a4704311a492a83ed7d12c79b93410a91a66f1386a02312a3c8b43a7ada3a7",
+    "backend/src/modules/warranty/warranty.routes.js": "a1723a0d86ef9cf33d6c10f2b801e5c32e2d99f219c86286cf0d63302774c105",
+    "backend/src/routes/index.js": "d4932b97adf34ca4b01dfa55ff9350991c274af3f1a966636f5c6281bdad0867",
+    "backend/src/utils/gmailTransport.js": "d74f5599f8667a9391580c1e2b594a23de56c0e9fabeb0c17848efbc28c76f13",
+    "backend/src/utils/mailer.js": "dc8b2d6980ad014169cbe3d423cbe8bef081cc83ab69d466092b1887e6de414b",
+    "frontend/src/App.jsx": "49423b1a8081a49f606aa08f235e599d4f70f9e2653133da2e54309a913a991b",
+    "frontend/src/components/view/SidebarView.jsx": "204e070cf5cbd3f1184c00e9e01e47db1b3c410d5a9ad6946082110b68f9ee0f",
+    "frontend/src/pages/userManagement/RolesPermission.jsx": "5287af9147815ac65892ce53b19010aea0425f1360f6ca039c7db06610bf7e9f",
+    "frontend/src/utils/permissions.js": "77b40f6172fd32cb4696e1d55b4223c4ed60a7f6f0090ad914e73c621841e851"
+  }
+}
