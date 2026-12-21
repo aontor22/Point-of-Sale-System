@@ -6,9 +6,12 @@ The application covers POS checkout, FIFO inventory, sales, purchases, finance, 
 
 ## Live Deployment
 
-- Frontend: [point-of-sale-system-hazel.vercel.app](https://point-of-sale-system-hazel.vercel.app/)
-- Backend: [point-of-sale-system-edrw.onrender.com](https://point-of-sale-system-edrw.onrender.com/)
-- Readiness: [point-of-sale-system-edrw.onrender.com/api/health/ready](https://point-of-sale-system-edrw.onrender.com/api/health/ready)
+- Frontend (Primary): [pos.udoychowdhury.dev](https://pos.udoychowdhury.dev/)
+- Backend (Primary): [api.udoychowdhury.dev](https://api.udoychowdhury.dev/)
+- Readiness (Primary): [api.udoychowdhury.dev/api/health/ready](https://api.udoychowdhury.dev/api/health/ready)
+- Frontend (Fallback): [point-of-sale-system-hazel.vercel.app](https://point-of-sale-system-hazel.vercel.app/)
+- Backend (Fallback): [point-of-sale-system-edrw.onrender.com](https://point-of-sale-system-edrw.onrender.com/)
+- Readiness (Fallback): [point-of-sale-system-edrw.onrender.com/api/health/ready](https://point-of-sale-system-edrw.onrender.com/api/health/ready)
 
 Production API documentation is disabled by default. Run the backend locally to use Swagger at http://localhost:5000/api/docs.
 
@@ -87,7 +90,7 @@ Automatic deployment requires the corresponding Vercel and Render Git integratio
 - JWT is stored in a server-issued HttpOnly cookie instead of browser localStorage
 - Secure and SameSite cookie controls for local and cross-site deployments
 - Trusted-Origin validation for cookie-authenticated POST, PUT, PATCH, and DELETE requests
-- Credentialed CORS restricted to the configured frontend origin
+- Credentialed CORS restricted to the configured frontend origin(s)
 - Bearer-token fallback remains available for trusted API clients
 - Login and login-preview rate limiting
 - Configurable account lockout after repeated failed logins
@@ -308,7 +311,7 @@ DATABASE_URL=<production-postgresql-url>
 JWT_SECRET=<long-random-production-secret>
 JWT_EXPIRES_IN=7d
 
-FRONTEND_URL=https://point-of-sale-system-hazel.vercel.app
+FRONTEND_URL=https://pos.udoychowdhury.dev,https://point-of-sale-system-hazel.vercel.app
 TRUST_PROXY_HOPS=1
 
 AUTH_COOKIE_NAME=zensoft_pos_token
@@ -326,7 +329,7 @@ CLOUDINARY_FOLDER_PREFIX=zensoft-pos
 CLOUDINARY_REQUIRED=true
 ~~~
 
-Do not add a trailing slash to FRONTEND_URL. Leave AUTH_COOKIE_DOMAIN empty when using the default vercel.app and onrender.com domains.
+Do not add a trailing slash to FRONTEND_URL. Separate multiple allowed origins with commas and no spaces. Leave AUTH_COOKIE_DOMAIN empty so cross-domain cookies work on both the custom domain and the fallback vercel.app / onrender.com domains.
 
 ## Database Setup
 
@@ -638,8 +641,10 @@ Output Directory: dist
 Vercel environment:
 
 ~~~env
-VITE_API_URL=https://point-of-sale-system-edrv.onrender.com/api
+VITE_API_URL=https://api.udoychowdhury.dev/api
 ~~~
+
+*(If the custom domain expires, switch `VITE_API_URL` back to `https://point-of-sale-system-edrw.onrender.com/api` and redeploy Vercel.)*
 
 Push and deployment flow:
 
